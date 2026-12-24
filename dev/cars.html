@@ -1,0 +1,14 @@
+<!DOCTYPE html><meta charset="utf-8"><style>@font-face{font-family:"FR Titre";src:url(../fonts/bss-900.woff2);font-weight:900}body{margin:0;background:#777}</style><script type="module">
+import * as THREE from '../vendor/three.module.js';import {buildCar} from '../js/render/carmodel.js';import {CARS,BOSS_CAR} from '../js/data/cars.js';import {makeEnv} from '../js/render/env.js';
+await document.fonts.load('900 40px "FR Titre"');
+const r=new THREE.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.shadowMap.enabled=true;r.toneMapping=THREE.ACESFilmicToneMapping;
+const s=new THREE.Scene();s.background=new THREE.Color('#6d6a64');s.environment=makeEnv(r).texture;
+const top=location.hash!='#p';const c=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,1,200);
+const d=new THREE.DirectionalLight('#fff0d6',3);d.position.set(-10,20,-8);d.castShadow=true;d.shadow.mapSize.set(2048,2048);Object.assign(d.shadow.camera,{left:-14,right:14,top:14,bottom:-14});s.add(d);
+const f=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:'#5b5a58',roughness:.9}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;s.add(f);
+const cols=['#d9280f','#1f5fd6','#ffc814','#23272b','#ff7a00','#0fa3b1','#e6e8ea'],c2=['#f3efe6','#ffc814','#222','#d9280f','#111','#f3efe6','#222'],pt=['bandes','eclair','damier','fleche','cible','croix','rivets'];
+[...CARS,BOSS_CAR].forEach((k,i)=>{const g=buildCar(k,{color:cols[i],color2:c2[i],pattern:pt[i],num:i*13+7,up:{engine:i%5,gun:i%4,armor:i%5,tires:i%5},spikes:i==2});const col=i%4,row=i>>2;
+ if(top){g.position.set((col-1.5)*6.4,0,(row-.5)*4.4);}else{g.position.set((col-1.5)*5,0,(row-.5)*7);g.rotation.y=-.6}
+ if(i==3)g.userData.uD.value=.7;s.add(g)});
+if(top)c.position.set(0,24,9);else c.position.set(0,7,19);c.lookAt(0,0,0);r.render(s,c);document.title='ok';
+</script>

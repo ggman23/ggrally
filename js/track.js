@@ -1,0 +1,232 @@
+// Géométrie pure d'un circuit : courbe, largeur, trajectoire idéale, champ de
+// distance (murs + surface). Aucune dépendance au rendu : utilisable sous Node.
+import { clamp, lerp, rng, vnoise, wrapAngle, smooth } from './util.js';
+
+const DS = 2;            // pas d'échantillonnage de la route
+const CELL = 1;          // maille du champ de distance
+const MARGIN = 74;       // décor autour du tracé
+export const SURF = { ROAD: 0, SHOULDER: 1, DIRT: 2, ICE: 3 };
+
+function catmull(pts, seg, t) {
+  const n = pts.length;
+  const p0 = pts[(seg - 1 + n) % n], p1 = pts[seg], p2 = pts[(seg + 1) % n], p3 = pts[(seg + 2) % n];
+  const t2 = t * t, t3 = t2 * t;
+  const f = (a, b, c, d) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t3);
+  return [f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])];
+}
+
+export function buildTrack(def, opts = {}) {
+  const R = rng(def.seed * 7919);
+  const rev = !!opts.reverse;
+  const src = rev ? def.pts.slice().reverse() : def.pts;
+  // 1. échantillonnage dense puis rééchantillonnage à pas constant
+  const dense = [];
+  for (let i = 0; i < src.length; i++) for (let j = 0; j < 40; j++) dense.push(catmull(src, i, j / 40));
+  let len = 0; const cum = [0];
+  for (let i = 0; i < dense.length; i++) {
+    const a = dense[i], b = dense[(i + 1) % dense.length];
+    len += Math.hypot(b[0] - a[0], b[1] - a[1]); cum.push(len);
+  }
+  const n = Math.round(len / DS), ds = len / n;
+  const px = new Float32Array(n), py = new Float32Array(n), tx = new Float32Array(n), ty = new Float32Array(n);
+  const k = new Float32Array(n), hw = new Float32Array(n), line = new Float32Array(n);
+  let di = 0;
+  for (let i = 0; i < n; i++) {
+    const s = i * ds;
+    while (cum[di + 1] < s) di++;
+    const f = (s - cum[di]) / (cum[di + 1] - cum[di]);
+    const a = dense[di], b = dense[(di + 1) % dense.length];
+    px[i] = lerp(a[0], b[0], f); py[i] = lerp(a[1], b[1], f);
+  }
+  for (let it = 0; it < 3; it++) { // léger lissage
+    const qx = px.slice(), qy = py.slice();
+    for (let i = 0; i < n; i++) {
+      const a = (i + n - 1) % n, b = (i + 1) % n;
+      px[i] = (qx[a] + 2 * qx[i] + qx[b]) / 4; py[i] = (qy[a] + 2 * qy[i] + qy[b]) / 4;
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    const a = (i + n - 1) % n, b = (i + 1) % n;
+    const dx = px[b] - px[a], dy = py[b] - py[a], l = Math.hypot(dx, dy);
+    tx[i] = dx / l; ty[i] = dy / l;
+  }
+  for (let i = 0; i < n; i++) {
+    const a = (i + n - 2) % n, b = (i + 2) % n;
+    k[i] = wrapAngle(Math.atan2(ty[b], tx[b]) - Math.atan2(ty[a], tx[a])) / (4 * ds);
+  }
+  const baseHw = def.hw || 7.2;
+  for (let i = 0; i < n; i++) hw[i] = baseHw + (vnoise(i * 0.035, 3.3, def.seed, 0) - 0.5) * 1.4;
+  hw[0] = hw[0]; // la boucle est refermée ci-dessous
+  for (let i = 0; i < 24; i++) hw[n - 1 - i] = lerp(hw[0], hw[n - 1 - i], i / 24);
+
+  // 2. trajectoire idéale : on tend un élastique dans la largeur de la route
+  {
+    const m = 2.4, X = new Float64Array(n), Y = new Float64Array(n);
+    const off = new Float64Array(n);
+    const upd = (i) => { X[i] = px[i] - ty[i] * off[i]; Y[i] = py[i] + tx[i] * off[i]; };
+    for (let i = 0; i < n; i++) upd(i);
+    for (let step = 8; step >= 1; step = step >> 1) {
+      for (let it = 0; it < 160; it++) for (let i = 0; i < n; i++) {
+        const a = (i + n - step) % n, b = (i + step) % n;
+        const mx = (X[a] + X[b]) / 2, my = (Y[a] + Y[b]) / 2;
+        const o = (mx - px[i]) * -ty[i] + (my - py[i]) * tx[i];
+        const lim = hw[i] - m;
+        off[i] = clamp(lerp(off[i], o, 0.6), -lim, lim); upd(i);
+      }
+    }
+    for (let i = 0; i < n; i++) line[i] = off[i];
+  }
+  // courbure de la trajectoire (pour la vitesse des pilotes)
+  const lk = new Float32Array(n);
+  {
+    const lx = (i) => px[i] - ty[i] * line[i], ly = (i) => py[i] + tx[i] * line[i];
+    for (let i = 0; i < n; i++) {
+      const a = (i + n - 4) % n, b = (i + 4) % n;
+      const ax = lx(i) - lx(a), ay = ly(i) - ly(a), bx = lx(b) - lx(i), by = ly(b) - ly(i);
+      const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+      lk[i] = Math.abs(wrapAngle(Math.atan2(by, bx) - Math.atan2(ay, ax))) / ((la + lb) / 2);
+    }
+  }
+
+  // 3. raccourcis
+  const cuts = (def.cuts || []).map((c) => {
+    const P = []; const q = c.pts;
+    const ext = (a, b) => [2 * a[0] - b[0], 2 * a[1] - b[1]];
+    const full = [ext(q[0], q[1]), ...q, ext(q[q.length - 1], q[q.length - 2])];
+    for (let i = 1; i < full.length - 2; i++) for (let j = 0; j < 12; j++) {
+      const t = j / 12, t2 = t * t, t3 = t2 * t;
+      const f = (d) => 0.5 * (2 * full[i][d] + (full[i + 1][d] - full[i - 1][d]) * t + (2 * full[i - 1][d] - 5 * full[i][d] + 4 * full[i + 1][d] - full[i + 2][d]) * t2 + (3 * full[i][d] - full[i - 1][d] - 3 * full[i + 1][d] + full[i + 2][d]) * t3);
+      P.push([f(0), f(1)]);
+    }
+    P.push(q[q.length - 1].slice(0, 2));
+    return { pts: P, w: c.w };
+  });
+
+  // 4. bornes + champs
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let i = 0; i < n; i++) { x0 = Math.min(x0, px[i]); x1 = Math.max(x1, px[i]); y0 = Math.min(y0, py[i]); y1 = Math.max(y1, py[i]); }
+  x0 = Math.floor(x0 - MARGIN); y0 = Math.floor(y0 - MARGIN); x1 = Math.ceil(x1 + MARGIN); y1 = Math.ceil(y1 + MARGIN);
+  const gw = Math.round((x1 - x0) / CELL) + 1, gh = Math.round((y1 - y0) / CELL) + 1;
+  const wall = new Float32Array(gw * gh);   // <0 : dans le couloir, >0 : hors limites
+  const road = new Float32Array(gw * gh);   // <0 : sur l'asphalte
+  const dirt = new Float32Array(gw * gh);   // <0 : sur un raccourci
+  const near = new Uint16Array(gw * gh);    // échantillon de route le plus proche
+  const shoulder = def.shoulder || 4.2;
+  // recherche accélérée par paquets d'échantillons
+  const B = 8, nb = Math.ceil(n / B), bx = [], by = [], br = [];
+  for (let b = 0; b < nb; b++) {
+    const c = Math.min(n - 1, b * B + (B >> 1)); let r = 0;
+    for (let i = b * B; i < Math.min(n, b * B + B); i++) r = Math.max(r, Math.hypot(px[i] - px[c], py[i] - py[c]));
+    bx.push(px[c]); by.push(py[c]); br.push(r);
+  }
+  const nearest = (x, y) => {
+    let best = 1e18, bi = 0;
+    for (let b = 0; b < nb; b++) {
+      const dc = Math.hypot(x - bx[b], y - by[b]) - br[b];
+      if (dc > 0 && dc * dc > best) continue;
+      for (let i = b * B, e = Math.min(n, i + B); i < e; i++) {
+        const d = (x - px[i]) ** 2 + (y - py[i]) ** 2;
+        if (d < best) { best = d; bi = i; }
+      }
+    }
+    return bi;
+  };
+  const segDist = (i, x, y) => { // distance fine au segment le plus proche autour de i
+    let best = 1e9;
+    for (const [a, b] of [[(i + n - 1) % n, i], [i, (i + 1) % n]]) {
+      const dx = px[b] - px[a], dy = py[b] - py[a], l2 = dx * dx + dy * dy;
+      const t = clamp(((x - px[a]) * dx + (y - py[a]) * dy) / l2, 0, 1);
+      best = Math.min(best, Math.hypot(x - px[a] - dx * t, y - py[a] - dy * t));
+    }
+    return best;
+  };
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+    const x = x0 + i * CELL, y = y0 + j * CELL, id = j * gw + i;
+    const ni = nearest(x, y), d = segDist(ni, x, y);
+    near[id] = ni;
+    road[id] = d - hw[ni];
+    let w = road[id] - shoulder - (vnoise(x * 0.06, y * 0.06, def.seed + 5) - 0.4) * 3;
+    let dd = 1e3;
+    for (const c of cuts) for (let s = 0; s < c.pts.length - 1; s++) {
+      const [ax, ay] = c.pts[s], [ex, ey] = c.pts[s + 1], dx = ex - ax, dy = ey - ay;
+      const t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1);
+      dd = Math.min(dd, Math.hypot(x - ax - dx * t, y - ay - dy * t) - c.w);
+    }
+    dirt[id] = dd;
+    // union adoucie couloir + raccourcis
+    const e = 3, a = w, b2 = dd - 0.6, h = clamp(0.5 + 0.5 * (b2 - a) / e, 0, 1);
+    wall[id] = lerp(b2, a, h) - e * h * (1 - h);
+  }
+
+  const T = {
+    def, n, ds, len, px, py, tx, ty, k, hw, line, lk, cuts, reverse: rev,
+    x0, y0, x1, y1, gw, gh, cell: CELL, wall, road, dirt, near, seed: def.seed,
+  };
+  const sample = (g, x, y) => {
+    const fx = clamp((x - x0) / CELL, 0, gw - 1.001), fy = clamp((y - y0) / CELL, 0, gh - 1.001);
+    const i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, id = j * gw + i;
+    return (g[id] * (1 - u) + g[id + 1] * u) * (1 - v) + (g[id + gw] * (1 - u) + g[id + gw + 1] * u) * v;
+  };
+  T.wallAt = (x, y) => sample(wall, x, y);
+  T.roadAt = (x, y) => sample(road, x, y);
+  T.dirtAt = (x, y) => sample(dirt, x, y);
+  T.wallNormal = (x, y, out) => {
+    const e = 0.7;
+    const gx = sample(wall, x + e, y) - sample(wall, x - e, y), gy = sample(wall, x, y + e) - sample(wall, x, y - e);
+    const l = Math.hypot(gx, gy) || 1; out.x = gx / l; out.y = gy / l; return out;
+  };
+  T.nearestIdx = nearest;
+  // recherche locale autour d'un indice connu
+  T.track = (idx, x, y) => {
+    let best = 1e18, bi = idx;
+    for (let o = -26; o <= 26; o++) {
+      const i = (idx + o + n) % n, d = (x - px[i]) ** 2 + (y - py[i]) ** 2;
+      if (d < best) { best = d; bi = i; }
+    }
+    if (best > 26 * 26) bi = nearest(x, y);
+    return bi;
+  };
+  T.offsetAt = (i, x, y) => (x - px[i]) * -ty[i] + (y - py[i]) * tx[i];
+  T.at = (s, off = 0) => { // position à l'abscisse s, décalée latéralement
+    let f = (((s / ds) % n) + n) % n; const i = Math.floor(f) % n, j = (i + 1) % n; f -= Math.floor(f);
+    const X = lerp(px[i], px[j], f), Y = lerp(py[i], py[j], f);
+    let ux = lerp(tx[i], tx[j], f), uy = lerp(ty[i], ty[j], f); const l = Math.hypot(ux, uy); ux /= l; uy /= l;
+    return { x: X - uy * off, y: Y + ux * off, a: Math.atan2(uy, ux), i };
+  };
+  T.surfaceAt = (x, y) => {
+    if (sample(road, x, y) < 0.2) return T.iceAt && T.iceAt(x, y) ? SURF.ICE : SURF.ROAD;
+    if (sample(dirt, x, y) < 0) return SURF.DIRT;
+    return SURF.SHOULDER;
+  };
+  if (def.theme === 'snow') {
+    T.iceSpots = [];
+    for (let i = 0; i < 7; i++) { const s = (0.1 + i * 0.125 + R() * 0.05) * len, p = T.at(s, R.range(-3, 3)); T.iceSpots.push({ x: p.x, y: p.y, r: R.range(3.4, 5.2), a: p.a }); }
+    T.iceAt = (x, y) => T.iceSpots.some((q) => (x - q.x) ** 2 + (y - q.y) ** 2 < q.r * q.r * 0.8);
+  }
+  if (def.theme === 'refinery' || def.theme === 'port') {
+    T.iceSpots = []; const c = def.theme === 'port' ? 3 : 6;
+    for (let i = 0; i < c; i++) { const s = (0.12 + i * 0.86 / c + R() * 0.05) * len, p = T.at(s, R.range(-3.5, 3.5)); T.iceSpots.push({ x: p.x, y: p.y, r: R.range(2, 3), a: p.a }); }
+    T.iceAt = (x, y) => T.iceSpots.some((q) => (x - q.x) ** 2 + (y - q.y) ** 2 < q.r * q.r * 0.8);
+  }
+  // tremplins
+  T.ramps = (def.ramps || []).map((f) => {
+    const ff = rev ? 1 - f : f, s = ff * len, p = T.at(s, 0);
+    return { s, x: p.x, y: p.y, a: p.a, w: 4.2, l: 5.5 };
+  });
+  // emplacements des bonus : répartis, hors de la grille et des tremplins
+  T.pickups = [];
+  const kinds = ['cash', 'cash', 'fix', 'cash', 'ammo', 'cash', 'nitro', 'cash'];
+  const np = Math.max(14, Math.round(len / 34));
+  for (let i = 0; i < np; i++) {
+    const s = (0.05 + 0.92 * (i + 0.25 * R()) / np) * len;
+    if (T.ramps.some((r) => Math.abs(r.s - s) < 16)) continue;
+    const j = Math.floor(s / ds) % n, m = hw[j] - 1.8;
+    const p = T.at(s, R.range(-m, m));
+    T.pickups.push({ kind: kinds[i % kinds.length], x: p.x, y: p.y, s });
+  }
+  for (const c of cuts) { const p = c.pts[c.pts.length >> 1]; T.pickups.push({ kind: 'cash', x: p[0], y: p[1], big: true, s: nearest(p[0], p[1]) * ds }); }
+  // grille de départ : derrière la ligne (s = 0), en quinconce
+  T.grid = (slot) => { const r = T.at(-7 - slot * 5.2, slot % 2 ? 3 : -3); return r; };
+  T.smooth = smooth;
+  return T;
+}

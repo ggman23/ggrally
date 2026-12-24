@@ -1,0 +1,373 @@
+// Simulation de course : physique, collisions, armes, bonus, classement.
+// Pas de DOM ni de Three.js ici ; le rendu lit l'état et consomme `events`.
+import { clamp, clamp01, smooth, wrapAngle, rng } from './util.js';
+import { SURF } from './track.js';
+import { drive, makeProfile } from './ai.js';
+
+const G = 32;
+const CIRC = [-1, 0, 1];               // trois cercles par voiture
+const SURFACE = [
+  { v: 1, g: 1 },                      // asphalte
+  { v: 0.74, g: 0.8 },                 // bas-côté
+  { v: 0.9, g: 0.82 },                 // raccourci
+  { v: 1, g: 0.3 },                    // verglas, huile
+];
+
+export class Race {
+  constructor(track, entrants, opts = {}) {
+    this.track = track;
+    this.laps = opts.laps || track.def.laps;
+    this.R = rng(opts.seed || 1);
+    this.time = 0;
+    this.countdown = opts.countdown ?? 3.6;
+    this.events = [];
+    this.bullets = [];
+    this.mines = [];
+    this.cashUnit = opts.cashUnit || 40;
+    this.pickups = track.pickups.map((p) => ({ ...p, on: true, t: 0 }));
+    this.finishedCount = 0;
+    this.over = false;
+    this.rubber = opts.rubber ?? 1;
+    this.cars = entrants.map((e, i) => this.makeCar(e, i));
+    this.player = this.cars.find((c) => c.isPlayer) || null;
+    this.order = this.cars.slice();
+    this.tmp = { x: 0, y: 0 };
+    this.lastBeep = 99;
+    this.rank();
+  }
+
+  makeCar(e, i) {
+    const g = this.track.grid(e.slot ?? i), st = e.stats;
+    const c = {
+      ...e, id: i, st, x: g.x, y: g.y, a: g.a, px: g.x, py: g.y, pa: g.a, vx: 0, vy: 0, w: 0, spin: 0,
+      z: 0, vz: 0, air: false, pz: 0, i: g.i, prog: -7 - (e.slot ?? i) * 5.2, lap: 0, pos: i + 1,
+      hpMax: st.hp, hp: st.hp * (e.health ?? 1), nitro: 60, ammo: 100, mines: e.mines || 0, spikes: !!e.spikes,
+      fuel: !!e.fuel, kit: !!e.kit, cd: 0, mineCd: 0, hitCd: 0, dead: false, finished: false, finishTime: 0,
+      len: e.car.len, wid: e.car.wid, r: e.car.wid * 0.5, off: (e.car.len - e.car.wid) * 0.5,
+      ctl: { steer: 0, gas: 0, brake: 0, fire: false, turbo: false, mine: false },
+      kills: 0, cash: 0, lapStart: 0, bestLap: Infinity, dmgDealt: 0, dmgTaken: 0, lastHitBy: null, lastHitT: -9,
+      vf: 0, vl: 0, surf: 0, boosting: false, slip: 0, muzzle: 0, wrong: 0, resetT: 0, topSpeed: 0, barrel: 0,
+    };
+    c.ai = { lane: 0, laneT: 0, stuck: 0, rev: 0, think: this.R() * 0.3, fireT: 0, prof: makeProfile(this.track, st, e.skill ?? 0.9), seed: this.R() };
+    return c;
+  }
+
+  emit(type, o = {}) { o.type = type; this.events.push(o); }
+
+  step(dt) {
+    for (const c of this.cars) { c.px = c.x; c.py = c.y; c.pa = c.a; c.pz = c.z; }
+    if (this.countdown > 0) {
+      this.countdown -= dt;
+      const b = Math.ceil(this.countdown);
+      if (b < this.lastBeep && b <= 3) { this.lastBeep = b; this.emit(b > 0 ? 'beep' : 'go', { n: b }); }
+    } else this.time += dt;
+    const live = this.countdown <= 0;
+    for (const c of this.cars) {
+      if (!live) { c.ctl.gas = c.isPlayer ? c.ctl.gas : 1; continue; }
+      if (c.dead) { c.ctl.steer = 0; c.ctl.gas = 0; c.ctl.brake = 0; c.ctl.fire = c.ctl.turbo = c.ctl.mine = false; }
+      else if (!c.isPlayer || c.finished || c.auto) drive(this, c, dt);
+      this.stepCar(c, dt);
+    }
+    if (live) {
+      this.collideCars();
+      this.stepBullets(dt);
+      this.stepMines(dt);
+      this.stepPickups(dt);
+      this.rank();
+    }
+  }
+
+  groundAt(x, y) {
+    for (const r of this.track.ramps) {
+      const c = Math.cos(r.a), s = Math.sin(r.a), dx = x - r.x, dy = y - r.y;
+      const u = dx * c + dy * s, v = -dx * s + dy * c;
+      if (Math.abs(u) < r.l / 2 && Math.abs(v) < r.w / 2 + 0.4) return ((u + r.l / 2) / r.l) * 1.5;
+    }
+    return 0;
+  }
+
+  stepCar(c, dt) {
+    const T = this.track, st = c.st, ctl = c.ctl;
+    let ca = Math.cos(c.a), sa = Math.sin(c.a);
+    let vf = c.vx * ca + c.vy * sa, vl = -c.vx * sa + c.vy * ca;
+    const surf = T.surfaceAt(c.x, c.y); c.surf = surf;
+    const S = SURFACE[surf];
+    const hurt = c.hp < c.hpMax * 0.25 ? 0.93 : 1;
+    let vmax = st.vmax * S.v * hurt * (c.band || 1), acc = st.acc, grip = st.grip * S.g;
+
+    c.boosting = false;
+    if (!c.air && !c.dead) {
+      if (ctl.turbo && c.nitro > 0 && !c.finished) {
+        c.boosting = true; c.nitro = Math.max(0, c.nitro - dt * (c.fuel ? 14 : 27));
+        vmax *= 1.27; acc *= 1.75;
+        if (c.fuel && c.hp > c.hpMax * 0.15) c.hp -= dt * 1.1;
+      } else c.nitro = Math.min(100, c.nitro + dt * 1.6);
+      const gas = c.boosting ? 1 : ctl.gas;
+      if (gas > 0 && vf < vmax) vf += acc * gas * dt * clamp01(1.12 - (Math.max(0, vf) / vmax) ** 2.2);
+      if (vf > vmax) vf -= (vf - vmax) * 2.4 * dt;
+      if (ctl.brake > 0) {
+        if (vf > 0.6) vf = Math.max(0, vf - 46 * S.g * ctl.brake * dt);
+        else if (vf > -11) vf -= acc * 0.7 * ctl.brake * dt;
+      } else if (!gas) vf -= vf * 0.55 * dt;
+      vf -= vf * 0.04 * dt;
+      // adhérence latérale : la voiture glisse un peu, puis franchement au-delà
+      const drift = ctl.brake > 0 && Math.abs(ctl.steer) > 0.3 && vf > 14 ? 0.72 : 1;
+      const dv = clamp(-vl * 9.5 * dt, -grip * drift * dt, grip * drift * dt);
+      vl += dv; vf -= Math.abs(vl) * 0.42 * dt;
+      const yawMax = Math.min(3.15, (grip * 1.16) / Math.max(7, Math.abs(vf))) * (drift < 1 ? 1.22 : 1);
+      const want = ctl.steer * yawMax * smooth(0.3, 6, Math.abs(vf)) * (vf < -0.3 ? -1 : 1);
+      c.w += (want - c.w) * Math.min(1, 11 * dt);
+    } else if (c.dead) { vf -= vf * 1.5 * dt; vl -= vl * 1.8 * dt; c.w *= 1 - 2 * dt; }
+    c.spin *= Math.exp(-3.4 * dt);
+    c.a = wrapAngle(c.a + (c.w + c.spin) * dt);
+    c.vf = vf; c.vl = vl; c.topSpeed = Math.max(c.topSpeed, vf);
+    c.slip = c.air ? 0 : clamp01((Math.abs(vl) - 2.6) / 7);
+    // la vitesse est conservée dans l'ancien repère, puis l'adhérence la réaligne
+    c.vx = vf * ca - vl * sa; c.vy = vf * sa + vl * ca;
+    c.x += c.vx * dt; c.y += c.vy * dt;
+
+    // hauteur : tremplins et chute
+    const g = this.groundAt(c.x, c.y);
+    if (!c.air) {
+      const up = (g - c.z) / dt;
+      if (g >= c.z - 0.02) { c.z = g; c.vz = clamp(up, 0, 11); }
+      else if (c.z - g > 0.12) { c.air = true; c.vz = Math.min(c.vzr || c.vz, 11); this.emit('jump', { car: c }); }
+      if (g > 0) c.vzr = Math.max(0, vf * 0.27);
+    }
+    if (c.air) {
+      c.z += c.vz * dt; c.vz -= G * dt;
+      if (c.z <= g) { this.emit('land', { car: c, x: c.x, y: c.y, v: -c.vz }); c.z = g; c.vz = 0; c.air = false; }
+    }
+
+    this.collideWall(c, dt);
+
+    // progression sur le tour
+    const ni = T.track(c.i, c.x, c.y);
+    let di = ni - c.i; if (di > T.n / 2) di -= T.n; if (di < -T.n / 2) di += T.n;
+    c.i = ni; c.prog += di * T.ds;
+    if (!c.dead) {
+      const lap = Math.floor(c.prog / T.len);
+      if (lap > c.lap && !c.finished) {
+        const lt = this.time - c.lapStart; c.lapStart = this.time; c.lap = lap;
+        if (lt < c.bestLap) c.bestLap = lt;
+        if (lap >= this.laps) this.finish(c);
+        else this.emit('lap', { car: c, lap, time: lt });
+      }
+      const fw = ca * T.tx[ni] + sa * T.ty[ni];
+      if (fw < -0.35 && vf > 4) c.wrong += dt; else c.wrong = 0;
+    }
+
+    c.cd -= dt; c.mineCd -= dt; c.hitCd -= dt; c.muzzle = Math.max(0, c.muzzle - dt * 14);
+    if (c.dead || c.finished) return;
+    if (ctl.fire) this.fire(c);
+    if (ctl.mine) this.dropMine(c);
+    if (c.kit && c.hp < c.hpMax * 0.35) { c.kit = false; c.hp += c.hpMax * 0.4; this.emit('kit', { car: c }); }
+    if (c.hp <= 0) this.wreck(c);
+  }
+
+  finish(c) {
+    c.finished = true; c.finishTime = this.time; this.finishedCount++;
+    this.emit('finish', { car: c, place: this.finishedCount });
+  }
+
+  collideWall(c, dt) {
+    const T = this.track, ca = Math.cos(c.a), sa = Math.sin(c.a), n = this.tmp;
+    let hit = 0, hx = 0, hy = 0;
+    for (const o of CIRC) {
+      const ox = ca * c.off * o, oy = sa * c.off * o, x = c.x + ox, y = c.y + oy;
+      const pen = T.wallAt(x, y) + c.r;
+      if (pen <= 0) continue;
+      T.wallNormal(x, y, n);
+      c.x -= n.x * pen; c.y -= n.y * pen;
+      const vn = c.vx * n.x + c.vy * n.y;
+      if (vn > 0) {
+        const e = c.dead ? 0.1 : 0.32;
+        c.vx -= n.x * vn * (1 + e); c.vy -= n.y * vn * (1 + e);
+        const tx = -n.y, ty = n.x, vt = c.vx * tx + c.vy * ty, f = Math.min(Math.abs(vt), vn * 0.22) * Math.sign(vt);
+        c.vx -= tx * f; c.vy -= ty * f;
+        c.spin -= clamp(((ox * n.y - oy * n.x) * vn) * 0.055, -2.6, 2.6);
+        if (vn > hit) { hit = vn; hx = x + n.x * c.r; hy = y + n.y * c.r; }
+      }
+    }
+    if (hit > 1.5) {
+      this.emit('scrape', { x: hx, y: hy, v: hit, car: c });
+      if (hit > 9 && c.hitCd <= 0 && !c.dead) { c.hitCd = 0.25; this.damage(c, (hit - 9) * 0.55, null, 'mur'); this.emit('crash', { x: hx, y: hy, v: hit, car: c }); }
+    }
+  }
+
+  collideCars() {
+    const C = this.cars;
+    for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) {
+      const A = C[i], B = C[j];
+      if (Math.abs(A.z - B.z) > 1.2) continue;
+      const dx = B.x - A.x, dy = B.y - A.y;
+      if (dx * dx + dy * dy > 40) continue;
+      const ca = Math.cos(A.a), sa = Math.sin(A.a), cb = Math.cos(B.a), sb = Math.sin(B.a), rr = A.r + B.r;
+      let best = 0, nx = 0, ny = 0, cx = 0, cy = 0;
+      for (const p of CIRC) for (const q of CIRC) {
+        const ax = A.x + ca * A.off * p, ay = A.y + sa * A.off * p, bx = B.x + cb * B.off * q, by = B.y + sb * B.off * q;
+        const ex = bx - ax, ey = by - ay, d = Math.hypot(ex, ey), pen = rr - d;
+        if (pen > best) { best = pen; nx = d ? ex / d : 1; ny = d ? ey / d : 0; cx = ax + nx * A.r; cy = ay + ny * A.r; }
+      }
+      if (!best) continue;
+      const mA = A.dead ? 0.6 : A.st.mass, mB = B.dead ? 0.6 : B.st.mass, im = 1 / mA + 1 / mB;
+      A.x -= nx * best * (1 / mA) / im; A.y -= ny * best * (1 / mA) / im;
+      B.x += nx * best * (1 / mB) / im; B.y += ny * best * (1 / mB) / im;
+      const vn = (B.vx - A.vx) * nx + (B.vy - A.vy) * ny;
+      if (vn >= 0) continue;
+      const J = (-1.35 * vn) / im;
+      A.vx -= (J / mA) * nx; A.vy -= (J / mA) * ny; B.vx += (J / mB) * nx; B.vy += (J / mB) * ny;
+      A.spin = clamp(A.spin - ((cx - A.x) * ny - (cy - A.y) * nx) * (J / mA) * 0.1, -4, 4);
+      B.spin = clamp(B.spin + ((cx - B.x) * ny - (cy - B.y) * nx) * (J / mB) * 0.1, -4, 4);
+      const v = -vn;
+      if (v > 2) this.emit('bump', { x: cx, y: cy, v, a: A, b: B });
+      if (v > 4.5) {
+        const fa = ca * nx + sa * ny, fb = -(cb * nx + sb * ny); // qui frappe avec l'avant ?
+        const base = (v - 4.5) * 0.62;
+        const give = (X, f) => (f > 0.6 ? (X.spikes ? 2.6 : 1.25) : 0.8) * Math.sqrt(X.st.mass);
+        if (!B.dead) this.damage(B, base * give(A, fa) * (fb > 0.6 ? 0.8 : 1), A.dead ? null : A, 'choc');
+        if (!A.dead) this.damage(A, base * give(B, fb) * (fa > 0.6 ? 0.55 : 1), B.dead ? null : B, 'choc');
+      }
+    }
+  }
+
+  damage(c, d, by, how) {
+    if (c.dead || c.finished || d <= 0) return;
+    if (c.isPlayer) d *= this.playerDmg ?? 1;
+    c.hp -= d; c.dmgTaken += d;
+    if (by && by !== c) { c.lastHitBy = by; c.lastHitT = this.time; by.dmgDealt += d; }
+    this.emit('hurt', { car: c, d, by, how });
+    if (c.hp <= 0) this.wreck(c);
+  }
+
+  wreck(c) {
+    if (c.dead) return;
+    c.dead = true; c.hp = 0; c.deadT = this.time;
+    const by = c.lastHitBy && this.time - c.lastHitT < 6 ? c.lastHitBy : null;
+    if (by) by.kills++;
+    this.emit('wreck', { car: c, by, x: c.x, y: c.y });
+    for (const o of this.cars) if (o !== c) this.blast(o, c.x, c.y, 6, 14, null);
+  }
+
+  blast(o, x, y, R, pow, by) {
+    const dx = o.x - x, dy = o.y - y, d = Math.hypot(dx, dy);
+    if (d > R || d < 0.01) return;
+    const f = 1 - d / R;
+    o.vx += (dx / d) * pow * f / o.st.mass; o.vy += (dy / d) * pow * f / o.st.mass;
+    o.spin += (this.R() - 0.5) * 7 * f;
+    if (by !== undefined && by !== null) return f;
+    this.damage(o, 7 * f, null, 'souffle');
+    return f;
+  }
+
+  fire(c) {
+    if (c.cd > 0 || c.ammo <= 0) { if (c.ammo <= 0 && c.cd <= 0 && c.isPlayer) { c.cd = 0.3; this.emit('empty', { car: c }); } return; }
+    c.cd = 1 / c.st.gunRate; c.ammo = Math.max(0, c.ammo - 1);
+    c.barrel ^= 1; c.muzzle = 1;
+    const side = c.st.gun === 0 || c.st.gun === 3 ? 0 : (c.barrel ? 0.45 : -0.45);
+    const a = c.a + (this.R() - 0.5) * 0.035, ca = Math.cos(c.a), sa = Math.sin(c.a);
+    const x = c.x + ca * c.len * 0.52 - sa * side, y = c.y + sa * c.len * 0.52 + ca * side;
+    this.bullets.push({ x, y, px: x, py: y, vx: Math.cos(a) * 135 + c.vx * 0.6, vy: Math.sin(a) * 135 + c.vy * 0.6, t: 0.42, by: c, d: c.st.gunDmg, z: 0.8 + c.z });
+    this.emit('shot', { car: c, x, y, a });
+  }
+
+  stepBullets(dt) {
+    const T = this.track;
+    for (let i = this.bullets.length - 1; i >= 0; i--) {
+      const b = this.bullets[i]; b.t -= dt; b.px = b.x; b.py = b.y;
+      let gone = b.t <= 0;
+      const sub = 3, h = dt / sub;
+      for (let s = 0; s < sub && !gone; s++) {
+        b.x += b.vx * h; b.y += b.vy * h;
+        if (T.wallAt(b.x, b.y) > 0.4) { this.emit('ricochet', { x: b.x, y: b.y }); gone = true; break; }
+        for (const c of this.cars) {
+          if (c === b.by || c.z > 1.6) continue;
+          const ca = Math.cos(c.a), sa = Math.sin(c.a);
+          for (const o of CIRC) if ((b.x - c.x - ca * c.off * o) ** 2 + (b.y - c.y - sa * c.off * o) ** 2 < (c.r + 0.15) ** 2) {
+            gone = true; this.emit('bullethit', { x: b.x, y: b.y, car: c, by: b.by });
+            this.damage(c, b.d * (0.85 + this.R() * 0.3), b.by, 'balle'); break;
+          }
+          if (gone) break;
+        }
+      }
+      if (gone) this.bullets.splice(i, 1);
+    }
+  }
+
+  dropMine(c) {
+    if (c.mineCd > 0 || c.mines <= 0 || c.air) return;
+    c.mineCd = 0.7; c.mines--;
+    const x = c.x - Math.cos(c.a) * (c.len * 0.5 + 0.9), y = c.y - Math.sin(c.a) * (c.len * 0.5 + 0.9);
+    this.mines.push({ x, y, t: 0, by: c }); this.emit('minedrop', { x, y, car: c });
+  }
+
+  stepMines(dt) {
+    for (let i = this.mines.length - 1; i >= 0; i--) {
+      const m = this.mines[i]; m.t += dt;
+      if (m.t < 0.45) continue;
+      const hit = this.cars.find((c) => !c.dead && c.z < 0.7 && (c !== m.by || m.t > 2) && (c.x - m.x) ** 2 + (c.y - m.y) ** 2 < 4.4);
+      if (!hit) continue;
+      this.mines.splice(i, 1);
+      this.emit('boom', { x: m.x, y: m.y, big: false });
+      for (const c of this.cars) {
+        const f = this.blast(c, m.x, m.y, 6.5, 17, m.by);
+        if (f) { this.damage(c, 36 * f, m.by, 'mine'); }
+      }
+    }
+  }
+
+  stepPickups(dt) {
+    for (const p of this.pickups) {
+      if (!p.on) { p.t -= dt; if (p.t <= 0) p.on = true; continue; }
+      for (const c of this.cars) {
+        if (c.dead || c.finished || c.z > 1.3 || (c.x - p.x) ** 2 + (c.y - p.y) ** 2 > 6) continue;
+        p.on = false; p.t = p.big ? 26 : p.kind === 'cash' ? 15 : 11;
+        let val = 0;
+        if (p.kind === 'cash') { val = Math.round(this.cashUnit * (p.big ? 3 : 1) * (0.8 + this.R() * 0.5) / 5) * 5; c.cash += val; }
+        else if (p.kind === 'fix') { val = c.hpMax * 0.22; c.hp = Math.min(c.hpMax, c.hp + val); }
+        else if (p.kind === 'ammo') c.ammo = Math.min(100, c.ammo + 40);
+        else if (p.kind === 'nitro') c.nitro = Math.min(100, c.nitro + 50);
+        this.emit('pickup', { x: p.x, y: p.y, kind: p.kind, car: c, val, big: p.big });
+        break;
+      }
+    }
+  }
+
+  rank() {
+    this.order.sort((a, b) => {
+      if (a.finished !== b.finished) return a.finished ? -1 : 1;
+      if (a.finished) return a.finishTime - b.finishTime;
+      if (a.dead !== b.dead) return a.dead ? 1 : -1;
+      if (a.dead) return b.deadT - a.deadT;
+      return b.prog - a.prog;
+    });
+    this.order.forEach((c, i) => { c.pos = i + 1; });
+    const alive = this.cars.filter((c) => !c.dead && !c.finished);
+    if (!this.koDone && this.cars.length > 1 && alive.length === 1 && !this.finishedCount) {
+      this.koDone = true; this.emit('lastman', { car: alive[0] }); this.finish(alive[0]);
+    }
+    this.over = !alive.length;
+  }
+
+  // Remet une voiture au milieu de la piste (touche « replacer » ou IA bloquée).
+  reset(c) {
+    if (c.dead) return;
+    const p = this.track.at(c.i * this.track.ds, 0);
+    c.x = c.px = p.x; c.y = c.py = p.y; c.a = c.pa = p.a; c.vx = c.vy = c.w = c.spin = 0; c.z = c.vz = 0; c.air = false;
+    this.emit('reset', { car: c, x: p.x, y: p.y });
+  }
+
+  // Y a-t-il une cible dans l'axe ? (tir automatique et IA)
+  targetFor(c, range = 48, tol = 0.075) {
+    let best = null, bd = range;
+    for (const o of this.cars) {
+      if (o === c || o.dead) continue;
+      const dx = o.x - c.x, dy = o.y - c.y, d = Math.hypot(dx, dy);
+      if (d > bd) continue;
+      const e = Math.abs(wrapAngle(Math.atan2(dy, dx) - c.a));
+      if (e < tol + 1.1 / Math.max(d, 4)) { best = o; bd = d; }
+    }
+    return best;
+  }
+}
+export { SURF };

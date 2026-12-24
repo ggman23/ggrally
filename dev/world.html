@@ -1,0 +1,10 @@
+<!DOCTYPE html><meta charset="utf-8"><style>@font-face{font-family:"FR Titre";src:url(../fonts/bss-900.woff2);font-weight:900}body{margin:0;background:#777}</style><script type="module">
+import * as THREE from '../vendor/three.module.js';import {World} from '../js/render/world.js';import {buildTrack} from '../js/track.js';import {trackById} from '../js/data/tracks.js';import {buildCar} from '../js/render/carmodel.js';import {CARS} from '../js/data/cars.js';
+await document.fonts.load('900 40px "FR Titre"');const q=new URLSearchParams(location.search);
+const r=new THREE.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.toneMapping=THREE.ACESFilmicToneMapping;
+const T=buildTrack(trackById(q.get('t')||'port'));let t=performance.now();const w=new World(r,T,{shadow:2048,bake:2048,terrain:2});await w.build();console.log('build',(performance.now()-t).toFixed(0));r.toneMappingExposure=w.th.expo;
+const s=+(q.get('s')||0),h=+(q.get('h')||46),p=T.at(s*T.len);
+const cols=['#d9280f','#1f5fd6','#ffc814','#23272b'];for(let i=0;i<4;i++){const c=buildCar(CARS[i+1],{color:cols[i],pattern:['bandes','eclair','damier','fleche'][i],num:i*7+3});const g=T.at(s*T.len+8-i*7,i%2?3:-3);c.position.set(g.x,0,g.y);c.rotation.y=-g.a;w.scene.add(c)}
+const c=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,1,600);const tilt=.4;c.position.set(p.x,h*Math.cos(tilt),p.y+h*Math.sin(tilt));c.lookAt(p.x,0,p.y);if(h>100){w.shadowR=200;w.scene.fog=null}
+w.setStart(3);w.update(.016,{x:p.x,z:p.y});r.render(w.scene,c);console.log('calls',r.info.render.calls,'tris',r.info.render.triangles);document.title='ok';
+</script>
