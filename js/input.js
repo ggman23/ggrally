@@ -18,12 +18,12 @@ export class Input {
       if ((T.fire || T.turbo || T.mine) && !T.brake) T.gas = 1; this.touch = T; for (const [k, , b] of R) b.classList.toggle('on', !!T[k]);
     }; for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) root.addEventListener(ev, read, { passive: false });
   }
-  read(ctl, race, me) {
+  read(ctl, race, me, dt = 1 / 60) {
     const K = this.keys, k = (...a) => a.some((q) => K.has(q)), t = this.touch; let steer = (k('ArrowRight', 'KeyD') || t.r ? 1 : 0) - (k('ArrowLeft', 'KeyA') || t.l ? 1 : 0), gas = k('ArrowUp', 'KeyW') || t.gas ? 1 : 0, brake = k('ArrowDown', 'KeyS') || t.brake ? 1 : 0, fire = k('Space', 'ControlRight') || !!t.fire, turbo = k('ShiftLeft', 'ShiftRight', 'KeyN') || !!t.turbo, mine = k('KeyX', 'KeyC') || !!t.mine;
     const p = navigator.getGamepads?.().find?.((g) => g && g.connected && g.mapping === 'standard'); if (p) { const b = (i) => p.buttons[i]?.value > 0.2, ax = Math.abs(p.axes[0]) > 0.16 ? p.axes[0] : 0; if (ax || b(14) || b(15)) steer = ax || (b(15) ? 1 : -1); if (b(7) || b(12)) gas = Math.max(p.buttons[7].value, b(12) ? 1 : 0); if (b(6) || b(13)) brake = 1; fire ||= b(0) || b(5); turbo ||= b(2) || b(4); mine ||= b(1); if (b(9) && !this.pStart) this.on.key?.('Escape', { preventDefault() {} }); this.pStart = b(9); if (b(3) && !this.pY) this.on.key?.('KeyR', { preventDefault() {} }); this.pY = b(3); }
     if (this.isTouch && this.o.autoGas && !brake) gas = 1; if ((this.o.autoFire === 'always' || (this.o.autoFire === 'touch' && this.isTouch)) && !fire && me && race.countdown <= 0 && me.ammo > 0) fire = !!race.targetFor(me, 42, 0.05);
     // direction progressive : plus douce qu'un tout-ou-rien
-    const sp = (this.s ??= 0), rate = steer === 0 ? 0.2 : Math.sign(steer) !== Math.sign(sp) && sp ? 0.32 : 0.13; this.s = sp + (steer - sp) * rate; if (Math.abs(this.s) < 0.01) this.s = 0; ctl.steer = this.s; ctl.gas = gas; ctl.brake = brake; ctl.fire = fire; ctl.turbo = turbo; ctl.mine = mine;
+    const sp = (this.s ??= 0), k7 = steer === 0 ? 14 : Math.sign(steer) !== Math.sign(sp) && sp ? 23 : 8.5; this.s = sp + (steer - sp) * (1 - Math.exp(-k7 * dt)); if (Math.abs(this.s) < 0.01) this.s = 0; ctl.steer = this.s; ctl.gas = gas; ctl.brake = brake; ctl.fire = fire; ctl.turbo = turbo; ctl.mine = mine;
   }
   buzz(ms) { if (this.o.vibrate && this.isTouch) try { navigator.vibrate?.(ms); } catch { /* non pris en charge */ } }
 }

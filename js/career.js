@@ -76,13 +76,17 @@ export function contractDone(ct, me, race) {
   return false;
 }
 
+// Rythme d'un adversaire : 1 = plein potentiel de la voiture.
+export const paced = (st, k) => ({ ...st, vmax: st.vmax * k, acc: st.acc * k, grip: st.grip * k * k });
+
 // Voitures des adversaires : suivent la série et l'avancée de la carrière.
 export function rivalSetup(id, tier, c, i, R) {
   const d = DRIVERS.find((q) => q.id === id), pr = c.round + c.level * 12;
   const base = { 1: [0, 0, 1, 0, 0], 2: [1, 1, 2, 1, 2], 3: [3, 3, 4, 3, 4] }[tier][i % 5], bump = { 1: pr > 4 ? 1 : 0, 2: pr > 12 ? 1 : 0, 3: pr > 24 ? 1 : 0 }[tier];
   const car = CARS[Math.min(5, base + (R() < 0.6 ? bump : 0))]; const f = clamp((pr - { 1: 1, 2: 5, 3: 13 }[tier]) / 11, 0, 1) + c.level * 0.3, lv = (m, k) => clamp(Math.floor(R() * 1.4 + f * k), 0, m);
   const up = { engine: lv(4, 2.4), tires: lv(4, 2.4), armor: lv(4, 2), gun: lv(3, 1.6) };
-  return { did: id, name: d.name, color: d.color, color2: d.helmet[1], pattern: d.helmet[3], num: 11 + DRIVERS.indexOf(d) * 5, car, up, stats: carStats(car, up), skill: clamp(d.skill + c.level * 0.03 - (tier === 1 ? 0.03 : 0), 0.6, 1.05), aggr: d.aggr, mines: d.aggr > 0.6 ? tier : R() < 0.3 ? 1 : 0, spikes: d.aggr > 0.85 };
+  const stats = paced(carStats(car, up), { 1: 0.895 + 0.075 * clamp(pr / 9, 0, 1), 2: 0.925 + 0.06 * clamp((pr - 4) / 12, 0, 1), 3: 0.95 + 0.05 * clamp((pr - 12) / 14, 0, 1) }[tier]);
+  return { did: id, name: d.name, color: d.color, color2: d.helmet[1], pattern: d.helmet[3], num: 11 + DRIVERS.indexOf(d) * 5, car, up, stats, skill: clamp(d.skill + c.level * 0.03 - (tier === 1 ? 0.03 : 0), 0.6, 1.05), aggr: d.aggr, mines: d.aggr > 0.6 ? tier : R() < 0.3 ? 1 : 0, spikes: d.aggr > 0.85 };
 }
 export function mySetup(c) {
   const car = carById(c.car); return { isPlayer: true, did: 'me', name: c.name, color: c.color, color2: c.color2, pattern: c.pattern, num: c.num, car, up: { ...c.up }, stats: carStats(car, c.up), health: Math.max(0.35, c.health), mines: c.items.mines, spikes: c.items.spikes, fuel: c.items.fuel, kit: c.items.kit, skill: 0.9, aggr: 0.6 };
@@ -91,6 +95,8 @@ export function entrants(c, offer) {
   const R = rng(c.seed + c.round * 31 + offer.tier * 7), L = offer.duel ? [{ did: 'boss', name: BOSS.name, color: BOSS.color, color2: '#ffb000', pattern: 'rivets', num: 0, car: BOSS_CAR, up: { engine: 2 + c.level, tires: 2 + c.level, armor: Math.min(4, c.level), gun: 3 }, stats: carStats(BOSS_CAR, { engine: c.level, tires: c.level, armor: c.level, gun: 3 }), skill: 1, aggr: 1, mines: 6, spikes: true }] : offer.rivals.map((id, i) => rivalSetup(id, offer.tier, c, i, R));
   L.push(mySetup(c)); return L.map((e, i) => ({ ...e, slot: i }));
 }
+// Les rivaux ménagent un peu les débutants.
+export const heatOf = (c, o) => (o.duel ? 1 : clamp({ 1: 0.32, 2: 0.6, 3: 0.8 }[o.tier] + c.round * 0.025 + c.level * 0.2, 0, 1));
 export const duelOffer = () => ({ duel: true, tier: 3, track: 'bastion', reverse: false, laps: 5, rivals: ['boss'], contract: null });
 
 // Applique le résultat d'une course ; renvoie le détail des gains.

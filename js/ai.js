@@ -23,7 +23,7 @@ export function drive(race, c, dt) {
     // élastique léger autour du joueur : les courses restent disputées
     if (P && P !== c && !P.dead && race.rubber) {
       const gap = c.prog - P.prog;
-      c.band = 1 + clamp(-gap / 160, -0.09, 0.07) * race.rubber;
+      c.band = 1 + clamp(-gap / 140, -0.11, 0.07) * race.rubber;
     }
     const lim = T.hw[i] - 1.7, base = T.line[(i + 8) % n];
     let lane = 0;
@@ -63,7 +63,7 @@ export function drive(race, c, dt) {
     // armes
     if (!c.finished) {
       const tg = race.targetFor(c, 34 + 14 * skill);
-      if (tg && c.ammo > 0 && race.R() < 0.25 + 0.7 * c.aggr) A.fireT = 0.15 + race.R() * 0.5 * c.aggr;
+      if (tg && c.ammo > 0 && race.R() < (0.25 + 0.7 * c.aggr) * (tg === P ? race.heat : 1)) A.fireT = 0.15 + race.R() * 0.5 * c.aggr;
       ctl.mine = false;
       if (c.mines > 0 && race.time > 8 && race.R() < 0.1 * c.aggr) {
         for (const o of race.cars) if (o !== c && !o.dead) {
@@ -85,6 +85,7 @@ export function drive(race, c, dt) {
   let vt = 1e9;
   const h = Math.max(1, Math.round(vf * 0.1 / T.ds));
   for (let q = 0; q <= h + 1; q++) vt = Math.min(vt, A.prof[(i + q) % n]);
+  if (c.band < 1) vt *= c.band; // un meneur isolé lève un peu le pied
   if (c.finished) vt = Math.min(vt, c.st.vmax * 0.6);
   if (Math.abs(err) > 0.5) vt = Math.min(vt, 13);
 

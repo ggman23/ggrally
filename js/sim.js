@@ -28,6 +28,7 @@ export class Race {
     this.finishedCount = 0;
     this.over = false;
     this.rubber = opts.rubber ?? 1;
+    this.assist = opts.assist ?? 0; this.heat = opts.heat ?? 1; // acharnement sur le joueur
     this.cars = entrants.map((e, i) => this.makeCar(e, i));
     this.player = this.cars.find((c) => c.isPlayer) || null;
     this.order = this.cars.slice();
@@ -117,6 +118,13 @@ export class Race {
       const yawMax = Math.min(3.15, (grip * 1.16) / Math.max(7, Math.abs(vf))) * (drift < 1 ? 1.22 : 1);
       const want = ctl.steer * yawMax * smooth(0.3, 6, Math.abs(vf)) * (vf < -0.3 ? -1 : 1);
       c.w += (want - c.w) * Math.min(1, 11 * dt);
+      // aide du joueur : volant presque droit, la voiture se réaligne sur la piste qui vient
+      if (c.isPlayer && this.assist && !c.auto && vf > 9 && !c.finished) {
+        const j = (c.i + Math.round((vf * 0.3) / T.ds)) % T.n, d = wrapAngle(Math.atan2(T.ty[j], T.tx[j]) - c.a), free = 1 - Math.min(1, Math.abs(ctl.steer) / 0.45);
+        if (Math.abs(d) < 0.8) c.a += d * free * this.assist * dt;
+        // braquer trop loin de l'axe de la piste devient progressivement plus dur
+        if (Math.sign(d) !== Math.sign(ctl.steer) && Math.abs(d) > 0.42 && Math.abs(d) < 1.3) c.w *= 1 - Math.min(1, (Math.abs(d) - 0.42) * 7 * this.assist * dt);
+      }
     } else if (c.dead) { vf -= vf * 1.5 * dt; vl -= vl * 1.8 * dt; c.w *= 1 - 2 * dt; }
     c.spin *= Math.exp(-3.4 * dt);
     c.a = wrapAngle(c.a + (c.w + c.spin) * dt);
