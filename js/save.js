@@ -2,8 +2,10 @@
 // quand la page tourne sur claude.ai (base privée de l'utilisateur).
 import { sanitize } from './career.js';
 const K = 'ferraille-royale', KO = K + '-options';
-const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+// Dans l'application Android, les données vont dans les préférences du téléphone.
+export const NATIVE = globalThis.FRNative || null;
+const get = (k) => { try { return JSON.parse(NATIVE ? NATIVE.lire(k) : localStorage.getItem(k)); } catch { return null; } };
+const put = (k, v) => { try { const s = JSON.stringify(v); if (NATIVE) NATIVE.ecrire(k, s); else localStorage.setItem(k, s); return true; } catch { return false; } };
 export const DEFAULTS = { music: 0.7, sfx: 0.9, mute: false, quality: 'auto', follow: false, tags: true, autoGas: false, autoFire: 'touch', vibrate: true, size: 1, diff: 1, swap: false };
 export const loadOptions = () => ({ ...DEFAULTS, ...(get(KO) || {}) });
 export const saveOptions = (o) => put(KO, o);

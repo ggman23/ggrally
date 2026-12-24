@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="fond">#17181a</color>
+  <style name="Jeu" parent="android:Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/fond</item>
+    <item name="android:colorAccent">#d4280f</item>
+    <item name="android:statusBarColor">@color/fond</item>
+    <item name="android:navigationBarColor">@color/fond</item>
+  </style>
+</resources>

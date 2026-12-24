@@ -4,7 +4,7 @@ import * as C from './career.js';
 import { CARS, UPGRADES, ITEMS, carById, carStats, upgradePrice, itemPrice } from './data/cars.js';
 import { DRIVERS, BOSS, PLAYER_COLORS, HELMET_PATTERNS } from './data/drivers.js';
 import { TRACKS, trackById } from './data/tracks.js';
-import { exportCode, importCode } from './save.js';
+import { exportCode, importCode, NATIVE } from './save.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const PNAME = { bandes: 'Bandes', fleche: 'Flèches', eclair: 'Éclair', damier: 'Damier', cible: 'Cible', croix: 'Croix', rivets: 'Pare-chocs' };
@@ -43,7 +43,7 @@ export class UI {
 
   title() {
     const c = this.app.career; this.set('title', `<div class="title"><div><h1 class="logo"><b>Ferraille</b><i>Royale</i></h1><p>${c ? `${esc(c.name)}, ${ordinal(C.rankOf(c))} au classement, ${money(c.cash)} en poche.` : 'Seize pilotes, huit circuits, une seule règle : arriver entier, ou arriver premier.'}</p></div>
-      <div><div class="menu">${c ? '<button class="btn go big" data-f data-a="hub">Reprendre la carrière</button>' : '<button class="btn go big" data-f data-a="new">Commencer une carrière</button>'}<button class="btn big" data-a="free">Course libre</button>${c ? '<button class="btn alt" data-a="new">Nouvelle carrière</button>' : ''}<button class="btn alt" data-a="help">Commandes</button><button class="btn alt" data-a="options">Options</button><button class="btn alt" data-a="full">Plein écran</button></div><p class="cloud" id="cloud">${this.cloudTxt || ''}</p></div></div>`);
+      <div><div class="menu">${c ? '<button class="btn go big" data-f data-a="hub">Reprendre la carrière</button>' : '<button class="btn go big" data-f data-a="new">Commencer une carrière</button>'}<button class="btn big" data-a="free">Course libre</button>${c ? '<button class="btn alt" data-a="new">Nouvelle carrière</button>' : ''}<button class="btn alt" data-a="help">Commandes</button><button class="btn alt" data-a="options">Options</button>${NATIVE ? '<button class="btn alt" data-a="exit">Quitter</button>' : '<button class="btn alt" data-a="full">Plein écran</button>'}</div><p class="cloud" id="cloud">${this.cloudTxt || ''}</p></div></div>`);
   }
   profile() {
     const d = this.draft, sw = (k, L) => L.map((v) => `<button data-a="d" data-v="${k}:${v}" style="background:${v}" aria-label="Couleur ${v}" aria-pressed="${d[k] === v}"></button>`).join('');
@@ -97,6 +97,7 @@ export class UI {
     this.set('options', `<div class="modal dim"><div class="plate"><h2>Options</h2><div class="scroll"><div class="opts">${sl('music', 'Musique')}${sl('sfx', 'Bruitages')}${se('diff', 'Difficulté', [[0, 'Détendue'], [1, 'Normale'], [2, 'Coriace']])}${se('quality', 'Graphismes', [['auto', 'Automatiques'], ['high', 'Élevés'], ['medium', 'Moyens'], ['low', 'Légers']])}${se('follow', 'Caméra', [[false, 'Fixe'], [true, 'Derrière la voiture']])}${se('autoFire', 'Tir automatique', [['touch', 'Au doigt'], ['always', 'Toujours'], ['never', 'Jamais']])}${ck('tags', 'Noms des adversaires')}${ck('autoGas', 'Accélération automatique (tactile)')}${se('size', 'Taille des touches', [[0.85, 'Petite'], [1, 'Normale'], [1.18, 'Grande']])}${ck('swap', 'Touches pour gaucher')}${ck('vibrate', 'Vibrations')}
       ${this.app.career ? `<div class="full field"><span>Emporter sa carrière sur un autre appareil</span><textarea id="code" spellcheck="false" aria-label="Code de sauvegarde" placeholder="Colle ici un code FR1…"></textarea><div class="acts"><button class="btn alt" data-a="copy">Copier mon code</button><button class="btn alt" data-a="paste">Charger ce code</button></div><small id="code-m"></small></div>` : `<div class="full field"><span>Reprendre une carrière d'un autre appareil</span><textarea id="code" spellcheck="false" aria-label="Code de sauvegarde" placeholder="Colle ici un code FR1…"></textarea><div class="acts"><button class="btn alt" data-a="paste">Charger ce code</button></div><small id="code-m"></small></div>`}</div></div><div class="acts"><button class="btn go" data-f data-back data-a="back">Fermer</button></div></div></div>`);
   }
+  back1() { const b = $('[data-back]', this.el) || (this.screen === 'res' && $('[data-f]', this.el)); if (b) b.click(); return !!b || this.screen !== 'title'; }
   goBack() { const b = this.back; this.back = null; if (b === 'pause') this.pause(); else if (b === 'hub') this.hub(); else this.title(); }
 
   input(t, done) {
@@ -108,13 +109,13 @@ export class UI {
     const A = this.app, c = A.career, ok = (r, s = 'buy') => { A.sound.ui(r ? s : 'no'); if (r) { A.save(); A.refreshGarage(); } this.hub(); };
     if (!['repair', 'upg', 'car', 'item'].includes(a)) A.sound.ui('click');
     switch (a) {
-      case 'title': A.toTitle(); break; case 'hub': A.toHub(); break; case 'free': A.toFree(); break; case 'full': A.fullscreen(); break;
+      case 'title': A.toTitle(); break; case 'hub': A.toHub(); break; case 'free': A.toFree(); break; case 'full': A.fullscreen(); break; case 'exit': NATIVE.quitter(); break;
       case 'new': if (c && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Effacer et recommencer ?'; break; } A.toProfile(); break;
       case 'd': { const [k, x] = v.split(':'); this.draft[k] = x; A.previewDraft(); this.profile(); break; } case 'create': A.createCareer(this.draft); break;
       case 'tab': this.tab = v; this.hub(); break; case 'repair': ok(C.repair(c), 'wrench'); break; case 'upg': ok(C.buyUpgrade(c, v), 'wrench'); break; case 'car': ok(C.buyCar(c, v)); break; case 'item': ok(C.buyItem(c, v)); break;
       case 'go': A.startCareerRace(v === 'duel' ? C.duelOffer() : A.offers[+v]); break; case 'gofree': A.startFreeRace(this.free); break; case 'champ': this.champion(); break; case 'season': C.nextSeason(c); A.save(); A.toHub(); break;
       case 'resume': A.resume(); break; case 'quit': A.quit(); break; case 'help': this.help(); break; case 'options': this.options(); break; case 'back': this.goBack(); break;
-      case 'copy': { const s = exportCode(c); $('#code').value = s; $('#code').select(); let done = false; try { await navigator.clipboard.writeText(s); done = true; } catch { /* le code reste sélectionné */ } const m = $('#code-m'); if (m) m.textContent = done ? 'Code copié. Colle-le dans les options sur l\'autre appareil.' : 'Code affiché : sélectionne-le et copie-le.'; break; }
+      case 'copy': { const s = exportCode(c); $('#code').value = s; $('#code').select(); let done = false; try { if (NATIVE) NATIVE.copier(s); else await navigator.clipboard.writeText(s); done = true; } catch { /* le code reste sélectionné */ } const m = $('#code-m'); if (m) m.textContent = done ? 'Code copié. Colle-le dans les options sur l\'autre appareil.' : 'Code affiché : sélectionne-le et copie-le.'; break; }
       case 'paste': { const n = importCode($('#code').value), m = $('#code-m'); if (!n) { m.textContent = 'Ce code n\'est pas valide. Il doit commencer par FR1.'; A.sound.ui('no'); break; } n.t = Date.now(); A.career = n; A.save(); m.textContent = `Carrière de ${n.name} chargée.`; if (this.back !== 'pause') this.back = 'title'; break; }
     }
   }

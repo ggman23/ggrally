@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="fr.ferrailleroyale.jeu">
+  <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+  <uses-feature android:name="android.hardware.gamepad" android:required="false" />
+  <application
+      android:label="Ferraille Royale"
+      android:icon="@mipmap/icone"
+      android:theme="@style/Jeu"
+      android:appCategory="game"
+      android:hardwareAccelerated="true"
+      android:allowBackup="true"
+      android:fullBackupContent="@xml/sauvegarde"
+      android:dataExtractionRules="@xml/transfert">
+    <activity
+        android:name=".Jeu"
+        android:exported="true"
+        android:launchMode="singleTask"
+        android:screenOrientation="sensorLandscape"
+        android:windowSoftInputMode="adjustPan"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|touchscreen">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

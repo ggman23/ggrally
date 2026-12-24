@@ -13,7 +13,7 @@ import { Garage } from './render/garage.js';
 import { UI } from './ui.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
-import { loadOptions, saveOptions, loadCareer, saveCareer, localSave, connectCloud } from './save.js';
+import { loadOptions, saveOptions, loadCareer, saveCareer, localSave, connectCloud, NATIVE } from './save.js';
 
 const $ = (s) => document.querySelector(s), H = 1 / 120;
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -45,7 +45,7 @@ class App {
   save() { this.career.t = Date.now(); saveCareer(this.career); }
   // reprend une carrière venue d'un autre appareil
   adopt(c) { if (this.mode === 'race' && !this.offer?.free) { this.later = c; return; } this.career = c; localSave(c); const s = this.ui.screen; if (s === 'title') this.ui.title(); else if (s === 'hub') this.toHub(); else if (s === 'profile') this.toTitle(); }
-  fullscreen() { const d = document; try { if (d.fullscreenElement) { d.exitFullscreen(); return; } const p = d.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); p?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch { /* refusé par le navigateur */ } }
+  fullscreen() { if (NATIVE) return; const d = document; try { if (d.fullscreenElement) { d.exitFullscreen(); return; } const p = d.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); p?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch { /* refusé par le navigateur */ } }
   track(id, rev) { return (this.tracks[id + !!rev] ||= buildTrack(trackById(id), { reverse: rev })); }
   fade(on) { $('#fade').classList.toggle('on', on); return new Promise((r) => setTimeout(r, on ? 340 : 20)); }
 
@@ -134,10 +134,17 @@ class App {
   }
 }
 
+// place prise par la caméra, donnée par l'application Android
+if (NATIVE) globalThis.frMarges = (...m) => { ['--sl', '--st', '--sr', '--sb'].forEach((k, i) => document.documentElement.style.setProperty(k, m[i] + 'px')); };
+
 async function boot() {
   const wait = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]); await wait(Promise.all(['900 40px "FR Titre"', '800 40px "FR Titre"', '600 40px "FR Titre"', '600 20px "FR Texte"', '700 20px "FR Texte"'].map((f) => document.fonts.load(f))).catch(() => {}), 4000);
   let app; try { app = new App(); } catch (e) { console.error(e); $('#ui').innerHTML = '<div class="modal"><div class="plate"><h2>Affichage 3D indisponible</h2><p>Ferraille Royale a besoin de WebGL 2. Active l\'accélération matérielle dans ton navigateur, ou essaie avec Chrome, Edge ou Firefox à jour.</p></div></div>'; return; }
   globalThis.fr = app; requestAnimationFrame((t) => app.frame(t)); await app.toTitle();
+  if (NATIVE) { // application Android : son dès l'ouverture, bouton Retour, mise en veille, encoche
+    app.sound.unlock(); globalThis.frPause = () => app.pause();
+    globalThis.frBack = () => { if (app.busy) return true; if (app.mode === 'race' && !app.paused && !app.done) { app.pause(); return true; } return app.ui.back1(); };
+  }
   connectCloud(() => app.career, (c) => app.adopt(c)).then((ok) => { if (!ok) return; app.ui.cloudTxt = 'Carrière synchronisée entre tes appareils.'; if (app.ui.screen === 'title') app.ui.title(); });
   // hébergé soi-même en https : installable et jouable hors ligne
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !globalThis.claude && document.querySelector('script[src="js/main.js"]')) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.append(l); navigator.serviceWorker.register('sw.js').catch(() => {}); }

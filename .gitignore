@@ -1,3 +1,7 @@
 node_modules/
 *.log
 .DS_Store
+*.p12
+*.keystore
+*.jks
+android/out/

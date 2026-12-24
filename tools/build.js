@@ -2,7 +2,7 @@
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 const root = new URL('..', import.meta.url).pathname;
-const js = await build({ entryPoints: [root + 'js/main.js'], bundle: true, minify: true, format: 'iife', target: 'es2022', write: false, legalComments: 'none' });
+const js = await build({ entryPoints: [root + 'js/main.js'], bundle: true, minify: true, format: 'iife', target: 'es2020', write: false, legalComments: 'none' });
 const css = await build({ entryPoints: [root + 'css/style.css'], bundle: true, minify: true, loader: { '.woff2': 'dataurl' }, write: false });
 const icon = 'data:image/svg+xml;base64,' + readFileSync(root + 'icon.svg').toString('base64');
 let html = readFileSync(root + 'index.html', 'utf8');

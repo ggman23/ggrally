@@ -8,6 +8,8 @@ Course de combat vue de dessus, en 3D, dans l'esprit des jeux d'arcade armés de
 
 **Sans rien installer** : télécharge `dist/ferraille-royale.html` et ouvre-le dans Chrome, Edge ou Firefox. Tout le jeu tient dans ce fichier, connexion inutile.
 
+**Sur Android** : installe `dist/ferraille-royale.apk` (Android 8 ou plus récent). L'application n'utilise pas Internet.
+
 **Depuis le code** (PC et téléphone sur le même Wi-Fi) :
 
 ```bash
@@ -53,6 +55,8 @@ npm test
 ```bash
 npm run build
 ```
+
+L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-tools 35.0.1). La clé de signature n'est pas dans le dépôt : une mise à jour doit être signée avec la même clé, sinon Android oblige à désinstaller l'ancienne version.
 
 `js/sim.js`, `js/ai.js`, `js/track.js` et `js/career.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, le son synthétisé dans `js/audio.js`.
 
