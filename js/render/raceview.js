@@ -27,7 +27,7 @@ export class RaceView {
     if (night) { const b = new THREE.Mesh((this.bg ||= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), (this.bm ||= new THREE.MeshBasicMaterial({ map: beam(), color: new THREE.Color(1, 0.92, 0.72), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.6 }))); b.scale.set(21, 1, 13); b.position.set(c.len * 0.5 + 10.3, 0.09, 0); b.renderOrder = 5; g.add(b); v.beam = b; }
     { const t = new THREE.Mesh((this.tg ||= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), (this.tm ||= new THREE.MeshBasicMaterial({ map: glow(), color: new THREE.Color(2.2, 0.12, 0.05), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.6 }))); t.scale.set(4.4, 1, 4.4); t.position.set(-c.len * 0.5 - 0.9, 0.08, 0); t.renderOrder = 5; g.add(t); v.brake = t; }
     if (!c.isPlayer) { const k = cv(256, 56), t = tex(k, { repeat: false, mip: false }), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })); s.renderOrder = 30; this.world.scene.add(s); v.tag = { k, t, s }; }
-    else { const m = new THREE.Mesh((this.ag ||= new THREE.ConeGeometry(0.42, 0.8, 4).rotateX(Math.PI)), (this.am ||= new THREE.MeshBasicMaterial({ color: new THREE.Color(c.color || '#d9280f').multiplyScalar(1.6), depthTest: false, transparent: true }))); m.renderOrder = 31; this.world.scene.add(m); v.arrow = m; }
+    else { const m = new THREE.Mesh((this.ag ||= new THREE.ConeGeometry(0.55, 1, 4).rotateX(Math.PI)), (this.am ||= new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc21a').multiplyScalar(1.5), depthTest: false, transparent: true }))); m.renderOrder = 31; this.world.scene.add(m); v.arrow = m; }
     return v;
   }
   drawTag(v) {
@@ -84,7 +84,7 @@ export class RaceView {
         if (c.boosting) for (const s of [-1, 1]) { const e = u.exhaust; fx.boost(x + ca * e.x - sa * e.z * s, 0.45 + y, z + sa * e.x + ca * e.z * s, c.vx, c.vy, ca, sa); }
       }
       if (v.tag) { const s = v.tag.s; s.visible = this.opts.tags && vis && !c.dead; if (s.visible) { const h = Math.round(f * 40); if (h !== v.hp) { v.hp = h; this.drawTag(v); } const cw = Math.cos(this.yaw), sw = Math.sin(this.yaw); s.position.set(x - sw * -2.5 * 0 + 0, 2.3 + y, z); s.position.x += -Math.sin(this.yaw) * 2.6; s.position.z += -Math.cos(this.yaw) * 2.6; const q = (this.V / 38) * this.tagK; s.scale.set(5.4 * q, 1.18 * q, 1); } }
-      if (v.arrow) { v.arrow.position.set(x, 3.1 + y + Math.sin(Tn * 5) * 0.18, z); v.arrow.rotation.y = Tn * 2; v.arrow.visible = !c.dead && !c.finished; focus = v; }
+      if (v.arrow) { v.arrow.position.set(x, 3.4 + y + Math.sin(Tn * 5) * 0.18, z); v.arrow.rotation.y = Tn * 2; v.arrow.visible = !c.dead && !c.finished; focus = v; }
     }
     focus ||= this.cars.find((v) => v.c === (this.watch || race.order[0])) || this.cars[0]; if (focus.c.dead && this.watch) focus = this.cars[this.watch.id];
     if (!still) {

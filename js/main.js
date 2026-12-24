@@ -121,14 +121,22 @@ class App {
     else if (this.mode === 'demo') { const w = this.view.watch; if (w && w.dead && r.time - w.deadT > 3) this.view.watch = r.order[0]; if (r.over && !this.redo) { this.redo = true; this.view.watch = null; this.mode = null; this.toTitle().then(() => (this.redo = false)); } }
   }
   // ajuste la définition pour tenir la cadence
-  adapt(dt) { this.ft += dt; this.fn++; if (this.fn < 50) return; const a = this.ft / this.fn; this.ft = this.fn = 0; if (this.opts.quality !== 'auto') return; const s = this.scale; if (a > 0.0205) this.scale = Math.max(0.55, s * 0.88); else if (a < 0.0128 && s < 1) this.scale = Math.min(1, s * 1.07); if (Math.abs(s - this.scale) > 0.01) this.resize(); }
+  adapt(dt) {
+    this.ft += dt; this.fn++; if (this.fn < 50) return; const a = this.ft / this.fn; this.ft = this.fn = 0; if (this.opts.quality !== 'auto' || this.capped) return; const s = this.scale;
+    if (a > 0.0205) {
+      // si réduire l'image ne change rien (écran bridé à 30 Hz, économie d'énergie), on rend la netteté
+      if (s === 1) this.a0 = a; this.scale = Math.max(0.55, s * 0.88); if (this.scale < 0.7 && this.a0 && a > this.a0 * 0.93) { this.scale = 1; this.capped = true; }
+    } else if (a < 0.0128 && s < 1) this.scale = Math.min(1, s * 1.07);
+    if (Math.abs(s - this.scale) > 0.01) this.resize();
+  }
 }
 
 async function boot() {
   const wait = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]); await wait(Promise.all(['900 40px "FR Titre"', '800 40px "FR Titre"', '600 40px "FR Titre"', '600 20px "FR Texte"', '700 20px "FR Texte"'].map((f) => document.fonts.load(f))).catch(() => {}), 4000);
   let app; try { app = new App(); } catch (e) { console.error(e); $('#ui').innerHTML = '<div class="modal"><div class="plate"><h2>Affichage 3D indisponible</h2><p>Ferraille Royale a besoin de WebGL 2. Active l\'accélération matérielle dans ton navigateur, ou essaie avec Chrome, Edge ou Firefox à jour.</p></div></div>'; return; }
-  globalThis.fr = app; requestAnimationFrame((t) => app.frame(t)); await app.toTitle(); document.title = document.title;
+  globalThis.fr = app; requestAnimationFrame((t) => app.frame(t)); await app.toTitle();
   connectCloud(() => app.career).then((s) => { if (!s.ok) return; app.ui.cloudTxt = 'Carrière synchronisée entre tes appareils.'; if (s.career && app.mode !== 'race') { app.career = s.career; app.save(); } if (app.ui.screen === 'title') app.ui.title(); });
-  if ('serviceWorker' in navigator && location.protocol === 'https:' && !globalThis.claude) navigator.serviceWorker.register('sw.js').catch(() => {});
+  // hébergé soi-même en https : installable et jouable hors ligne
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !globalThis.claude && document.querySelector('script[src="js/main.js"]')) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.append(l); navigator.serviceWorker.register('sw.js').catch(() => {}); }
 }
 boot();

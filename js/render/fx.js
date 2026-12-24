@@ -20,7 +20,7 @@ export class Fx {
     ATLAS ||= particleAtlas();
     this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { t: { value: ATLAS } }, toneMapped: false,
       vertexShader: `attribute vec4 iP, iV, iC; attribute vec2 iM; varying vec2 vU; varying vec4 vC; varying float vA; void main(){ vec4 m = viewMatrix*vec4(iP.xyz,1.); vec2 a = vec2(cos(iV.w), sin(iV.w)); float st = 1.; vec2 v = (viewMatrix*vec4(iV.xyz,0.)).xy; float l = length(v); if (l > .001) { a = v/l; st = l; }
-        vec2 p = position.xy; m.xy += (a*p.x*st + vec2(-a.y,a.x)*p.y)*iP.w; gl_Position = projectionMatrix*m; float c = iM.x; vec2 cell = vec2(mod(c,4.), 3.-floor(c/4.+.001)); vU = (cell + p*.5+.5)/4.; vC = iC; vA = iM.y; }`,
+        vec2 p = position.xy; m.xy += (a*p.x*st + vec2(-a.y,a.x)*p.y)*iP.w; gl_Position = projectionMatrix*m; vec4 nr = projectionMatrix*vec4(m.xy, m.z + iP.w*.55, 1.); gl_Position.z = nr.z/nr.w*gl_Position.w; float c = iM.x; vec2 cell = vec2(mod(c,4.), 3.-floor(c/4.+.001)); vU = (cell + p*.5+.5)/4.; vC = iC; vA = iM.y; }`,
       fragmentShader: `uniform sampler2D t; varying vec2 vU; varying vec4 vC; varying float vA; void main(){ vec4 k = texture2D(t, vU); float a = k.a*vC.a; if (a < .004) discard; gl_FragColor = vec4(vC.rgb*k.r*a, a*(1.-vA)); }` });
     this.mesh = new THREE.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; scene.add(this.mesh);
     this.initSkids(); this.initDecals(); this.weather = null;
