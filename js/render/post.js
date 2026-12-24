@@ -1,0 +1,45 @@
+// Post-traitement : rendu HDR anticrénelé, halo lumineux, étalonnage.
+import * as THREE from '../../vendor/three.module.js';
+
+const VS = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+export class Post {
+  constructor(r) {
+    this.r = r; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.sc = new THREE.Scene();
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
+    this.q = new THREE.Mesh(g); this.q.frustumCulled = false; this.sc.add(this.q); this.levels = []; this.w = this.h = 0; this.samples = 4; this.bloom = true;
+    const mk = (fs, u) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false });
+    this.down = mk('varying vec2 u; uniform sampler2D t; uniform vec2 px; uniform float th; void main(){ vec3 c = texture2D(t,u).rgb*4.; c += texture2D(t,u+px*vec2(-1.,-1.)).rgb+texture2D(t,u+px*vec2(1.,-1.)).rgb+texture2D(t,u+px*vec2(-1.,1.)).rgb+texture2D(t,u+px*vec2(1.,1.)).rgb; c = min(c/8., vec3(14.)); if(th>0.){ float l = max(c.r,max(c.g,c.b)); c *= smoothstep(th, th*2.1, l); } gl_FragColor = vec4(c,1.); }', { t: { value: null }, px: { value: new THREE.Vector2() }, th: { value: 0 } });
+    this.up = mk('varying vec2 u; uniform sampler2D t, b; uniform vec2 px; uniform float k; void main(){ vec3 c = texture2D(t,u+px*vec2(-1.,0.)).rgb+texture2D(t,u+px*vec2(1.,0.)).rgb+texture2D(t,u+px*vec2(0.,1.)).rgb+texture2D(t,u+px*vec2(0.,-1.)).rgb; c = c*2. + texture2D(t,u+px).rgb+texture2D(t,u-px).rgb+texture2D(t,u+px*vec2(1.,-1.)).rgb+texture2D(t,u+px*vec2(-1.,1.)).rgb; gl_FragColor = vec4(texture2D(b,u).rgb + c/12.*k, 1.); }', { t: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() }, k: { value: 1 } });
+    this.fin = mk(`varying vec2 u; uniform sampler2D t, b; uniform float ex, bl, vg, hurt, ab, fl, tm, asp; uniform vec3 gr;
+      vec3 aces(vec3 c){ const mat3 A = mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777); const mat3 B = mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); c = A*c; vec3 a = c*(c+.0245786)-.000090537, d = c*(.983729*c+.432951)+.238081; return clamp(B*(a/d),0.,1.); }
+      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+      void main(){ vec2 d = u-.5; float r = dot(d*vec2(min(asp,1.6),1.), d*vec2(min(asp,1.6),1.)); vec3 c;
+        if (ab > .002) { vec2 o = d*ab*(.4+r*2.); c = vec3(texture2D(t,u-o).r, texture2D(t,u-o*.45).g, texture2D(t,u+o*.35).b); c = mix(c, texture2D(t,u-o*1.8).rgb, .3); } else c = texture2D(t,u).rgb;
+        c += texture2D(b,u).rgb*bl; c *= ex*gr; c = aces(c*1.12); c = pow(c, vec3(1./2.2));
+        float l = dot(c, vec3(.3,.59,.11)); c = mix(vec3(l), c, 1.1); c = mix(c, c*c*(3.-2.*c), .22);
+        c *= 1. - vg*smoothstep(.16,.95,r); c = mix(c, vec3(.72,.05,.02)*(l*.6+.25), hurt*smoothstep(.08,.6,r)); c += fl; c += (h(u*vec2(917.,613.)+tm)-.5)*.022; gl_FragColor = vec4(c,1.); }`,
+      { t: { value: null }, b: { value: null }, ex: { value: 1 }, bl: { value: 0.55 }, vg: { value: 0.5 }, hurt: { value: 0 }, ab: { value: 0 }, fl: { value: 0 }, tm: { value: 0 }, asp: { value: 1.7 }, gr: { value: new THREE.Vector3(1, 1, 1) } });
+  }
+  set(samples, bloom) { if (samples !== this.samples || bloom !== this.bloom) { this.samples = samples; this.bloom = bloom; this.w = 0; } }
+  size(w, h) {
+    if (w === this.w && h === this.h) return; this.w = w; this.h = h; this.free();
+    const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+    this.main = new THREE.WebGLRenderTarget(w, h, { ...o, samples: this.samples, depthBuffer: true });
+    this.levels = []; let a = w, b = h; for (let i = 0; i < 6 && Math.min(a, b) > 12; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); this.levels.push([new THREE.WebGLRenderTarget(a, b, { ...o, depthBuffer: false }), new THREE.WebGLRenderTarget(a, b, { ...o, depthBuffer: false })]); }
+  }
+  free() { this.main?.dispose(); for (const l of this.levels) { l[0].dispose(); l[1].dispose(); } this.levels = []; }
+  pass(m, rt) { this.q.material = m; this.r.setRenderTarget(rt); this.r.render(this.sc, this.cam); }
+  render(scene, camera, o = {}) {
+    const r = this.r, v = r.getDrawingBufferSize(new THREE.Vector2()); this.size(v.x, v.y);
+    r.setRenderTarget(this.main); r.render(scene, camera); const info = { calls: r.info.render.calls, tris: r.info.render.triangles };
+    const F = this.fin.uniforms, L = this.levels; F.b.value = null;
+    if (this.bloom && L.length) {
+      let src = this.main.texture, w = this.w, h = this.h; const D = this.down.uniforms, U = this.up.uniforms;
+      L.forEach((l, i) => { D.t.value = src; D.px.value.set(1 / w, 1 / h); D.th.value = i ? 0 : o.threshold ?? 0.95; this.pass(this.down, l[0]); src = l[0].texture; w = l[0].width; h = l[0].height; });
+      for (let i = L.length - 2; i >= 0; i--) { U.t.value = src; U.b.value = L[i][0].texture; const s = L[i + 1][0]; U.px.value.set(1 / s.width, 1 / s.height); U.k.value = 0.92; this.pass(this.up, L[i][1]); src = L[i][1].texture; }
+      F.b.value = src; F.bl.value = o.bloom ?? 0.3;
+    } else F.bl.value = 0;
+    F.t.value = this.main.texture; F.ex.value = o.exposure ?? 1; F.vg.value = o.vignette ?? 0.45; F.hurt.value = o.hurt || 0; F.ab.value = o.aberr || 0; F.fl.value = o.flash || 0; F.tm.value = (performance.now() % 1000) / 1000; F.asp.value = v.x / v.y; F.gr.value.set(...(o.grade || [1, 1, 1]));
+    this.pass(this.fin, null); return info;
+  }
+}

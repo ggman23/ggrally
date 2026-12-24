@@ -62,7 +62,7 @@ export function fbm(x, y, oct = 4, seed = 0, per = 0) {
   return s / n;
 }
 
-export const money = (v) => Math.round(v).toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ') + ' ₣';
+export const money = (v) => Math.round(v).toLocaleString('fr-FR').replace(/[\u202f ]/g, '\u00a0') + '\u00a0₣';
 export const ordinal = (n) => (n === 1 ? '1er' : n + 'e');
 export function fmtTime(t) {
   if (t == null || !isFinite(t)) return '—';

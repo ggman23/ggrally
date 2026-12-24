@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ferraille Royale</title>
+<meta name="claude:search" content="Ferraille Royale, jeu de course de combat vu de dessus en 3D, jouable au clavier sur PC et avec des touches tactiles sur téléphone. On court contre des pilotes armés sur huit circuits, on ramasse de l'argent en piste, on répare et on améliore sa voiture au garage, on grimpe au classement jusqu'au duel final. Course de voitures, mitrailleuse, mines, nitro, arcade rétro années 90.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#17181a">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c" aria-label="Vue de la course"></canvas>
+<div id="fade"></div>
+
+<div id="hud" hidden>
+  <div class="pos"><b id="h-pos">1</b><span id="h-of">/6</span></div>
+  <div class="lap"><span id="h-lap">Tour 1/4</span><span id="h-time">0:00.00</span></div>
+  <div class="cash" id="h-cash">0 ₣</div>
+  <div class="right"><canvas id="h-map" width="260" height="200"></canvas><button data-tap id="h-pause" aria-label="Pause"><i></i><i></i></button></div>
+  <div class="bars">
+    <div class="bar hp"><span>Blindage</span><u><i id="b-hp"></i></u></div>
+    <div class="bar ni"><span>Nitro</span><u><i id="b-ni"></i></u></div>
+    <div class="bar am"><span>Balles</span><u><i id="b-am"></i></u></div>
+    <div class="spd"><b id="h-spd">0</b><span>km/h</span></div>
+    <div class="mines" id="h-mines"></div>
+  </div>
+  <div id="msg" aria-live="polite"></div>
+  <div id="count"></div>
+  <div id="feed"></div>
+</div>
+
+<div id="touch" hidden>
+  <div class="tl"><div class="k" data-k="l"><svg viewBox="0 0 24 24"><path d="M16 4 6 12l10 8z"/></svg></div><div class="k" data-k="r"><svg viewBox="0 0 24 24"><path d="M8 4l10 8-10 8z"/></svg></div></div>
+  <div class="tr">
+    <div class="k gas" data-k="gas"><svg viewBox="0 0 24 24"><path d="M4 16 12 6l8 10z"/></svg></div>
+    <div class="k brake" data-k="brake"><svg viewBox="0 0 24 24"><path d="M4 8l8 10 8-10z"/></svg></div>
+    <div class="k fire" data-k="fire">Feu</div>
+    <div class="k turbo" data-k="turbo">Nitro</div>
+    <div class="k mine" data-k="mine">Mine</div>
+  </div>
+</div>
+
+<div id="ui"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
