@@ -13,7 +13,7 @@ import { Garage } from './render/garage.js';
 import { UI } from './ui.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
-import { loadOptions, saveOptions, loadCareer, saveCareer, connectCloud } from './save.js';
+import { loadOptions, saveOptions, loadCareer, saveCareer, localSave, connectCloud } from './save.js';
 
 const $ = (s) => document.querySelector(s), H = 1 / 120;
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -42,7 +42,9 @@ class App {
     const o = this.opts; saveOptions(o); this.sound.volumes(); this.view.opts.follow = o.follow; this.view.opts.tags = o.tags; $('#touch').style.setProperty('--k', o.size); $('#touch').classList.toggle('swap', o.swap); if (k === 'quality') { this.q = this.pickQuality(); this.view.q = this.q; this.scale = 1; this.resize(); }
   }
   touchMode(v) { document.body.classList.toggle('touch', v); $('#touch').hidden = !(v && this.mode === 'race' && !this.paused && !this.done); }
-  save() { saveCareer(this.career); }
+  save() { this.career.t = Date.now(); saveCareer(this.career); }
+  // reprend une carrière venue d'un autre appareil
+  adopt(c) { if (this.mode === 'race' && !this.offer?.free) { this.later = c; return; } this.career = c; localSave(c); const s = this.ui.screen; if (s === 'title') this.ui.title(); else if (s === 'hub') this.toHub(); else if (s === 'profile') this.toTitle(); }
   fullscreen() { const d = document; try { if (d.fullscreenElement) { d.exitFullscreen(); return; } const p = d.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); p?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch { /* refusé par le navigateur */ } }
   track(id, rev) { return (this.tracks[id + !!rev] ||= buildTrack(trackById(id), { reverse: rev })); }
   fade(on) { $('#fade').classList.toggle('on', on); return new Promise((r) => setTimeout(r, on ? 340 : 20)); }
@@ -80,8 +82,9 @@ class App {
   }
   pause() { if (this.mode !== 'race' || this.paused || this.done || this.busy) return; this.paused = true; this.input.enabled = false; this.input.clear(); this.touchMode(this.input.isTouch); this.ui.pause(); }
   resume() { this.paused = false; this.input.enabled = true; this.ui.clear(); this.last = performance.now(); this.touchMode(this.input.isTouch); }
-  quit() { const f = this.offer.free, p = this.race.player; this.paused = false; if (f) { this.toFree(); return; } p.dead = true; p.deadT = this.race.time; p.hp = Math.max(1, p.hp); const h = p.hp / p.hpMax; this.race.rank(); C.applyResult(this.career, this.offer, this.race); this.career.health = h; this.career.stats.wrecked--; this.save(); this.toHub(); }
-  finishRace() { this.done = true; this.input.enabled = false; this.touchMode(this.input.isTouch); this.hud(false); const o = this.offer; let r; if (o.free) r = { place: this.race.player.pos, dead: this.race.player.dead, won: this.race.player.pos === 1 && !this.race.player.dead }; else { r = C.applyResult(this.career, o, this.race); this.save(); } this.ui.results(o, r, this.race); }
+  takeLater() { if (this.later) { this.career = this.later; this.later = null; } }
+  quit() { this.takeLater(); const f = this.offer.free, p = this.race.player; this.paused = false; if (f) { this.toFree(); return; } p.dead = true; p.deadT = this.race.time; p.hp = Math.max(1, p.hp); const h = p.hp / p.hpMax; this.race.rank(); C.applyResult(this.career, this.offer, this.race); this.career.health = h; this.career.stats.wrecked--; this.save(); this.toHub(); }
+  finishRace() { this.takeLater(); this.done = true; this.input.enabled = false; this.touchMode(this.input.isTouch); this.hud(false); const o = this.offer; let r; if (o.free) r = { place: this.race.player.pos, dead: this.race.player.dead, won: this.race.player.pos === 1 && !this.race.player.dead }; else { r = C.applyResult(this.career, o, this.race); this.save(); } this.ui.results(o, r, this.race); }
 
   key(k, e, rep) {
     if (this.busy) return; if (this.mode === 'race' && !this.paused && !this.done) { if (k === 'Escape' || k === 'KeyP') this.pause(); else if (k === 'KeyR' && !rep) { const p = this.race.player; if (!p.dead && !p.finished && this.race.countdown <= 0 && this.race.time - (p.manT ?? -9) > 3) { p.manT = this.race.time; this.race.reset(p); } } else if (k === 'KeyV') { this.opts.follow = !this.opts.follow; this.applyOptions(); } }
@@ -135,7 +138,7 @@ async function boot() {
   const wait = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]); await wait(Promise.all(['900 40px "FR Titre"', '800 40px "FR Titre"', '600 40px "FR Titre"', '600 20px "FR Texte"', '700 20px "FR Texte"'].map((f) => document.fonts.load(f))).catch(() => {}), 4000);
   let app; try { app = new App(); } catch (e) { console.error(e); $('#ui').innerHTML = '<div class="modal"><div class="plate"><h2>Affichage 3D indisponible</h2><p>Ferraille Royale a besoin de WebGL 2. Active l\'accélération matérielle dans ton navigateur, ou essaie avec Chrome, Edge ou Firefox à jour.</p></div></div>'; return; }
   globalThis.fr = app; requestAnimationFrame((t) => app.frame(t)); await app.toTitle();
-  connectCloud(() => app.career).then((s) => { if (!s.ok) return; app.ui.cloudTxt = 'Carrière synchronisée entre tes appareils.'; if (s.career && app.mode !== 'race') { app.career = s.career; app.save(); } if (app.ui.screen === 'title') app.ui.title(); });
+  connectCloud(() => app.career, (c) => app.adopt(c)).then((ok) => { if (!ok) return; app.ui.cloudTxt = 'Carrière synchronisée entre tes appareils.'; if (app.ui.screen === 'title') app.ui.title(); });
   // hébergé soi-même en https : installable et jouable hors ligne
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !globalThis.claude && document.querySelector('script[src="js/main.js"]')) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.append(l); navigator.serviceWorker.register('sw.js').catch(() => {}); }
 }
