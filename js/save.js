@@ -3,6 +3,7 @@
 import { sanitize } from './career.js';
 import { sanitizePro } from './modes.js';
 import { decode } from './ghost.js';
+import { joindreSuivi } from './missions.js';
 const K = 'ferraille-royale', KO = K + '-options', KP = K + '-courses';
 // Dans l'application Android, les données vont dans les préférences du téléphone.
 export const NATIVE = globalThis.FRNative || null;
@@ -18,7 +19,7 @@ let cloud = null, cloudP = null, timer = 0, timerP = 0;
 export function saveCareer(c) { put(K, c); if (cloud) { clearTimeout(timer); timer = setTimeout(() => cloud.set(JSON.parse(JSON.stringify(c))).catch(() => {}), 1200); } }
 export function savePro(p) { put(KP, p); if (cloudP) { clearTimeout(timerP); timerP = setTimeout(() => cloudP.set(JSON.parse(JSON.stringify(p))).catch(() => {}), 1500); } }
 // Réunit deux profils de course : le plus récent l'emporte, les meilleurs temps se cumulent.
-export function mergePro(a, b) { const n = a.t >= b.t ? a : b, o = n === a ? b : a, rec = { ...n.rec }; for (const [k, r] of Object.entries(o.rec)) { const q = rec[k]; if (!q) { rec[k] = r; continue; } const race = { ...q.race }; for (const [l, e] of Object.entries(r.race)) if (!race[l] || e.t < race[l].t) race[l] = e; rec[k] = { lap: !q.lap || (r.lap && r.lap.t < q.lap.t) ? r.lap || q.lap : q.lap, race }; } const gone = { ...a.gone, ...b.gone }, join = (k) => { const m = new Map(); for (const e of [...n[k], ...o[k]]) { const q = m.get(e.id); if (gone[e.id] >= (e.t || 0)) continue; if (!q || (e.t || 0) > (q.t || 0)) m.set(e.id, e); } return [...m.values()]; }, best = { ...o.best }, adr = { ...o.adr }; for (const [k, e] of Object.entries(n.best)) if (!best[k] || e.v > best[k].v) best[k] = e; for (const [k, e] of Object.entries(n.adr)) if (!adr[k] || e.t < adr[k].t) adr[k] = e; const nego = { ...o.nego }; for (const [k, e] of Object.entries(n.nego || {})) nego[k] = { ...nego[k], ...e }; return sanitizePro({ ...n, rec, gone, mixes: join('mixes'), tracks: join('tracks'), cars: join('cars'), nego, best, adr }); }
+export function mergePro(a, b) { const n = a.t >= b.t ? a : b, o = n === a ? b : a, rec = { ...n.rec }; for (const [k, r] of Object.entries(o.rec)) { const q = rec[k]; if (!q) { rec[k] = r; continue; } const race = { ...q.race }; for (const [l, e] of Object.entries(r.race)) if (!race[l] || e.t < race[l].t) race[l] = e; rec[k] = { lap: !q.lap || (r.lap && r.lap.t < q.lap.t) ? r.lap || q.lap : q.lap, race }; } const gone = { ...a.gone, ...b.gone }, join = (k) => { const m = new Map(); for (const e of [...n[k], ...o[k]]) { const q = m.get(e.id); if (gone[e.id] >= (e.t || 0)) continue; if (!q || (e.t || 0) > (q.t || 0)) m.set(e.id, e); } return [...m.values()]; }, best = { ...o.best }, adr = { ...o.adr }; for (const [k, e] of Object.entries(n.best)) if (!best[k] || e.v > best[k].v) best[k] = e; for (const [k, e] of Object.entries(n.adr)) if (!adr[k] || e.t < adr[k].t) adr[k] = e; const nego = { ...o.nego }; for (const [k, e] of Object.entries(n.nego || {})) nego[k] = { ...nego[k], ...e }; return sanitizePro({ ...n, ...joindreSuivi(n, o), rec, gone, mixes: join('mixes'), tracks: join('tracks'), cars: join('cars'), nego, best, adr }); }
 
 // Fantômes : fichiers privés dans l'application, base du navigateur ailleurs.
 const mem = new Map(); let dbp = null;

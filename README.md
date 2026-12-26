@@ -1,6 +1,6 @@
 # Ferraille Royale
 
-Jeu de course vu de dessus, en 3D, dans l'esprit des jeux d'arcade armés des années 90 : une carrière de combat, des poursuites avec la police, des Grands Prix, du rallye, du contre-la-montre, de l'endurance, de la démolition, du football et des quilles en voiture, un garage où l'on monte sa voiture pièce par pièce, et un atelier pour inventer ses règles et ses circuits. Jouable au clavier sur PC et avec des touches tactiles sur téléphone. Jeu original : univers, pilotes, voitures, musiques et images sont propres au projet et générés par le code.
+Jeu de course vu de dessus, en 3D, dans l'esprit des jeux d'arcade armés des années 90 : une carrière de combat, des poursuites avec la police, des Grands Prix, du rallye, du contre-la-montre, de l'endurance, de la démolition, du football et des quilles en voiture, un garage où l'on monte sa voiture pièce par pièce, une carte de missions, une école de pilotage, et un atelier pour inventer ses règles et ses circuits. Jouable au clavier sur PC et avec des touches tactiles sur téléphone. Jeu original : univers, pilotes, voitures, musiques et images sont propres au projet et générés par le code.
 
 ![Course à Port-Rouille](docs/course.jpg)
 
@@ -23,9 +23,10 @@ L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent d
 | Mode | Principe |
 |---|---|
 | Carrière | Combat de rue armé, billets, garage, 15 rivaux et un duel final |
+| Missions et permis | Une carte illustrée, 37 missions à trois étoiles, sept permis à passer et douze contrats qui relient tous les modes |
 | Poursuite | Tenir le temps demandé, semer la police, livrer un butin, ou jouer la police. Cinq niveaux de recherche, sur circuit ou dans un quartier ouvert |
 | Élimination | Le dernier sort, à chaque tour ou toutes les quelques secondes |
-| Combat libre | Une course armée avec n'importe quel engin sur n'importe quel circuit |
+| Combat libre | Une course armée, un duel à la distance ou une livraison, avec n'importe quel engin sur n'importe quel circuit |
 | Grand Prix | Course pure, sans armes, sur 76 circuits, avec ou sans qualifications. Pilotage seul : ni essence ni usure |
 | Championnat | Saison 2026, légendes, rallye, raid ou circuits courts, avec points et améliorations |
 | Contre-la-montre | 1 à 100 tours, fantôme du meilleur tour et de la meilleure course, 1 à 8 joueurs à tour de rôle, championnat chrono |
@@ -44,6 +45,21 @@ L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent d
 ![Poursuite de nuit](docs/poursuite.jpg)
 ![Football](docs/foot.jpg)
 ![Un bus scolaire à Monza](docs/bus-monza.jpg)
+
+## Missions et permis
+
+- **Missions** : 37 missions d'une à trois minutes, dans sept régions. Livrer des pizzas sans choc, semer la police, doubler six voitures à moto, faire rouler un bus trop vite pour s'arrêter… Chacune donne jusqu'à trois étoiles et une prime. La voiture est fournie, celle du garage est admise sous un certain indice
+- **Permis** : ville, circuit, terre, neige, poids lourd, combat, puis la super-licence. 34 leçons courtes, à médailles. Un permis ouvre une région ; tout en argent, il rapporte une pièce ; tout en or, une voiture
+- **Régions** : le permis n'est jamais obligatoire, un total d'étoiles ouvre aussi la région. Seule l'île du Phare demande la super-licence
+- **Contrats** : une réussite dans un mode en ouvre un autre. Gagner en rallye donne un volant à La Sarthe, gagner une démolition amène un essai en monoplace. Ils avancent tout seuls, dans tous les modes, carrière comprise
+- **Livraison** : colis ordinaire, fragile (chaque choc abîme le contenu) ou illégal (la police s'en mêle)
+- **Duel à la distance** : un contre un, l'avance fait fondre la jauge de l'autre
+
+Rien de ce qui était ouvert avant n'est fermé, et la difficulté de la carrière ne change pas.
+
+![La carte des missions](docs/missions.jpg)
+![Une mission](docs/mission.jpg)
+![L'école](docs/permis.jpg)
 
 ## Garage
 

@@ -3,6 +3,8 @@ import { rng } from './util.js';
 import { ALL, FERRAILLE, racerById, fightStats } from './data/race.js';
 import { DRIVERS } from './data/drivers.js';
 import { EXOS, exoById, fitExo } from './data/adresse.js';
+import { buildLecon, leconById } from './ecole.js';
+import { missionById } from './data/missions.js';
 
 export const JEUX = {
   foot: { name: 'Football', track: 'stade', desc: 'Un ballon de trois mètres cinquante, deux buts, pas d\'arbitre.' },
@@ -11,7 +13,10 @@ export const JEUX = {
 };
 const UP = { engine: 2, tires: 2, armor: 2, gun: 0 }, FORCE = [0.86, 0.95, 1.02], BLEU = '#2f7de0', ROUGE = '#dd3d28';
 export const MATCH = ['Débonnaire', 'Sérieux', 'Teigneux'];
+// une épreuve de conduite vient d'un permis ou d'une mission
+export const epreuve = (j) => (j.mission ? missionById(j.mission).lecon : leconById(j.lecon));
 export function buildGame(j, me = { name: 'Moi', color: '#ffc21a', color2: '#17181b', pattern: 'bandes', num: 7 }, seed = 1) {
+  if (j.jeu === 'lecon') return buildLecon(epreuve(j), me, seed, { car: j.car });
   const R = rng(seed), car = racerById(j.car) || racerById('mistral'), base = { isPlayer: true, did: 'me', ...me, car, up: { ...UP }, stats: fightStats(car, UP), skill: 0.92, aggr: 0.5, mines: 0, slot: 0 }, opts = { mode: 'jeu', soft: true, unarmed: true, seed, laps: 1 };
   if (j.jeu === 'adresse') { const e = exoById(j.exo) || EXOS[0], f = fitExo(e, car); return { track: 'tarmac', E: [{ ...base, at: { x: f.start[0], y: f.start[1], a: f.start[2] } }], opts: { ...opts, rules: { goal: 'adresse', adresse: { exo: e } } } }; }
   if (j.jeu === 'quilles') return { track: 'bowling', E: [{ ...base, at: { x: -66, y: 0, a: 0 } }], opts: { ...opts, countdown: 1.2, rules: { goal: 'quilles', quilles: { names: j.names, carreaux: j.carreaux || 5 } } } };

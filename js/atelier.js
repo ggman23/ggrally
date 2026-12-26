@@ -59,7 +59,7 @@ export function cleanCar(c) {
 export const cleanStock = (L) => (Array.isArray(L) ? L : []).map((e) => { const q = e && POSTES[e.s] && cleanQ(e.s, [e.k, e.u]); return q && prixPiece(e.s, q[0]) ? { id: String(e.id || uid('q')).slice(0, 24), s: e.s, k: q[0], u: q[1] } : null; }).filter(Boolean).slice(0, PLACES_STOCK);
 
 // --- gestes d'atelier ----------------------------------------------------------------
-let ser = 0; const uid = (k) => k + Date.now().toString(36) + (ser = (ser + 1) % 1296).toString(36) + Math.floor(Math.random() * 1296).toString(36);
+let ser = 0; export const uid = (k) => k + Date.now().toString(36) + (ser = (ser + 1) % 1296).toString(36) + Math.floor(Math.random() * 1296).toString(36);
 const payer = (p, v) => { if (!(v >= 0) || p.cash < v) return false; p.cash -= v; p.t = Date.now(); return true; }, touche = (p, c) => { c.t = p.t = Date.now(); };
 export const monAuto = (p, id) => p.cars.find((c) => c.id === id);
 export const neuve = (m, look) => ({ id: uid('g-'), m, name: base(m).name, p: Object.fromEntries(postes(m).map((s) => [s, [s === 'moteur' ? m : ORIGINE[s], 1]])), tole: 1, look: cleanLook(look), paye: 0, t: Date.now() });

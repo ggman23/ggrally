@@ -47,7 +47,7 @@ export class Race {
     // combat : la formule d'origine ; course et chrono : sans armes ; derby : dernier debout
     this.mode = opts.mode || 'combat'; this.pure = this.mode === 'course' || this.mode === 'chrono'; this.derby = this.mode === 'derby'; this.unarmed = this.pure || !!opts.unarmed;
     // « jeu » : pas de tours, le but vient des règles (poursuite, ballon, quilles, adresse) ; `soft` : la tôle ne souffre pas
-    this.jeu = this.mode === 'jeu'; this.soft = !!opts.soft; this.special = opts.special ?? !this.unarmed; this.power = !!opts.power; this.glace = opts.glace ? 0.5 : 1; this.life = opts.life || 1;
+    this.jeu = this.mode === 'jeu'; this.soft = !!opts.soft; this.special = opts.special ?? !this.unarmed; this.power = !!opts.power; this.aide = !!opts.aide; this.glace = opts.glace ? 0.5 : 1; this.life = opts.life || 1;
     this.wet = opts.wet || 0; this.bandLen = track.big ? 320 : 140;
     if (track.big && !this.pure && opts.bonus !== false) this.pickups = this.bigPickups();
     if (this.pure || this.soft || (this.derby || opts.rules) && !opts.bonus) this.pickups = [];
@@ -66,7 +66,7 @@ export class Race {
   }
 
   makeCar(e, i) {
-    const st = e.stats, g = e.at ? { i: this.track.nearestIdx(e.at.x, e.at.y), ...e.at } : this.derby ? this.ring(e.slot ?? i) : this.track.grid(e.slot ?? i), gs = this.track.big ? 8 + (e.slot ?? i) * 6.6 : 7 + (e.slot ?? i) * 5.2;
+    const st = e.stats, g = e.s0 !== undefined ? this.track.at(((e.s0 % this.track.len) + this.track.len) % this.track.len, e.o0 || 0) : e.at ? { i: this.track.nearestIdx(e.at.x, e.at.y), ...e.at } : this.derby ? this.ring(e.slot ?? i) : this.track.grid(e.slot ?? i), gs = this.track.big ? 8 + (e.slot ?? i) * 6.6 : 7 + (e.slot ?? i) * 5.2;
     const c = {
       ...e, id: i, st, x: g.x, y: g.y, a: g.a, px: g.x, py: g.y, pa: g.a, vx: 0, vy: 0, w: 0, spin: 0,
       z: 0, vz: 0, air: false, pz: 0, i: g.i, prog: -gs, base: -gs, lap: 0, el: 0, gm: 1, aff: Math.max(e.car.off || 0, e.stats?.off || 0), hist: new Float32Array(512), hk: 0, laps: [], draft: 0, pos: i + 1,
@@ -87,7 +87,7 @@ export class Race {
   bigPickups() { const T = this.track, R = rng(T.seed * 31 + 5), K = ['nitro', 'fix', 'ammo'], n = Math.max(8, Math.round(T.len / 150)); return Array.from({ length: n }, (_, i) => { const s = (0.04 + (0.94 * (i + 0.4 * R())) / n) * T.len, j = Math.floor(s / T.ds) % T.n, m = T.hw[j] - 1.6, p = T.at(s, R.range(-m, m)); return { kind: K[i % 3], x: p.x, y: p.y, s, on: true, t: 0, i: j }; }); }
   friends(a, b) { return !!a.team && a.team === b.team; }
   smoked(x, y) { return this.smokes.some((q) => (q.x - x) ** 2 + (q.y - y) ** 2 < q.r * q.r); }
-  emit(type, o = {}) { o.type = type; this.events.push(o); if (this.rules) { if (type === 'chute') this.rules.fell(o.q); else if (type === 'impact') this.rules.impact(o.x, o.y); } }
+  emit(type, o = {}) { o.type = type; this.events.push(o); if (this.rules) { if (type === 'chute') this.rules.fell(o.q, o.car); else if (type === 'impact') this.rules.impact(o.x, o.y); else if (type === 'bump' || type === 'crash' || type === 'scrape' || type === 'land') this.rules.choc(type, o); } }
 
   step(dt) {
     for (const c of this.cars) { c.px = c.x; c.py = c.y; c.pa = c.a; c.pz = c.z; }
@@ -166,7 +166,7 @@ export class Race {
       const want = ctl.steer * yawMax * smooth(0.3, 6, Math.abs(vf)) * (vf < -0.3 ? -1 : 1);
       c.w += (want - c.w) * Math.min(1, 11 * dt);
       // aide du joueur : volant presque droit, la voiture se réaligne sur la piste qui vient
-      if (c.isPlayer && this.assist && !this.derby && !this.jeu && !c.auto && vf > 9 && !c.finished) {
+      if (c.isPlayer && this.assist && !this.derby && (!this.jeu || this.aide) && !c.auto && vf > 9 && !c.finished) {
         const j = (c.i + Math.round((vf * 0.3) / T.ds)) % T.n, d = wrapAngle(Math.atan2(T.ty[j], T.tx[j]) - c.a), free = 1 - Math.min(1, Math.abs(ctl.steer) / 0.45);
         if (Math.abs(d) < 0.8) c.a += d * free * this.assist * dt;
         // braquer trop loin de l'axe de la piste devient progressivement plus dur
@@ -200,7 +200,7 @@ export class Race {
     const ni = T.track(c.i, c.x, c.y);
     let di = ni - c.i; if (di > T.n / 2) di -= T.n; if (di < -T.n / 2) di += T.n;
     c.i = ni; if (T.el) c.el = T.elAt(ni, c.x, c.y); this.advance(c, di, dt);
-    if (!c.dead && !this.derby && !this.jeu) {
+    if (!c.dead && !this.derby && (!this.jeu || this.aide)) {
       const fw = ca * T.tx[ni] + sa * T.ty[ni];
       if (fw < -0.35 && vf > 4) c.wrong += dt; else c.wrong = 0;
     }
@@ -402,7 +402,8 @@ export class Race {
   }
 
   rank() {
-    this.order.sort((a, b) => {
+    const fini = this.jeu && this.rules?.done; this.order.sort((a, b) => {
+      if (fini && this.scored) return (b.score || 0) - (a.score || 0) || b.prog - a.prog; if (a.perdu !== b.perdu) return a.perdu ? 1 : -1;
       if (a.finished !== b.finished) return a.finished ? -1 : 1;
       if (a.finished) return b.lap - a.lap || a.finishTime - b.finishTime;
       if (a.dead !== b.dead) return a.dead ? 1 : -1;

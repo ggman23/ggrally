@@ -65,7 +65,7 @@ export class Adresse {
     if (this.e.ball) { this.ball = thing('ballon', this.e.ball[0], this.e.ball[1], { live: true, lift: 0.04 }); r.things.push(this.ball); } this.marks(); this.tr = []; }
   marks() { const r = this.r; r.marks = r.marks.filter((m) => !m.exo); const g = this.gates[this.k], n = this.gates[this.k + 1]; if (g) r.marks.push({ ...g, kind: g.stop ? 'place' : 'porte', exo: true, on: true }); if (n) r.marks.push({ ...n, kind: n.stop ? 'place' : 'porte', exo: true, next: true }); if (this.e.goalBox) { const [x, y, w] = this.e.goalBox; r.marks.push({ kind: 'place', x, y, a: 0, w: w * 2, l: 12, exo: true, on: true }); } }
   fell(q) { if (q.kind !== 'cone' || this.R.done) return; this.pen++; this.r.emit('penalite', { x: q.x, y: q.y, n: this.pen }); }
-  get total() { return this.r.time + this.pen * PEN; }
+  get total() { return this.time ?? this.r.time + this.pen * PEN; }
   step(dt) {
     const { r, P } = this; if (this.R.done) return; if (this.ball) { const [x, y, w] = this.e.goalBox, b = this.ball; if (Math.abs(b.x - x) < 6 * this.e.k && Math.abs(b.y - y) < w) this.win(); return; }
     const g = this.gates[this.k]; if (!g) return; const ca = Math.cos(g.a), sa = Math.sin(g.a), u = (x, y) => (x - g.x) * ca + (y - g.y) * sa, v = (x, y) => -(x - g.x) * sa + (y - g.y) * ca;

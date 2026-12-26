@@ -7,13 +7,15 @@ import * as M from './modes.js';
 import { racerById, fightStats, kmhDe } from './data/race.js';
 import { placeById, placesOf } from './data/places.js';
 import { ARMS, ARM_IDS, powerOf } from './arms.js';
-import { GOALS, METEO, OPP, LVL, RULES, ruleOk, defMix, cleanMix, tell, nameMix, randomMix, dailyMix, dayKey } from './mix.js';
+import { GOALS, METEO, OPP, LVL, COLIS, RULES, ruleOk, defMix, cleanMix, tell, nameMix, randomMix, dailyMix, dayKey } from './mix.js';
 import { EXOS, exoById } from './data/adresse.js';
 import { exoPar, exoMedals } from './games.js';
 import { MATCH } from './jeux.js';
 import { TAILLES, LARGEURS, DECORS, polish, faults, largeur } from './trace.js';
 import { wander } from './bigtrack.js';
 import { NATIVE } from './save.js';
+import { MISSIONS, totalEtoiles, contrat, CONTRATS } from './missions.js';
+import { nbPermis } from './ecole.js';
 
 const $ = (s, r = document) => r.querySelector(s), mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, virg = (v, n = 1) => v.toFixed(n).replace('.', ',');
 const mixDe = (o) => cleanMix({ ...defMix(), ...o });
@@ -23,7 +25,7 @@ const DEF = () => ({
   foot: { car: 'mistral', n: 2, duree: 180, buts: 5, lvl: 1, mixte: false }, quilles: { car: 'taureau', joueurs: 1, carreaux: 5 }, adresse: { car: 'mistral', exo: 'slalom' },
 });
 export const TITRE = { pour: 'Poursuite', elim: 'Élimination', libre: 'Combat libre', derby: 'Démolition', fab: 'Fabrique de règles', foot: 'Football', quilles: 'Quilles', adresse: 'Adresse' };
-const BUTS = { pour: ['tenir', 'semer', 'butin', 'police'], elim: ['elim'], libre: ['course'], derby: ['derby'], fab: Object.keys(GOALS) };
+const BUTS = { pour: ['tenir', 'semer', 'butin', 'police'], elim: ['elim'], libre: ['course', 'duel', 'colis'], derby: ['derby'], fab: Object.keys(GOALS) };
 const INTRO = { pour: '', elim: 'Le dernier sort, et ça recommence. Rester au milieu ne suffit jamais longtemps.', libre: 'Toutes les voitures, toutes les pistes, les armes que tu veux. Aucun enjeu, sinon la prime.', derby: 'Aucun tour, aucun sens : seul le dernier qui roule gagne. Après deux minutes, les moteurs surchauffent.', fab: 'Choisis un but, un lieu, un engin, puis empile les règles. Une formule réussie se garde et se rejoue.' };
 const MED = ['Or', 'Argent', 'Bronze'];
 
@@ -36,10 +38,10 @@ export class PartiesUI extends ModesUI {
 
   // --- accueil : quatre familles
   title() {
-    const c = this.app.career, p = this.app.pro, ch = p.champ, chr = p.chrono, k = dayKey(), d = p.defi, fait = d?.key === k && d.best?.ok, tile = (a, n, t, x = '') => `<button class="tile ${x}" data-a="${a}"><b>${n}</b><span>${t}</span></button>`;
+    const c = this.app.career, p = this.app.pro, ch = p.champ, chr = p.chrono, k = dayKey(), d = p.defi, fait = d?.key === k && d.best?.ok, etoiles = totalEtoiles(p), permis = nbPermis(p), encours = CONTRATS.filter((q) => { const e = contrat(p, q.id); return e.ouvert && !e.fini; }).length, tile = (a, n, t, x = '') => `<button class="tile ${x}" data-a="${a}"><b>${n}</b><span>${t}</span></button>`;
     const fam = (cls, n, L) => `<div class="fam ${cls}"><h3>${n}</h3>${L.join('')}</div>`;
     this.set('title', `<div class="title t3"><div class="tl1"><h1 class="logo"><b>Ferraille</b><i>Royale</i></h1><p>${c ? `${esc(c.name)}, ${ordinal(C.rankOf(c))} au classement, ${money(c.cash)} en poche.` : 'Du combat, des sirènes, des Grands Prix et un ballon de trois mètres cinquante.'}</p><p class="cloud" id="cloud">${this.cloudTxt || ''}</p></div>
-      <div class="fams scroll"><div class="duo wide"><button class="tile go" data-f data-a="${c ? 'hub' : 'new'}"><b>${c ? 'Reprendre la carrière' : 'Commencer une carrière'}</b><span>Le combat de rue : armes, billets, duels</span></button><button class="tile gar" data-a="garage"><b>Mon garage</b><span>${p.cars.length ? `${p.cars.length} voiture${p.cars.length > 1 ? 's' : ''}, ` : 'Occasions, pièces, peinture, '}${money(p.cash)}</span></button></div>
+      <div class="fams scroll"><div class="duo trio wide"><button class="tile go" data-f data-a="${c ? 'hub' : 'new'}"><b>${c ? 'Reprendre la carrière' : 'Commencer une carrière'}</b><span>Le combat de rue : armes, billets, duels</span></button><button class="tile mis" data-a="missions"><b>Missions et permis</b><span>${etoiles ? `${etoiles}/${MISSIONS.length * 3} étoiles, ` : ''}${permis ? `${permis} permis` : etoiles ? 'aucun permis' : 'Une carte, une école, des contrats'}${encours ? `, ${encours} contrat${encours > 1 ? 's' : ''}` : ''}</span></button><button class="tile gar" data-a="garage"><b>Mon garage</b><span>${p.cars.length ? `${p.cars.length} voiture${p.cars.length > 1 ? 's' : ''}, ` : 'Occasions, pièces, peinture, '}${money(p.cash)}</span></button></div>
       ${fam('f1', 'En découdre', [tile('m-pour', 'Poursuite', p.stats.cavales ? `${p.stats.cavales} fois échappé` : 'La police aux trousses'), tile('m-elim', 'Élimination', 'Le dernier sort'), tile('m-libre', 'Combat libre', 'Tous les engins, partout'), tile('m-derby', 'Démolition', 'Le dernier qui roule')])}
       ${fam('f2', 'Courir', [tile('m-gp', 'Grand Prix', 'Avec ou sans qualifications'), tile('m-champ', 'Championnat', ch ? `En cours, course ${Math.min(ch.round + 1, ch.places.length)}/${ch.places.length}` : 'Une saison entière'), tile('m-tt', 'Chrono', chr ? `En cours, manche ${Math.min(chr.round + 1, chr.places.length)}/${chr.places.length}` : 'Fantômes et records'), tile('m-endu', 'Endurance', 'Pneus, essence, stands')])}
       ${fam('f3', 'S\'amuser', [tile('m-adresse', 'Adresse', `${Object.values(this.medailles()).filter((m) => m >= 0).length}/${EXOS.length} parcours`), tile('m-foot', 'Football', p.stats.foot ? `${p.stats.foot} match${p.stats.foot > 1 ? 's' : ''} gagné${p.stats.foot > 1 ? 's' : ''}` : 'En voiture, évidemment'), tile('m-quilles', 'Quilles', '1 à 4 joueurs'), tile('defi', 'Défi du jour', fait ? 'Réussi, reviens demain' : 'Un nouveau chaque jour')])}
@@ -57,8 +59,8 @@ export class PartiesUI extends ModesUI {
     const s = this.cur, G = GOALS[s.goal], q = placeById(s.place), route = !['quartier', 'arene'].includes(q.cat), fab = m === 'fab', cop = G.cop || (fab && !['police', 'derby'].includes(s.goal) && q.cat !== 'arene'), f = this.fieldRow.bind(this), ch = this.chips.bind(this), on = (k, L) => ch(k, L, s[k]), b = this.app.pro.best[M.mixKey(s)]; this.app.previewMix(s);
     const buts = BUTS[m].length > 1 ? f(fab ? 'But' : 'Mission', on('goal', BUTS[m].map((k) => [k, GOALS[k].name])), G.desc) : '';
     const body = `${INTRO[m] ? `<p>${INTRO[m]}</p>` : ''}${buts}${this.placeBtn(s.place)}${this.carBtn(s.car)}
-      ${s.goal === 'course' ? f('Tours', on('laps', [1, 2, 3, 5, 8, 12].map((n) => [n, n]))) : ''}${s.goal === 'elim' ? f('Rythme', on('tic', [[0, 'Un par tour'], [15, 'Toutes les 15 s'], [20, '20 s'], [30, '30 s'], [45, '45 s']])) : ''}${G.dur ? f(s.goal === 'tenir' ? 'Temps à tenir' : 'Temps limite', on('dur', [60, 90, 120, 180, 300].map((n) => [n, n % 60 ? `${n} s` : `${n / 60} min`])), s.goal === 'tenir' ? 'ensuite : encaisser, ou doubler la mise' : '30 s de plus par arrestation') : ''}
-      ${G.riv ? f('Adversaires', on('n', [...(fab && s.goal !== 'derby' && s.goal !== 'elim' ? [0] : []), 1, 3, 5, 7, 9, 11].filter((n) => s.goal !== 'elim' || n > 1).map((n) => [n, n || 'Aucun']))) + (s.n ? f('Ils roulent en', on('opp', Object.entries(OPP))) : '') : ''}
+      ${s.goal === 'colis' ? f('Colis', on('colis', Object.entries(COLIS).map(([q, [n]]) => [q, n])), COLIS[s.colis][1]) + f('Adresses', on('laps', [1, 2, 3, 4, 5, 7, 9].map((n) => [n, n]))) : ''}${s.goal === 'course' ? f('Tours', on('laps', [1, 2, 3, 5, 8, 12].map((n) => [n, n]))) : ''}${s.goal === 'elim' ? f('Rythme', on('tic', [[0, 'Un par tour'], [15, 'Toutes les 15 s'], [20, '20 s'], [30, '30 s'], [45, '45 s']])) : ''}${G.dur ? f(s.goal === 'tenir' ? 'Temps à tenir' : 'Temps limite', on('dur', [60, 90, 120, 180, 300].map((n) => [n, n % 60 ? `${n} s` : `${n / 60} min`])), s.goal === 'tenir' ? 'ensuite : encaisser, ou doubler la mise' : '30 s de plus par arrestation') : ''}
+      ${s.goal === 'duel' ? f('Il roule en', on('opp', Object.entries(OPP))) : G.riv ? f('Adversaires', on('n', [...(fab && s.goal !== 'derby' && s.goal !== 'elim' ? [0] : []), 1, 3, 5, 7, 9, 11].filter((n) => s.goal !== 'elim' || n > 1).map((n) => [n, n || 'Aucun']))) + (s.n ? f('Ils roulent en', on('opp', Object.entries(OPP))) : '') : ''}
       ${cop ? f('Police', on('police', [...(G.cop ? [] : [[0, 'Non']]), ...[1, 2, 3, 4, 5].map((n) => [n, '★'.repeat(n)])]), 'niveau de recherche au départ, il monte tout seul') : ''}${q.cat !== 'arene' && (fab || m === 'pour' || m === 'libre') ? f('Circulation', on('trafic', [[0, 'Rue déserte'], [1, 'Trafic'], [2, 'Heure de pointe']])) : ''}
       ${f('Difficulté', on('lvl', LVL.map((n, i) => [i, n])))}${s.goal === 'police' ? '' : f('Mitrailleuse', on('arms', [[true, 'Oui'], [false, 'Non']])) + this.armeRow(s)}
       ${f('Piste', on('meteo', Object.entries(METEO)) + (route ? on('rev', [[false, 'Sens normal'], [true, 'Sens inverse']]) : ''))}

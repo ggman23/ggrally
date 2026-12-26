@@ -9,17 +9,18 @@ import { GOALS, cleanMix } from './mix.js';
 import { cleanTrack } from './trace.js';
 import { exoById } from './data/adresse.js';
 import { cleanCar, cleanStock, cleanNego, roulante, PLACES_GARAGE } from './atelier.js';
+import { cleanSuivi } from './missions.js';
 
 export const TT_LAPS = [1, 3, 5, 10, 25, 50, 100];
 export const PLAYER_TINTS = ['#ff5a3c', '#4aa8ff', '#6ecb4f', '#ffc21a', '#c77dff', '#2fd6c3', '#ff8fc7', '#f1e8d6'];
 export const COST = [4000, 8000, 14000, 22000, 34000];
 
 // --- profil « courses » ----------------------------------------------------
-export const newPro = () => ({ v: 2, t: 0, cash: 6000, tunes: {}, rec: {}, champ: null, chrono: null, stats: { races: 0, wins: 0, podiums: 0, titles: 0, derby: 0, foot: 0, cavales: 0, pris: 0 }, names: ['Joueur 1', 'Joueur 2'], mixes: [], tracks: [], gone: {}, best: {}, adr: {}, defi: null, cars: [], stock: [], nego: {} });
+export const newPro = () => ({ v: 2, t: 0, cash: 6000, tunes: {}, rec: {}, champ: null, chrono: null, stats: { races: 0, wins: 0, podiums: 0, titles: 0, derby: 0, foot: 0, cavales: 0, pris: 0 }, names: ['Joueur 1', 'Joueur 2'], mixes: [], tracks: [], gone: {}, best: {}, adr: {}, defi: null, cars: [], stock: [], nego: {}, ecole: {}, missions: {}, contrats: {}, recus: {} });
 const num = (v, d) => (Number.isFinite(v) ? v : d), obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 export function sanitizePro(p) {
   const n = newPro(), o = { ...n, ...obj(p) }; o.tracks = (Array.isArray(o.tracks) ? o.tracks : []).map(cleanTrack).filter(Boolean).slice(0, 40); const own = new Set(o.tracks.map((t) => t.id)), lieu = (id) => own.has(id) || (!!placeById(id) && placeById(id).cat !== 'perso'); o.v = 2; o.t = num(o.t, 0); o.cash = Math.max(0, Math.round(num(o.cash, n.cash))); o.stats = { ...n.stats, ...obj(o.stats) }; for (const k in o.stats) o.stats[k] = num(o.stats[k], 0);
-  { const vus = new Set(); o.cars = (Array.isArray(o.cars) ? o.cars : []).map(cleanCar).filter((c) => c && !vus.has(c.id) && vus.add(c.id)).slice(0, PLACES_GARAGE + 4); } o.stock = cleanStock(o.stock); o.nego = cleanNego(o.nego);
+  { const vus = new Set(); o.cars = (Array.isArray(o.cars) ? o.cars : []).map(cleanCar).filter((c) => c && !vus.has(c.id) && vus.add(c.id)).slice(0, PLACES_GARAGE + 4); } o.stock = cleanStock(o.stock); o.nego = cleanNego(o.nego); Object.assign(o, cleanSuivi(o));
   // une voiture du garage n'est valable que si elle est dans ce profil et en état de rouler
   const miennes = new Set(o.cars.filter(roulante).map((c) => c.id)), auto = (id) => typeof id === 'string' && (id.startsWith('g-') ? miennes.has(id) : id.startsWith('c-') ? ALL.some((c) => c.plain && c.id === id.slice(2)) : ALL.some((c) => c.id === id));
   const T = {}; for (const [k, u] of Object.entries(obj(o.tunes))) if (ALL.some((c) => c.id === k)) T[k] = Object.fromEntries(Object.keys(TUNE).map((q) => [q, clamp(num(u?.[q], 0) | 0, 0, TUNE[q].max)])); o.tunes = T;
@@ -112,7 +113,7 @@ export const seedOf = (...a) => hashStr(a.join('/')) >>> 1;
 
 // --- formules gardées, circuits dessinés, résultats à battre --------------------
 const uid = (k) => k + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
-export const mixKey = (m) => ['goal', 'place', 'rev', 'car', 'laps', 'dur', 'tic', 'n', 'lvl', 'opp', 'police', 'trafic', 'arms', 'arme', 'meteo', 'bombe', 'vmin', 'chasseur', 'pieges', 'turbo', 'fragile', 'inverse', 'nuit', 'bonus'].map((k) => m[k]).join('/');
+export const mixKey = (m) => ['goal', 'place', 'rev', 'car', 'laps', 'dur', 'tic', 'n', 'lvl', 'opp', 'police', 'trafic', 'arms', 'arme', 'meteo', 'bombe', 'vmin', 'chasseur', 'pieges', 'turbo', 'fragile', 'inverse', 'nuit', 'bonus'].map((k) => m[k]).join('/') + (m.goal === 'colis' ? `/${m.colis}` : '');
 export const findMix = (p, m) => p.mixes.find((q) => mixKey(cleanMix(q.mix)) === mixKey(m));
 export function keepMix(p, m, name, best = null) { const old = findMix(p, m); if (old) { old.name = name || old.name; p.t = Date.now(); return old; } const e = { id: uid('m'), name: String(name || 'Formule').trim().slice(0, 40) || 'Formule', mix: { ...m }, best, n: 0, t: Date.now() }; p.mixes.unshift(e); if (p.mixes.length > 60) p.mixes.pop(); p.t = e.t; return e; }
 export function forget(p, list, id) { p[list] = p[list].filter((q) => q.id !== id); p.gone[id] = Date.now(); p.t = Date.now(); }
