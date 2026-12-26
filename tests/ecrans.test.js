@@ -1,6 +1,7 @@
 // Les écrans s'empilent par héritage : une méthode redéfinie sans appeler l'ancienne la fait disparaître.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { UI } from '../js/ui.js';
 import { ModesUI } from '../js/uimodes.js';
 import { PartiesUI } from '../js/uiparties.js';
@@ -19,3 +20,5 @@ test('aucun écran n\'écrase par mégarde une méthode d\'un autre', () => {
   assert.deepEqual(pb, []);
 });
 test('les morceaux de l\'application ne portent pas les mêmes noms', () => { assert.deepEqual(Object.keys(Parties).filter((k) => k in Chrono), []); });
+
+test('la version affichée est celle du paquet', async () => { const { VERSION } = await import('../js/version.js'); assert.equal(VERSION, JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version); });
