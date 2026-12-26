@@ -5,7 +5,7 @@ export const TYRES = {
   tendre: { name: 'Tendres', short: 'T', color: '#ff3b2f', g: 1.05, life: 0.24 },
   medium: { name: 'Médiums', short: 'M', color: '#ffc814', g: 1, life: 0.42 },
   dur: { name: 'Durs', short: 'D', color: '#f3efe6', g: 0.965, life: 0.64 },
-  inter: { name: 'Intermédiaires', short: 'I', color: '#43c04a', g: 0.99, life: 0.4 },
+  inter: { name: 'Inter', short: 'I', color: '#43c04a', g: 0.99, life: 0.4 },
   pluie: { name: 'Pluie', short: 'P', color: '#3b8cff', g: 0.98, life: 0.5 },
 };
 // adhérence d'un pneu selon l'eau sur la piste (0 sec, 1 détrempé) et l'usure

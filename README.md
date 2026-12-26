@@ -1,6 +1,6 @@
 # Ferraille Royale
 
-Course de combat vue de dessus, en 3D, dans l'esprit des jeux d'arcade armés des années 90. Jouable au clavier sur PC et avec des touches tactiles sur téléphone. Jeu original : univers, pilotes, voitures, circuits, musiques et images sont propres au projet et générés par le code.
+Jeu de course vu de dessus, en 3D, dans l'esprit des jeux d'arcade armés des années 90 : une carrière de combat, mais aussi des Grands Prix, du rallye, du contre-la-montre, de l'endurance et de la démolition. Jouable au clavier sur PC et avec des touches tactiles sur téléphone. Jeu original : univers, pilotes, voitures, musiques et images sont propres au projet et générés par le code.
 
 ![Course à Port-Rouille](docs/course.jpg)
 
@@ -8,7 +8,7 @@ Course de combat vue de dessus, en 3D, dans l'esprit des jeux d'arcade armés de
 
 **Sans rien installer** : télécharge `dist/ferraille-royale.html` et ouvre-le dans Chrome, Edge ou Firefox. Tout le jeu tient dans ce fichier, connexion inutile.
 
-**Sur Android** : installe `dist/ferraille-royale.apk` (Android 8 ou plus récent). L'application n'utilise pas Internet.
+**Sur Android** : installe `dist/ferraille-royale.apk` (Android 8 ou plus récent). L'application n'utilise pas Internet. Une nouvelle version s'installe par-dessus l'ancienne et garde la partie.
 
 **Depuis le code** (PC et téléphone sur le même Wi-Fi) :
 
@@ -18,6 +18,28 @@ npm start
 
 L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent dans le terminal.
 
+## Modes
+
+| Mode | Principe |
+|---|---|
+| Carrière | Combat de rue armé, billets, garage, 15 rivaux et un duel final |
+| Combat libre | Une course armée avec n'importe quelle voiture de rue, sans enjeu |
+| Grand Prix | Course pure, sans armes, sur 76 circuits. Pilotage seul : ni essence ni usure |
+| Championnat | Saison 2026, légendes, rallye, raid ou circuits courts, avec points et améliorations |
+| Contre-la-montre | 1 à 100 tours, fantôme du meilleur tour et de la meilleure course, 1 à 8 joueurs à tour de rôle, championnat chrono |
+| Endurance | Météo changeante, pneus, essence et arrêts aux stands |
+| Démolition | Aucun sens de circulation : le dernier qui roule a gagné |
+
+![Monaco](docs/monaco.jpg)
+![Raid dans les dunes](docs/dunes.jpg)
+
+## Circuits et voitures
+
+- 16 circuits courts et 6 arènes de démolition, inventés
+- Les 24 circuits de Formule 1 de 2026 et 24 circuits de légende, dont La Sarthe, la Nordschleife et Mount Panorama
+- 8 spéciales de rallye (terre, neige, glace, boue, asphalte) et 4 étapes de raid dans le désert
+- Voitures de combat, monoplaces, hypercars et prototypes, GT, voitures de tous les jours, camions, rallye et raid. Les noms et les dessins sont inventés
+
 ## Commandes
 
 | Action | Clavier | Téléphone |
@@ -26,25 +48,21 @@ L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent d
 | Freiner, reculer | ↓ ou S | ▼ |
 | Tourner | ← → ou Q D | ◀ ▶ |
 | Tirer | Espace | Feu (tir automatique réglable) |
-| Nitro | Maj ou N | Nitro |
+| Nitro, boost | Maj ou N | Nitro, Boost |
 | Larguer une mine | X ou C | Mine |
+| Appeler les stands (endurance) | B | Stand |
+| Choisir pneus, essence, carrosserie | T, G, H | toucher le panneau |
+| Recommencer un essai chrono | Retour arrière | bouton ↺ |
 | Se replacer | R | |
 | Changer de caméra | V | Options |
 | Couper le son | M | Options |
 | Pause | P ou Échap | bouton Pause |
 
-Une manette fonctionne aussi. Les options règlent la difficulté, la taille des touches, le mode gaucher, l'accélération automatique, les graphismes et le son.
+Une manette fonctionne aussi. Les options règlent la difficulté, la taille des touches, le mode gaucher, l'accélération automatique, la trajectoire conseillée, les fantômes, les graphismes et le son.
 
-## Contenu
+## Sauvegarde
 
-- 8 circuits, chacun dans son décor (port, carrière, forêt, station balnéaire de nuit, cimetière d'avions, col enneigé, raffinerie, arène), avec raccourcis, tremplins et sens inverse
-- 6 voitures, plus celle du champion
-- Moteur, pneus, blindage et mitrailleuse à améliorer ; l'équipement se voit sur la voiture
-- En piste : billets, clés de réparation, nitro, munitions
-- À l'atelier : réparations, mines, éperon, kérosène, kit de secours
-- 15 rivaux au classement, contrats, trois séries de courses et un duel final
-
-La carrière est enregistrée dans le navigateur. Pour la passer d'un appareil à l'autre : Options, puis « Copier mon code » et « Charger ce code ».
+La partie est enregistrée sur l'appareil. Pour passer du téléphone au PC, ou l'inverse : « Ma partie », puis « Enregistrer dans un fichier ». Le fichier JSON contient la carrière, les primes, les améliorations, les championnats, les records et leurs fantômes. Sur l'autre appareil, « Charger un fichier ».
 
 ## Développement
 
@@ -58,6 +76,10 @@ npm run build
 
 L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-tools 35.0.1). La clé de signature n'est pas dans le dépôt : une mise à jour doit être signée avec la même clé, sinon Android oblige à désinstaller l'ancienne version.
 
-`js/sim.js`, `js/ai.js`, `js/track.js` et `js/career.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, le son synthétisé dans `js/audio.js`.
+`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js` et `js/career.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js` et `js/uimodes.js`, le son synthétisé dans `js/audio.js`.
+
+## Crédits
+
+Tracés des circuits réels : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), licence ODbL, simplifiés pour le jeu. Ferraille Royale n'est lié à aucun championnat, circuit ou constructeur.
 
 Bibliothèque : [three.js](https://threejs.org) (MIT). Polices : Big Shoulders Stencil et Barlow Condensed (SIL Open Font License).
