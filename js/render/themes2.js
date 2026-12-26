@@ -15,6 +15,7 @@ const GREEN = [['#4c7030', '#688a3e', '#3a5a26'], ['#5d7c36', '#7c9a46', '#48662
 const WOOD = [['tree', [0, 1, 2], 9, 3, 60, 0.85, 1.5, 1.7, 0.42], ['bush', [0, 1, 2], 7, 1, 40, 0.8, 1.5, 0.8, 0.35]], PARK = [['tree', [0, 1, 2], 4.2, 3, 60, 0.95, 1.6, 2, 0.5], ['bush', [0, 1], 4, 1, 40, 0.7, 1.3, 0.8, 0.45]], PINES = [['pine', [0], 13, 2.6, 60, 0.9, 1.75, 1.3, 0.36], ['tree', [0, 1], 2.4, 3, 40, 0.8, 1.3, 1.7, 0.4], ['bush', [2], 5, 1, 40, 0.7, 1.4, 0.8, 0.3]];
 const G = { grass: ['grass', 'drygrass', 'dirt'], dry: ['drygrass', 'grass', 'dirt'], sand: ['sand', 'drygrass', 'sand'], paved: ['concrete', 'concrete', 'gravel'] };
 const T = (light, x) => ({ ...L[light], asph: '#8a8a8c', wall: 'rail', kerb: ['#c8281a', '#eeeae0'], dustCol: '#a59a80', rock: '#7d7a72', leaf: GREEN, ground: G.grass, flora: PARK, crowd: 1, weather: null, mow: 1, ...x });
+export const NUIT = L.nuit;
 export const BIG = {
   plaine: T('jour', { hills: [1.6, 70] }),
   vert: T('jour', { flora: WOOD, hills: [5, 60] }),

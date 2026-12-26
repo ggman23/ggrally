@@ -11,6 +11,7 @@ import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
 import android.view.Display;
 import android.view.DisplayCutout;
 import android.view.View;
@@ -130,7 +131,7 @@ public class Jeu extends Activity {
   @Override public void onWindowFocusChanged(boolean actif) { super.onWindowFocusChanged(actif); if (actif) pleinEcran(); }
   @Override protected void onPause() { web.evaluateJavascript("window.frPause&&frPause()", null); web.onPause(); super.onPause(); }
   @Override protected void onResume() { super.onResume(); web.onResume(); pleinEcran(); }
-  @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+  @Override protected void onDestroy() { if (voix != null) voix.shutdown(); web.destroy(); super.onDestroy(); }
 
   /** Retour : pause en course, écran précédent dans les menus, sortie depuis le titre. */
   @SuppressWarnings("deprecation")
@@ -175,6 +176,19 @@ public class Jeu extends Activity {
     }).start();
   }
 
+  /** Voix du copilote : celle du téléphone, préparée à la première phrase. */
+  private TextToSpeech voix; private volatile boolean voixPrete;
+  private void preparerVoix(String premiere, float volume) {
+    voix = new TextToSpeech(getApplicationContext(), (etat) -> {
+      if (etat != TextToSpeech.SUCCESS || voix == null) return;
+      int r = voix.setLanguage(Locale.FRANCE); if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) return;
+      voix.setSpeechRate(1.3f); voixPrete = true; dire(premiere, volume);
+    });
+  }
+  private void dire(String texte, float volume) {
+    Bundle b = new Bundle(); b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Math.max(0f, Math.min(1f, volume))); voix.speak(texte, TextToSpeech.QUEUE_FLUSH, b, "note");
+  }
+
   /** Fonctions du téléphone offertes au jeu. */
   private class Pont {
     // fantômes : de petits fichiers privés, un par record
@@ -196,6 +210,8 @@ public class Jeu extends Activity {
     @JavascriptInterface public void copier(String texte) {
       runOnUiThread(() -> ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Ferraille Royale", texte)));
     }
+    @JavascriptInterface public void parler(String texte, float volume) { runOnUiThread(() -> { if (voix == null) preparerVoix(texte, volume); else if (voixPrete) dire(texte, volume); }); }
+    @JavascriptInterface public void taire() { runOnUiThread(() -> { if (voixPrete) voix.stop(); }); }
     @JavascriptInterface public void quitter() { runOnUiThread(Jeu.this::finish); }
   }
 }

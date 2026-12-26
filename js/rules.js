@@ -95,7 +95,7 @@ export class Rules {
     if (this.goal === 'tenir') L.push({ t: mmss(Math.ceil(this.o.dur - r.time)), sub: this.mult > 1 ? `Tenir, gains ×${this.mult}` : 'Tenir', big: true });
     if (this.goal === 'temps') L.push({ t: this.clock.toFixed(1).replace('.', ','), sub: `${this.passed} passage${this.passed > 1 ? 's' : ''}`, warn: this.clock < 5, big: true });
     if (this.goal === 'semer') L.push(this.police.seen || !(this.police.saw > 2) ? { t: 'Sème-les', sub: 'Sors de leur vue' } : { t: `Hors de vue ${Math.max(0, 7 - this.police.unseen).toFixed(0)}`, sub: 'Reste caché', p: this.police.unseen / 7 });
-    if (this.goal === 'butin') L.push({ t: this.cargo ? `Butin ${Math.round(this.cargo)} $` : 'Va au sac', sub: `Livré ${this.got}/${this.bags}` });
+    if (this.goal === 'butin') L.push({ t: this.cargo ? `Butin ${Math.round(this.cargo)} ₣` : 'Va au sac', sub: `Livré ${this.got}/${this.bags}` });
     if (this.goal === 'police') { const c = this.runner.cur; L.push({ t: mmss(this.o.dur - r.time), sub: `Fuyard ${Math.min(this.runner.L.length, this.runner.k + 1)}/${this.runner.L.length}`, big: true }); if (c && !c.out) L.push({ t: 'Arrestation', p: c.arrest }); }
     if (this.goal === 'elim' && this.last && !this.done) L.push(this.tic ? { t: `${Math.max(0, Math.ceil(this.next - r.time))}`, sub: this.last === P ? 'Tu es dernier !' : `Dernier : ${this.last.name}`, warn: this.last === P, big: true } : { t: this.last === P ? 'Tu es dernier !' : 'Élimination au tour', sub: this.last === P ? 'Remonte avant la ligne' : `Dernier : ${this.last.name}`, warn: this.last === P });
     if (this.goal === 'jetons') L.push({ t: `${P.score}/${this.need}`, sub: 'Jetons', big: true });

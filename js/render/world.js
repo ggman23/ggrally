@@ -14,8 +14,8 @@ const PAD = 60;
 const tick = () => new Promise((r) => setTimeout(r));
 
 export class World {
-  constructor(renderer, track, quality) {
-    this.r = renderer; this.T = track; this.q = quality; this.th = { ...THEMES[track.def.theme], ...(track.def.look ? LOOKS[track.def.look] : {}), ...(track.def.tone || {}) }; this.snowy = track.def.theme === 'snow'; this.R = rng(track.seed * 131 + 7);
+  constructor(renderer, track, quality, nuit = false) {
+    this.r = renderer; this.T = track; this.q = quality; this.th = { ...THEMES[track.def.theme], ...(track.def.look ? LOOKS[track.def.look] : {}), ...(track.def.tone || {}) }; if (nuit && !(this.th.night > 0.5)) this.th = { ...this.th, ...LOOKS.nuit, wet: this.th.wet }; this.snowy = track.def.theme === 'snow'; this.R = rng(track.seed * 131 + 7);
     this.scene = new THREE.Scene(); this.junk = []; this.inst = new Map(); this.occ = []; this.lights = []; this.flames = []; this.spinners = []; this.time = 0;
   }
   keep(x) { this.junk.push(x); return x; }

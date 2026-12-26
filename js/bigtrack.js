@@ -41,7 +41,7 @@ function shape(P, hw, gap, rmin, passes) {
 }
 
 export function buildBig(def, opts = {}) {
-  const rev = !!opts.reverse, rally = def.cat === 'rallye' || def.cat === 'raid', R = rng(def.seed * 7919); let P = def.enc ? decode(def.enc).map((p) => [p[0] * def.sc, p[1] * def.sc]) : wander(def.gen);
+  const rev = !!opts.reverse, rally = def.cat === 'rallye' || def.cat === 'raid' || !!def.terre, R = rng(def.seed * 7919); let P = def.raw ? def.raw.map((p) => p.slice()) : def.enc ? decode(def.enc).map((p) => [p[0] * def.sc, p[1] * def.sc]) : wander(def.gen);
   if (rev) P = [P[0], ...P.slice(1).reverse()];
   const baseHw = def.hw, S = shape(P, baseHw, def.style === 'ville' ? 3 : rally ? 7 : 5, baseHw + (def.style === 'ville' ? 1.6 : 2.6), def.enc ? 5 : 9), { n, ds } = S, len = n * ds;
   const F = () => new Float32Array(n), px = Float32Array.from(S.X), py = Float32Array.from(S.Y), tx = F(), ty = F(), k = F(), hw = F(), line = F(), lk = F(); const w = (i) => ((i % n) + n) % n;

@@ -6,7 +6,7 @@ import * as TX from './textures.js';
 import { World } from './world.js';
 import { PROPS } from './props.js';
 import { PROPS2 } from './props2.js';
-import { BIG } from './themes2.js';
+import { BIG, NUIT } from './themes2.js';
 import { mat } from './geom.js';
 import { lit } from './lit.js';
 import { makeEnv } from './env.js';
@@ -21,7 +21,7 @@ vec4 sol(vec2 p, float sl, out vec3 n1, out vec3 n2, out vec3 n3){ n1 = texture2
   vec3 rock = uRk*(.55 + .9*n3.r*n2.r + .5*n3.g); g = mix(g, vec4(rock*rock*1.15, n3.r), smoothstep(.2,.42, sl + (n3.r-.5)*.16)); g.rgb *= .78 + .5*n1.g; return g; }`;
 
 export class World2 extends World {
-  constructor(r, track, q) { super(r, track, q); this.th = { ...BIG[track.def.theme] }; this.wet = { value: this.th.wet || 0 }; this.cells = new Map(); this.fixed = new Map(); this.pools = new Map(); this.tiles = new Map(); this.fx0 = this.fz0 = 1e9; this.fr = 0; }
+  constructor(r, track, q, nuit = false) { super(r, track, q); this.th = { ...(BIG[track.def.theme] || BIG.plaine) }; if (nuit && !(this.th.night > 0.5)) this.th = { ...this.th, ...NUIT }; this.wet = { value: this.th.wet || 0 }; this.cells = new Map(); this.fixed = new Map(); this.pools = new Map(); this.tiles = new Map(); this.fx0 = this.fz0 = 1e9; this.fr = 0; }
   ao() {} aoBox() {}
 
   async build(progress = () => {}) {

@@ -28,13 +28,14 @@ const MULT = [1, 2.1, 3.6, 5.6];
 export const upgradePrice = (car, kind, lvl) => Math.round((car.upg * MULT[lvl] * (kind === 'gun' ? 1.25 : 1)) / 10) * 10;
 
 export const ITEMS = {
-  mines: { name: 'Mines', desc: 'Quatre mines à larguer derrière soi.', price: 0.35, qty: 4 },
   spikes: { name: 'Éperon', desc: 'Pointes avant : les percussions font très mal.', price: 0.5 },
   fuel: { name: 'Kérosène', desc: 'Nitro deux fois plus longue, mais le moteur souffre.', price: 0.4 },
   kit: { name: 'Kit de secours', desc: 'Répare 40 % en pleine course, une seule fois.', price: 0.6 },
 };
+// Une recharge de l'arme spéciale : prix relatif et nombre de charges.
+export const ARMOIRE = { mine: [0.35, 4], huile: [0.35, 4], fumee: [0.4, 3], harpon: [0.45, 4], belier: [0.5, 3], onde: [0.55, 3], tourelle: [0.65, 3], missile: [0.7, 3] };
 // Le prix du matériel suit la catégorie de la voiture.
-export const itemPrice = (item, car) => Math.round((200 + car.price * 0.045) * ITEMS[item].price * 2 / 10) * 10;
+export const itemPrice = (item, car) => Math.round((200 + car.price * 0.045) * (ARMOIRE[item]?.[0] ?? ITEMS[item].price) * 2 / 10) * 10;
 
 export function carStats(car, up = {}) {
   const e = up.engine || 0, t = up.tires || 0, a = up.armor || 0, g = up.gun || 0;

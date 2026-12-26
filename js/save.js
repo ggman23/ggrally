@@ -8,7 +8,7 @@ const K = 'ferraille-royale', KO = K + '-options', KP = K + '-courses';
 export const NATIVE = globalThis.FRNative || null;
 const get = (k) => { try { return JSON.parse(NATIVE ? NATIVE.lire(k) : localStorage.getItem(k)); } catch { return null; } };
 const put = (k, v) => { try { const s = JSON.stringify(v); if (NATIVE) NATIVE.ecrire(k, s); else localStorage.setItem(k, s); return true; } catch { return false; } };
-export const DEFAULTS = { music: 0.7, sfx: 0.9, mute: false, quality: 'auto', camera: 0, camBig: 2, tags: true, autoGas: false, autoFire: 'touch', vibrate: true, size: 1, diff: 1, swap: false, guide: true, ghosts: true, hud: 0.6 };
+export const DEFAULTS = { music: 0.7, sfx: 0.9, mute: false, quality: 'auto', camera: 0, camBig: 2, tags: true, autoGas: false, autoFire: 'touch', vibrate: true, size: 1, diff: 1, swap: false, guide: true, ghosts: true, hud: 0.6, copilote: 1, voix: true };
 export const loadOptions = () => { const o = { ...DEFAULTS, ...(get(KO) || {}) }; if (o.follow === true) o.camera = 1; delete o.follow; return o; };
 export const saveOptions = (o) => put(KO, o);
 export const loadCareer = () => sanitize(get(K));
@@ -18,7 +18,7 @@ let cloud = null, cloudP = null, timer = 0, timerP = 0;
 export function saveCareer(c) { put(K, c); if (cloud) { clearTimeout(timer); timer = setTimeout(() => cloud.set(JSON.parse(JSON.stringify(c))).catch(() => {}), 1200); } }
 export function savePro(p) { put(KP, p); if (cloudP) { clearTimeout(timerP); timerP = setTimeout(() => cloudP.set(JSON.parse(JSON.stringify(p))).catch(() => {}), 1500); } }
 // Réunit deux profils de course : le plus récent l'emporte, les meilleurs temps se cumulent.
-export function mergePro(a, b) { const n = a.t >= b.t ? a : b, o = n === a ? b : a, rec = { ...n.rec }; for (const [k, r] of Object.entries(o.rec)) { const q = rec[k]; if (!q) { rec[k] = r; continue; } const race = { ...q.race }; for (const [l, e] of Object.entries(r.race)) if (!race[l] || e.t < race[l].t) race[l] = e; rec[k] = { lap: !q.lap || (r.lap && r.lap.t < q.lap.t) ? r.lap || q.lap : q.lap, race }; } return { ...n, rec }; }
+export function mergePro(a, b) { const n = a.t >= b.t ? a : b, o = n === a ? b : a, rec = { ...n.rec }; for (const [k, r] of Object.entries(o.rec)) { const q = rec[k]; if (!q) { rec[k] = r; continue; } const race = { ...q.race }; for (const [l, e] of Object.entries(r.race)) if (!race[l] || e.t < race[l].t) race[l] = e; rec[k] = { lap: !q.lap || (r.lap && r.lap.t < q.lap.t) ? r.lap || q.lap : q.lap, race }; } const gone = { ...a.gone, ...b.gone }, join = (k) => { const m = new Map(); for (const e of [...n[k], ...o[k]]) { const q = m.get(e.id); if (gone[e.id] >= (e.t || 0)) continue; if (!q || (e.t || 0) > (q.t || 0)) m.set(e.id, e); } return [...m.values()]; }, best = { ...o.best }, adr = { ...o.adr }; for (const [k, e] of Object.entries(n.best)) if (!best[k] || e.v > best[k].v) best[k] = e; for (const [k, e] of Object.entries(n.adr)) if (!adr[k] || e.t < adr[k].t) adr[k] = e; return { ...n, rec, gone, mixes: join('mixes'), tracks: join('tracks'), best, adr }; }
 
 // Fantômes : fichiers privés dans l'application, base du navigateur ailleurs.
 const mem = new Map(); let dbp = null;
