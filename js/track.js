@@ -7,6 +7,11 @@ const CELL = 1;          // maille du champ de distance
 const MARGIN = 74;       // décor autour du tracé
 export const SURF = { ROAD: 0, SHOULDER: 1, DIRT: 2, ICE: 3, GRASS: 4, GRAVEL: 5, RUNOFF: 6, KERB: 7, TRACK: 8, SAND: 9, SNOW: 10, ICEROAD: 11, MUD: 12, DUNE: 13, DEEP: 14 };
 
+// --- arènes : une enceinte fermée, des obstacles, aucune ligne à suivre
+export function arenaSd(a, x, y) { if (a.shape === 'carre') { const c = a.c ?? 16, qx = Math.abs(x) - a.w + c, qy = Math.abs(y) - a.h + c; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - c; } const k = Math.hypot(x / a.w, y / a.h); return k < 1e-4 ? -Math.min(a.w, a.h) : (k * (k - 1)) / Math.hypot(x / (a.w * a.w), y / (a.h * a.h)); }
+const obstSd = (q, x, y) => { if (q.r) return Math.hypot(x - q.x, y - q.y) - q.r; const dx = Math.abs(x - q.x) - q.w + 2, dy = Math.abs(y - q.y) - q.h + 2; return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - 2; };
+export function edge(a, n = 72) { const o = []; for (let i = 0; i < n; i++) { const t = (i / n) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); let r = 5; while (arenaSd(a, c * r, s * r) < 0 && r < 300) r += 0.5; o.push([c * r, s * r]); } return o; }
+
 function catmull(pts, seg, t) {
   const n = pts.length;
   const p0 = pts[(seg - 1 + n) % n], p1 = pts[seg], p2 = pts[(seg + 1) % n], p3 = pts[(seg + 2) % n];
@@ -18,7 +23,7 @@ function catmull(pts, seg, t) {
 export function buildTrack(def, opts = {}) {
   const R = rng(def.seed * 7919);
   const rev = !!opts.reverse;
-  const src = rev ? def.pts.slice().reverse() : def.pts;
+  const ar = def.arena, base = ar ? Array.from({ length: 16 }, (_, i) => { const t = (i / 16) * Math.PI * 2; return [Math.cos(t) * ar.w * (ar.ring ?? 0.66), Math.sin(t) * ar.h * (ar.ring ?? 0.66)]; }) : def.pts, src = rev ? base.slice().reverse() : base;
   // 1. échantillonnage dense puis rééchantillonnage à pas constant
   const dense = [];
   for (let i = 0; i < src.length; i++) for (let j = 0; j < 40; j++) dense.push(catmull(src, i, j / 40));
@@ -105,6 +110,7 @@ export function buildTrack(def, opts = {}) {
   // 4. bornes + champs
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (let i = 0; i < n; i++) { x0 = Math.min(x0, px[i]); x1 = Math.max(x1, px[i]); y0 = Math.min(y0, py[i]); y1 = Math.max(y1, py[i]); }
+  if (ar) { x0 = -ar.w + 14; x1 = ar.w - 14; y0 = -ar.h + 14; y1 = ar.h - 14; }
   x0 = Math.floor(x0 - MARGIN); y0 = Math.floor(y0 - MARGIN); x1 = Math.ceil(x1 + MARGIN); y1 = Math.ceil(y1 + MARGIN);
   const gw = Math.round((x1 - x0) / CELL) + 1, gh = Math.round((y1 - y0) / CELL) + 1;
   const wall = new Float32Array(gw * gh);   // <0 : dans le couloir, >0 : hors limites
@@ -156,12 +162,18 @@ export function buildTrack(def, opts = {}) {
     // union adoucie couloir + raccourcis
     const e = 3, a = w, b2 = dd - 0.6, h = clamp(0.5 + 0.5 * (b2 - a) / e, 0, 1);
     wall[id] = lerp(b2, a, h) - e * h * (1 - h);
+    if (ar) { // enceinte moins obstacles ; le reste du sol est en terre
+      let s = arenaSd(ar, x, y) + (vnoise(x * 0.05, y * 0.05, def.seed + 5) - 0.5) * 2.4, o = 1e3; for (const q of ar.obst) o = Math.min(o, obstSd(q, x, y)); wall[id] = Math.max(s, -o);
+      for (const [ax, ay, bx, by, w] of ar.roads || []) { const dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1); road[id] = Math.min(road[id], Math.hypot(x - ax - dx * t, y - ay - dy * t) - w); }
+      if (ar.pad) road[id] = Math.min(road[id], Math.hypot(x, y) - ar.pad); if (ar.bare) road[id] = 40; dirt[id] = Math.min(s, 4) - 1;
+    }
   }
 
   const T = {
     def, n, ds, len, px, py, tx, ty, k, hw, line, lk, cuts, reverse: rev,
     x0, y0, x1, y1, gw, gh, cell: CELL, wall, road, dirt, near, seed: def.seed,
   };
+  if (ar) { T.arena = ar; T.cx0 = T.cy0 = 0; T.R = Math.max(ar.w, ar.h) + 2; T.bb = [-ar.w, ar.w, -ar.h, ar.h]; }
   const sample = (g, x, y) => {
     const fx = clamp((x - x0) / CELL, 0, gw - 1.001), fy = clamp((y - y0) / CELL, 0, gh - 1.001);
     const i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, id = j * gw + i;
@@ -198,12 +210,12 @@ export function buildTrack(def, opts = {}) {
     if (sample(dirt, x, y) < 0) return SURF.DIRT;
     return SURF.SHOULDER;
   };
-  if (def.theme === 'snow') {
+  if (ar?.ice) { T.iceSpots = []; T.iceAt = () => true; } else if (def.theme === 'snow') {
     T.iceSpots = [];
     for (let i = 0; i < 7; i++) { const s = (0.1 + i * 0.125 + R() * 0.05) * len, p = T.at(s, R.range(-3, 3)); T.iceSpots.push({ x: p.x, y: p.y, r: R.range(3.4, 5.2), a: p.a }); }
     T.iceAt = (x, y) => T.iceSpots.some((q) => (x - q.x) ** 2 + (y - q.y) ** 2 < q.r * q.r * 0.8);
   }
-  if (def.theme === 'refinery' || def.theme === 'port') {
+  if (!ar && (def.theme === 'refinery' || def.theme === 'port')) {
     T.iceSpots = []; const c = def.theme === 'port' ? 3 : 6;
     for (let i = 0; i < c; i++) { const s = (0.12 + i * 0.86 / c + R() * 0.05) * len, p = T.at(s, R.range(-3.5, 3.5)); T.iceSpots.push({ x: p.x, y: p.y, r: R.range(2, 3), a: p.a }); }
     T.iceAt = (x, y) => T.iceSpots.some((q) => (x - q.x) ** 2 + (y - q.y) ** 2 < q.r * q.r * 0.8);
@@ -225,6 +237,10 @@ export function buildTrack(def, opts = {}) {
     T.pickups.push({ kind: kinds[i % kinds.length], x: p.x, y: p.y, s });
   }
   for (const c of cuts) { const p = c.pts[c.pts.length >> 1]; T.pickups.push({ kind: 'cash', x: p[0], y: p[1], big: true, s: nearest(p[0], p[1]) * ds }); }
+  if (ar) { // bonus éparpillés, départ en cercle face au centre, plan plein
+    T.pickups = []; const K = ['ammo', 'fix', 'nitro', 'ammo', 'fix']; for (let i = 0, g = 0; i < 14 && g < 900; g++) { const x = R.range(-ar.w, ar.w), y = R.range(-ar.h, ar.h); if (T.wallAt(x, y) > -5 || T.pickups.some((p) => Math.hypot(p.x - x, p.y - y) < 17)) continue; T.pickups.push({ kind: K[i % 5], x, y, s: 0 }); i++; }
+    T.drawMap = (g, s, ox, oy) => { const p = new Path2D(), E = edge(ar); E.forEach(([x, y], i) => p[i ? 'lineTo' : 'moveTo'](x * s + ox, y * s + oy)); p.closePath(); g.lineWidth = 8; g.strokeStyle = 'rgba(23,24,26,.9)'; g.fillStyle = 'rgba(241,232,214,.88)'; g.stroke(p); g.fill(p); g.fillStyle = '#17181a'; for (const q of ar.obst) { g.beginPath(); if (q.r) g.arc(q.x * s + ox, q.y * s + oy, q.r * s, 0, 7); else g.rect((q.x - q.w) * s + ox, (q.y - q.h) * s + oy, 2 * q.w * s, 2 * q.h * s); g.fill(); } };
+  }
   // grille de départ : derrière la ligne (s = 0), en quinconce
   T.grid = (slot) => { const r = T.at(-7 - slot * 5.2, slot % 2 ? 3 : -3); return r; };
   T.smooth = smooth;

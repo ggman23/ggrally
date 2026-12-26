@@ -1,0 +1,95 @@
+// Courses sans armes : records, contre-la-montre, joueurs à tour de rôle,
+// championnats, primes et améliorations. Logique pure, sans affichage.
+import { clamp, rng, hashStr } from './util.js';
+import { ALL, RACERS, TUNE, TUNE0, CLASSES, racerById, raceStats, rivals, field, PTS_GP } from './data/race.js';
+import { PLACES, placeById, placesOf } from './data/places.js';
+import { DRIVERS } from './data/drivers.js';
+import { makeProfile } from './ai.js';
+
+export const TT_LAPS = [1, 3, 5, 10, 25, 50, 100];
+export const PLAYER_TINTS = ['#ff5a3c', '#4aa8ff', '#6ecb4f', '#ffc21a', '#c77dff', '#2fd6c3', '#ff8fc7', '#f1e8d6'];
+export const COST = [4000, 8000, 14000, 22000, 34000];
+
+// --- profil « courses » ----------------------------------------------------
+export const newPro = () => ({ v: 1, t: 0, cash: 6000, tunes: {}, rec: {}, champ: null, chrono: null, stats: { races: 0, wins: 0, podiums: 0, titles: 0, derby: 0 }, names: ['Joueur 1', 'Joueur 2'] });
+const num = (v, d) => (Number.isFinite(v) ? v : d), obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+export function sanitizePro(p) {
+  const n = newPro(), o = { ...n, ...obj(p) }; o.t = num(o.t, 0); o.cash = Math.max(0, Math.round(num(o.cash, n.cash))); o.stats = { ...n.stats, ...obj(o.stats) }; for (const k in o.stats) o.stats[k] = num(o.stats[k], 0);
+  const T = {}; for (const [k, u] of Object.entries(obj(o.tunes))) if (racerById(k)) T[k] = Object.fromEntries(Object.keys(TUNE).map((q) => [q, clamp(num(u?.[q], 0) | 0, 0, TUNE[q].max)])); o.tunes = T;
+  const R = {}; for (const [k, r] of Object.entries(obj(o.rec))) { const [pl, , car] = k.split('|'); if (!placeById(pl) || !racerById(car) || !r || typeof r !== 'object') continue; const race = {}; for (const [l, e] of Object.entries(obj(r.race))) if (num(e?.t, 0) > 0) race[l] = { t: e.t, n: String(e.n || '').slice(0, 16), d: num(e.d, 0) }; const lap = num(r.lap?.t, 0) > 0 ? { t: r.lap.t, n: String(r.lap.n || '').slice(0, 16), d: num(r.lap.d, 0) } : null; if (lap || Object.keys(race).length) R[k] = { lap, race }; } o.rec = R;
+  o.names = (Array.isArray(o.names) ? o.names : n.names).slice(0, 8).map((s) => String(s).slice(0, 14)); o.champ = goodChamp(o.champ) ? o.champ : null; o.chrono = goodChrono(o.chrono) ? o.chrono : null; return o;
+}
+const goodChamp = (c) => !!c && racerById(c.car) && Array.isArray(c.places) && c.places.length && c.places.every((p) => placeById(p)) && Array.isArray(c.field) && Array.isArray(c.results) && c.round >= 0;
+const goodChrono = (c) => !!c && racerById(c.car) && Array.isArray(c.places) && c.places.length && c.places.every((p) => placeById(p)) && Array.isArray(c.players) && c.players.length && Array.isArray(c.results) && c.round >= 0;
+
+// --- records : un par circuit, sens, voiture et préparation -----------------
+export const recKey = (o) => `${o.track}|${o.reverse ? 'i' : 'n'}|${o.car}|${o.tuned ? 'a' : 'o'}`;
+export const ghostKey = (o, laps) => `${recKey(o)}|${laps ? 'c' + laps : 't'}`;
+export const recOf = (p, o) => p.rec[recKey(o)] || { lap: null, race: {} };
+// Inscrit un essai terminé ; renvoie les records battus et les fantômes à écrire.
+export function putRecord(p, o, run) {
+  const k = recKey(o), r = (p.rec[k] ||= { lap: null, race: {} }), out = { lap: null, race: null }, old = r.race[o.laps], d = Date.now();
+  if (run.best && (!r.lap || run.best < r.lap.t - 1e-6)) { out.lap = { old: r.lap?.t ?? null, by: r.lap?.n }; r.lap = { t: run.best, n: run.name, d }; }
+  if (run.time && (!old || run.time < old.t - 1e-6)) { out.race = { old: old?.t ?? null, by: old?.n }; r.race[o.laps] = { t: run.time, n: run.name, d }; }
+  p.t = d; return out;
+}
+export const tuneOf = (p, id) => ({ ...TUNE0, ...(p.tunes[id] || {}) });
+export const tuneMean = (u) => Object.keys(TUNE).reduce((s, k) => s + (u[k] || 0), 0) / 4;
+export const tuneCost = (id, l) => { const c = racerById(id), k = { f1: 1.35, endu: 1.3, gt: 1.1, ferraille: 0.6, route: 0.6 }[c.cls] || 0.9; return Math.round((COST[l] * k) / 100) * 100; };
+export function buyTune(p, id, k) { const u = tuneOf(p, id), l = u[k]; if (l >= TUNE[k].max) return false; const c = tuneCost(id, l); if (p.cash < c) return false; p.cash -= c; u[k]++; p.tunes[id] = u; p.t = Date.now(); return true; }
+
+// Temps de référence d'un pilote artificiel, tiré du profil de vitesse de la piste.
+export function parLap(T, car, up = TUNE0, skill = 0.95) { const v = makeProfile(T, raceStats(car, up, !!T.big), skill), st = raceStats(car, up, !!T.big); let t = 0, s = v[0]; for (let p = 0; p < 2; p++) { t = 0; for (let i = 0; i < T.n; i++) { s = Math.min(v[i], Math.sqrt(s * s + 2 * T.ds * st.acc * Math.max(0.02, 1.1 - (s / st.vmax) ** 2.2)), st.vmax * 1.01); t += T.ds / Math.max(4, s); } } return t; }
+// médailles d'un tour : or, argent, bronze
+export const medals = (par) => [par * 0.99, par * 1.03, par * 1.09];
+export const medalOf = (t, par) => { const m = medals(par); return t <= m[0] ? 0 : t <= m[1] ? 1 : t <= m[2] ? 2 : -1; };
+
+// --- contre-la-montre à plusieurs, simple ou en championnat ------------------
+// { car, tuned, laps, reverse, places[], round, turn, players[{name,tint}], results[round][player] = {time,best}, solo }
+export function newChrono({ car, tuned, laps, places, players, seed = 1 }) {
+  const solo = players.length === 1, L = players.map((n, i) => ({ name: String(n).trim().slice(0, 14) || `Joueur ${i + 1}`, tint: PLAYER_TINTS[i % 8] })), R = rng(seed);
+  // seul, on se mesure à sept pilotes dont les temps sont calculés
+  const bots = solo && places.length > 1 ? R.shuffle(DRIVERS).slice(0, 7).map((d) => ({ name: d.name, id: d.id, skill: d.skill })) : [];
+  return { car, tuned: !!tuned, laps, places: places.slice(), round: 0, turn: 0, players: L, bots, results: [], seed, t: Date.now() };
+}
+export const chronoOffer = (c) => ({ kind: 'chrono', track: c.places[c.round], reverse: !!c.reverse, laps: c.laps, car: c.car, tuned: c.tuned });
+// temps calculés des pilotes artificiels sur la manche en cours
+export function botTimes(c, par, pace = 1) { const R = rng(c.seed * 131 + c.round * 977); return c.bots.map((b) => { const f = (1.075 - 0.075 * clamp((b.skill - 0.74) / 0.23, 0, 1)) * R.range(0.99, 1.022) / pace, best = par * f; return { time: best * c.laps * R.range(1.004, 1.012) + 2.2, best }; }); }
+export function putRun(c, run) { const r = (c.results[c.round] ||= []), old = r[c.turn], n = { time: run.time ?? null, best: run.best ?? null }; if (!old || (n.time && (!old.time || n.time < old.time))) r[c.turn] = { time: n.time, best: Math.min(n.best ?? 1e9, old?.best ?? 1e9) }; else if (n.best && (!old.best || n.best < old.best)) old.best = n.best; if (r[c.turn].best >= 1e9) r[c.turn].best = null; c.t = Date.now(); }
+export const everyone = (c) => [...c.players, ...c.bots.map((b) => ({ name: b.name, bot: true, id: b.id }))];
+// classement d'une manche : [{i, name, time, best, pts}]
+export function roundTable(c, k = c.round) { const r = c.results[k] || []; return everyone(c).map((p, i) => ({ i, ...p, time: r[i]?.time ?? null, best: r[i]?.best ?? null })).sort((a, b) => (a.time ?? 1e9) - (b.time ?? 1e9) || a.i - b.i).map((e, j) => ({ ...e, pos: j + 1, pts: e.time ? PTS_GP[j] || 0 : 0 })); }
+export function chronoTable(c, upto = c.results.length) { const P = everyone(c).map((p, i) => ({ i, ...p, pts: 0, wins: 0, time: 0 })); for (let k = 0; k < upto; k++) if (c.results[k]) for (const e of roundTable(c, k)) { P[e.i].pts += e.pts; if (e.pos === 1 && e.time) P[e.i].wins++; P[e.i].time += e.time || 0; } return P.sort((a, b) => b.pts - a.pts || b.wins - a.wins || a.time - b.time).map((e, i) => ({ ...e, pos: i + 1 })); }
+
+// --- championnats de course pure ---------------------------------------------
+const ids = (cat) => placesOf(cat).map((p) => p.id);
+export const CALENDARS = [
+  { id: 'f1', name: 'Saison 2026', cat: ['f1'], cls: ['f1', 'gt', 'endu', 'route', 'camion'], desc: 'Les vingt-quatre Grands Prix de l\'année, dans l\'ordre du calendrier.' },
+  { id: 'legende', name: 'Trophée des légendes', cat: ['legende'], cls: ['endu', 'gt', 'f1', 'route', 'camion'], desc: 'Le Mans, la Boucle Nord, les vieux monstres et ceux qu\'on a oubliés.' },
+  { id: 'rallye', name: 'Coupe des spéciales', cat: ['rallye'], cls: ['rallye', 'raid', 'route'], desc: 'Terre, neige, glace et boue.' },
+  { id: 'raid', name: 'Grand Raid', cat: ['raid'], cls: ['raid', 'rallye'], desc: 'Dunes, plateaux de pierre et nuit du désert.' },
+  { id: 'court', name: 'Coupe des courts', cat: ['ferraille'], cls: ['ferraille', 'route', 'rallye', 'gt'], desc: 'Les circuits de la Côte de Fer, sans une seule balle.' },
+  { id: 'libre', name: 'Sur mesure', cat: [], cls: Object.keys(CLASSES), desc: 'Tu choisis les circuits, dans l\'ordre que tu veux.' },
+];
+export const calPlaces = (id, n) => { const c = CALENDARS.find((q) => q.id === id), L = c.cat.flatMap(ids); if (!n || n >= L.length) return L; return Array.from({ length: n }, (_, i) => L[Math.floor((i * L.length) / n)]); };
+export function newChamp({ cal = 'libre', car, places, laps, size = 12, diff = 1, me, seed = 1 }) {
+  const R = rng(seed), F = field(DRIVERS, Math.min(15, size - 1), R); return { cal, car, places: places.slice(), laps, diff, seed, round: 0, me: me || 'Pilote', field: F.map((d) => ({ id: d.id, name: d.name, color: d.color })), results: [], t: Date.now() };
+}
+export const raceLaps = (place, base) => Math.max(1, placeById(place).big ? base : Math.round(base * 1.6));
+export function champTable(c) { const P = { me: { id: 'me', name: c.me, pts: 0, wins: 0, me: true } }; for (const d of c.field) P[d.id] = { ...d, pts: 0, wins: 0 }; for (const r of c.results) r.order.forEach((id, i) => { if (!P[id]) return; P[id].pts += PTS_GP[i] || 0; if (!i) P[id].wins++; }); return Object.values(P).sort((a, b) => b.pts - a.pts || b.wins - a.wins || (a.me ? -1 : b.me ? 1 : 0)).map((e, i) => ({ ...e, pos: i + 1 })); }
+export function champResult(c, order) { c.results.push({ place: c.places[c.round], order: order.slice() }); c.round++; c.t = Date.now(); return c.round >= c.places.length; }
+
+// Primes : selon la place, la longueur et le nombre d'adversaires.
+export function prize(pos, n, km, endu) { const f = [1, 0.74, 0.58, 0.47, 0.39, 0.32, 0.26, 0.21, 0.17, 0.13][pos - 1] ?? 0.1; return Math.round((5200 * f * (0.55 + 0.45 * Math.min(1.4, n / 12)) * clamp(0.55 + km / 26, 0.7, 5) * (endu ? 1.25 : 1)) / 100) * 100; }
+// Préparation des adversaires, au niveau du joueur et du championnat.
+export function rivalLevel(p, car, champ) { const m = tuneMean(tuneOf(p, car)); return champ ? clamp(Math.max(0.4 + champ.round * 0.34, m - 0.3), 0, 4.8) : m; }
+export function pureField(p, o) { // o : { car, track, size, mixed, champ, seed, me }
+  const car = racerById(o.car), big = !!placeById(o.track).big, R = rng(o.seed || 1), L = o.champ ? o.champ.field.map((f) => [...DRIVERS, ...field(DRIVERS, 99, R)].find((d) => d.id === f.id)).filter(Boolean) : field(DRIVERS, Math.min(15, (o.size || 12) - 1), R);
+  const mix = o.mixed ? RACERS.filter((c) => CLASSES[c.cls].cat.includes(placeById(o.track).cat)) : ALL.filter((c) => c.cls === car.cls), lv = rivalLevel(p, o.car, o.champ), one = car.cls === 'ferraille' ? null : mix;
+  const E = rivals(L, car, { lv, pace: o.pace || 1, seed: o.seed || 1, mixed: one, big });
+  // en catégorie ouverte ou mélangée, les écarts de matériel sont compensés à moitié pour garder du suspense
+  if (one) { const ref = raceStats(car, tuneOf(p, o.car), big); for (const e of E) { const k = o.mixed ? 0.25 : 0.7; for (const q of ['vmax', 'acc', 'grip', 'brk', 'df']) e.stats[q] += (ref[q] * (e.stats[q] / raceStats(e.car, e.up, big)[q] || 1) - e.stats[q]) * k; } }
+  return E;
+}
+export const derbyField = (n, R) => field(DRIVERS, n, R);
+export const seedOf = (...a) => hashStr(a.join('/')) >>> 1;

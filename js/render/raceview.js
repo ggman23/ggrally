@@ -3,7 +3,7 @@ import * as THREE from '../../vendor/three.module.js';
 import { clamp, clamp01, lerp, damp, angleLerp, wrapAngle, smooth } from '../util.js';
 import { World } from './world.js';
 import { World2 } from './world2.js';
-import { buildCar } from './carmodel.js';
+import { buildCar, ghostify } from './carmodel.js';
 import { Fx, beam, glow, pickupGeo, pickupMat, PCOL, PT } from './fx.js';
 import { cv, tex, hex } from './textures.js';
 import { WL } from './lit.js';
@@ -11,11 +11,12 @@ import { WL } from './lit.js';
 // surfaces meubles : poussière, traces continues ; et la couleur de ce qu'elles projettent
 const OFF = [0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1], SPRAY = { 4: [0.2, 0.2, 0.09], 5: [0.5, 0.42, 0.3], 10: [0.8, 0.86, 0.95], 12: [0.14, 0.09, 0.05], 14: [0.85, 0.9, 0.97] };
 export class RaceView {
-  constructor(renderer, post, quality) { this.r = renderer; this.post = post; this.q = quality; this.cam = new THREE.PerspectiveCamera(34, 1.7, 2, 420); this.zf = 1; this.mode3 = false; this.shake = 0; this.flash = 0; this.hurt = 0; this.aberr = 0; this.yaw = 0; this.cx = this.cz = 0; this.opts = { camera: 0, camBig: 2, tags: true }; this.dist = 60; this.intro = 0; }
+  constructor(renderer, post, quality) { this.r = renderer; this.post = post; this.q = quality; this.cam = new THREE.PerspectiveCamera(34, 1.7, 2, 420); this.zf = 1; this.mode3 = false; this.shake = 0; this.flash = 0; this.hurt = 0; this.aberr = 0; this.yaw = 0; this.cx = this.cz = 0; this.opts = { camera: 0, camBig: 2, tags: true }; this.dist = 60; this.intro = 0; this.ghosts = []; }
 
   async load(race, progress) {
     this.dispose(); this.race = race; this.T = race.track; const w = (this.world = new (race.track.big ? World2 : World)(this.r, race.track, this.q)); this.big = !!race.track.big; await w.build(progress);
     const night = w.th.night > 0.5; this.night = night; const k = night ? 0.4 : 1.05; this.fx = new Fx(w.scene, this.q.particles, night ? [0.42, 0.42, 0.55] : w.th === undefined ? [1, 1, 1] : [k, k * 0.97, k * 0.92]);
+    if (w.wet && race.wet) w.wet.value = race.wet;
     this.dust = hex(w.th.dustCol).map((v) => (v / 255) ** 1.8);
     this.cars = race.cars.map((c) => this.makeCar(c, night));
     this.pick = race.pickups.map((p) => { const g = (this.pg ||= {})[p.kind + !!p.big] ||= pickupGeo(p.kind, p.big), m = new THREE.Mesh(g, pickupMat()); m.castShadow = true; const G = new THREE.Group(); G.add(m); G.position.set(p.x, 0, p.y); const c = PCOL[p.kind], r = new THREE.Mesh((this.gg ||= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), (this.gm ||= {})[p.kind] ||= new THREE.MeshBasicMaterial({ map: glow(), color: new THREE.Color(...c), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.55 })); r.scale.setScalar(p.big ? 6 : 4.6); r.position.y = 0.07; r.renderOrder = 5; G.add(r); w.scene.add(G); return { G, m, r, s: 1 }; });
@@ -25,6 +26,22 @@ export class RaceView {
     this.update(1 / 60, 1, true); if (this.r.compileAsync) await this.r.compileAsync(w.scene, this.cam);
   }
 
+  // même piste, nouvelle course : on garde le décor et les traces de gomme
+  restart(race) {
+    const S = this.world.scene; for (const v of this.cars) { S.remove(v.g); if (v.tag) { S.remove(v.tag.s); v.tag.t.dispose(); v.tag.s.material.dispose(); } if (v.arrow) S.remove(v.arrow); v.u.dispose(); } for (const [G] of this.mines.values()) S.remove(G); this.mines.clear(); this.setGhosts([]);
+    this.race = race; this.cars = race.cars.map((c) => this.makeCar(c, this.night)); const p = race.player || race.cars[0]; this.cx = p.x; this.cz = p.y; this.mode3 = false; this.hh = this.lx = this.lz = undefined; this.zf = 1; this.yaw = this.camMode ? -(p.a + Math.PI / 2) : 0; this.intro = 0; this.shake = this.hurt = this.flash = 0; this.world.setStart(1); this.update(1 / 60, 1, true);
+  }
+  // fantômes : [{ ghost, car, color, name, lap }] ; `lap` : rejoué à chaque tour
+  setGhosts(L) {
+    for (const g of this.ghosts || []) { this.world.scene.remove(g.g, g.s); g.u.dispose(); g.t.dispose(); g.s.material.dispose(); }
+    this.ghosts = L.map((q) => { const g = ghostify(buildCar(q.car, { color: q.color, up: {}, num: 0 }), q.color), k = cv(256, 40), t = tex(k, { repeat: false, mip: false }), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })), x = k.getContext('2d'); x.font = '700 27px "FR Texte", Arial Narrow, sans-serif'; x.textAlign = 'center'; x.lineWidth = 6; x.strokeStyle = 'rgba(16,17,19,.85)'; x.strokeText(q.name, 128, 28, 250); x.fillStyle = q.color; x.fillText(q.name, 128, 28, 250); s.renderOrder = 30; this.world.scene.add(g, s); return { ...q, g, s, t, u: g.userData, wa: 0 }; });
+  }
+  updateGhosts(dt) {
+    const p = this.race.player, tm = this.race.time, T = this.T; if (!p) return; for (const q of this.ghosts) {
+      const o = q.ghost.at(q.lap ? tm - p.lapStart : tm), near = Math.hypot(o.x - p.x, o.y - p.y), on = o.on && this.opts.ghosts !== false && !(q.lap && p.finished) && Math.hypot(o.x - this.cx, o.y - this.cz) < 130; q.g.visible = q.s.visible = on; if (!on) continue;
+      const y = T.elAt ? T.elAt(o.i, o.x, o.y) : 0; q.g.position.set(o.x, y, o.y); q.g.rotation.y = -o.a; q.wa -= (o.v / q.u.wr) * dt; for (const w of q.u.wheels) w.m.rotation.z = q.wa; q.u.ghostM.opacity = 0.16 + 0.26 * clamp01((near - 1.5) / 6); const k = this.mode3 ? 0.55 : (this.V * this.zf / 38) * this.tagK * 0.9; q.s.position.set(o.x, 2.5 + y, o.y); q.s.scale.set(5.4 * k, 0.84 * k, 1); q.s.material.opacity = clamp01((near - 3) / 5);
+    }
+  }
   makeCar(c, night) {
     const g = buildCar(c.car, { color: c.color, color2: c.color2, pattern: c.pattern, num: c.num, up: c.up, spikes: c.spikes }), u = g.userData; this.world.scene.add(g); const v = { c, g, u, roll: 0, pitch: 0, wheelA: 0, steer: 0, last: null, smokeT: 0, bob: 0, x: c.x, z: c.y, a: c.a, y: 0, hp: -1 };
     if (night) { const b = new THREE.Mesh((this.bg ||= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), (this.bm ||= new THREE.MeshBasicMaterial({ map: beam(), color: new THREE.Color(1, 0.92, 0.72), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.6 }))); b.scale.set(21, 1, 13); b.position.set(c.len * 0.5 + 10.3, 0.09, 0); b.renderOrder = 5; g.add(b); v.beam = b; }
@@ -35,7 +52,7 @@ export class RaceView {
   }
   drawTag(v) {
     const { k, t } = v.tag, g = k.getContext('2d'), c = v.c, f = clamp01(c.hp / c.hpMax); g.clearRect(0, 0, 256, 56); g.font = '700 27px "FR Texte", Arial Narrow, sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = 'rgba(16,17,19,.85)'; g.strokeText(c.name, 128, 26); g.fillStyle = '#fbf6ea'; g.fillText(c.name, 128, 26);
-    if (!c.dead) { g.fillStyle = 'rgba(16,17,19,.85)'; g.fillRect(58, 36, 140, 14); g.fillStyle = f > 0.5 ? '#6ecb4f' : f > 0.25 ? '#ffc02e' : '#ff3b1f'; g.fillRect(61, 39, 134 * f, 8); } t.needsUpdate = true;
+    if (!c.dead && !this.race.pure) { g.fillStyle = 'rgba(16,17,19,.85)'; g.fillRect(58, 36, 140, 14); g.fillStyle = f > 0.5 ? '#6ecb4f' : f > 0.25 ? '#ffc02e' : '#ff3b1f'; g.fillRect(61, 39, 134 * f, 8); } t.needsUpdate = true;
   }
 
   resize() {
@@ -82,20 +99,21 @@ export class RaceView {
       const slip = c.air || c.dead ? 0 : Math.max(c.slip, br && c.vf > 9 ? 0.5 : 0, c.ctl.gas && c.vf < 9 && c.vf > 0.5 && race.countdown <= 0 ? 0.55 : 0);  const pts = [2, 3, 0, 1].slice(off ? 0 : 2).map((i) => { const p = u.wheels[i].p.position; return [x + ca * p.x - sa * p.z, z + sa * p.x + ca * p.z]; });
       const str = off ? clamp01(Math.abs(c.vf) / 10) * 0.42 : slip > 0.12 ? slip * 0.62 : 0; if (v.last && v.last.length === pts.length && (str > 0 || v.ls > 0)) { const m = Math.hypot(pts[0][0] - v.last[0][0], pts[0][1] - v.last[0][1]); if (m > 0.45) { if (m < 4) pts.forEach((p, i) => fx.skid(v.last[i], p, 0.15, v.ls, str, off ? [dust[0] * 0.3, dust[1] * 0.3, dust[2] * 0.3] : [0.012, 0.011, 0.012])); v.last = pts; v.ls = str; } } else { v.last = pts; v.ls = str; }
       if (vis) {
-        v.smokeT -= dt; if (v.smokeT <= 0) { v.smokeT = 0.035; const b = pts[pts.length - 2 + (Math.random() * 2 | 0)]; if (off && Math.abs(c.vf) > 5 && !c.air) fx.tire(b[0], b[1], c.vx, c.vy, dust, 0.42 * clamp01(Math.abs(c.vf) / 18)); else if (slip > 0.25) fx.tire(b[0], b[1], c.vx, c.vy, world.th.wet ? [0.55, 0.62, 0.75] : [0.72, 0.72, 0.74], 0.36 * slip); else if (world.th.wet && Math.abs(c.vf) > 10) fx.tire(b[0], b[1], c.vx, c.vy, [0.5, 0.58, 0.72], 0.17);
+        v.smokeT -= dt; if (v.smokeT <= 0) { v.smokeT = 0.035; const b = pts[pts.length - 2 + (Math.random() * 2 | 0)]; if (off && Math.abs(c.vf) > 5 && !c.air) fx.tire(b[0], b[1], c.vx, c.vy, dust, 0.42 * clamp01(Math.abs(c.vf) / 18)); else if (slip > 0.25) fx.tire(b[0], b[1], c.vx, c.vy, this.wetK ? [0.55, 0.62, 0.75] : [0.72, 0.72, 0.74], 0.36 * slip); else if (this.wetK && Math.abs(c.vf) > 10) fx.tire(b[0], b[1], c.vx, c.vy, [0.5, 0.58, 0.72], 0.17);
           if (c.dead) { if (Tn % 1 < 0.9) fx.smoke(x + ca * 0.6, 1, z + sa * 0.6, 1.4, 0.07); if (race.time - c.deadT < 9) fx.flame(x + ca * (0.5 + Math.random()), 0.8, z + sa * (0.5 + Math.random()), 0.9); } else if (f < 0.45) { const d = 0.5 - f; fx.smoke(x + ca * c.len * 0.34, 1 + y, z + sa * c.len * 0.34, 0.75 + d, lerp(0.42, 0.07, clamp01(d * 2.6)), c.vx * 0.35, c.vy * 0.35); if (f < 0.2) fx.flame(x + ca * c.len * 0.34, 0.95 + y, z + sa * c.len * 0.34, 0.55); } }
         if (c.boosting) for (const s of [-1, 1]) { const e = u.exhaust; fx.boost(x + ca * e.x - sa * e.z * s, 0.45 + y, z + sa * e.x + ca * e.z * s, c.vx, c.vy, ca, sa); }
       }
-      if (v.tag) { const s = v.tag.s; s.visible = this.opts.tags && vis && !c.dead; if (s.visible) { const h = Math.round(f * 40); if (h !== v.hp) { v.hp = h; this.drawTag(v); } const cw = Math.cos(this.yaw), sw = Math.sin(this.yaw); s.position.set(x - sw * -2.5 * 0 + 0, 2.3 + y, z); if (!this.mode3) { s.position.x += -Math.sin(this.yaw) * 2.6; s.position.z += -Math.cos(this.yaw) * 2.6; } else s.position.y += 0.9; const q = this.mode3 ? 0.62 : (this.V * this.zf / 38) * this.tagK; s.scale.set(5.4 * q, 1.18 * q, 1); } }
+      if (v.tag) { const s = v.tag.s; s.visible = this.opts.tags && vis && !c.dead; if (s.visible) { const h = Math.round(f * 40); if (h !== v.hp) { v.hp = h; this.drawTag(v); } const cw = Math.cos(this.yaw), sw = Math.sin(this.yaw); s.position.set(x - sw * -2.5 * 0 + 0, 2.3 + y, z); if (!this.mode3) { s.position.x += -Math.sin(this.yaw) * 2.6; s.position.z += -Math.cos(this.yaw) * 2.6; } else s.position.y += 0.9; const q = this.mode3 ? (this.race.pure ? 0.5 : 0.62) : (this.V * this.zf / 38) * this.tagK; s.scale.set(5.4 * q, 1.18 * q, 1); } }
       if (v.arrow) { v.arrow.position.set(x, 3.4 + y + Math.sin(Tn * 5) * 0.18, z); v.arrow.rotation.y = Tn * 2; v.arrow.visible = !c.dead && !c.finished && !this.mode3; focus = v; }
     }
+    if (this.ghosts?.length) this.updateGhosts(dt);
     focus ||= this.cars.find((v) => v.c === (this.watch || race.order[0])) || this.cars[0]; if (focus.c.dead && this.watch) focus = this.cars[this.watch.id];
     if (!still) {
       for (const f of world.flames) if (Math.abs(f.x - this.cx) < 60 && Math.abs(f.y - this.cz) < 45) fx.flame(f.x, f.z, f.y, 1.7);
       race.pickups.forEach((p, i) => { const q = this.pick[i]; q.s = damp(q.s, p.on ? 1 : 0, 12, dt); q.G.visible = q.s > 0.02; if (q.G.visible) { q.m.rotation.y = Tn * 1.6 + i; q.m.position.y = 0.32 + Math.sin(Tn * 2.6 + i) * 0.14; q.m.scale.setScalar(q.s * 1.12); q.r.scale.setScalar((p.big ? 6 : 4.6) * q.s * (1 + 0.1 * Math.sin(Tn * 4 + i))); } });
       for (const m of race.mines) if (!this.mines.has(m)) { const G = new THREE.Group(), b = new THREE.Mesh(this.mineG, pickupMat()), l = new THREE.Mesh(this.mineLG, this.mineL); b.castShadow = true; l.position.y = 0.36; G.add(b, l); G.position.set(m.x, 0, m.y); world.scene.add(G); this.mines.set(m, [G, l]); }
       for (const [m, [G, l]] of this.mines) { if (!race.mines.includes(m)) { world.scene.remove(G); this.mines.delete(m); } else l.visible = (Tn * (m.t < 0.45 ? 12 : 2.4)) % 1 < 0.5; }
-      const c = world.th.weather; if (this.q.weather) fx.ambient(c, this.cx, this.cz, this.V * this.cam.aspect, this.V, dt, this.dust);
+      const c = race.endu ? (race.endu.rain > 0.04 ? 'rain' : null) : race.wet > 0.3 ? 'rain' : world.th.weather; if (race.endu && world.wet) world.wet.value = race.wet; if (this.q.weather) fx.ambient(c, this.cx, this.cz, this.V * this.cam.aspect, this.V, dt, this.dust);
     }
     fx.update(dt); for (const b of race.bullets) fx.once(lerp(b.px, b.x, alpha), b.z, lerp(b.py, b.y, alpha), b.vx, b.vy, 0.13, 11, 9, 5.2, 1.7); fx.flush(); fx.flushSkids();
     this.camera(dt, focus); world.shadowR = this.mode3 ? 62 : clamp(this.V * this.zf * Math.max(1, this.cam.aspect) * 0.5 + 9, 34, 72); world.viewR = this.mode3 ? 98 : this.V * this.zf * 0.62 * Math.hypot(1, this.cam.aspect) + 6; world.update(dt, { x: this.cx, z: this.cz });
@@ -103,6 +121,7 @@ export class RaceView {
   }
 
   // 0 : vue du dessus fixe, 1 : vue du dessus tournante, 2 : poursuite
+  get wetK() { return this.race.wet > 0.15 || (!this.race.endu && this.world.th.wet); }
   get camMode() { return this.big ? this.opts.camBig ?? 2 : this.opts.camera ?? 0; }
   camera(dt, v) {
     const md = this.camMode; if (md === 2) return this.chase(dt, v); if (this.mode3) { this.mode3 = false; this.cam.fov = 34; this.cam.updateProjectionMatrix(); this.hh = undefined; this.lx = undefined; if (!md) this.yaw = 0; }
@@ -123,6 +142,6 @@ export class RaceView {
     const f = this.world.scene.fog; f.near = 74 + h * 1.4; f.far = 118 + h * 2.2;
   }
   render(extra = {}) { const w = this.world; return this.post.render(w.scene, this.cam, { exposure: w.th.expo, grade: w.th.grade, hurt: this.hurt, aberr: this.aberr, flash: this.flash, bloom: this.night ? 0.34 : 0.2, threshold: this.night ? 0.85 : 1.15, vignette: 0.42, ...extra }); }
-  dispose() { if (!this.world) return; for (const v of this.cars) { v.u.dispose(); if (v.tag) { v.tag.t.dispose(); v.tag.s.material.dispose(); } } this.fx.dispose(); this.world.dispose(); this.world = null; this.mines?.clear(); }
+  dispose() { if (!this.world) return; this.setGhosts([]); for (const v of this.cars) { v.u.dispose(); if (v.tag) { v.tag.t.dispose(); v.tag.s.material.dispose(); } } this.fx.dispose(); this.world.dispose(); this.world = null; this.mines?.clear(); }
 }
 export { WL, wrapAngle, smooth };

@@ -119,7 +119,7 @@ export function drive(race, c, dt) {
 export function hunt(race, c, dt) {
   const T = race.track, A = c.ai, ctl = c.ctl, me = race.player; A.think -= dt; A.fireT -= dt;
   if (A.think <= 0) {
-    A.think = 0.35 + race.R() * 0.5; const weak = c.hp / c.hpMax, prudent = weak < 0.3 && c.aggr < 0.85 && race.time < 150; let best = null, bs = 1e9;
+    A.think = 0.35 + race.R() * 0.5; const weak = c.hp / c.hpMax, prudent = weak < 0.3 && c.aggr < 0.85 && race.time < 150 && race.cars.filter((o) => !o.dead).length > 2; let best = null, bs = 1e9;
     for (const o of race.cars) { if (o === c || o.dead) continue; const d = Math.hypot(o.x - c.x, o.y - c.y), s = d * (0.8 + 0.5 * race.R()) - (1 - o.hp / o.hpMax) * 22 + (o === A.prey ? -9 : 0) + (o === me ? (1 - race.heat) * 16 : 0); if (s < bs) { bs = s; best = o; } }
     A.prey = best; A.flee = prudent && best && Math.hypot(best.x - c.x, best.y - c.y) < 26;
     if (!race.unarmed && !c.finished) { const tg = race.targetFor(c, 36); if (tg && c.ammo > 0 && race.R() < 0.3 + 0.6 * c.aggr) A.fireT = 0.2 + race.R() * 0.5; ctl.mine = c.mines > 0 && race.R() < 0.05 * c.aggr; }
@@ -134,6 +134,8 @@ export function hunt(race, c, dt) {
   // évite les murs et les piliers en sondant devant
   const probe = (a, r) => T.wallAt(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r), r = 5 + Math.abs(c.vf) * 0.32; if (probe(want, Math.min(r, dist)) > -1.2) { for (const q of [0.5, -0.5, 1, -1, 1.6, -1.6]) if (probe(want + q, r) < -1.4) { want += q; break; } }
   const err = wrapAngle(want - c.a);
+  // deux voitures qui se tournent autour ne se touchent jamais : au bout d'un moment, marche arrière et on repart de face
+  if (dist < 24 && Math.abs(err) > 0.6 && !A.flee) A.miss = (A.miss || 0) + dt; else A.miss = Math.max(0, (A.miss || 0) - dt * 2); if (A.miss > 1.3 && !(A.rev > 0)) { A.rev = 0.6 + race.R() * 0.7; A.miss = -0.6; }
   if (A.rev > 0) { A.rev -= dt; ctl.gas = 0; ctl.brake = 1; ctl.steer = clamp(-err * 2, -1, 1); ctl.turbo = ctl.fire = false; return; }
   ctl.steer = clamp(err * 3, -1, 1); const back = Math.abs(err) > 1.5; ctl.gas = back && c.vf > 12 ? 0 : 1; ctl.brake = back && c.vf > 12 ? 0.8 : 0; ctl.fire = A.fireT > 0; ctl.turbo = Math.abs(err) < 0.16 && dist > 8 && dist < 40 && c.nitro > 25 && !A.flee;
   // reprend de l'élan après un choc ou contre un mur

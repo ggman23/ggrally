@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ferraille Royale</title>
-<meta name="claude:search" content="Ferraille Royale, jeu de course de combat vu de dessus en 3D, jouable au clavier sur PC et avec des touches tactiles sur téléphone. On court contre des pilotes armés sur huit circuits, on ramasse de l'argent en piste, on répare et on améliore sa voiture au garage, on grimpe au classement jusqu'au duel final. Course de voitures, mitrailleuse, mines, nitro, arcade rétro années 90.">
+<meta name="claude:search" content="Ferraille Royale, jeu de course 3D jouable au clavier sur PC et au doigt sur téléphone. Carrière de combat avec armes, billets et garage ; Grands Prix et championnats sur les circuits de Formule 1 et de légende ; rallye sur terre, neige, glace, boue et sable ; contre-la-montre avec fantômes, seul ou à plusieurs ; endurance avec pneus, essence, météo et stands ; démolition. Course de voitures, arcade.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#17181a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,15 +17,21 @@
 <div id="hud" hidden>
   <div class="pos"><b id="h-pos">1</b><span id="h-of">/6</span></div>
   <div class="lap"><span id="h-lap">Tour 1/4</span><span id="h-time">0:00.00</span></div>
+  <div class="cur" id="h-cur">0:00.00</div>
   <div class="cash" id="h-cash">0 ₣</div>
-  <div class="right"><canvas id="h-map" width="260" height="200"></canvas><button data-tap id="h-pause" aria-label="Pause"><i></i><i></i></button></div>
+  <div id="h-gaps"></div>
+  <div class="right"><div id="h-wx"></div><canvas id="h-map" width="260" height="200"></canvas><div class="btns"><button data-tap id="h-pause" aria-label="Pause"><i></i><i></i></button><button data-tap id="h-redo" aria-label="Recommencer l'essai" hidden><svg viewBox="0 0 24 24"><path d="M12 5V1L6 6l6 5V7.500a4.800 4.800 0 1 1-4.800 5H4.600A7.400 7.400 0 1 0 12 5z"/></svg></button><button data-tap id="h-stand" hidden>Stand</button></div></div>
   <div class="bars">
-    <div class="bar hp"><span>Blindage</span><u><i id="b-hp"></i></u></div>
-    <div class="bar ni"><span>Nitro</span><u><i id="b-ni"></i></u></div>
+    <div class="bar hp"><span><em id="l-hp">Vie</em><b id="h-hp">100 %</b></span><u><i id="b-hp"></i></u></div>
+    <div class="bar ty"><span><em id="l-ty">Pneus</em><b id="h-ty"></b></span><u><i id="b-ty"></i></u></div>
+    <div class="bar fu"><span><em>Essence</em><b id="h-fu"></b></span><u><i id="b-fu"></i></u></div>
+    <div class="bar ni"><span id="l-ni">Nitro</span><u><i id="b-ni"></i></u></div>
     <div class="bar am"><span>Balles</span><u><i id="b-am"></i></u></div>
     <div class="spd"><b id="h-spd">0</b><span>km/h</span></div>
     <div class="mines" id="h-mines"></div>
   </div>
+  <div id="pit" hidden></div>
+  <div id="lapbox" aria-live="polite"></div>
   <div id="msg" aria-live="polite"></div>
   <div id="count"></div>
   <div id="feed"></div>

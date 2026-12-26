@@ -35,8 +35,8 @@ export const FERRAILLE = CARS.map((c) => ({ ...c, cls: 'ferraille', kmh: 4.6, of
 export const ALL = [...RACERS, ...FERRAILLE];
 export const racerById = (id) => ALL.find((c) => c.id === id);
 export const CLASSES = {
-  f1: { name: 'Monoplaces', cat: ['f1', 'legende'] }, endu: { name: 'Endurance', cat: ['legende', 'f1'] }, gt: { name: 'Grand tourisme', cat: ['legende', 'f1'] }, route: { name: 'Voitures de tous les jours', cat: ['f1', 'legende', 'rallye'] },
-  camion: { name: 'Camions', cat: ['f1', 'legende'] }, rallye: { name: 'Rallye', cat: ['rallye'] }, raid: { name: 'Rallye-raid', cat: ['raid', 'rallye'] }, ferraille: { name: 'Ferraille désarmée', cat: ['ferraille', 'f1', 'legende'] },
+  f1: { name: 'Monoplaces', cat: ['f1', 'legende'] }, endu: { name: 'Endurance', cat: ['legende', 'f1'] }, gt: { name: 'GT', cat: ['legende', 'f1'] }, route: { name: 'De la rue', cat: ['f1', 'legende', 'rallye'] },
+  camion: { name: 'Camions', cat: ['f1', 'legende'] }, rallye: { name: 'Rallye', cat: ['rallye'] }, raid: { name: 'Rallye-raid', cat: ['raid', 'rallye'] }, ferraille: { name: 'Ferraille', cat: ['ferraille', 'f1', 'legende'] },
 };
 
 export const TUNE = {

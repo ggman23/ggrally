@@ -44,6 +44,8 @@ export class Race {
     this.mode = opts.mode || 'combat'; this.pure = this.mode === 'course' || this.mode === 'chrono'; this.derby = this.mode === 'derby'; this.unarmed = this.pure || !!opts.unarmed;
     this.wet = opts.wet || 0; this.bandLen = track.big ? 320 : 140;
     if (this.pure || this.derby && !opts.bonus) this.pickups = [];
+    if (this.derby) { let k = 0; for (const p of this.pickups) { if (p.kind === 'cash') p.kind = ['fix', 'nitro', 'ammo'][k++ % 3]; if (this.unarmed && p.kind === 'ammo') p.kind = k++ % 2 ? 'fix' : 'nitro'; } }
+    this.heatAt = this.derby ? opts.heatAt ?? 180 : Infinity; this.count = entrants.length;
     this.rubber = opts.rubber ?? 1;
     this.assist = opts.assist ?? 0; this.heat = opts.heat ?? 1; // acharnement sur le joueur
     this.cars = entrants.map((e, i) => this.makeCar(e, i));
@@ -56,11 +58,11 @@ export class Race {
   }
 
   makeCar(e, i) {
-    const g = this.track.grid(e.slot ?? i), st = e.stats, gs = this.track.big ? 8 + (e.slot ?? i) * 6.6 : 7 + (e.slot ?? i) * 5.2;
+    const st = e.stats, g = this.derby ? this.ring(e.slot ?? i) : this.track.grid(e.slot ?? i), gs = this.track.big ? 8 + (e.slot ?? i) * 6.6 : 7 + (e.slot ?? i) * 5.2;
     const c = {
       ...e, id: i, st, x: g.x, y: g.y, a: g.a, px: g.x, py: g.y, pa: g.a, vx: 0, vy: 0, w: 0, spin: 0,
       z: 0, vz: 0, air: false, pz: 0, i: g.i, prog: -gs, base: -gs, lap: 0, el: 0, gm: 1, off: e.car.off || 0, hist: new Float32Array(512), hk: 0, laps: [], draft: 0, pos: i + 1,
-      hpMax: st.hp, hp: st.hp * (e.health ?? 1), nitro: 60, ammo: 100, mines: e.mines || 0, spikes: !!e.spikes,
+      hpMax: st.hp * (this.derby ? 2.4 + this.count * 0.06 : 1), hp: st.hp * (this.derby ? 2.4 + this.count * 0.06 : e.health ?? 1), nitro: 60, ammo: 100, mines: e.mines || 0, spikes: !!e.spikes,
       fuel: !!e.fuel, kit: !!e.kit, cd: 0, mineCd: 0, hitCd: 0, dead: false, finished: false, finishTime: 0,
       len: e.car.len, wid: e.car.wid, r: e.car.wid * 0.5, off: (e.car.len - e.car.wid) * 0.5,
       ctl: { steer: 0, gas: 0, brake: 0, fire: false, turbo: false, mine: false },
@@ -71,6 +73,8 @@ export class Race {
     return c;
   }
 
+  // démolition : en cercle face au centre, ou face à face le long de la piste
+  ring(k) { const T = this.track; if (T.arena) { const p = T.at((k / this.count) * T.len, 0); p.a = Math.atan2(-p.y, -p.x); return p; } const p = T.at((k - this.count / 2) * 30, k % 2 ? 1.5 : -1.5); if (k % 2 === 0) p.a = wrapAngle(p.a); else p.a = wrapAngle(p.a + Math.PI); return p; }
   emit(type, o = {}) { o.type = type; this.events.push(o); }
 
   step(dt) {
@@ -90,6 +94,7 @@ export class Race {
     }
     if (live) {
       if (this.endu) this.endu.step(dt);
+      if (this.time > this.heatAt) this.overheat(dt);
       this.collideCars();
       this.stepBullets(dt);
       this.stepMines(dt);
@@ -284,8 +289,11 @@ export class Race {
     if (c.hp <= 0) this.wreck(c);
   }
 
+  // passé le temps réglementaire, les moteurs chauffent : tout le monde perd le même pourcentage
+  overheat(dt) { if (!this.hot) { this.hot = true; this.emit('overheat'); } const f = 0.011 + (this.time - this.heatAt) * 0.0003; for (const c of this.cars) { if (c.dead || c.finished) continue; c.hp -= c.hpMax * f * dt; if (c.hp <= 0) { this.wreck(c); if (this.cars.filter((o) => !o.dead).length < 2) break; } } }
+
   wreck(c) {
-    if (c.dead) return;
+    if (c.dead) return; if (this.derby && !this.cars.some((o) => o !== c && !o.dead)) { c.hp = Math.max(1, c.hp); return; } // il en reste toujours un
     c.dead = true; c.hp = 0; c.deadT = this.time;
     const by = c.lastHitBy && this.time - c.lastHitT < 6 ? c.lastHitBy : null;
     if (by) by.kills++;
@@ -399,7 +407,7 @@ export class Race {
   // Remet une voiture au milieu de la piste (touche « replacer » ou IA bloquée).
   reset(c) {
     if (c.dead) return;
-    const p = this.track.at(c.i * this.track.ds, 0); if (this.derby) p.a = Math.atan2(-c.y + this.track.cy0, -c.x + this.track.cx0);
+    const p = this.track.at(c.i * this.track.ds, 0); if (this.track.arena) { let g = 0; while (this.derby && g++ < 9 && this.cars.some((o) => o !== c && Math.hypot(o.x - p.x, o.y - p.y) < 5)) Object.assign(p, this.track.at(p.i * this.track.ds + 12, 0)); p.a = Math.atan2(-p.y, -p.x); }
     c.x = c.px = p.x; c.y = c.py = p.y; c.a = c.pa = p.a; c.vx = c.vy = c.w = c.spin = 0; c.z = c.vz = 0; c.air = false;
     this.emit('reset', { car: c, x: p.x, y: p.y });
   }

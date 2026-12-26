@@ -49,3 +49,11 @@ export const THEMES = {
     lamps: 0.8, lampCol: '#ffe6bd', night: 0.7, grade: [1.03, 0.99, 1], weather: 'confetti', dustCol: '#a08f7c', leaf: [['#4d6b2f', '#67853d', '#3b5424']],
   },
 };
+// Variantes d'heure et de saison, appliquées par-dessus le lieu.
+export const LOOKS = {
+  nuit: { sun: ['#8ea6dc', 0.85, [0.42, 0.8, 0.34]], hemi: ['#5d72b4', '#33302e', 0.95], bg: '#10141f', expo: 1.16, env: { top: '#18203a', mid: '#3d4a6b', low: '#15161a', sun: '#9fb4ff', sunI: 3, sunDir: [0.42, 0.8, 0.34], strips: [{ size: [14, 1, 1], pos: [-6, 24, -10], color: '#ffd9a0', i: 6 }, { size: [1, 1, 12], pos: [14, 22, 2], color: '#bfe3ff', i: 5 }] }, lamps: 1, lampCol: '#ffd9a0', night: 0.95, grade: [0.98, 0.99, 1.05] },
+  ete: { sun: ['#fff0cf', 3.9, [0.52, 0.74, 0.32]], hemi: ['#b4d2ee', '#5c6a34', 0.85], bg: '#7f9a86', expo: 0.92, env: { top: '#5f97cf', mid: '#e4eef0', low: '#5a6a40', sun: '#fff2d6', sunI: 15, sunDir: [0.5, 0.7, 0.3] }, ground: ['grass', 'grass', 'dirt'], leaf: [['#4d6b2f', '#67853d', '#3b5424'], ['#6d7a35', '#8a9444', '#525c28'], ['#45643a', '#5a7f48', '#33502b']], grade: [1, 1.02, 0.96], weather: 'dust', dustCol: '#a59a72' },
+  soir: { sun: ['#ff9a5a', 2.9, [-0.74, 0.42, 0.3]], hemi: ['#9a8fc4', '#7a5140', 0.85], bg: '#7a5a52', expo: 1.04, env: { top: '#4b5a94', mid: '#ff9f66', low: '#5a4036', sun: '#ffb070', sunI: 15, sunDir: [-0.74, 0.34, 0.3] }, lamps: 0.3, night: 0.3, grade: [1.06, 0.98, 0.96] },
+  jour: { sun: ['#fff4e0', 3.5, [0.44, 0.8, -0.38]], hemi: ['#b9d2ea', '#7a7264', 0.85], bg: '#9aa6ac', expo: 0.9, env: { top: '#5b8fc6', mid: '#e6edf1', low: '#7d766a', sun: '#fff5e2', sunI: 15, sunDir: [0.44, 0.75, -0.38] }, lamps: 0, night: 0, wet: 0, grade: [1.01, 1, 0.98], weather: 'dust' },
+  gris: { sun: ['#cfd8e2', 1.9, [-0.4, 0.86, 0.3]], hemi: ['#aebccb', '#5d5c58', 1.15], bg: '#76808a', expo: 1.0, env: { top: '#8996a3', mid: '#c2cad1', low: '#5c5d5c', sun: '#dfe6ec', sunI: 4, sunDir: [-0.4, 0.8, 0.3] }, lamps: 0, night: 0.1, wet: 0.7, grade: [0.98, 1, 1.02], weather: 'rain' },
+};

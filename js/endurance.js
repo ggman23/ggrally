@@ -49,6 +49,14 @@ export class Endurance {
     const next = this.pick(c, this.water, L), now = tyreGrip(c.tyre, this.water, c.wear), then = tyreGrip(next, this.water, 0), lapTank = this.r.track.len / this.tankLen;
     if (c.tank < Math.min(lapTank * 1.25, this.need(c)) || (c.wear > 0.86 - c.margin && L > 0.08) || (then - now > 0.085 + c.margin * 0.3 && L > 0.05)) { c.pitReq = true; c.plan = { tyre: next, fuel: clamp01(Math.min(1, this.need(c) * 1.06)), fix: c.hp < c.hpMax * 0.6 }; }
   }
+  // conseils au joueur : quel arrêt, et pourquoi
+  bestTyre(c) { const w = this.water, L = this.left(c); return w > 0.68 ? 'pluie' : w > 0.17 ? 'inter' : L > 0.5 ? 'dur' : L > 0.26 ? 'medium' : 'tendre'; }
+  suggest(c) { return { tyre: this.bestTyre(c), fuel: clamp01(Math.min(1, this.need(c) * 1.05)), fix: c.hp < c.hpMax * 0.7 }; }
+  lapsOfFuel(c) { return (c.tank * this.tankLen) / this.r.track.len; }
+  advice(c) {
+    const L = this.left(c), lap = 1 / this.r.laps; if (c.pitReq || c.pit || c.finished || L < lap * 1.02) return null; const b = this.bestTyre(c), gain = tyreGrip(b, this.water, 0) - tyreGrip(c.tyre, this.water, c.wear);
+    if (this.lapsOfFuel(c) < 1.6 && this.need(c) > c.tank) return 'Essence : rentre à ce tour'; if (this.water > 0.17 && gain > 0.08) return `Piste mouillée : passe en ${TYRES[b].name.toLowerCase()}`; if (this.water <= 0.17 && gain > 0.08 && (c.tyre === 'inter' || c.tyre === 'pluie')) return 'La piste sèche : repasse en pneus lisses'; if (c.wear > 0.82 && L > 0.08) return 'Pneus à bout : rentre changer'; return null;
+  }
   tryEnter(c) {
     if (!c.pitReq || c.finished) return; const T = this.r.track, P = T.pit; if (!P) return; const s = ((c.prog % T.len) + T.len) % T.len; if (s < T.len - P.a - 4 || s > T.len - P.a + 14) return; if (Math.floor(c.prog / T.len) + 1 >= this.r.laps) { c.pitReq = false; return; }
     c.pit = { ph: 0, s: s - T.len, o: T.offsetAt(c.i, c.x, c.y), v: Math.max(PIT_SPEED, c.vf), t: 0, need: 0, box: -72 + (c.id / Math.max(1, this.r.cars.length - 1)) * 96, lap: Math.floor(c.prog / T.len) }; c.pitReq = false; this.r.emit('pitin', { car: c });
