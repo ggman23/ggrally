@@ -7,6 +7,7 @@ import { Endurance } from './endurance.js';
 import { special, stepArms, wantsSpecial } from './arms.js';
 import { stepThings } from './things.js';
 import { Rules } from './rules.js';
+import { Balade } from './balade.js';
 import { Vie, heurter, dist } from './vie.js';
 import { ailleurs, ETAGE } from './ouvrages.js';
 
@@ -29,6 +30,7 @@ const SURFACE = [
   { v: 0.5, g: 0.55, off: 1 },         // dune molle
   { v: 0.46, g: 0.45, off: 1 },        // poudreuse
 ];
+const PENTE = [0, 0];
 export const HK = 10;                  // un repère de chronométrage tous les 10 mètres de jeu
 
 export class Race {
@@ -51,7 +53,7 @@ export class Race {
     // « jeu » : pas de tours, le but vient des règles (poursuite, ballon, quilles, adresse) ; `soft` : la tôle ne souffre pas
     this.jeu = this.mode === 'jeu'; this.soft = !!opts.soft; this.special = opts.special ?? !this.unarmed; this.power = !!opts.power; this.aide = !!opts.aide; this.glace = opts.glace ? 0.5 : 1; this.life = opts.life || 1;
     this.wet = opts.wet || 0; this.bandLen = track.big ? 320 : 140;
-    if (track.big && !this.pure && opts.bonus !== false) this.pickups = this.bigPickups();
+    if (track.big && !track.libre && !this.pure && opts.bonus !== false) this.pickups = this.bigPickups();
     if (this.pure || this.soft || (this.derby || opts.rules) && !opts.bonus) this.pickups = [];
     if (this.derby || opts.rules) { let k = 0; for (const p of this.pickups) { if (p.kind === 'cash') p.kind = ['fix', 'nitro', 'ammo'][k++ % 3]; if (this.unarmed && p.kind === 'ammo') p.kind = k++ % 2 ? 'fix' : 'nitro'; } }
     this.heatAt = this.derby ? opts.heatAt ?? 180 : Infinity; this.count = entrants.filter((e) => !e.npc).length;
@@ -63,7 +65,7 @@ export class Race {
     this.tmp = { x: 0, y: 0 };
     this.lastBeep = 99;
     if (opts.endurance) this.endu = new Endurance(this, opts.endurance);
-    if (opts.rules) this.rules = new Rules(this, opts.rules);
+    if (opts.balade) this.rules = new Balade(this, opts.balade); else if (opts.rules) this.rules = new Rules(this, opts.rules);
     if (opts.vie) this.vie = new Vie(this, { seed: opts.seed || 1, ...opts.vie });
     this.rank();
   }
@@ -80,7 +82,7 @@ export class Race {
       kills: 0, cash: 0, lapStart: 0, bestLap: Infinity, dmgDealt: 0, dmgTaken: 0, lastHitBy: null, lastHitT: -9,
       vf: 0, vl: 0, surf: 0, boosting: false, slip: 0, muzzle: 0, wrong: 0, resetT: 0, topSpeed: 0, barrel: 0,
     };
-    c.ai = { lane: 0, laneT: 0, stuck: 0, rev: 0, think: this.R() * 0.3, fireT: 0, prof: makeProfile(this.track, st, e.skill ?? 0.9), seed: this.R() };
+    c.ai = { lane: 0, laneT: 0, stuck: 0, rev: 0, think: this.R() * 0.3, fireT: 0, prof: this.track.libre ? null : makeProfile(this.track, st, e.skill ?? 0.9), seed: this.R() };
     return c;
   }
 
@@ -109,7 +111,7 @@ export class Race {
       if (c.out) continue;
       if (!live) { c.ctl.gas = c.isPlayer ? c.ctl.gas : 1; continue; }
       if (c.pit) { this.endu.stepPit(c, dt); continue; }
-      if (c.trou > 0) { this.vie.sortir(c, dt); continue; }
+      if (c.trou > 0) { (this.rules?.sortir ? this.rules : this.vie).sortir(c, dt); continue; }
       if (c.dead) { c.ctl.steer = 0; c.ctl.gas = 0; c.ctl.brake = 0; c.ctl.fire = c.ctl.turbo = c.ctl.mine = false; }
       else if (this.halt) { c.ctl.gas = c.ctl.steer = 0; c.ctl.brake = c.vf > 0.5 ? 1 : 0; c.ctl.fire = c.ctl.turbo = c.ctl.mine = false; }
       else if (!c.isPlayer || c.finished || c.auto) (c.brain || (this.derby ? hunt : drive))(this, c, dt);
@@ -168,6 +170,7 @@ export class Race {
       } else if (!gas) vf -= vf * 0.55 * dt;
       vf -= vf * 0.04 * dt;
       if (T.pente) vf -= 8 * T.pente[c.i] * (ca * T.tx[c.i] + sa * T.ty[c.i]) * dt; // la rampe d'un pont se sent
+      else if (T.libre) { T.sol(c.x, c.y, PENTE); vf -= 8 * (ca * PENTE[0] + sa * PENTE[1]) * dt; } // les côtes aussi
       // adhérence latérale : la voiture glisse un peu, puis franchement au-delà
       const drift = ctl.brake > 0 && Math.abs(ctl.steer) > 0.3 && vf > 14 ? 0.72 : 1;
       const dv = clamp(-vl * 9.5 * dt, -grip * drift * dt, grip * drift * dt);
@@ -182,6 +185,8 @@ export class Race {
         // braquer trop loin de l'axe de la piste devient progressivement plus dur
         if (Math.sign(d) !== Math.sign(ctl.steer) && Math.abs(d) > 0.42 && Math.abs(d) < 1.3) c.w *= 1 - Math.min(1, (Math.abs(d) - 0.42) * 7 * this.assist * dt);
       }
+      // en balade, la route n'a pas de sens : on se cale sur celui où l'on roule, et seulement quand on la suit déjà
+      if (T.libre && c.isPlayer && this.assist && vf > 9 && T.bord(c.x, c.y) < -0.3) { let d = wrapAngle(Math.atan2(T.ty[c.i], T.tx[c.i]) - c.a); if (Math.abs(d) > 1.5708) d = wrapAngle(d + Math.PI); if (Math.abs(d) < 0.4) c.a += d * (1 - Math.min(1, Math.abs(ctl.steer) / 0.35)) * this.assist * 0.6 * dt; }
     } else if (c.dead) { vf -= vf * 1.5 * dt; vl -= vl * 1.8 * dt; c.w *= 1 - 2 * dt; }
     c.spin *= Math.exp(-3.4 * dt);
     c.a = wrapAngle(c.a + (c.w + c.spin) * dt);
@@ -323,7 +328,7 @@ export class Race {
   overheat(dt) { if (!this.hot) { this.hot = true; this.emit('overheat'); } const f = 0.011 + (this.time - this.heatAt) * 0.0003; for (const c of this.racers) { if (c.dead || c.finished) continue; c.hp -= c.hpMax * f * dt; if (c.hp <= 0) { this.wreck(c); if (this.racers.filter((o) => !o.dead).length < 2) break; } } }
 
   wreck(c) {
-    if (c.dead) return; if (this.derby && !c.npc && !this.racers.some((o) => o !== c && !o.dead)) { c.hp = Math.max(1, c.hp); return; } // il en reste toujours un
+    if (c.dead || this.rules?.sauver?.(c)) return; if (this.derby && !c.npc && !this.racers.some((o) => o !== c && !o.dead)) { c.hp = Math.max(1, c.hp); return; } // il en reste toujours un
     c.dead = true; c.hp = 0; c.deadT = this.time;
     const by = c.lastHitBy && this.time - c.lastHitT < 6 ? c.lastHitBy : null;
     if (by) by.kills++;
@@ -438,6 +443,7 @@ export class Race {
   // Remet une voiture au milieu de la piste (touche « replacer » ou IA bloquée).
   reset(c) {
     if (c.dead) return;
+    if (this.track.libre) { const T = this.track, i = T.nearestIdx(c.x, c.y); let a = Math.atan2(T.ty[i], T.tx[i]), o = T.hw[i] * 0.42; if (Math.abs(wrapAngle(a - c.a)) > 1.5708) { a = wrapAngle(a + Math.PI); o = -o; } Object.assign(c, { x: T.px[i] - T.ty[i] * o, y: T.py[i] + T.tx[i] * o, a, vx: 0, vy: 0, w: 0, spin: 0, z: 0, vz: 0, air: false, i, vf: 0, vl: 0, trou: 0 }); c.px = c.x; c.py = c.y; c.pa = a; c.pz = 0; c.el = T.elAt(i, c.x, c.y); this.emit('reset', { car: c, x: c.x, y: c.y }); return; }
     const [ri, ro] = this.vie ? this.vie.abri(c.i) : [c.i, 0], p = c.home ? { ...c.home, i: c.i } : this.track.at(ri * this.track.ds, ro); if (this.track.arena && !this.track.arena.loop && !c.home) { let g = 0; while (this.derby && g++ < 9 && this.cars.some((o) => o !== c && Math.hypot(o.x - p.x, o.y - p.y) < 5)) Object.assign(p, this.track.at(p.i * this.track.ds + 12, 0)); p.a = Math.atan2(-p.y, -p.x); }
     c.x = c.px = p.x; c.y = c.py = p.y; c.a = c.pa = p.a; c.vx = c.vy = c.w = c.spin = 0; c.z = c.vz = 0; c.air = false;
     this.emit('reset', { car: c, x: p.x, y: p.y });

@@ -15,9 +15,10 @@ import { WHY } from './rules.js';
 import * as M from './modes.js';
 import { Copilote, fleche, parler, taire } from './copilote.js';
 import { QUOI, ciel } from './vie.js';
+import { NOMS } from './balade.js';
 
 const $ = (s) => document.querySelector(s), H = 1 / 120, hasard = () => (Math.random() * 1e9) | 0;
-const EPREUVE = { tenir: 'Cavale', semer: 'Cavale', butin: 'Braquage', police: 'Patrouille', temps: 'Sablier', survie: 'Survie', jetons: 'Jetons', colis: 'Livraison', duel: 'Duel', soi: 'Contre toi' }, NOTE = (r) => (r.racers.length > 3 ? r.player.pos : 0);
+const EPREUVE = { tenir: 'Cavale', semer: 'Cavale', butin: 'Braquage', police: 'Patrouille', temps: 'Sablier', survie: 'Survie', jetons: 'Jetons', colis: 'Livraison', duel: 'Duel', soi: 'Contre toi', balade: 'La Côte de Fer' }, NOTE = (r) => (r.racers.length > 3 ? r.player.pos : 0);
 export const Parties = {
   // --- parties à règles : { mix, x: { from, id, defi, hasard } }
   startMix(mix, x = {}) {
@@ -75,10 +76,10 @@ export const Parties = {
 
   // --- tableau de bord des règles
   hudParty() {
-    const r = this.race, R = r.rules, B = document.body.classList, solo = r.racers.length < 2 || r.mode === 'jeu' && !r.scored, p = r.player; B.toggle('solo', solo || r.mode === 'chrono'); B.toggle('noguns', r.unarmed); B.toggle('nomine', !r.special || p.arme === null || (r.unarmed && !p.arme)); B.toggle('soft', r.soft); B.toggle('regles', !!R); B.toggle('nocash', this.offer.kind !== 'career');
+    const r = this.race, R = r.rules, B = document.body.classList, solo = r.racers.length < 2 || r.mode === 'jeu' && !r.scored, p = r.player; B.toggle('solo', solo || r.mode === 'chrono'); B.toggle('noguns', r.unarmed); B.toggle('nomine', !r.special || p.arme === null || (r.unarmed && !p.arme)); B.toggle('soft', r.soft); B.toggle('regles', !!R); B.toggle('nocash', !['career', 'monde'].includes(this.offer.kind));
     this.armName = ARMS[p.arme || 'mine'].court; $('#touch .mine').textContent = this.armName; $('#h-rules').innerHTML = ''; $('#h-note').className = ''; $('#h-of').textContent = '/' + r.racers.length; const o = this.opts, T = r.track, on = o.copilote === 2 || (o.copilote === 1 && T.rally); this.cop = on && !T.arena && (!r.jeu || ['lecon', 'duel', 'soi'].includes(R?.goal)) && !this.offer.mix?.inverse ? new Copilote(r) : null; this.note = null;
   },
-  lapText() { const r = this.race, o = this.offer, R = r.rules; if (o.kind === 'jeu') return { foot: 'Match', quilles: 'Bowling', adresse: exoById(o.jeu.exo)?.name || 'Adresse', lecon: o.jeu.lecon ? 'Leçon' : 'Mission' }[o.jeu.jeu]; if (r.jeu) return EPREUVE[R.goal] || GOALS[R.goal]?.name || 'Partie'; if (R?.goal === 'elim') return `${r.racers.filter((c) => !c.dead).length} en course`; return null; },
+  lapText() { const r = this.race, o = this.offer, R = r.rules; if (o.kind === 'jeu') return { foot: 'Match', quilles: 'Bowling', adresse: exoById(o.jeu.exo)?.name || 'Adresse', lecon: o.jeu.lecon ? 'Leçon' : 'Mission' }[o.jeu.jeu]; if (o.kind === 'monde') return R.course ? 'Course' : NOMS[R.reg] || 'La Côte de Fer'; if (r.jeu) return EPREUVE[R.goal] || GOALS[R.goal]?.name || 'Partie'; if (R?.goal === 'elim') return `${r.racers.filter((c) => !c.dead).length} en course`; return null; },
   chips() {
     const r = this.race, R = r.rules; if (!R || r.countdown > 0 && !r.jeu) return ''; let h = ''; if (R.police && this.offer.mix?.goal !== 'police') h += `<div class="et" aria-label="Niveau de recherche ${R.stars}">${[1, 2, 3, 4, 5].map((k) => `<i class="${k <= R.stars ? 'on' : ''}"></i>`).join('')}</div>`;
     for (const c of R.hud()) h += `<div class="ch ${c.big ? 'big' : ''} ${c.warn ? 'warn' : ''}">${c.sur ? `<em aria-hidden="true">${Array.from({ length: c.sur }, (_, i) => `<i class="${i < c.vies ? 'on' : ''}"></i>`).join('')}</em>` : ''}<b>${c.col ? esc(c.t).split(' – ').map((t, i) => `<span style="color:${c.col[i]}">${t}</span>`).join(' – ') : esc(c.t)}</b>${c.sub ? `<small>${esc(c.sub)}</small>` : ''}${c.p !== undefined ? `<u><i style="width:${Math.round(clamp01(c.p) * 100)}%"></i></u>` : ''}</div>`; return h;
@@ -99,6 +100,7 @@ export const Parties = {
   vieMap(v, dot) { const cl = (this.tick >> 3) % 2, C = { chute: '#ff7a2e', trou: '#17181a', huile: '#4a4f58', coulee: '#d9b36a', grille: '#ffc21a' }; for (const e of v.evts) if (!e.libre && (e.etat === 2 || (e.etat === 1 && cl))) dot(e.x, e.y, e.etat === 1 ? 9 : 6, C[e.genre], e.genre === 'trou' || e.genre === 'huile' ? '#ff7a2e' : '#17181a', 2.5); if (v.train?.B) for (const b of v.train.B) dot(b.x, b.y, 5, '#e9ecff', '#17181a', 1.5); },
   // messages propres aux nouvelles parties
   partyEvent(e) {
+    if (this.enMonde) { this.mondeEvent(e); return; }
     const r = this.race, me = r.player, S = (t, k = '', d = 1500) => this.msg(t, k, d); switch (e.type) {
       case 'alerte': { const [n, t] = QUOI[e.ev.type]; if (e.ev.libre) S(n, e.ev.type === 'ouvre' ? 'gold' : '', 1700); else { S(`${n} devant`, 'bad', 1900); this.input.buzz(70); if (this.cop && this.opts.voix && !this.opts.mute) parler(`Attention, ${n.toLowerCase()}`, clamp01(this.opts.sfx * 1.1)); } this.feed(t); break; }
       case 'train': { const T = r.track, d = Math.min(...r.vie.voie.X.map((x) => ((((x.i - me.i) % T.n) + T.n) % T.n) * T.ds)); if (d < 190) S('Un train arrive', 'bad', 1700); else this.feed('Un train traverse la piste'); break; } case 'crash': if (e.train) { if (e.car === me) { S('Renversé par le train', 'bad', 1900); this.input.buzz(320); } else this.feed(`Le train emporte ${e.car.name}`); } break;

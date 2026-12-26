@@ -68,7 +68,7 @@ export function portes(T) {
 export class Vie {
   // o : { heure, ciel, piste, seed, dur }
   constructor(race, o) {
-    this.r = race; this.o = o; const T = (this.T = race.track), R = (this.R = rng((o.seed || 1) * 17 + 3)), P = race.player || race.cars[0]; this.lieu = lieu(T.def); let t = lapTime(T, P.st, P.skill ?? 0.9);
+    this.r = race; this.o = o; const T = (this.T = race.track), R = (this.R = rng((o.seed || 1) * 17 + 3)), P = race.player || race.cars[0]; this.lieu = lieu(T.def); let t = T.libre ? 60 : lapTime(T, P.st, P.skill ?? 0.9);
     this.fin = !race.jeu && !race.derby && race.laps < 90; this.span = o.dur || (this.fin ? Math.max(40, t * race.laps * 1.05) : 200); this.f = 0; this.t = 0;
     this.heure = this.h0 = JOUR[o.heure] ? JOUR[o.heure][0] : null; this.piste = o.piste | 0;
     // ciel
@@ -228,7 +228,7 @@ export class Vie {
     const r = this.r, T = this.T, P = r.player || r.order[0]; this.t = r.time;
     // avancement de la course, qui commande l'heure et le calendrier
     { let q = r.time / this.span; if (this.fin) { let m = 0; for (const c of r.racers) m = Math.max(m, c.prog); q = clamp01(Math.max(Math.min(q, m / (r.laps * T.len) + 0.12), m / (r.laps * T.len))); } this.f = Math.max(this.f, q); }
-    if (this.h0 !== null) { const [a, b] = JOUR[this.o.heure]; this.heure = (a + (b - a) * (this.o.heure === 'cycle' ? this.f : Math.min(1, this.f))) % 24; }
+    if (this.h0 !== null) { const [a, b] = JOUR[this.o.heure]; if (this.o.depart !== undefined) this.heure = (this.o.depart + 24 * this.f) % 24; else this.heure = (a + (b - a) * (this.o.heure === 'cycle' ? this.f : Math.min(1, this.f))) % 24; }
     if (!dt) return; this.stepCiel(dt); if (this.vx || this.vy) this.souffler(dt); if (this.use) { this.entretien(dt); for (const c of r.cars) this.passer(c, dt); } for (const c of r.cars) this.toucher(c);
     if (this.evts.length) this.stepEvts(dt, P); if (this.train) this.stepTrain(dt);
     if (this.porte) { const p = this.porte; p.k += clamp(p.but - p.k, -dt / 1.6, dt / 1.6); for (const g of p.L) g.b.on = p.k < 0.75; }
