@@ -8,7 +8,17 @@ import { lapTime } from './ai.js';
 export const HEURES = { lieu: 'Celle du lieu', soir: 'Le jour tombe', aube: 'Le jour se lève', cycle: 'Un jour entier' };
 export const PISTES = [['Toujours la même', 'Le dernier tour ressemble au premier.'], ['Qui s\'use', 'La gomme se dépose, les ornières se creusent, la trajectoire sèche d\'abord.'], ['Vivante', 'Elle s\'use, et en plus il s\'y passe des choses : éboulements, trous, portes, train.']];
 // ce que le décor doit prévoir : l'heure qui tourne et la voie ferrée ; sa signature dit si un décor déjà bâti convient
-export const decor = (v, big) => (v ? { heure: JOUR[v.heure] ? v.heure : null, voie: v.piste > 1 && !big } : null);
+export const CIELS = { averses: ['Averses', 'Il pleut, ça sèche, il repleut. La trajectoire sèche la première.'], tempete: ['Tempête', ''], brume: ['Brume', 'Elle s\'épaissit. On voit le prochain virage, pas celui d\'après.'] };
+const TEMPETES = { orage: ['Orage', 'Pluie battante, rafales de côté et éclairs.'], sable: ['Tempête de sable', 'Le vent pousse de côté et le sable recouvre la piste.'], neige: ['Blizzard', 'Le vent pousse de côté et la neige recouvre la piste.'] };
+// nom et effet d'un ciel, selon l'endroit : une tempête n'est pas la même au désert et au col
+export const ciel = (k, def) => (k === 'tempete' && def ? TEMPETES[lieu(def).tempete] : CIELS[k]) || ['', ''];
+// ce qu'un réglage { heure, ciel, piste } met en route ; rien du tout s'il ne demande rien
+export function vivant(s, seed, x) { const heure = JOUR[s.heure] ? s.heure : null, k = CIELS[s.ciel] ? s.ciel : null, piste = clamp(s.piste | 0, 0, 2); return heure || k || piste ? { heure, ciel: k, piste, seed, ...x } : undefined; }
+// conditions d'une manche, tirées de sa graine : toujours les mêmes pour la même course
+export function tirage(seed) { const R = rng((seed >>> 0) * 13 + 5); R(); return { heure: R.pick(['lieu', 'lieu', 'soir', 'soir', 'aube', 'nuit']), weather: R.pick(['sec', 'sec', 'averses', 'averses', 'tempete', 'brume', 'pluie']), piste: R.pick([1, 2, 2]) }; }
+// la même chose en français, pour l'annoncer avant le départ
+export function dire(s, def) { const L = []; if (s.heure === 'nuit') L.push('Nuit'); else if (JOUR[s.heure]) L.push(HEURES[s.heure]); if (s.weather === 'pluie') L.push('Pluie'); else if (CIELS[s.weather]) L.push(ciel(s.weather, def)[0]); if (s.piste) L.push(s.piste > 1 ? 'Piste vivante' : 'Piste qui s\'use'); return L; }
+export const decor = (v, big) => (v ? { heure: JOUR[v.heure] ? v.heure : null, voie: v.piste > 1 && !big && v.train !== false } : null);
 export const signe = (d) => (d && (d.heure || d.voie) ? `${d.heure || ''}|${d.voie ? 1 : 0}` : '');
 const JOUR = { soir: [16.5, 22.6], aube: [4.2, 10.5], cycle: [15, 39] };
 
@@ -126,7 +136,7 @@ export class Vie {
   prevoir() {
     const { T, r, R } = this, L = this.lieu, big = !!T.big, one = big && r.laps * T.len < 9000 || r.laps < 2, tot = r.laps < 90 ? T.len * r.laps : T.len * (big ? 2 : 6), n = big ? clamp(Math.round(tot / 900), 3, 9) : clamp(Math.round((r.laps < 90 ? r.laps : 6) * 1.1), 3, 7); this.tot = tot;
     r.line = Float32Array.from(T.line); r.frein = new Float32Array(T.n).fill(1); r.lo = new Float32Array(T.n); r.hi = new Float32Array(T.n); for (let i = 0; i < T.n; i++) { r.hi[i] = T.hw[i] - 1.5; r.lo[i] = -r.hi[i]; }
-    this.voie = voieFerree(T); if (this.voie) { const E = Math.hypot(T.x1 - T.x0, T.y1 - T.y0) / 2 + 30; this.train = { v: 0, s: -E, E, t: 10 + R() * 8, n: 5 + R.int(0, 3), g: 1, k: 0 }; }
+    this.voie = this.o.train === false ? null : voieFerree(T); if (this.voie) { const E = Math.hypot(T.x1 - T.x0, T.y1 - T.y0) / 2 + 30; this.train = { v: 0, s: -E, E, t: 10 + R() * 8, n: 5 + R.int(0, 3), g: 1, k: 0 }; }
     const K = []; // on alterne : une chute, puis ce que le décor permet d'autre
     const mou = T.rs && T.rs[0] !== SURF.ROAD, autres = R.shuffle(['trou', 'coulee', 'chute', ...(L.grille && !big ? ['grille'] : []), ...(L.huile || !mou ? ['huile'] : []), 'coulee']); for (let k = 0; k < n; k++) K.push(k % 2 ? autres[(k >> 1) % autres.length] : k % 4 === 2 ? 'trou' : 'chute');
     if (R() < 0.5) [K[0], K[1]] = [K[1], K[0]];
@@ -255,5 +265,5 @@ export function heurter(r, c) {
 function percuter(r, c, b) {
   const dx = c.x - b.x, dy = c.y - b.y; if (dx * dx + dy * dy > 64) return; const v = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / v, uy = b.vy / v, u = dx * ux + dy * uy, w = -dx * uy + dy * ux, q = c.a - Math.atan2(uy, ux), eu = Math.abs(Math.cos(q)) * c.off + c.r, ew = Math.abs(Math.sin(q)) * c.off + c.r, pen = 1.5 + ew - Math.abs(w); if (pen <= 0 || Math.abs(u) > 4.7 + eu) return;
   const s = w < 0 ? -1 : 1, nx = -uy * s, ny = ux * s, p = Math.min(pen, 0.22); c.x += nx * p; c.y += ny * p; const vn = c.vx * nx + c.vy * ny, front = u > 3.4; if (vn < 13) { const g = (front ? 13 : Math.min(13, pen * 9)) - vn; if (g > 0) { c.vx += nx * g; c.vy += ny * g; } }
-  if (c.trn > r.time) return; c.trn = r.time + 1.4; const f = front ? 1 : 0.4; c.vx += ux * v * 0.45 * f; c.vy += uy * v * 0.45 * f; c.spin = clamp(c.spin + s * (front ? 4 : 1.4), -5, 5); r.damage(c, c.hpMax * 0.34 * f, null, 'train'); r.emit('crash', { x: c.x - nx * c.r, y: c.y - ny * c.r, v: front ? 24 : 12, car: c, train: true });
+  if (c.trn > r.time) return; c.trn = r.time + 1.4; c.trains = (c.trains || 0) + 1; const f = front ? 1 : 0.4; c.vx += ux * v * 0.45 * f; c.vy += uy * v * 0.45 * f; c.spin = clamp(c.spin + s * (front ? 4 : 1.4), -5, 5); r.damage(c, c.hpMax * 0.34 * f, null, 'train'); r.emit('crash', { x: c.x - nx * c.r, y: c.y - ny * c.r, v: front ? 24 : 12, car: c, train: true });
 }

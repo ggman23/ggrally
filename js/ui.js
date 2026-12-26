@@ -9,6 +9,7 @@ import { placeById } from './data/places.js';
 import { decode, wander } from './bigtrack.js';
 import { edge } from './track.js';
 import { exportCode, importCode, NATIVE } from './save.js';
+import { dire } from './vie.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const PNAME = { bandes: 'Bandes', fleche: 'Flèches', eclair: 'Éclair', damier: 'Damier', cible: 'Cible', croix: 'Croix', rivets: 'Pare-chocs' };
@@ -70,7 +71,8 @@ export class UI {
   }
   offerRows(c) {
     const warn = c.health < 0.4 ? `<p class="ko" style="font-weight:700">Voiture très abîmée : passe par l'atelier, sinon le garage la rafistole au minimum (35 %).</p>` : '';
-    return warn + this.app.offers.map((o, i) => { const T = C.TIERS[o.tier], t = placeById(o.track); return `<div class="row offer t${o.tier} ${o.locked ? 'lock' : ''}">${mapSvg(o.track)}<div><span class="tier">${T.name}</span><h3>${esc(t.name)}</h3><div><span class="pay">${money(T.prize[0])} au vainqueur</span>, ${o.laps} tours${o.reverse ? ', sens inverse' : ''}</div><div class="helms">${o.rivals.map((r) => `<span title="${esc(DRIVERS.find((d) => d.id === r).name)}">${helmOf(r)}</span>`).join('')}</div><div class="contract">Contrat : ${esc(o.contract.text)} (+${money(o.contract.pay)})</div></div>${o.locked ? `<div class="price">${o.need} pts requis</div>` : `<button class="btn go" ${i === 0 ? 'data-f' : ''} data-a="go" data-v="${i}">Courir</button>`}</div>`; }).join('');
+    const vif = `<button class="vif" data-a="vif" aria-pressed="${!!c.vif}"><b>Piste vivante</b><small>${c.vif ? 'L\'heure tourne, le ciel change, la piste s\'abîme et des choses tombent dessus.' : 'Au choix : heure, ciel et piste qui changent pendant la course.'} Primes de place +${Math.round(C.VIF * 100)}\u00a0%.</small><i></i></button>`;
+    return warn + vif + this.app.offers.map((o, i) => { const T = C.TIERS[o.tier], t = placeById(o.track); return `<div class="row offer t${o.tier} ${o.locked ? 'lock' : ''}">${mapSvg(o.track)}<div><span class="tier">${T.name}</span><h3>${esc(t.name)}</h3><div><span class="pay">${money(T.prize[0])} au vainqueur</span>, ${o.laps} tours${o.reverse ? ', sens inverse' : ''}</div>${c.vif ? `<div class="vifs">${dire(C.vifDe(c, o), t).map((q) => `<span>${esc(q)}</span>`).join('')}</div>` : ''}<div class="helms">${o.rivals.map((r) => `<span title="${esc(DRIVERS.find((d) => d.id === r).name)}">${helmOf(r)}</span>`).join('')}</div><div class="contract">Contrat : ${esc(o.contract.text)} (+${money(o.contract.pay)})</div></div>${o.locked ? `<div class="price">${o.need} pts requis</div>` : `<button class="btn go" ${i === 0 ? 'data-f' : ''} data-a="go" data-v="${i}">Courir</button>`}</div>`; }).join('');
   }
   tab_shop(c, car) {
     const h = Math.round(c.health * 100), rc = C.repairCost(c); const st = carStats(car, c.up);
@@ -117,7 +119,7 @@ export class UI {
       case 'new': if (c && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Effacer et recommencer ?'; break; } A.toProfile(); break;
       case 'd': { const [k, x] = v.split(':'); this.draft[k] = x; A.previewDraft(); this.profile(); break; } case 'create': A.createCareer(this.draft); break;
       case 'tab': this.tab = v; this.hub(); break; case 'repair': ok(C.repair(c), 'wrench'); break; case 'upg': ok(C.buyUpgrade(c, v), 'wrench'); break; case 'car': ok(C.buyCar(c, v)); break; case 'item': ok(C.buyItem(c, v)); break; case 'arme': ok(C.chooseArm(c, v), 'move'); break;
-      case 'go': A.startCareerRace(v === 'duel' ? C.duelOffer() : A.offers[+v]); break; case 'champ': this.champion(); break; case 'season': C.nextSeason(c); A.save(); A.toHub(); break;
+      case 'go': A.startCareerRace(v === 'duel' ? C.duelOffer() : A.offers[+v]); break; case 'vif': c.vif = !c.vif; c.t = Date.now(); A.save(); this.hub(); break; case 'champ': this.champion(); break; case 'season': C.nextSeason(c); A.save(); A.toHub(); break;
       case 'resume': A.resume(); break; case 'cam-next': A.nextCam(); this.pause(); break; case 'quit': A.quit(); break; case 'help': this.help(); break; case 'options': this.options(); break; case 'back': this.goBack(); break;
       case 'copy': { const s = exportCode(c); $('#code').value = s; $('#code').select(); let done = false; try { if (NATIVE) NATIVE.copier(s); else await navigator.clipboard.writeText(s); done = true; } catch { /* le code reste sélectionné */ } const m = $('#code-m'); if (m) m.textContent = done ? 'Code copié. Colle-le dans les options sur l\'autre appareil.' : 'Code affiché : sélectionne-le et copie-le.'; break; }
       case 'paste': { const n = importCode($('#code').value), m = $('#code-m'); if (!n) { m.textContent = 'Ce code n\'est pas valide. Il doit commencer par FR1.'; A.sound.ui('no'); break; } n.t = Date.now(); A.career = n; A.save(); m.textContent = `Carrière de ${n.name} chargée.`; if (this.back !== 'pause') this.back = 'title'; break; }

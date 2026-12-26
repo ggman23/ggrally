@@ -14,13 +14,14 @@ import { ARMS } from './arms.js';
 import { WHY } from './rules.js';
 import * as M from './modes.js';
 import { Copilote, fleche, parler, taire } from './copilote.js';
+import { QUOI, ciel } from './vie.js';
 
 const $ = (s) => document.querySelector(s), H = 1 / 120, hasard = () => (Math.random() * 1e9) | 0;
 const EPREUVE = { tenir: 'Cavale', semer: 'Cavale', butin: 'Braquage', police: 'Patrouille', temps: 'Sablier', survie: 'Survie', jetons: 'Jetons', colis: 'Livraison', duel: 'Duel' }, NOTE = (r) => (r.racers.length > 3 ? r.player.pos : 0);
 export const Parties = {
   // --- parties à règles : { mix, x: { from, id, defi, hasard } }
   startMix(mix, x = {}) {
-    const m = cleanMix(mix), big = !!placeById(m.place).big, seed = x.defi ? hashStr('grille/' + x.defi) >>> 1 : hasard(), B = buildMix(m, big, this.me(m.car), seed), mi = x.mission && S.missionById(x.mission); if (mi && ['temps', 'survie'].includes(m.goal)) B.opts.rules.plafond = mi.e[2]; this.busy = true;
+    const m = cleanMix(mix), big = !!placeById(m.place).big, seed = x.defi ? hashStr('grille/' + x.defi) >>> 1 : hasard(), B = buildMix(m, big, this.me(m.car), seed), mi = x.mission && S.missionById(x.mission); if (mi && ['temps', 'survie'].includes(m.goal)) { B.opts.rules.plafond = mi.e[2]; if (B.opts.vie) B.opts.vie.dur = (mi.e[2].n || 20) * 6; } this.busy = true;
     return this.launch({ kind: 'mix', track: m.place, reverse: m.rev, laps: B.opts.laps, mix: m, x, nuit: B.nuit, inverse: B.inverse }, B.E, B.opts);
   },
   startDefi() { const k = dayKey(); return this.startMix(dailyMix(k), { from: 'defi', defi: k }); },
@@ -30,7 +31,7 @@ export const Parties = {
     const prize = p.gone ? 0 : mixPrize(m, r), out = { win, score, old, rec: !!rec, prize }; pro.cash += prize; const st = pro.stats; st.races++; if (win) { st.wins++; if (GOALS[m.goal].cop) st.cavales++; } if (m.goal === 'police') st.pris += r.rules.runner?.k || 0; if (m.goal === 'derby' && win) st.derby++;
     const q = M.findMix(pro, m); if (q && !p.gone) { q.n++; const b = M.putBest(q.best, score, win); if (b) q.best = b; }
     if (o.x.defi && !p.gone) { const z = pro.defi, hier = dayKey(new Date(Date.now() - 864e5)); if (z?.key === o.x.defi) { z.n++; const b = M.putBest(z.best, score, win); if (b) z.best = b; } else pro.defi = { key: o.x.defi, best: M.putBest(null, score, win), n: 1, suite: z && z.key === hier ? z.suite + 1 : 1 }; }
-    this.savePro(); this.ui.mixResults(o, r, out); this.suivre({ mode: 'mix', but: m.goal, lieu: m.place, car: m.car, pos: this.rangDe(m.goal, win), gagne: win, fini: !p.gone, meteo: m.meteo, colis: m.colis });
+    this.savePro(); this.ui.mixResults(o, r, out); this.suivre({ mode: 'mix', but: m.goal, lieu: m.place, car: m.car, pos: this.rangDe(m.goal, win), gagne: win, fini: !p.gone, meteo: m.meteo, heure: m.heure, vif: +(m.piste > 1), colis: m.colis });
   },
   // le temps est tenu : encaisser, ou remettre la mise en jeu
   palier() { this.paused = true; this.input.enabled = false; this.input.clear(); this.touchMode(this.input.isTouch); this.sound.ui('buy'); const m = this.offer.mix, v = Math.round((mixPrize(m, { ...this.race, player: this.race.player, rules: { ...this.race.rules, done: { win: true }, bank: this.race.rules.bank } })) / 50) * 50; this.ui.palier(v, this.race.rules); },
@@ -59,7 +60,7 @@ export const Parties = {
   },
   endMission(o, win, res = {}) {
     const r = this.race, pro = this.pro, x = o.jeu || o.x, m = S.missionById(x.mission), car = o.jeu ? o.jeu.car : o.mix.car, out = S.noterMission(pro, m, { r, win, out: res, l: m.lecon }), st = pro.stats; st.races++; if (win) st.wins++; if (o.mix?.goal === 'semer' && win || o.mix?.goal === 'tenir' && win) st.cavales++; if (o.mix?.goal === 'police') st.pris += r.rules.runner?.k || 0; if (o.jeu?.jeu === 'foot' && win) st.foot++;
-    this.savePro(); this.ui.missionResults(o, r, { ...out, m, win, car, res }); this.suivre({ mode: o.mix ? 'mix' : o.jeu.jeu, but: o.mix?.goal, lieu: o.track, car, pos: this.rangDe(o.mix?.goal, win), gagne: win && o.jeu?.jeu !== 'quilles', reussi: out.ok[0], fini: true, meteo: o.mix?.meteo, colis: o.mix?.colis, mission: true });
+    this.savePro(); this.ui.missionResults(o, r, { ...out, m, win, car, res }); this.suivre({ mode: o.mix ? 'mix' : o.jeu.jeu, but: o.mix?.goal, lieu: o.track, car, pos: this.rangDe(o.mix?.goal, win), gagne: win && o.jeu?.jeu !== 'quilles', reussi: out.ok[0], fini: true, meteo: o.mix?.meteo, heure: o.mix?.heure, vif: +(o.mix?.piste > 1), colis: o.mix?.colis, mission: true });
   },
   // après chaque partie, quel que soit le mode : les contrats avancent
   suivre(x) { const L = S.avancer(this.pro, S.fait(x), this.look()); if (!L.length) return; this.savePro(); this.ui.annoncer(L); },
@@ -87,9 +88,22 @@ export const Parties = {
     const s = m ? `${m} m` : ''; if (this.noteD !== s) { this.noteD = s; const x = e.lastChild; if (x) x.textContent = s; } if (q.say && this.opts.voix && !this.opts.mute) parler(q.say, clamp01(this.opts.sfx * 1.1));
   },
   hush() { taire(); },
+  // --- la piste vivante : l'heure et le ciel en haut à gauche, ce qui s'est passé sur la carte
+  heureTxt(v) { if (!v || v.heure === null) return ''; const h = Math.floor(v.heure), m = Math.floor((v.heure - h) * 12) * 5; return `${h} h ${String(m).padStart(2, '0')}, `; },
+  vieHud(v) {
+    const r = this.race, c = this.hudCache, def = r.track.def, k = v.o.ciel; if (r.countdown > 0) return;
+    if (v.pluie > 0.08 !== !!c.pl) { c.pl = v.pluie > 0.08; if (!r.endu && v.genre === 'averses') this.feed(c.pl ? 'Il se met à pleuvoir' : 'La pluie s\'arrête'); } if (v.genre && v.genre !== 'averses' && !c.temp && (v.force > 0.22 || (v.genre === 'brume' && v.brume > 0.5))) { c.temp = true; this.msg(v.genre === 'brume' ? 'La brume s\'épaissit' : ciel(k, def)[0], 'bad', 1900); }
+    if (v.heure !== null) { const n = v.heure > 21 || v.heure < 5.6; if (c.nuit !== undefined && c.nuit !== n) this.feed(n ? 'La nuit tombe' : 'Le jour se lève'); c.nuit = n; } if (r.endu || r.derby) return;
+    const f = v.prevision(), s = f && Math.max(5, Math.round(f[0] / 5) * 5), t = f && f[0] < 40 ? (f[1] === 'pluie' ? `averse dans ${s} s` : `fin de la pluie dans ${s} s`) : v.pluie > 0.1 && v.genre === 'averses' ? 'pluie' : v.force > 0.22 || v.genre === 'brume' ? ciel(k, def)[0].toLowerCase() : v.eau > 0.3 ? 'piste humide' : ''; const h = this.heureTxt(v), T = h + t; this.setText('#h-wx', T ? (T[0].toUpperCase() + T.slice(1)).replace(/, $/, '') : '');
+  },
+  vieMap(v, dot) { const cl = (this.tick >> 3) % 2, C = { chute: '#ff7a2e', trou: '#17181a', huile: '#4a4f58', coulee: '#d9b36a', grille: '#ffc21a' }; for (const e of v.evts) if (!e.libre && (e.etat === 2 || (e.etat === 1 && cl))) dot(e.x, e.y, e.etat === 1 ? 9 : 6, C[e.genre], e.genre === 'trou' || e.genre === 'huile' ? '#ff7a2e' : '#17181a', 2.5); if (v.train?.B) for (const b of v.train.B) dot(b.x, b.y, 5, '#e9ecff', '#17181a', 1.5); },
   // messages propres aux nouvelles parties
   partyEvent(e) {
     const r = this.race, me = r.player, S = (t, k = '', d = 1500) => this.msg(t, k, d); switch (e.type) {
+      case 'alerte': { const [n, t] = QUOI[e.ev.type]; if (e.ev.libre) S(n, e.ev.type === 'ouvre' ? 'gold' : '', 1700); else { S(`${n} devant`, 'bad', 1900); this.input.buzz(70); if (this.cop && this.opts.voix && !this.opts.mute) parler(`Attention, ${n.toLowerCase()}`, clamp01(this.opts.sfx * 1.1)); } this.feed(t); break; }
+      case 'train': { const T = r.track, d = Math.min(...r.vie.voie.X.map((x) => ((((x.i - me.i) % T.n) + T.n) % T.n) * T.ds)); if (d < 190) S('Un train arrive', 'bad', 1700); else this.feed('Un train traverse la piste'); break; } case 'crash': if (e.train) { if (e.car === me) { S('Renversé par le train', 'bad', 1900); this.input.buzz(320); } else this.feed(`Le train emporte ${e.car.name}`); } break;
+      case 'tombe': if (e.car === me) { S('Au fond du trou', 'bad', 1500); this.input.buzz(240); } else this.feed(`${e.car.name} tombe dans le trou`); break; case 'flaque': if (e.car === me && !(r.time - this.aqua < 7 && r.time > this.aqua)) { this.aqua = r.time; this.feed('Aquaplanage !'); this.input.buzz(50); } break;
+      case 'piege': if (e.car === me) S('Éboulement déclenché', 'gold', 1300); else if (e.cible === me) { S('Ça tombe sur toi !', 'bad', 1300); this.input.buzz(150); } else this.feed(`${e.car.name} piège ${e.cible.name}`); break;
       case 'elimine': if (e.car === me) { S(WHY[e.why] || 'Éliminé', 'bad', 2400); this.input.buzz(300); } else this.feed(`${e.car.name} est éliminé`); break;
       case 'niveau': S(`Niveau de recherche ${e.n}`, 'bad'); this.input.buzz(80); break; case 'barrage': S('Barrage devant', 'gold', 1400); break; case 'crevaison': if (e.car === me) { S('Pneus crevés !', 'bad'); this.input.buzz(200); } else this.feed(`${e.car.name} a crevé`); break;
       case 'fuyard': if (r.time > 0.5 || e.n > 1) S(`Fuyard ${e.n} : ${e.car.name}`, 'gold', 1700); break; case 'pris': S('Arrêté !', 'gold'); break; case 'livre': if (e.n < e.of) S(e.colis ? `Livré, encore ${e.of - e.n}` : `Sac ${e.n} sur ${e.of} livré`, 'gold'); break; case 'fele': S(r.rules.etat < 0.35 ? 'Il ne reste presque rien' : 'Attention, fragile !', 'bad', 1000); this.input.buzz(90); break; case 'cible': if (e.n < e.of) S(`Cible ${e.n} sur ${e.of}`, 'gold', 1000); break; case 'faute': S(`${FAUTES[e.k][1]} : +${FAUTES[e.k][0]} s`, 'bad', 900); this.input.buzz(60); break; case 'pickup': if (e.car === me && e.kind === 'sac') S('À la planque !', 'gold', 1200); break;

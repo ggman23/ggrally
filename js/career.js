@@ -4,6 +4,7 @@ import { CARS, BOSS_CAR, UPGRADES, carById, carStats, carValue, upgradePrice, it
 import { DRIVERS, BOSS } from './data/drivers.js';
 import { TRACKS } from './data/tracks.js';
 import { cleanLook } from './atelier.js';
+import { tirage } from './vie.js';
 
 export const TIERS = {
   1: { name: 'Petite série', prize: [900, 560, 360, 180, 90, 0], pts: [5, 3, 2, 1, 0, 0], unit: 45, kill: 250, need: 0 },
@@ -106,6 +107,9 @@ export function entrants(c, offer) {
 }
 // Les rivaux ménagent un peu les débutants.
 export const heatOf = (c, o) => (o.duel ? 1 : clamp({ 1: 0.32, 2: 0.6, 3: 0.8 }[o.tier] + c.round * 0.025 + c.level * 0.2, 0, 1));
+// Piste vivante, au choix du joueur : heure, ciel et piste changent, la prime monte. Rien d'autre ne bouge.
+export const VIF = 0.3;
+export const vifDe = (c, o) => (c.vif && !o.duel ? tirage(c.seed + c.round * 31 + o.tier) : null);
 export const duelOffer = () => ({ duel: true, tier: 3, track: 'bastion', reverse: false, laps: 5, rivals: ['boss'], contract: null });
 
 // Applique le résultat d'une course ; renvoie le détail des gains.
@@ -113,7 +117,7 @@ export function applyResult(c, offer, race) {
   const T = TIERS[offer.tier], me = race.player, place = me.pos, won = place === 1 && !me.dead, out = { place, dead: me.dead, lines: [], pts: 0, total: 0, won };
   const add = (label, v) => { if (v) { out.lines.push([label, v]); out.total += v; } };
   if (offer.duel) { if (won) add('Bourse du champion', 60000 + 40000 * c.level); }
-  else { if (!me.dead) { add(`Prime de ${place === 1 ? 'victoire' : place + 'e place'}`, T.prize[place - 1] || 0); out.pts = T.pts[place - 1] || 0; } add(`Démolitions (${me.kills})`, me.kills * T.kill); }
+  else { if (!me.dead) { add(`Prime de ${place === 1 ? 'victoire' : place + 'e place'}`, T.prize[place - 1] || 0); if (offer.vif) add('Piste vivante', Math.round(((T.prize[place - 1] || 0) * VIF) / 10) * 10); out.pts = T.pts[place - 1] || 0; } add(`Démolitions (${me.kills})`, me.kills * T.kill); }
   add('Billets ramassés', me.cash);
   if (offer.contract) { out.contract = { ...offer.contract, ok: contractDone(offer.contract, me, race) }; if (out.contract.ok) add('Contrat rempli', offer.contract.pay); }
   c.cash += out.total; c.pts += out.pts; c.health = me.dead ? 0 : clamp(me.hp / me.hpMax, 0, 1); ranger(c, c.items.arme || 'mine', me.mines); c.items = { ...c.items, spikes: false, fuel: false, kit: false };

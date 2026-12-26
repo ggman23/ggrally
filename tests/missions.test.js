@@ -34,8 +34,8 @@ test('passer un permis : temps gardé, récompenses données une seule fois', ()
   assert.equal(noter(p, 'v1', 99).rec, false); assert.equal(etatLecon(p, 'v1'), 2); for (const l of q.lecons) noter(p, l.id, medailles(l)[0] - 0.1, 0); const R = recompenses(p, q.id, look); assert.equal(R.length, 2); assert.equal(p.stock.length, 1); assert.equal(p.cars.length, 1); assert.equal(p.cars[0].m, q.car); assert.ok(etat(p.cars[0]) > 0.9);
   for (const k of PERMIS.slice(1, 6)) for (const l of k.lecons) noter(p, l.id, medailles(l)[2] - 0.1); assert.ok(accessible(p, 'super'));
 });
-test('la carte : 37 missions jouables, chacune avec trois étoiles lisibles', () => {
-  assert.equal(S.MISSIONS.length, 37); assert.equal(new Set(S.MISSIONS.map((m) => m.id)).size, 37); for (const r of S.REGIONS) assert.equal(S.MISSIONS.filter((m) => m.r === r.id).length, r.id === 'ile' ? 1 : 6);
+test('la carte : 43 missions jouables, chacune avec trois étoiles lisibles', () => {
+  assert.equal(S.MISSIONS.length, 43); assert.equal(new Set(S.MISSIONS.map((m) => m.id)).size, 43); for (const r of S.REGIONS) assert.equal(S.MISSIONS.filter((m) => m.r === r.id).length, r.id === 'ile' ? 1 : 7);
   for (const m of S.MISSIONS) {
     assert.equal(m.e.length, 3, m.id); for (const e of m.e) assert.ok(S.critere(e, m).length > 4, m.id); for (const c of m.cars) { assert.ok(ALL.some((k) => k.id === c), `${m.id} ${c}`); if (m.max) assert.ok(indice(racerById(c)) <= m.max + 25, `${m.id} : ${c} ${indice(racerById(c))} > ${m.max}`); }
     if (m.mix) assert.equal(mixDe(m.mix, m.cars[0]).place, m.mix.place, m.id); const r = auto(monter(m)); for (let i = 0; i < 360; i++) r.step(1 / 120); assert.ok(!r.rules.done || r.rules.done.win, m.id); assert.ok(r.cars.every((c) => Number.isFinite(c.x + c.y)), m.id);
@@ -44,7 +44,7 @@ test('la carte : 37 missions jouables, chacune avec trois étoiles lisibles', ()
 test('étoiles, primes et régions', () => {
   const p = newPro(), m = S.missionById('presse'), faux = (n) => ({ r: { player: { hp: 1, hpMax: 1, pos: 1 }, time: 99, rules: { passed: n, heurts: 0, done: { t: 99 } } }, win: true }); let g = S.noterMission(p, m, faux(4)); assert.equal(g.neuf, 0); assert.equal(g.prime, 0);
   g = S.noterMission(p, m, faux(8)); assert.equal(g.neuf, 3); assert.ok(Math.abs(g.prime - m.prime * 0.7) <= 50); g = S.noterMission(p, m, faux(11)); assert.equal(g.neuf, 4); assert.equal(S.noterMission(p, m, faux(20)).prime, 0); assert.equal(S.etoiles(p, 'presse'), 7);
-  assert.equal(S.ouverte(p, 'port'), true); assert.equal(S.ouverte(p, 'plaine'), false); const port = S.MISSIONS.filter((k) => k.r === 'port'); assert.equal(S.dispo(p, port[5]), false); port.slice(0, 3).forEach((k) => (p.missions[k.id] = 7)); assert.ok(S.dispo(p, port[5]) && S.ouverte(p, 'plaine') && S.ouverte(p, 'foret')); assert.equal(S.ouverte(p, 'ile'), false);
+  assert.equal(S.ouverte(p, 'port'), true); assert.equal(S.ouverte(p, 'plaine'), false); const port = S.MISSIONS.filter((k) => k.r === 'port'); assert.equal(S.dispo(p, port[6]), false); port.slice(0, 3).forEach((k) => (p.missions[k.id] = 7)); assert.ok(S.dispo(p, port[6]) && S.ouverte(p, 'plaine') && S.ouverte(p, 'foret')); assert.equal(S.ouverte(p, 'ile'), false);
   const total = S.MISSIONS.length * 3; assert.ok(S.REGIONS.filter((r) => r.permis && r.permis !== 'super').every((r) => r.etoiles <= total / 2)); for (const l of PERMIS.find((k) => k.id === 'neige').lecons) noter(p, l.id, medailles(l)[2] - 0.1); assert.ok(S.ouverte(p, 'cimes'));
 });
 test('une mission se joue de bout en bout, au volant du pilote automatique', () => {
