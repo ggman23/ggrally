@@ -115,4 +115,4 @@ export function putExo(p, exo, car, t, pen, m) { const k = `${exo}|${car}`, o = 
 // --- qualifications ---------------------------------------------------------------
 // Tour lancé d'une voiture donnée, d'après le profil de vitesse de la piste.
 export const lapOf = lapTime;
-export function qualiTimes(T, E, seed, wet = 0) { const R = rng(seed + 77), k = 1 - 0.34 * wet; return E.filter((e) => !e.isPlayer).map((e) => ({ did: e.did, name: e.name, color: e.color, car: e.car, time: lapOf(T, wet ? { ...e.stats, grip: e.stats.grip * k, brk: (e.stats.brk || 46) * k } : e.stats, clamp(e.skill, 0.8, 1)) * R.range(1.004, 1.03) })).sort((a, b) => a.time - b.time); }
+export function qualiTimes(T, E, seed, wet = 0) { const R = rng(seed + 77), k = 1 - 0.17 * wet, c = T.big ? 1 : 0.945; return E.filter((e) => !e.isPlayer).map((e) => ({ did: e.did, name: e.name, color: e.color, car: e.car, time: lapOf(T, wet ? { ...e.stats, grip: e.stats.grip * k, brk: (e.stats.brk || 46) * k } : e.stats, clamp(e.skill, 0.8, 1)) * c * R.range(1.002, 1.022) })).sort((a, b) => a.time - b.time); }

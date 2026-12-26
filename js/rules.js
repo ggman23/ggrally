@@ -60,7 +60,7 @@ export class Rules {
   }
   go_temps(dt) {
     const r = this.r, P = this.P, T = r.track; this.clock -= dt; const i = this.gates[this.g], u = (P.x - T.px[i]) * T.tx[i] + (P.y - T.py[i]) * T.ty[i], w = (P.px - T.px[i]) * T.tx[i] + (P.py - T.py[i]) * T.ty[i];
-    if (w <= 0 && u > 0 && Math.hypot(P.x - T.px[i], P.y - T.py[i]) < T.hw[i] + 14) { this.passed++; const n = (this.g + 1) % this.gates.length, f = Math.max(0.93, 1.42 - this.passed * (T.big ? 0.026 : 0.016)), add = this.seg(i, this.gates[n]) * f + 0.6; this.g = n; this.clock += add; this.mark(); r.emit('passage', { n: this.passed, add }); }
+    if (w <= 0 && u > 0 && Math.hypot(P.x - T.px[i], P.y - T.py[i]) < T.hw[i] + 14) { this.passed++; const n = (this.g + 1) % this.gates.length, f = Math.max(0.68, 1.42 - this.passed * (T.big ? 0.042 : 0.016)), add = this.seg(i, this.gates[n]) * f + 0.6; this.g = n; this.clock += add; this.mark(); r.emit('passage', { n: this.passed, add }); }
     if (this.clock <= 0) { this.clock = 0; r.expel(P, 'temps'); }
   }
   go_tenir() { if (this.ask) return; const t = this.o.dur - this.r.time; if (t <= 0) { this.ask = true; this.bank++; this.r.emit('palier', { t: this.o.dur, k: this.bank }); } }

@@ -22,7 +22,7 @@ export function makeProfile(T, st, skill) {
 
 // Temps d'un tour lancé, d'après ce profil et ce que le sol laisse passer.
 export function lapTime(T, st, skill = 0.95) {
-  const v = makeProfile(T, st, skill), off = st.off || 0; let t = 0, s = v[0]; for (let p = 0; p < 2; p++) { t = 0; for (let i = 0; i < T.n; i++) { const q = T.rs ? T.rs[i] : 0, mb = q > 7 ? meuble(q, off) : null, top = st.vmax * (q > 7 ? (SV[q] + (1 - SV[q]) * 0.78 * off) * (mb ? mb[0] : 1) : 1); s = Math.min(v[i], Math.sqrt(s * s + 2 * T.ds * st.acc * (mb ? mb[2] : 1) * Math.max(0.02, 1.1 - (s / top) ** 2.2)), Math.max(top * 1.01, s - 0.4)); t += (T.ds / Math.max(4, s)) * (mb ? 1.1 - 0.08 * clamp01(off / 0.6) : 1); } } return t;
+  const v = makeProfile(T, st, skill), off = st.off || 0; let t = 0, s = v[0]; for (let p = 0; p < 2; p++) { t = 0; for (let i = 0; i < T.n; i++) { const q = T.rs ? T.rs[i] : 0, mb = q > 7 ? meuble(q, off) : null, top = st.vmax * (q > 7 ? (SV[q] + (1 - SV[q]) * 0.78 * off) * (mb ? mb[0] : 1) : 1); s = Math.min(v[i], Math.sqrt(s * s + 2 * T.ds * st.acc * (mb ? mb[2] : 1) * Math.max(0.02, 1.1 - (s / top) ** 2.2)), Math.max(top * 1.01, s - 0.4)); t += (T.ds / Math.max(4, s)) * (mb && q === 11 ? 1.1 : 1); } } return t;
 }
 
 export function drive(race, c, dt) {
