@@ -23,7 +23,7 @@ function catmull(pts, seg, t) {
 export function buildTrack(def, opts = {}) {
   const R = rng(def.seed * 7919);
   const rev = !!opts.reverse;
-  const ar = def.arena, base = ar ? Array.from({ length: 16 }, (_, i) => { const t = (i / 16) * Math.PI * 2; return [Math.cos(t) * ar.w * (ar.ring ?? 0.66), Math.sin(t) * ar.h * (ar.ring ?? 0.66)]; }) : def.pts, src = rev ? base.slice().reverse() : base;
+  const ar = def.arena, base = ar?.loop ? ar.loop : ar ? Array.from({ length: 16 }, (_, i) => { const t = (i / 16) * Math.PI * 2; return [Math.cos(t) * ar.w * (ar.ring ?? 0.66), Math.sin(t) * ar.h * (ar.ring ?? 0.66)]; }) : def.pts, src = rev ? base.slice().reverse() : base;
   // 1. échantillonnage dense puis rééchantillonnage à pas constant
   const dense = [];
   for (let i = 0; i < src.length; i++) for (let j = 0; j < 40; j++) dense.push(catmull(src, i, j / 40));

@@ -1,5 +1,6 @@
 // Pilotes artificiels : suivi de trajectoire, dépassements, tir, bonus, dégagement.
 import { clamp, clamp01, wrapAngle } from './util.js';
+import { wantsSpecial } from './arms.js';
 // adhérence de chaque revêtement, dans l'ordre de SURF
 const SG = [1, 0.8, 0.82, 0.3, 0.56, 0.5, 0.97, 0.96, 0.68, 0.6, 0.52, 0.36, 0.52, 0.55, 0.45];
 
@@ -55,11 +56,12 @@ export function drive(race, c, dt) {
       lane = pick - base;
     };
     for (const o of race.cars) {
-      if (o === c) continue;
+      if (o === c || o.out) continue; if (o.npc === 'trafic' && !o.dead) { const ov = o.vx * Math.cos(c.a) + o.vy * Math.sin(c.a); if (vf > ov + 0.5) avoid(o.x, o.y, 1.5, (vf - ov) * 1.7 + 6); continue; }
       if (o.dead) avoid(o.x, o.y, 1.6, Math.max(6, vf));
       else if (vf > o.vf + 0.5 && !(c.aggr > 0.7 && c.hp > c.hpMax * 0.5 && A.seed < 0.5)) avoid(o.x, o.y, 1.3, (vf - o.vf) * 1.5 + 4);
     }
     if (skill > 0.76) for (const m of race.mines) avoid(m.x, m.y, 1.2, vf);
+    for (const q of race.things) if (!q.gone && q.kind !== 'cone') avoid(q.x, q.y, q.r, vf); for (const q of race.slicks) avoid(q.x, q.y, q.r * 0.6, vf);
     if (T.iceSpots && skill > 0.8) for (const q of T.iceSpots) avoid(q.x, q.y, q.r * 0.6, vf);
     A.laneT = clamp(base + lane, -lim, lim) - base;
 
@@ -68,7 +70,8 @@ export function drive(race, c, dt) {
       const tg = race.unarmed ? null : race.targetFor(c, 34 + 14 * skill);
       if (tg && c.ammo > 0 && race.R() < (0.25 + 0.7 * c.aggr) * (tg === P ? race.heat : 1)) A.fireT = 0.15 + race.R() * 0.5 * c.aggr;
       ctl.mine = false;
-      if (!race.unarmed && c.mines > 0 && race.time > 8 && race.R() < 0.1 * c.aggr) {
+      if (c.arme && c.arme !== 'mine') ctl.mine = race.special && wantsSpecial(race, c);
+      else if (race.special && c.mines > 0 && race.time > 8 && race.R() < 0.1 * c.aggr) {
         for (const o of race.cars) if (o !== c && !o.dead) {
           const dx = o.x - c.x, dy = o.y - c.y, b = -(dx * Math.cos(c.a) + dy * Math.sin(c.a));
           if (b > 5 && b < 18 && Math.abs(-dx * Math.sin(c.a) + dy * Math.cos(c.a)) < 3) ctl.mine = true;
@@ -120,9 +123,9 @@ export function hunt(race, c, dt) {
   const T = race.track, A = c.ai, ctl = c.ctl, me = race.player; A.think -= dt; A.fireT -= dt;
   if (A.think <= 0) {
     A.think = 0.35 + race.R() * 0.5; const weak = c.hp / c.hpMax, prudent = weak < 0.3 && c.aggr < 0.85 && race.time < 150 && race.cars.filter((o) => !o.dead).length > 2; let best = null, bs = 1e9;
-    for (const o of race.cars) { if (o === c || o.dead) continue; const d = Math.hypot(o.x - c.x, o.y - c.y), s = d * (0.8 + 0.5 * race.R()) - (1 - o.hp / o.hpMax) * 22 + (o === A.prey ? -9 : 0) + (o === me ? (1 - race.heat) * 16 : 0); if (s < bs) { bs = s; best = o; } }
-    A.prey = best; A.flee = prudent && best && Math.hypot(best.x - c.x, best.y - c.y) < 26;
-    if (!race.unarmed && !c.finished) { const tg = race.targetFor(c, 36); if (tg && c.ammo > 0 && race.R() < 0.3 + 0.6 * c.aggr) A.fireT = 0.2 + race.R() * 0.5; ctl.mine = c.mines > 0 && race.R() < 0.05 * c.aggr; }
+    for (const o of race.cars) { if (o === c || o.dead || o.out || o.npc === 'trafic' || race.friends(o, c)) continue; const d = Math.hypot(o.x - c.x, o.y - c.y), s = d * (0.8 + 0.5 * race.R()) - (1 - o.hp / o.hpMax) * 22 + (o === A.prey ? -9 : 0) + (o === me ? (1 - race.heat) * 16 : 0); if (s < bs) { bs = s; best = o; } }
+    A.prey = best; const H = race.bomb; if (H && H !== c && !H.dead && Math.hypot(H.x - c.x, H.y - c.y) < 30) { A.prey = H; A.flee = true; } else A.flee = H === c ? false : prudent && best && Math.hypot(best.x - c.x, best.y - c.y) < 26;
+    if (!race.unarmed && !c.finished) { const tg = race.targetFor(c, 36); if (tg && c.ammo > 0 && race.R() < 0.3 + 0.6 * c.aggr) A.fireT = 0.2 + race.R() * 0.5; ctl.mine = c.arme && c.arme !== 'mine' ? wantsSpecial(race, c) : c.mines > 0 && race.R() < 0.05 * c.aggr; }
   }
   const o = A.prey; if (!o || c.finished) { ctl.gas = 0; ctl.brake = c.vf > 1 ? 1 : 0; ctl.steer = 0; ctl.fire = ctl.turbo = false; return; }
   const dist = Math.hypot(o.x - c.x, o.y - c.y); let gx, gy;

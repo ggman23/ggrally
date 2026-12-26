@@ -4,7 +4,7 @@ import { rng, clamp } from '../util.js';
 import { CARS, carStats } from './cars.js';
 
 // calage sur les vrais temps au tour : [accélération, adhérence, freins]
-const CAL = { f1: [0.45, 0.45, 0.65], endu: [0.42, 0.42, 0.6], gt: [0.42, 0.42, 0.6], route: [0.42, 0.4, 0.54], camion: [0.42, 0.42, 0.54], rallye: [0.46, 0.4, 0.58], raid: [0.46, 0.42, 0.58] };
+const CAL = { f1: [0.45, 0.45, 0.65], endu: [0.42, 0.42, 0.6], gt: [0.42, 0.42, 0.6], route: [0.42, 0.4, 0.54], camion: [0.42, 0.42, 0.54], rallye: [0.46, 0.4, 0.58], raid: [0.46, 0.42, 0.58], insolite: [0.42, 0.42, 0.54], epoque: [0.42, 0.42, 0.54] };
 const V = (id, cls, body, name, maker, kmh, acc, grip, brk, df, mass, len, wid, off, blurb, x = {}) => ({ id, cls, body, name, maker, vmax: kmh / 6, acc: acc * CAL[cls][0], grip: grip * CAL[cls][1], brk: brk * CAL[cls][2], df, mass, len, wid, off, blurb, kmh: 6, hp: 100, price: 9000, race: true, ...x });
 export const RACERS = [
   V('mono', 'f1', 'formula', 'Monoplace 26', 'Hybride, ailerons actifs', 342, 35, 44, 66, 0.8, 0.9, 5.4, 2.05, 0, 'Plus elle va vite, plus elle colle. Le contraire de la raison.'),
@@ -29,6 +29,17 @@ export const RACERS = [
   V('buggy', 'raid', 'buggy', 'Buggy des dunes', 'Deux roues motrices', 198, 21, 35, 38, 0, 1.1, 4.5, 2.3, 1, 'Des suspensions plus longues que le règlement.'),
   V('raid4', 'raid', 'raid', '4×4 de raid', 'Vainqueur du désert', 190, 22, 34, 38, 0, 1.4, 4.6, 2.2, 1, 'Trois roues de secours. Ce n\'est pas de la décoration.'),
   V('craid', 'raid', 'rtruck', 'Camion de raid', 'Assistance rapide', 156, 15, 29, 32, 0, 4, 6.4, 2.6, 1, 'Dix tonnes qui sautent les dunes. Laisse passer.'),
+  V('bus', 'insolite', 'bus', 'Bus scolaire', 'Quarante-huit places', 134, 10, 25, 28, 0, 4.2, 8.2, 2.6, 0.15, 'Les enfants sont descendus à l\'arrêt précédent. En courant.'),
+  V('moisson', 'insolite', 'moisson', 'Moissonneuse', 'Quatre mètres de coupe', 88, 12, 26, 30, 0, 4.8, 6.2, 3.5, 0.9, 'Pas rapide. Mais personne ne double.'),
+  V('glaces', 'insolite', 'glaces', 'Camion de glaces', 'Deux boules, un cornet', 142, 11.5, 25, 29, 0, 1.9, 5.2, 2.2, 0.1, 'La musique ne s\'arrête jamais. On a tout essayé.'),
+  V('moto', 'insolite', 'moto', 'Moto 1000', 'Quatre cylindres', 304, 37, 37, 40, 0.05, 0.34, 2.4, 0.95, 0, 'Rapide, fine, et rien autour. Évite les camions.'),
+  V('sidecar', 'insolite', 'sidecar', 'Side-car', 'Pilote et singe', 236, 27, 39, 42, 0.12, 0.55, 3.1, 1.75, 0.1, 'Le passager n\'est pas là pour regarder le paysage.'),
+  V('remorque', 'insolite', 'remorque', 'Break et caravane', 'Départ en vacances', 146, 10.5, 24, 26, 0, 2, 4.7, 2.05, 0.15, 'Trois enfants, un chien, et une caravane qui a ses propres projets.'),
+  V('patrouille', 'insolite', 'police', 'Patrouille', 'Berline d\'interception', 248, 21, 35, 42, 0.05, 1.35, 4.8, 2.05, 0.15, 'Le gyrophare n\'ajoute pas de chevaux. Il ajoute de la place.'),
+  V('torpedo', 'epoque', 'torpedo', 'Torpédo 1912', 'Démarrage à la manivelle', 96, 8, 22, 16, 0, 0.9, 3.9, 1.75, 0.6, 'Quatre-vingt-seize à l\'heure, assis à un mètre cinquante du sol, sans ceinture.'),
+  V('bolide36', 'epoque', 'gp36', 'Bolide 1936', 'Grand Prix, seize cylindres', 296, 25, 27, 24, 0, 0.95, 4.6, 1.95, 0.1, 'Trois cents à l\'heure sur des pneus de vélo. Casque en toile.'),
+  V('traction', 'epoque', 'traction', 'Traction 34', 'Berline noire', 132, 10, 28, 24, 0, 1.1, 4.5, 1.85, 0.3, 'Les gendarmes la voulaient. Les gangsters l\'avaient.'),
+  V('ailerons', 'epoque', 'fins', 'Grand Tourisme 59', 'Cabriolet deux tons', 188, 15, 24, 24, 0, 1.8, 5.6, 2.15, 0, 'Deux tonnes de chrome et des ailerons qui ne servent à rien.'),
 ];
 // Les voitures de la Ferraille, désarmées, roulent aussi en course pure.
 export const FERRAILLE = CARS.map((c) => ({ ...c, cls: 'ferraille', kmh: 4.6, off: 0.3, brk: 46, df: 0, race: true, plain: c }));
@@ -37,6 +48,7 @@ export const racerById = (id) => ALL.find((c) => c.id === id);
 export const CLASSES = {
   f1: { name: 'Monoplaces', cat: ['f1', 'legende'] }, endu: { name: 'Endurance', cat: ['legende', 'f1'] }, gt: { name: 'GT', cat: ['legende', 'f1'] }, route: { name: 'De la rue', cat: ['f1', 'legende', 'rallye'] },
   camion: { name: 'Camions', cat: ['f1', 'legende'] }, rallye: { name: 'Rallye', cat: ['rallye'] }, raid: { name: 'Rallye-raid', cat: ['raid', 'rallye'] }, ferraille: { name: 'Ferraille', cat: ['ferraille', 'f1', 'legende'] },
+  insolite: { name: 'Insolites', cat: [] }, epoque: { name: 'D\'époque', cat: [] },
 };
 
 export const TUNE = {
@@ -49,7 +61,15 @@ export const TUNE0 = { engine: 0, tires: 0, brakes: 0, boost: 0 };
 export function raceStats(car, up = {}, big = false) {
   if (car.plain) { const m = big ? 0.5 : 1, s = carStats(car.plain, { engine: 2, tires: 2, armor: 0, gun: 0 }), e = up.engine || 0, t = up.tires || 0; return { ...s, vmax: s.vmax * (1 + 0.012 * e), acc: s.acc * (1 + 0.035 * e) * m, grip: s.grip * (1 + 0.022 * t) * m, brk: 46 * (1 + 0.05 * (up.brakes || 0)) * (big ? 0.62 : 1), df: 0.03 * (up.boost || 0), hp: 100, off: car.off }; }
   const e = up.engine || 0, t = up.tires || 0, b = up.brakes || 0, a = up.boost || 0;
-  return { vmax: car.vmax * (1 + 0.014 * e), acc: car.acc * (1 + 0.04 * e), grip: car.grip * (1 + 0.024 * t), brk: car.brk * (1 + 0.05 * b), df: car.df + (car.df ? 0.035 : 0.015) * a, mass: car.mass, hp: 100, gun: 0, gunDmg: 0, gunRate: 1, off: car.off };
+  // les petits circuits sont à l'échelle du jeu d'origine : tout y est deux fois plus vif
+  const m = big ? 1 : 2, q = big ? 1 : 1.55;
+  return { vmax: car.vmax * (1 + 0.014 * e), acc: car.acc * (1 + 0.04 * e) * m, grip: car.grip * (1 + 0.024 * t) * m, brk: car.brk * (1 + 0.05 * b) * q, df: car.df + (car.df ? 0.035 : 0.015) * a, mass: car.mass, hp: 100, gun: 0, gunDmg: 0, gunRate: 1, off: car.off };
+}
+
+// Même véhicule, mais avec de la tôle à perdre et parfois une mitrailleuse : combat, poursuite, règles.
+export function fightStats(car, up = {}, big = false) {
+  if (car.plain) { const s = carStats(car.plain, up); return big ? { ...s, acc: s.acc * 0.5, grip: s.grip * 0.5, brk: 28.5, off: car.off } : { ...s, off: car.off }; }
+  const s = raceStats(car, { engine: up.engine || 0, tires: up.tires || 0, brakes: 2, boost: 1 }, big), g = carStats(CARS[0], { gun: up.gun || 0 }); return { ...s, hp: clamp(55 + 55 * car.mass, 70, 280) * (1 + 0.24 * (up.armor || 0)), gun: g.gun, gunDmg: g.gunDmg, gunRate: g.gunRate };
 }
 
 // Plateau : les seize de la Ferraille, puis des renforts venus d'ailleurs.
