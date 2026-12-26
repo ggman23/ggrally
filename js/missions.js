@@ -9,20 +9,20 @@ import { money } from './util.js';
 
 export { MISSIONS, REGIONS, CONTRATS, missionById, regionById, contratById };
 const mn = (s) => (s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${String(s % 60).padStart(2, '0')}` : ''}`), pct = (v) => `${Math.round(v * 100)}\u00a0%`, s1 = (n, t) => `${n} ${t}${n > 1 ? 's' : ''}`;
-const REUSSIR = { colis: 'Tout livrer à temps', butin: 'Livrer les trois sacs', semer: 'Semer la police', duel: 'Gagner le duel', police: 'Arrêter les trois fuyards', derby: 'Être le dernier à rouler', course: 'Gagner', elim: 'Gagner', jetons: 'Remplir tes poches le premier', tenir: 'Tenir une minute, puis encaisser', foot: 'Gagner le match', lecon: 'Aller au bout' };
+const REUSSIR = { colis: 'Tout livrer à temps', butin: 'Livrer les trois sacs', semer: 'Semer la police', duel: 'Gagner le duel', police: 'Arrêter les trois fuyards', soi: 'Boucler tous les tours', derby: 'Être le dernier à rouler', course: 'Gagner', elim: 'Gagner', jetons: 'Remplir tes poches le premier', tenir: 'Tenir une minute, puis encaisser', foot: 'Gagner le match', lecon: 'Aller au bout' };
 const MED = ['d\'or', 'd\'argent', 'de bronze'];
 export const butDe = (m) => (m.mix ? m.mix.goal : m.jeu ? m.jeu.jeu : 'lecon');
 export function critere(c, m) {
   const [k, v] = Object.entries(c)[0]; switch (k) {
     case 'win': return REUSSIR[butDe(m)]; case 'pos': return v === 1 ? 'Gagner' : `Finir dans les ${v} premiers`; case 't': return `En moins de ${mn(v)}`; case 'tient': return `Tenir ${mn(v)}`; case 'n': return s1(v, 'passage'); case 'vie': return `Garder ${pct(v)} de carrosserie`; case 'heurts': return v ? `Pas plus de ${s1(v, 'choc')}` : 'Sans un choc';
-    case 'train': return 'Ne jamais toucher le train'; case 'etat': return `Contenu intact à ${pct(v)}`; case 'reste': return `Finir avec ${v} s d'avance`; case 'kills': return s1(v, 'démolition'); case 'jauge': return `Garder ${pct(v)} de ta jauge`; case 'ecart': return `Gagner de ${s1(v, 'but')}`; case 'encaisse': return 'Ne prendre aucun but'; case 'pts': return `${v} points`; case 'med': return `Médaille ${MED[v]}`; case 'loot': return `${money(v)} de butin`; case 'pris': return s1(v, 'arrestation'); case 'double': return 'Doubler la mise et tenir encore'; default: return '';
+    case 'train': return 'Ne jamais toucher le train'; case 'etat': return `Contenu intact à ${pct(v)}`; case 'reste': return `Finir avec ${v} s d'avance`; case 'kills': return s1(v, 'démolition'); case 'jauge': return `Garder ${pct(v)} de ta jauge`; case 'ecart': return `Gagner de ${s1(v, 'but')}`; case 'encaisse': return 'Ne prendre aucun but'; case 'pts': return `${v} points`; case 'med': return `Médaille ${MED[v]}`; case 'loot': return `${money(v)} de butin`; case 'pris': return s1(v, 'arrestation'); case 'double': return 'Doubler la mise et tenir encore'; case 'vies': return v > 2 ? 'Garder tes trois vies' : `Garder ${v} vies`; default: return '';
   }
 }
 // o : { r: course, win, out: bilan du jeu, l: épreuve }
 export function rempli(c, { r, win, out = {}, l }) {
   const [k, v] = Object.entries(c)[0], R = r.rules, p = r.player, t = R.done?.t ?? (p.finished ? p.finishTime : r.time); switch (k) {
     case 'win': return win; case 'pos': return !p.dead && p.pos <= v; case 't': return win && t <= v; case 'tient': return t >= v; case 'n': return R.passed >= v; case 'vie': return win && p.hp / p.hpMax >= v; case 'heurts': return (win || p.pos === 1) && R.heurts <= v; case 'train': return (win || p.finished) && !p.trains; case 'etat': return win && R.etat >= v; case 'reste': return win && R.clock >= v; case 'kills': return p.kills >= v; case 'jauge': return win && R.jp >= v;
-    case 'ecart': return win && out.s[0] - out.s[1] >= v; case 'encaisse': return win && out.s[1] === 0; case 'pts': return (out.table?.[0]?.total ?? 0) >= v; case 'med': { const m = out.done ? medailleDe(l, out.t) : -1; return m >= 0 && m <= v; } case 'loot': return win && R.loot >= v; case 'pris': return (R.runner?.k || 0) >= v; case 'double': return win && R.mult >= 2; default: return false;
+    case 'ecart': return win && out.s[0] - out.s[1] >= v; case 'encaisse': return win && out.s[1] === 0; case 'pts': return (out.table?.[0]?.total ?? 0) >= v; case 'med': { const m = out.done ? medailleDe(l, out.t) : -1; return m >= 0 && m <= v; } case 'loot': return win && R.loot >= v; case 'pris': return (R.runner?.k || 0) >= v; case 'double': return win && R.mult >= 2; case 'vies': return win && R.soi.vies >= v; default: return false;
   }
 }
 export const bits = (n) => (n & 1) + ((n >> 1) & 1) + ((n >> 2) & 1);

@@ -50,6 +50,8 @@ export class Police {
     for (const c of this.cops) { c.out = true; c.brain = (race, k, dt) => this.drive(k, dt); c.role = 'chasse'; } if (r.track.arena) { this.st = r.streets ||= new Streets(r.track); this.f = this.st.field(this.prey.x, this.prey.y); } else this.back = null; this.ft = 0;
   }
   get n() { return Math.min(this.cops.length, this.nbMax, [0, 1, 2, 3, 5, 6][this.lvl]); }
+  // un tunnel ou un pont cache : dehors, on ne voit pas dedans ; dessous, on ne voit pas dessus
+  voit(c, d) { const T = this.r.track, P = this.prey; return d < 16 && !this.r.separe(c, P) || (!!T.abri?.[c.i] === !!T.abri?.[P.i] && Math.abs((c.el || 0) - (P.el || 0)) < 3); }
   active() { return this.cops.filter((c) => !c.out && !c.dead); }
   step(dt) {
     const r = this.r, T = r.track, P = this.prey; this.t += dt; if (P.dead || P.finished) return; if (this.monte && this.lvl < this.max && this.t > this.monte) { this.t = 0; this.up(); }
@@ -57,7 +59,7 @@ export class Police {
       for (let k = 0; k < 20; k++) { const e = this.st.cells[Math.floor(r.R() * this.st.cells.length)]; if (this.f[e] > 30 && this.f[e] < 95) { this.kn = this.st.xy(e); break; } } } this.st.field(this.kn[0], this.kn[1], this.f); }
     // sens dans lequel roule la proie : c'est par là qu'on l'attend
     const fw = P.vx * T.tx[P.i] + P.vy * T.ty[P.i]; if (Math.abs(fw) > 3) this.dir = Math.sign(fw); this.dir ||= 1;
-    this.next -= dt; let act = 0, see = this.lvl >= 5 && !T.abri?.[P.i]; for (const c of this.cops) { if (c.out) continue; if (c.dead) { if (r.time - c.deadT > 5) gone(r, c); continue; } act++; const d = Math.hypot(c.x - P.x, c.y - P.y); if (!see && d < 62 && !r.smoked(P.x, P.y, P.el) && (T.arena ? clear(T, c.x, c.y, P.x, P.y) : true)) see = true; c.lost = d > (this.st ? 130 : 105) && c.role !== 'barrage' ? (c.lost || 0) + dt : 0; if (c.lost > (this.keep ? 2.5 : 9)) gone(r, c); if (c.role === 'barrage') { const s = this.ahead(c); if (s < -14 || (d < 26 && c.hitT)) c.role = 'chasse'; } }
+    this.next -= dt; let act = 0, see = this.lvl >= 5 && !T.abri?.[P.i]; for (const c of this.cops) { if (c.out) continue; if (c.dead) { if (r.time - c.deadT > 5) gone(r, c); continue; } act++; const d = Math.hypot(c.x - P.x, c.y - P.y); if (!see && d < 62 && (!T.ouv || this.voit(c, d)) && !r.smoked(P.x, P.y, P.el) && (T.arena ? clear(T, c.x, c.y, P.x, P.y) : true)) see = true; c.lost = d > (this.st ? 130 : 105) && c.role !== 'barrage' ? (c.lost || 0) + dt : 0; if (c.lost > (this.keep ? 2.5 : 9)) gone(r, c); if (c.role === 'barrage') { const s = this.ahead(c); if (s < -14 || (d < 26 && c.hitT)) c.role = 'chasse'; } }
     this.seen = see; if (see) this.saw = (this.saw || 0) + dt; this.unseen = see ? 0 : this.unseen + dt; if (act < this.n && this.next <= 0) { if (this.spawn()) this.next = this.keep ? 2.6 - this.lvl * 0.3 : 6; else this.next = 0.6; }
     if (this.lvl >= 3 && (this.block -= dt) <= 0) this.block = this.roadblock() ? 24 - this.lvl * 2.4 : 2;
     for (let i = this.spikes.length - 1; i >= 0; i--) { const q = this.spikes[i]; q.t -= dt; if (q.t <= 0) { this.spikes.splice(i, 1); r.marks.splice(r.marks.indexOf(q), 1); continue; } for (const c of r.cars) { if (c.out || c.air || c.flat > 0 || c.role === 'barrage' || ailleurs(c, q)) continue; const dx = c.x - q.x, dy = c.y - q.y, u = dx * Math.cos(q.a) + dy * Math.sin(q.a), v = -dx * Math.sin(q.a) + dy * Math.cos(q.a); if (Math.abs(u) < 1.6 && Math.abs(v) < q.w) { c.flat = 7; r.emit('crevaison', { car: c, x: c.x, y: c.y }); } } }
