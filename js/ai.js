@@ -1,11 +1,14 @@
 // Pilotes artificiels : suivi de trajectoire, dépassements, tir, bonus, dégagement.
-import { clamp, wrapAngle } from './util.js';
+import { clamp, clamp01, wrapAngle } from './util.js';
+// adhérence de chaque revêtement, dans l'ordre de SURF
+const SG = [1, 0.8, 0.82, 0.3, 0.56, 0.5, 0.97, 0.96, 0.68, 0.6, 0.52, 0.36, 0.52, 0.55, 0.45];
 
 // Vitesse maximale tenable en chaque point, avec anticipation du freinage.
 export function makeProfile(T, st, skill) {
   const n = T.n, v = new Float32Array(n), g = st.grip * (0.62 + 0.36 * skill);
-  for (let i = 0; i < n; i++) v[i] = Math.min(st.vmax * 1.3, Math.sqrt(g / Math.max(0.002, T.lk[i])));
-  const br = 30 * (0.75 + 0.25 * skill);
+  const df = st.df || 0, top = st.vmax * 1.3;
+  for (let i = 0; i < n; i++) { const sg = T.rs ? SG[T.rs[i]] + (1 - SG[T.rs[i]]) * 0.42 * (st.off || 0) * (T.rs[i] > 3 ? 1 : 0) : 1, G = g * sg, d = Math.max(0.0008, T.lk[i]) - (G * df) / st.vmax ** 2; v[i] = d <= 0 ? top : Math.min(top, Math.sqrt(G / Math.max(0.0008, d))); }
+  const sb = T.rs ? 0.4 + 0.6 * SG[T.rs[0]] : 1, br = (st.brk ? st.brk * 0.6 : 30) * (0.75 + 0.25 * skill) * sb;
   for (let p = 0; p < 2; p++) for (let i = n - 1; i >= 0; i--) {
     const j = (i + 1) % n; v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * br * T.ds));
   }
@@ -23,7 +26,7 @@ export function drive(race, c, dt) {
     // élastique léger autour du joueur : les courses restent disputées
     if (P && P !== c && !P.dead && race.rubber) {
       const gap = c.prog - P.prog;
-      c.band = 1 + clamp(-gap / 140, -0.11, 0.07) * race.rubber;
+      c.band = 1 + clamp(-gap / race.bandLen, -0.11, race.pure ? 0.045 : 0.07) * race.rubber;
     }
     const lim = T.hw[i] - 1.7, base = T.line[(i + 8) % n];
     let lane = 0;
@@ -62,10 +65,10 @@ export function drive(race, c, dt) {
 
     // armes
     if (!c.finished) {
-      const tg = race.targetFor(c, 34 + 14 * skill);
+      const tg = race.unarmed ? null : race.targetFor(c, 34 + 14 * skill);
       if (tg && c.ammo > 0 && race.R() < (0.25 + 0.7 * c.aggr) * (tg === P ? race.heat : 1)) A.fireT = 0.15 + race.R() * 0.5 * c.aggr;
       ctl.mine = false;
-      if (c.mines > 0 && race.time > 8 && race.R() < 0.1 * c.aggr) {
+      if (!race.unarmed && c.mines > 0 && race.time > 8 && race.R() < 0.1 * c.aggr) {
         for (const o of race.cars) if (o !== c && !o.dead) {
           const dx = o.x - c.x, dy = o.y - c.y, b = -(dx * Math.cos(c.a) + dy * Math.sin(c.a));
           if (b > 5 && b < 18 && Math.abs(-dx * Math.sin(c.a) + dy * Math.cos(c.a)) < 3) ctl.mine = true;
@@ -85,6 +88,7 @@ export function drive(race, c, dt) {
   let vt = 1e9;
   const h = Math.max(1, Math.round(vf * 0.1 / T.ds));
   for (let q = 0; q <= h + 1; q++) vt = Math.min(vt, A.prof[(i + q) % n]);
+  const gm = c.gm * (1 - 0.16 * race.wet); if (gm < 0.995 || gm > 1.005) vt *= Math.sqrt(gm);
   if (c.band < 1) vt *= c.band; // un meneur isolé lève un peu le pied
   if (c.finished) vt = Math.min(vt, c.st.vmax * 0.6);
   if (Math.abs(err) > 0.5) vt = Math.min(vt, 13);
@@ -105,6 +109,33 @@ export function drive(race, c, dt) {
 
   // bloqué : marche arrière, puis remise en piste
   if (Math.abs(vf) < 2.2 && race.time > 1.5) A.stuck += dt; else A.stuck = Math.max(0, A.stuck - dt * 2);
-  if (A.stuck > 0.9 && A.stuck < 1) { A.rev = 0.85; A.stuck = 1.1; }
+  if (A.stuck > 0.9 && !A.tried) { A.rev = 0.85; A.stuck = 1.1; A.tried = true; } else if (A.stuck < 0.1) A.tried = false;
   if (A.stuck > 4) { A.stuck = 0; race.reset(c); }
+  // garde-fou : dix mètres sans avancer pendant cinq secondes, on remet la voiture en piste
+  if (c.prog > (A.wp ?? -1e9) + 10 || race.time < 2) { A.wp = c.prog; A.wt = 0; } else if ((A.wt += dt) > 5) { A.wt = 0; A.wp = c.prog; race.reset(c); }
+}
+
+// Démolition : chacun choisit une proie, fonce dessus, recule, recommence ; les plus abîmés fuient.
+export function hunt(race, c, dt) {
+  const T = race.track, A = c.ai, ctl = c.ctl, me = race.player; A.think -= dt; A.fireT -= dt;
+  if (A.think <= 0) {
+    A.think = 0.35 + race.R() * 0.5; const weak = c.hp / c.hpMax, prudent = weak < 0.3 && c.aggr < 0.85 && race.time < 150; let best = null, bs = 1e9;
+    for (const o of race.cars) { if (o === c || o.dead) continue; const d = Math.hypot(o.x - c.x, o.y - c.y), s = d * (0.8 + 0.5 * race.R()) - (1 - o.hp / o.hpMax) * 22 + (o === A.prey ? -9 : 0) + (o === me ? (1 - race.heat) * 16 : 0); if (s < bs) { bs = s; best = o; } }
+    A.prey = best; A.flee = prudent && best && Math.hypot(best.x - c.x, best.y - c.y) < 26;
+    if (!race.unarmed && !c.finished) { const tg = race.targetFor(c, 36); if (tg && c.ammo > 0 && race.R() < 0.3 + 0.6 * c.aggr) A.fireT = 0.2 + race.R() * 0.5; ctl.mine = c.mines > 0 && race.R() < 0.05 * c.aggr; }
+  }
+  const o = A.prey; if (!o || c.finished) { ctl.gas = 0; ctl.brake = c.vf > 1 ? 1 : 0; ctl.steer = 0; ctl.fire = ctl.turbo = false; return; }
+  const dist = Math.hypot(o.x - c.x, o.y - c.y); let gx, gy;
+  if (!T.arena && !T.free) { // sur un circuit : on suit la piste vers la proie, dans un sens ou dans l'autre
+    let di = o.i - c.i; if (di > T.n / 2) di -= T.n; if (di < -T.n / 2) di += T.n; if (Math.abs(di) > 9) { const j = (c.i + Math.sign(di) * Math.round(Math.max(5, 4 + Math.abs(c.vf) * 0.2)) + T.n) % T.n; gx = T.px[j]; gy = T.py[j]; }
+  }
+  if (gx === undefined) { const lead = clamp(dist / 34, 0, 0.7); gx = o.x + o.vx * lead; gy = o.y + o.vy * lead; if (A.flee) { gx = c.x * 2 - gx; gy = c.y * 2 - gy; } }
+  let want = Math.atan2(gy - c.y, gx - c.x);
+  // évite les murs et les piliers en sondant devant
+  const probe = (a, r) => T.wallAt(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r), r = 5 + Math.abs(c.vf) * 0.32; if (probe(want, Math.min(r, dist)) > -1.2) { for (const q of [0.5, -0.5, 1, -1, 1.6, -1.6]) if (probe(want + q, r) < -1.4) { want += q; break; } }
+  const err = wrapAngle(want - c.a);
+  if (A.rev > 0) { A.rev -= dt; ctl.gas = 0; ctl.brake = 1; ctl.steer = clamp(-err * 2, -1, 1); ctl.turbo = ctl.fire = false; return; }
+  ctl.steer = clamp(err * 3, -1, 1); const back = Math.abs(err) > 1.5; ctl.gas = back && c.vf > 12 ? 0 : 1; ctl.brake = back && c.vf > 12 ? 0.8 : 0; ctl.fire = A.fireT > 0; ctl.turbo = Math.abs(err) < 0.16 && dist > 8 && dist < 40 && c.nitro > 25 && !A.flee;
+  // reprend de l'élan après un choc ou contre un mur
+  if (Math.abs(c.vf) < 2.4) A.stuck += dt; else A.stuck = Math.max(0, A.stuck - dt * 2); if (A.stuck > 0.5) { A.rev = 0.7 + race.R() * 0.8; A.stuck = -0.4; A.jam = (A.jam || 0) + 1; } if (Math.abs(c.vf) > 9) A.jam = 0; if (A.jam > 6) { A.jam = 0; race.reset(c); }
 }

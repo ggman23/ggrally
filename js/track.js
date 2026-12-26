@@ -5,7 +5,7 @@ import { clamp, lerp, rng, vnoise, wrapAngle, smooth } from './util.js';
 const DS = 2;            // pas d'échantillonnage de la route
 const CELL = 1;          // maille du champ de distance
 const MARGIN = 74;       // décor autour du tracé
-export const SURF = { ROAD: 0, SHOULDER: 1, DIRT: 2, ICE: 3 };
+export const SURF = { ROAD: 0, SHOULDER: 1, DIRT: 2, ICE: 3, GRASS: 4, GRAVEL: 5, RUNOFF: 6, KERB: 7, TRACK: 8, SAND: 9, SNOW: 10, ICEROAD: 11, MUD: 12, DUNE: 13, DEEP: 14 };
 
 function catmull(pts, seg, t) {
   const n = pts.length;

@@ -2,7 +2,8 @@
 // Pas de DOM ni de Three.js ici ; le rendu lit l'état et consomme `events`.
 import { clamp, clamp01, smooth, wrapAngle, rng } from './util.js';
 import { SURF } from './track.js';
-import { drive, makeProfile } from './ai.js';
+import { drive, hunt, makeProfile } from './ai.js';
+import { Endurance } from './endurance.js';
 
 const G = 32;
 const CIRC = [-1, 0, 1];               // trois cercles par voiture
@@ -11,7 +12,19 @@ const SURFACE = [
   { v: 0.74, g: 0.8 },                 // bas-côté
   { v: 0.9, g: 0.82 },                 // raccourci
   { v: 1, g: 0.3 },                    // verglas, huile
+  { v: 0.62, g: 0.56, off: 1 },        // herbe
+  { v: 0.36, g: 0.5, off: 1 },         // bac à graviers
+  { v: 0.98, g: 0.97 },                // dégagement bitumé
+  { v: 1, g: 0.96 },                   // vibreur
+  { v: 0.93, g: 0.68, off: 1 },        // piste en terre
+  { v: 0.84, g: 0.6, off: 1 },         // sable
+  { v: 0.9, g: 0.52, off: 1 },         // neige tassée
+  { v: 0.96, g: 0.36, off: 1 },        // lac gelé
+  { v: 0.74, g: 0.52, off: 1 },        // boue
+  { v: 0.5, g: 0.55, off: 1 },         // dune molle
+  { v: 0.46, g: 0.45, off: 1 },        // poudreuse
 ];
+export const HK = 10;                  // un repère de chronométrage tous les 10 mètres de jeu
 
 export class Race {
   constructor(track, entrants, opts = {}) {
@@ -27,6 +40,10 @@ export class Race {
     this.pickups = track.pickups.map((p) => ({ ...p, on: true, t: 0 }));
     this.finishedCount = 0;
     this.over = false;
+    // combat : la formule d'origine ; course et chrono : sans armes ; derby : dernier debout
+    this.mode = opts.mode || 'combat'; this.pure = this.mode === 'course' || this.mode === 'chrono'; this.derby = this.mode === 'derby'; this.unarmed = this.pure || !!opts.unarmed;
+    this.wet = opts.wet || 0; this.bandLen = track.big ? 320 : 140;
+    if (this.pure || this.derby && !opts.bonus) this.pickups = [];
     this.rubber = opts.rubber ?? 1;
     this.assist = opts.assist ?? 0; this.heat = opts.heat ?? 1; // acharnement sur le joueur
     this.cars = entrants.map((e, i) => this.makeCar(e, i));
@@ -34,14 +51,15 @@ export class Race {
     this.order = this.cars.slice();
     this.tmp = { x: 0, y: 0 };
     this.lastBeep = 99;
+    if (opts.endurance) this.endu = new Endurance(this, opts.endurance);
     this.rank();
   }
 
   makeCar(e, i) {
-    const g = this.track.grid(e.slot ?? i), st = e.stats;
+    const g = this.track.grid(e.slot ?? i), st = e.stats, gs = this.track.big ? 8 + (e.slot ?? i) * 6.6 : 7 + (e.slot ?? i) * 5.2;
     const c = {
       ...e, id: i, st, x: g.x, y: g.y, a: g.a, px: g.x, py: g.y, pa: g.a, vx: 0, vy: 0, w: 0, spin: 0,
-      z: 0, vz: 0, air: false, pz: 0, i: g.i, prog: -7 - (e.slot ?? i) * 5.2, lap: 0, pos: i + 1,
+      z: 0, vz: 0, air: false, pz: 0, i: g.i, prog: -gs, base: -gs, lap: 0, el: 0, gm: 1, off: e.car.off || 0, hist: new Float32Array(512), hk: 0, laps: [], draft: 0, pos: i + 1,
       hpMax: st.hp, hp: st.hp * (e.health ?? 1), nitro: 60, ammo: 100, mines: e.mines || 0, spikes: !!e.spikes,
       fuel: !!e.fuel, kit: !!e.kit, cd: 0, mineCd: 0, hitCd: 0, dead: false, finished: false, finishTime: 0,
       len: e.car.len, wid: e.car.wid, r: e.car.wid * 0.5, off: (e.car.len - e.car.wid) * 0.5,
@@ -65,11 +83,13 @@ export class Race {
     const live = this.countdown <= 0;
     for (const c of this.cars) {
       if (!live) { c.ctl.gas = c.isPlayer ? c.ctl.gas : 1; continue; }
+      if (c.pit) { this.endu.stepPit(c, dt); continue; }
       if (c.dead) { c.ctl.steer = 0; c.ctl.gas = 0; c.ctl.brake = 0; c.ctl.fire = c.ctl.turbo = c.ctl.mine = false; }
-      else if (!c.isPlayer || c.finished || c.auto) drive(this, c, dt);
+      else if (!c.isPlayer || c.finished || c.auto) (this.derby ? hunt : drive)(this, c, dt);
       this.stepCar(c, dt);
     }
     if (live) {
+      if (this.endu) this.endu.step(dt);
       this.collideCars();
       this.stepBullets(dt);
       this.stepMines(dt);
@@ -82,7 +102,7 @@ export class Race {
     for (const r of this.track.ramps) {
       const c = Math.cos(r.a), s = Math.sin(r.a), dx = x - r.x, dy = y - r.y;
       const u = dx * c + dy * s, v = -dx * s + dy * c;
-      if (Math.abs(u) < r.l / 2 && Math.abs(v) < r.w / 2 + 0.4) return ((u + r.l / 2) / r.l) * 1.5;
+      if (Math.abs(u) < r.l / 2 && Math.abs(v) < r.w / 2 + 0.4) return r.bump ? r.h * Math.sin(Math.PI * (u / r.l + 0.5)) : ((u + r.l / 2) / r.l) * 1.5;
     }
     return 0;
   }
@@ -91,23 +111,29 @@ export class Race {
     const T = this.track, st = c.st, ctl = c.ctl;
     let ca = Math.cos(c.a), sa = Math.sin(c.a);
     let vf = c.vx * ca + c.vy * sa, vl = -c.vx * sa + c.vy * ca;
-    const surf = T.surfaceAt(c.x, c.y); c.surf = surf;
-    const S = SURFACE[surf];
-    const hurt = c.hp < c.hpMax * 0.25 ? 0.93 : 1;
-    let vmax = st.vmax * S.v * hurt * (c.band || 1), acc = st.acc, grip = st.grip * S.g;
+    const surf = T.surfaceAt(c.x, c.y, c.i); c.surf = surf;
+    let S = SURFACE[surf]; if (S.off && c.off) S = { v: S.v + (1 - S.v) * 0.7 * c.off, g: S.g + (1 - S.g) * 0.42 * c.off };
+    const hurt = c.hp < c.hpMax * 0.25 ? 0.93 : 1, gm = c.gm * (1 - 0.16 * this.wet);
+    let vmax = st.vmax * S.v * hurt * (c.band || 1), acc = st.acc, grip = st.grip * S.g * gm;
+    if (st.df) grip *= 1 + st.df * Math.min(1.2, Math.max(0, vf) / st.vmax) ** 2;
+    if (this.mode === 'course') { // aspiration derrière une voiture
+      let d = 0; if (vf > 20 && !c.finished) for (const o of this.cars) { if (o === c || o.pit) continue; const dx = o.x - c.x, dy = o.y - c.y, u = dx * ca + dy * sa; if (u < 3 || u > 30) continue; if (Math.abs(-dx * sa + dy * ca) < 2.1 && o.vf > 15) d = Math.max(d, 1 - u / 34); }
+      c.draft += clamp(d - c.draft, -1.4 * dt, 2.2 * dt); vmax *= 1 + 0.05 * c.draft; acc *= 1 + 0.25 * c.draft;
+    }
+    if (c.tank !== undefined) { acc *= 1 - 0.1 * c.tank; if (c.tank <= 0) { vmax *= 0.34; acc *= 0.4; } }
 
     c.boosting = false;
     if (!c.air && !c.dead) {
       if (ctl.turbo && c.nitro > 0 && !c.finished) {
         c.boosting = true; c.nitro = Math.max(0, c.nitro - dt * (c.fuel ? 14 : 27));
-        vmax *= 1.27; acc *= 1.75;
+        if (this.pure) { vmax *= 1.075; acc *= 1.4; } else { vmax *= 1.27; acc *= 1.75; }
         if (c.fuel && c.hp > c.hpMax * 0.15) c.hp -= dt * 1.1;
-      } else c.nitro = Math.min(100, c.nitro + dt * 1.6);
+      } else c.nitro = Math.min(100, c.nitro + dt * (this.pure ? (ctl.brake > 0 && vf > 12 ? 13 : 3.4) : 1.6));
       const gas = c.boosting ? 1 : ctl.gas;
       if (gas > 0 && vf < vmax) vf += acc * gas * dt * clamp01(1.12 - (Math.max(0, vf) / vmax) ** 2.2);
       if (vf > vmax) vf -= (vf - vmax) * 2.4 * dt;
       if (ctl.brake > 0) {
-        if (vf > 0.6) vf = Math.max(0, vf - 46 * S.g * ctl.brake * dt);
+        if (vf > 0.6) vf = Math.max(0, vf - (st.brk || 46) * S.g * gm * (st.df ? 1 + 0.5 * st.df * (vf / st.vmax) ** 2 : 1) * ctl.brake * dt);
         else if (vf > -11) vf -= acc * 0.7 * ctl.brake * dt;
       } else if (!gas) vf -= vf * 0.55 * dt;
       vf -= vf * 0.04 * dt;
@@ -119,7 +145,7 @@ export class Race {
       const want = ctl.steer * yawMax * smooth(0.3, 6, Math.abs(vf)) * (vf < -0.3 ? -1 : 1);
       c.w += (want - c.w) * Math.min(1, 11 * dt);
       // aide du joueur : volant presque droit, la voiture se réaligne sur la piste qui vient
-      if (c.isPlayer && this.assist && !c.auto && vf > 9 && !c.finished) {
+      if (c.isPlayer && this.assist && !this.derby && !c.auto && vf > 9 && !c.finished) {
         const j = (c.i + Math.round((vf * 0.3) / T.ds)) % T.n, d = wrapAngle(Math.atan2(T.ty[j], T.tx[j]) - c.a), free = 1 - Math.min(1, Math.abs(ctl.steer) / 0.45);
         if (Math.abs(d) < 0.8) c.a += d * free * this.assist * dt;
         // braquer trop loin de l'axe de la piste devient progressivement plus dur
@@ -152,15 +178,8 @@ export class Race {
     // progression sur le tour
     const ni = T.track(c.i, c.x, c.y);
     let di = ni - c.i; if (di > T.n / 2) di -= T.n; if (di < -T.n / 2) di += T.n;
-    c.i = ni; c.prog += di * T.ds;
-    if (!c.dead) {
-      const lap = Math.floor(c.prog / T.len);
-      if (lap > c.lap && !c.finished) {
-        const lt = this.time - c.lapStart; c.lapStart = this.time; c.lap = lap;
-        if (lt < c.bestLap) c.bestLap = lt;
-        if (lap >= this.laps) this.finish(c);
-        else this.emit('lap', { car: c, lap, time: lt });
-      }
+    c.i = ni; if (T.el) c.el = T.elAt(ni, c.x, c.y); this.advance(c, di, dt);
+    if (!c.dead && !this.derby) {
       const fw = ca * T.tx[ni] + sa * T.ty[ni];
       if (fw < -0.35 && vf > 4) c.wrong += dt; else c.wrong = 0;
     }
@@ -173,8 +192,22 @@ export class Race {
     if (c.hp <= 0) this.wreck(c);
   }
 
-  finish(c) {
-    c.finished = true; c.finishTime = this.time; this.finishedCount++;
+  // Progression continue et chronométrage interpolé entre deux pas de simulation.
+  advance(c, di, dt) {
+    const T = this.track, i = c.i, was = c.prog; c.base += di * T.ds;
+    c.prog = c.base + clamp((c.x - T.px[i]) * T.tx[i] + (c.y - T.py[i]) * T.ty[i], -T.ds, T.ds); if (c.dead || c.finished || this.derby) return;
+    const at = (p) => this.time - dt * clamp((c.prog - p) / Math.max(1e-6, c.prog - was), 0, 1);
+    while (c.prog >= c.hk * HK && c.hk <= (this.laps * T.len) / HK) { if (c.hk >= c.hist.length) { const h = new Float32Array(c.hist.length * 2); h.set(c.hist); c.hist = h; } c.hist[c.hk] = at(c.hk * HK); c.hk++; }
+    const lap = Math.floor(c.prog / T.len); if (lap <= c.lap) return;
+    const t = at(lap * T.len), lt = t - c.lapStart; c.lapStart = t; c.lap = lap; c.lastLap = lt; c.laps.push(lt); const pb = c.bestLap; if (lt < pb) c.bestLap = lt;
+    if (lap >= this.laps || (this.mode === 'course' && this.finishedCount)) { this.finish(c, t); if (this.mode === 'chrono') this.emit('lap', { car: c, lap, time: lt, prev: pb, last: true }); }
+    else this.emit('lap', { car: c, lap, time: lt, prev: pb });
+  }
+  // Écart en secondes entre deux voitures, mesuré au dernier repère franchi par celle de derrière.
+  gap(front, back) { const k = Math.min(back.hk, front.hk) - 1; return k < 0 ? null : Math.max(0, back.hist[k] - front.hist[k]); }
+
+  finish(c, t = this.time) {
+    c.finished = true; c.finishTime = t; this.finishedCount++;
     this.emit('finish', { car: c, place: this.finishedCount });
   }
 
@@ -183,9 +216,9 @@ export class Race {
     let hit = 0, hx = 0, hy = 0;
     for (const o of CIRC) {
       const ox = ca * c.off * o, oy = sa * c.off * o, x = c.x + ox, y = c.y + oy;
-      const pen = T.wallAt(x, y) + c.r;
+      const pen = T.big ? T.hit(c.i, x, y, c.r, n) : T.wallAt(x, y) + c.r;
       if (pen <= 0) continue;
-      T.wallNormal(x, y, n);
+      if (!T.big) T.wallNormal(x, y, n);
       c.x -= n.x * pen; c.y -= n.y * pen;
       const vn = c.vx * n.x + c.vy * n.y;
       if (vn > 0) {
@@ -207,7 +240,7 @@ export class Race {
     const C = this.cars;
     for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) {
       const A = C[i], B = C[j];
-      if (Math.abs(A.z - B.z) > 1.2) continue;
+      if (Math.abs(A.z + A.el - B.z - B.el) > 1.2 || A.pit || B.pit) continue;
       const dx = B.x - A.x, dy = B.y - A.y;
       if (dx * dx + dy * dy > 40) continue;
       const ca = Math.cos(A.a), sa = Math.sin(A.a), cb = Math.cos(B.a), sb = Math.sin(B.a), rr = A.r + B.r;
@@ -231,7 +264,7 @@ export class Race {
       if (v > 2) this.emit('bump', { x: cx, y: cy, v, a: A, b: B });
       if (v > 4.5) {
         const fa = ca * nx + sa * ny, fb = -(cb * nx + sb * ny); // qui frappe avec l'avant ?
-        const base = (v - 4.5) * 0.62;
+        const base = (v - 4.5) * (this.derby ? 1.15 : 0.62);
         const give = (X, f) => (f > 0.6 ? (X.spikes ? 2.6 : 1.25) : 0.8) * Math.sqrt(X.st.mass);
         if (!B.dead) this.damage(B, base * give(A, fa) * (fb > 0.6 ? 0.8 : 1), A.dead ? null : A, 'choc');
         if (!A.dead) this.damage(A, base * give(B, fb) * (fa > 0.6 ? 0.55 : 1), B.dead ? null : B, 'choc');
@@ -241,6 +274,9 @@ export class Race {
 
   damage(c, d, by, how) {
     if (c.dead || c.finished || d <= 0) return;
+    // en course pure la tôle ne tue pas ; en endurance elle s'abîme et se répare aux stands
+    if (this.pure) { if (this.endu) c.hp = Math.max(c.hpMax * 0.12, c.hp - d * 0.5); this.emit('hurt', { car: c, d: d * 0.4, by, how }); return; }
+    if (this.derby && how === 'mur') d *= 0.35;
     if (c.isPlayer) d *= this.playerDmg ?? 1;
     c.hp -= d; c.dmgTaken += d;
     if (by && by !== c) { c.lastHitBy = by; c.lastHitT = this.time; by.dmgDealt += d; }
@@ -269,6 +305,7 @@ export class Race {
   }
 
   fire(c) {
+    if (this.unarmed) return;
     if (c.cd > 0 || c.ammo <= 0) { if (c.ammo <= 0 && c.cd <= 0 && c.isPlayer) { c.cd = 0.3; this.emit('empty', { car: c }); } return; }
     c.cd = 1 / c.st.gunRate; c.ammo = Math.max(0, c.ammo - 1);
     c.barrel ^= 1; c.muzzle = 1;
@@ -303,6 +340,7 @@ export class Race {
   }
 
   dropMine(c) {
+    if (this.unarmed) return;
     if (c.mineCd > 0 || c.mines <= 0 || c.air) return;
     c.mineCd = 0.7; c.mines--;
     const x = c.x - Math.cos(c.a) * (c.len * 0.5 + 0.9), y = c.y - Math.sin(c.a) * (c.len * 0.5 + 0.9);
@@ -344,9 +382,10 @@ export class Race {
   rank() {
     this.order.sort((a, b) => {
       if (a.finished !== b.finished) return a.finished ? -1 : 1;
-      if (a.finished) return a.finishTime - b.finishTime;
+      if (a.finished) return b.lap - a.lap || a.finishTime - b.finishTime;
       if (a.dead !== b.dead) return a.dead ? 1 : -1;
       if (a.dead) return b.deadT - a.deadT;
+      if (this.derby) return b.kills - a.kills || b.hp - a.hp;
       return b.prog - a.prog;
     });
     this.order.forEach((c, i) => { c.pos = i + 1; });
@@ -360,7 +399,7 @@ export class Race {
   // Remet une voiture au milieu de la piste (touche « replacer » ou IA bloquée).
   reset(c) {
     if (c.dead) return;
-    const p = this.track.at(c.i * this.track.ds, 0);
+    const p = this.track.at(c.i * this.track.ds, 0); if (this.derby) p.a = Math.atan2(-c.y + this.track.cy0, -c.x + this.track.cx0);
     c.x = c.px = p.x; c.y = c.py = p.y; c.a = c.pa = p.a; c.vx = c.vy = c.w = c.spin = 0; c.z = c.vz = 0; c.air = false;
     this.emit('reset', { car: c, x: p.x, y: p.y });
   }

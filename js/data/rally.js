@@ -1,0 +1,16 @@
+// Spéciales de rallye et étapes de désert : tracés inventés, générés à partir d'une graine.
+const S = (id, name, pays, cat, theme, surf, style, run, hw, gen, blurb, x = {}) => ({ id, name, pays, cat, theme, surf, style, run, hw, gen, blurb, sc: 0.6, km: Math.round(gen.len / 60) / 10, big: true, laps: cat === 'raid' ? 1 : 2, seed: gen.seed * 13 + 7, ...x });
+export const STAGES = [
+  S('finlande', 'Les Mille Lacs', 'Forêt du Nord', 'rallye', 'rforet', 'terre', 'rally', 'herbe', 4.9, { seed: 21, len: 3500, wl: 135, amp: 48, fold: 1.7 }, 'Terre blonde, bosses aveugles, cinquième à fond entre les pins.', { jumps: 9 }),
+  S('suede', 'Nuit polaire', 'Laponie', 'rallye', 'rneige', 'neige', 'rally', 'neige', 4.9, { seed: 34, len: 3100, wl: 118, amp: 46, fold: 1.8 }, 'On s\'appuie sur les congères. Doucement.', { jumps: 3 }),
+  S('lac', 'Le Lac gelé', 'Cercle arctique', 'rallye', 'rglace', 'glace', 'desert', 'neige', 7.6, { seed: 47, len: 2300, wl: 135, amp: 58, fold: 1.9 }, 'Un mètre de glace, des pneus, et beaucoup d\'espoir.'),
+  S('lacets', 'Le Col des Lacets', 'Alpes', 'rallye', 'rcol', 'bitume', 'rally', 'neige', 4.7, { seed: 58, len: 3300, wl: 88, amp: 62, fold: 2.1 }, 'Sec en bas, verglacé en haut. Entre les deux, on devine.', { mix: [['neige', 0.42, 260]] }),
+  S('galles', 'Le Bourbier', 'Pays pluvieux', 'rallye', 'rboue', 'terre', 'rally', 'boue', 4.8, { seed: 63, len: 2900, wl: 112, amp: 48, fold: 1.8, puddles: 26 }, 'De la boue jusqu\'aux rétroviseurs.', { mix: [['boue', 0.5, 170]], jumps: 3 }),
+  S('safari', 'La Piste des Lions', 'Savane', 'rallye', 'rsafari', 'terre', 'rally', 'terre', 5.6, { seed: 75, len: 4200, wl: 185, amp: 60, fold: 1.6 }, 'Longue, rapide, poussiéreuse. La faune a la priorité.', { mix: [['boue', 0.2, 300]], jumps: 5 }),
+  S('mille', 'Les Mille Virages', 'Île de Beauté', 'rallye', 'sec', 'bitume', 'rally', 'terre', 4.5, { seed: 82, len: 3400, wl: 80, amp: 48, fold: 2 }, 'Un ruban de goudron accroché à la montagne. Pas un mètre de droit.'),
+  S('vignes', 'Les Vignes', 'Coteaux', 'rallye', 'automne', 'bitume', 'rally', 'terre', 4.7, { seed: 96, len: 3000, wl: 105, amp: 52, fold: 1.8 }, 'Goudron, gravier, goudron : on change d\'avis à chaque croisement.', { mix: [['terre', 0.45, 210]] }),
+  S('dunes', 'Les Grandes Dunes', 'Désert, étape 1', 'raid', 'rsable', 'sable', 'desert', 'sable', 8, { seed: 104, len: 5600, wl: 260, amp: 88, fold: 1.5 }, 'Du sable, puis du sable. Vise les traces.', { jumps: 14 }),
+  S('plateau', 'Le Plateau de pierre', 'Désert, étape 2', 'raid', 'rpierre', 'terre', 'desert', 'terre', 7, { seed: 117, len: 5200, wl: 210, amp: 80, fold: 1.6 }, 'Rapide et cassant. Les cailloux gagnent toujours.', { mix: [['sable', 0.34, 420]], jumps: 9 }),
+  S('oued', 'L\'Oued', 'Désert, étape 3', 'raid', 'rsable', 'sable', 'desert', 'sable', 6.6, { seed: 131, len: 4600, wl: 165, amp: 76, fold: 1.7, puddles: 18 }, 'Il a plu en amont. Le fond du lit colle.', { mix: [['boue', 0.36, 240]], jumps: 6 }),
+  S('tenere', 'La Nuit du Ténéré', 'Désert, étape 4', 'raid', 'rnuit', 'sable', 'desert', 'sable', 8, { seed: 142, len: 5000, wl: 240, amp: 90, fold: 1.5 }, 'Rien. Le noir, les phares, et une balise de temps en temps.', { jumps: 10 }),
+];
