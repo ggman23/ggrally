@@ -14,7 +14,9 @@ import { HEURES, PISTES, ciel, tirage, dire } from './vie.js';
 const $ = (s, r = document) => r.querySelector(s);
 export const gapTxt = (d, k = 2) => (d == null || !isFinite(d) ? '—' : (d < 0 ? '−' : '+') + Math.abs(d).toFixed(k).replace('.', ','));
 const MEDAL = ['Or', 'Argent', 'Bronze'];
-const kmTxt = (p) => (p.cat === 'quartier' ? 'Quartier' : p.arena ? 'Arène' : p.km ? `${String(p.km).replace('.', ',')} km` : p.big ? 'Spéciale' : 'Circuit court');
+// ce qu'on trouve sur un circuit à ouvrages : « 2 ponts, 1 carrefour »
+const ouvTxt = (p) => { const N = p.noeuds || [], c = N.filter((q) => q === 'niveau').length; return [[N.length - c, 'pont'], [c, 'carrefour'], [p.tunnels?.length || 0, 'tunnel']].filter(([n]) => n).map(([n, t]) => `${n} ${t}${n > 1 ? 's' : ''}`).join(', '); };
+const kmTxt = (p) => (p.cat === 'quartier' ? 'Quartier' : p.arena ? 'Arène' : p.km ? `${String(p.km).replace('.', ',')} km` : p.big ? 'Spéciale' : ouvTxt(p) || 'Circuit court');
 const WET = { sec: 'Temps sec', variable: 'Météo variable', pluie: 'Pluie' };
 export const DEFAULT_SETUP = { gp: { track: 'monza', car: 'mono', laps: 3, size: 12, mixed: false, weather: 'sec', reverse: false, qualif: false, heure: 'lieu', piste: 0 }, tt: { track: 'spa', car: 'mono', laps: 3, reverse: false, tuned: false, players: 1, format: 'un', fantome: 'record', flash: 'virages' }, endu: { track: 'lemans', car: 'hyper', laps: 5, size: 12, weather: 'variable', tyre: 'medium', fuel: 1, reverse: false, heure: 'lieu', piste: 0 }, champ: { cal: 'f1', car: 'mono', laps: 3, size: 12, n: 6, qualif: false, vif: false }, chrono: { places: [] }, libre: { places: [] }, cat: 'f1', cls: 'f1' };
 

@@ -23,11 +23,11 @@ L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent d
 | Mode | Principe |
 |---|---|
 | Carrière | Combat de rue armé, billets, garage, 15 rivaux et un duel final |
-| Missions et permis | Une carte illustrée, 43 missions à trois étoiles, sept permis à passer et treize contrats qui relient tous les modes |
+| Missions et permis | Une carte illustrée, 48 missions à trois étoiles, sept permis à passer et treize contrats qui relient tous les modes |
 | Poursuite | Tenir le temps demandé, semer la police, livrer un butin, ou jouer la police. Cinq niveaux de recherche, sur circuit ou dans un quartier ouvert |
 | Élimination | Le dernier sort, à chaque tour ou toutes les quelques secondes |
 | Combat libre | Une course armée, un duel à la distance ou une livraison, avec n'importe quel engin sur n'importe quel circuit |
-| Grand Prix | Course pure, sans armes, sur 76 circuits, avec ou sans qualifications. Pilotage seul : ni essence ni usure |
+| Grand Prix | Course pure, sans armes, sur 82 circuits, avec ou sans qualifications. Pilotage seul : ni essence ni usure |
 | Championnat | Saison 2026, légendes, rallye, raid ou circuits courts, avec points et améliorations |
 | Contre-la-montre | 1 à 100 tours, fantôme du meilleur tour et de la meilleure course, analyse virage par virage, 1 à 8 joueurs à tour de rôle, championnat chrono |
 | Contre soi-même | Chaque tour bouclé reste en piste : ta propre voiture, bien solide, refait ton chemin en boucle. Trois vies |
@@ -74,9 +74,23 @@ Trois réglages, séparés, dans le Grand Prix, l'endurance, le championnat, la 
 ![Tempête de sable](docs/piste-tempete.jpg)
 ![Blizzard, la nuit](docs/piste-blizzard.jpg)
 
+## Ponts, tunnels et carrefours
+
+- **Six circuits** : Le Huit (un carrefour), Le Viaduc (un pont, un tunnel), L'Échangeur (deux ponts), Les Galeries (deux tunnels), La Mine (un carrefour, un tunnel), Le Nœud (deux ponts, un carrefour). Dans tous les modes, dans les deux sens
+- **Deux étages** : on se bat dessus et dessous sans se toucher. Balles, missiles, fumée et explosions restent à leur niveau. Quand tu passes sous un pont, il s'efface au-dessus de ta voiture
+- **Tunnels** : il n'y pleut pas et la route y est sèche, le son résonne, et la police ne voit pas dedans depuis dehors. Monaco a retrouvé le sien
+- **Carrefours** : les deux routes se coupent pour de bon, personne n'a la priorité. Prendre la mauvaise branche ramène en piste, sans gagner de temps
+- **Éditeur** : le trait d'un circuit court peut se couper jusqu'à trois fois, et on peut percer deux tunnels. Toucher un croisement le change : pont, l'autre route dessus, passage à niveau
+- **Copilote et petite carte** : ils annoncent et dessinent ponts, tunnels et carrefours
+
+![Le pont de l'Échangeur](docs/pont-echangeur.jpg)
+![Course de bus au carrefour](docs/carrefour-bus.jpg)
+![Un tunnel des Galeries](docs/tunnel-galeries.jpg)
+![Un trèfle dans l'éditeur](docs/editeur-ponts.jpg)
+
 ## Missions et permis
 
-- **Missions** : 43 missions d'une à trois minutes, dans sept régions. Livrer des pizzas sans choc, semer la police, doubler six voitures à moto, faire rouler un bus trop vite pour s'arrêter… Chacune donne jusqu'à trois étoiles et une prime. La voiture est fournie, celle du garage est admise sous un certain indice
+- **Missions** : 48 missions d'une à trois minutes, dans sept régions. Livrer des pizzas sans choc, semer la police, doubler six voitures à moto, faire rouler un bus trop vite pour s'arrêter… Chacune donne jusqu'à trois étoiles et une prime. La voiture est fournie, celle du garage est admise sous un certain indice
 - **Permis** : ville, circuit, terre, neige, poids lourd, combat, puis la super-licence. 34 leçons courtes, à médailles. Un permis ouvre une région ; tout en argent, il rapporte une pièce ; tout en or, une voiture
 - **Régions** : le permis n'est jamais obligatoire, un total d'étoiles ouvre aussi la région. Seule l'île du Phare demande la super-licence
 - **Contrats** : une réussite dans un mode en ouvre un autre. Gagner en rallye donne un volant à La Sarthe, gagner une démolition amène un essai en monoplace. Ils avancent tout seuls, dans tous les modes, carrière comprise
@@ -105,7 +119,7 @@ Rien de ce qui était ouvert avant n'est fermé, et la difficulté de la carriè
 
 ## Circuits et voitures
 
-- 16 circuits courts et 6 arènes de démolition, inventés
+- 22 circuits courts, dont 6 à ponts, tunnels et carrefours, et 6 arènes de démolition, inventés
 - Les 24 circuits de Formule 1 de 2026 et 24 circuits de légende, dont La Sarthe, la Nordschleife et Mount Panorama
 - 8 spéciales de rallye (terre, neige, glace, boue, asphalte) et 4 étapes de raid dans le désert
 - Voitures de combat, monoplaces, hypercars et prototypes, GT, voitures de tous les jours, camions, rallye et raid, voitures d'époque et engins insolites (bus, moissonneuse, camion de glaces, moto, side-car…). Les noms et les dessins sont inventés
