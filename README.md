@@ -51,7 +51,7 @@ L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent d
 - Les 24 circuits de Formule 1 de 2026 et 24 circuits de légende, dont La Sarthe, la Nordschleife et Mount Panorama
 - 8 spéciales de rallye (terre, neige, glace, boue, asphalte) et 4 étapes de raid dans le désert
 - Voitures de combat, monoplaces, hypercars et prototypes, GT, voitures de tous les jours, camions, rallye et raid, voitures d'époque et engins insolites (bus, moissonneuse, camion de glaces, moto, side-car…). Les noms et les dessins sont inventés
-- Les 40 engins roulent sur tous les circuits. L'adhérence dépend de l'engin et du sol : une monoplace domine à Monza, une voiture de rallye sur la neige
+- Les 39 engins roulent sur tous les circuits. L'adhérence dépend de l'engin et du sol : une monoplace domine à Monza, une voiture de rallye sur la neige
 - Un copilote annonce les virages, en flèches et à voix haute
 
 ## Commandes
