@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Rect;
 import android.media.AudioManager;
@@ -25,7 +26,14 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.Locale;
 
@@ -37,6 +45,9 @@ public class Jeu extends Activity {
   private WebView web;
   private boolean pret;
   private String marges = "";
+  private static final int EXPORT = 1, IMPORT = 2;
+  private static String aExporter; // texte en attente pendant que le système demande où l'enregistrer
+  private volatile String importe;
 
   @Override protected void onCreate(Bundle etat) {
     super.onCreate(etat);
@@ -128,8 +139,57 @@ public class Jeu extends Activity {
     web.evaluateJavascript("!!(window.frBack&&frBack())", r -> { if (!"true".equals(r)) finish(); });
   }
 
+  private static String toutLire(InputStream i) throws IOException {
+    ByteArrayOutputStream o = new ByteArrayOutputStream();
+    byte[] t = new byte[16384];
+    for (int n; (n = i.read(t)) > 0; ) { o.write(t, 0, n); if (o.size() > 40_000_000) throw new IOException("fichier trop gros"); }
+    return new String(o.toByteArray(), StandardCharsets.UTF_8);
+  }
+
+  /** Ouvre le sélecteur de fichiers du système : aucune permission de stockage n'est nécessaire. */
+  @SuppressWarnings("deprecation")
+  private void choisir(String action, String nom, int code) {
+    Intent i = new Intent(action).addCategory(Intent.CATEGORY_OPENABLE).setType(code == EXPORT ? "application/json" : "*/*");
+    if (nom != null) i.putExtra(Intent.EXTRA_TITLE, nom);
+    try { startActivityForResult(i, code); } catch (RuntimeException e) { rendre(code, false); }
+  }
+  private void rendre(int code, boolean ok) {
+    if (code == EXPORT) aExporter = null;
+    web.evaluateJavascript(code == EXPORT ? "window.frExport&&frExport(" + ok + ")" : "window.frImport&&frImport(" + ok + ")", null);
+  }
+  @SuppressWarnings("deprecation")
+  @Override protected void onActivityResult(int code, int resultat, Intent d) {
+    super.onActivityResult(code, resultat, d);
+    if (code != EXPORT && code != IMPORT) return;
+    Uri u = resultat == RESULT_OK && d != null ? d.getData() : null;
+    if (u == null) { rendre(code, false); return; }
+    final String texte = aExporter;
+    new Thread(() -> {
+      boolean ok = false;
+      try {
+        if (code == EXPORT && texte != null) { try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) { o.write(texte.getBytes(StandardCharsets.UTF_8)); ok = true; } }
+        else if (code == IMPORT) { try (InputStream i = getContentResolver().openInputStream(u)) { importe = toutLire(i); ok = true; } }
+      } catch (IOException | RuntimeException e) { ok = false; }
+      final boolean fait = ok;
+      runOnUiThread(() -> { if (!isDestroyed()) rendre(code, fait); });
+    }).start();
+  }
+
   /** Fonctions du téléphone offertes au jeu. */
   private class Pont {
+    // fantômes : de petits fichiers privés, un par record
+    private File fantome(String nom) { File d = new File(getFilesDir(), "fantomes"); d.mkdirs(); return new File(d, nom.replaceAll("[^A-Za-z0-9_-]", "_")); }
+    @JavascriptInterface public String lireFichier(String nom) {
+      File f = fantome(nom); if (!f.exists()) return null;
+      try (InputStream i = new FileInputStream(f)) { return toutLire(i); } catch (IOException e) { return null; }
+    }
+    @JavascriptInterface public void ecrireFichier(String nom, String texte) {
+      try (OutputStream o = new FileOutputStream(fantome(nom))) { o.write(texte.getBytes(StandardCharsets.UTF_8)); } catch (IOException e) { /* le record reste, sans son fantôme */ }
+    }
+    @JavascriptInterface public void effacerFichier(String nom) { fantome(nom).delete(); }
+    @JavascriptInterface public void exporter(String nom, String texte) { aExporter = texte; runOnUiThread(() -> choisir(Intent.ACTION_CREATE_DOCUMENT, nom, EXPORT)); }
+    @JavascriptInterface public void importer() { runOnUiThread(() -> choisir(Intent.ACTION_OPEN_DOCUMENT, null, IMPORT)); }
+    @JavascriptInterface public String importe() { String t = importe; importe = null; return t; }
     private SharedPreferences prefs() { return getSharedPreferences("carriere", Context.MODE_PRIVATE); }
     @JavascriptInterface public String lire(String cle) { return prefs().getString(cle, null); }
     @JavascriptInterface public void ecrire(String cle, String valeur) { prefs().edit().putString(cle, valeur).apply(); }

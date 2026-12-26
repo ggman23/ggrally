@@ -85,9 +85,9 @@ export class Fx {
 
   // --- météo autour de la caméra
   ambient(kind, x, z, w, h, dt, col) {
-    this.acc = (this.acc || 0) + dt; const rate = { rain: 260, snow: 70, leaves: 9, dust: 7, embers: 16, confetti: 7 }[kind] || 0; let n = Math.min(12, Math.floor(this.acc * rate)); this.acc -= n / rate; const px = () => x + (R() - 0.5) * w * 1.3, pz = () => z + (R() - 0.5) * h * 1.3;
+    this.acc = (this.acc || 0) + dt; const rate = { rain: 460, snow: 70, leaves: 9, dust: 7, embers: 16, confetti: 7 }[kind] || 0; let n = Math.min(12, Math.floor(this.acc * rate)); this.acc -= n / rate; const px = () => x + (R() - 0.5) * w * 1.3, pz = () => z + (R() - 0.5) * h * 1.3;
     while (n-- > 0) {
-      if (kind === 'rain') { this.add({ x: px(), y: 11 + R() * 4, z: pz() - 1, vx: -5, vy: -40, vz: 3, life: 0.3, s0: 0.03, cell: PT.STREAK, r: 0.75, g: 0.85, b: 1.15, a: 0.6, add: 0.6, stretch: 13 }); if (R() < 0.5) this.add({ x: px(), y: 0.08, z: pz(), life: 0.24, s0: 0.05, s1: 0.4, cell: PT.RING, r: 0.7, g: 0.8, b: 1.1, a: 0.4, add: 1 }); }
+      if (kind === 'rain') { this.add({ x: px(), y: 11 + R() * 4, z: pz() - 1, vx: -5, vy: -40, vz: 3, life: 0.3, s0: 0.045, cell: PT.STREAK, r: 0.8, g: 0.9, b: 1.15, a: 0.75, add: 0.6, stretch: 13 }); if (R() < 0.5) this.add({ x: px(), y: 0.08, z: pz(), life: 0.24, s0: 0.05, s1: 0.4, cell: PT.RING, r: 0.7, g: 0.8, b: 1.1, a: 0.4, add: 1 }); }
       else if (kind === 'snow') this.add({ x: px(), y: 7 + R() * 9, z: pz(), vx: -3 + R() * 2, vy: -2.6 - R() * 2, vz: 1 + R(), life: 3.4, s0: 0.06 + R() * 0.07, cell: PT.FLAKE, r: 1.1, g: 1.15, b: 1.2, a: 0.9 });
       else if (kind === 'leaves') this.add({ x: px(), y: 6 + R() * 6, z: pz(), vx: 2 + R() * 3, vy: -1.6 - R(), vz: (R() - 0.5) * 2, life: 5, s0: 0.17 + R() * 0.1, cell: PT.LEAF, ...[{ r: 0.8, g: 0.28, b: 0.06 }, { r: 0.85, g: 0.5, b: 0.1 }, { r: 0.5, g: 0.2, b: 0.08 }][R() * 3 | 0], vr: (R() - 0.5) * 7 });
       else if (kind === 'confetti') this.add({ x: px(), y: 9 + R() * 5, z: pz(), vx: (R() - 0.5) * 3, vy: -2.4 - R(), vz: (R() - 0.5) * 2, life: 5, s0: 0.1, cell: PT.SHARD, ...[{ r: 0.9, g: 0.12, b: 0.06 }, { r: 1, g: 0.7, b: 0.08 }, { r: 0.1, g: 0.35, b: 0.9 }, { r: 0.95, g: 0.93, b: 0.88 }][R() * 4 | 0], vr: (R() - 0.5) * 12 });

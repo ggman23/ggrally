@@ -205,7 +205,7 @@ td small.in{display:inline}td:last-child small{font-weight:500}
 
 #hud .bar span{display:flex;justify-content:space-between;align-items:baseline;gap:6px}#hud .bar em{font-style:normal;white-space:nowrap}#hud .bar b{font:900 20px/.8 "FR Titre",Impact,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
 #l-ty i{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:5px;border:1.500px solid rgba(0,0,0,.6)}
-.ty i,.fu i{background:var(--bone)!important}.ty #l-ty i{background:inherit}.bar.ty.low u i,.bar.fu.low u i{background:#ff3b1f!important}
+.ty u i,.fu u i{background:var(--bone)!important}.bar.ty.low u i,.bar.fu.low u i{background:#ff3b1f!important}
 .ty,.fu,#hud .cur{display:none}.noguns .am,.noguns .mines,.pure .hp,.pure #h-cash,.derby #h-cash{display:none!important}.endu .ty,.endu .fu,.endu .hp{display:block!important}
 #h-gaps{position:absolute;left:calc(var(--sl) + 14px);top:calc(var(--st) + 86px);display:grid;gap:3px;font-size:17px;font-variant-numeric:tabular-nums}
 #h-gaps div{display:grid;grid-template-columns:10px minmax(0,118px) auto;gap:8px;align-items:center;background:rgba(23,24,26,.8);padding:2px 10px 2px 8px}#h-gaps i{width:10px;height:16px}#h-gaps span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#h-gaps span{color:var(--bone)}#h-gaps b{text-align:right;font:900 21px/1 "FR Titre",Impact,sans-serif}

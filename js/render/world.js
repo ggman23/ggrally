@@ -27,7 +27,7 @@ export class World {
     scene.fog = new THREE.Fog(th.bg, 95, 190);
     const [sc, si, sd] = th.sun; this.sunDir = new THREE.Vector3(...sd).normalize();
     const sun = (this.sun = new THREE.DirectionalLight(sc, si)); sun.castShadow = true; sun.shadow.mapSize.set(this.q.shadow, this.q.shadow); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
-    scene.add(new THREE.HemisphereLight(...th.hemi));
+    this.sunI = si; scene.add((this.hemi = new THREE.HemisphereLight(...th.hemi)));
     this.blasts = [0, 1, 2].map(() => { const l = new THREE.PointLight('#ff9a3c', 0, 34, 1.6); l.position.set(0, -50, 0); scene.add(l); return { l, t: 0, k: 1 }; });
     this.findPockets(); this.setupHeights();
     this.initCanvases();
@@ -371,6 +371,11 @@ export class World {
     // portique de départ
     const M = new Mesher(), L = new Mesher(), W = T.big ? Math.max(T.wall[0][0], T.wall[1][0]) + 0.9 : hw + 3.6; for (const k of [-1, 1]) { for (const o of [-0.4, 0.4]) M.box(0.16, 7, 0.16, '#d5d8dc', o, 3.5, k * W); for (let i = 0; i < 6; i++) M.box(1.05, 0.08, 0.08, '#d5d8dc', 0, 0.7 + i * 1.12, k * W, 0, 0, i % 2 ? 0.75 : -0.75); M.box(1.4, 0.5, 1.2, '#3a3d42', 0, 0.25, k * W); } for (const o of [-0.4, 0.4]) M.box(0.14, 0.14, 2 * W, '#d5d8dc', o, 7, 0); for (let i = 0; i < 16; i++) M.box(0.08, 0.08, 1.7, '#d5d8dc', 0, 7, (i - 7.5) * W / 8, i % 2 ? 0.55 : -0.55); for (let i = 0; i < 5; i++) { M.box(0.5, 0.7, 0.7, '#17181b', -0.5, 6.8, (i - 2) * 1.2); L.cyl(0.24, 0.24, 0.12, '#ffffff', -0.5, 7.2, (i - 2) * 1.2, 0, 0, 0, 14); }
     const f = new THREE.Mesh(this.keep(M.build()), this.M.metal); f.castShadow = true; this.startMat = this.keep(new THREE.MeshBasicMaterial({ color: '#301010' })); const l = new THREE.Mesh(this.keep(L.build()), this.startMat), G = new THREE.Group(); G.add(f, l); G.position.set(s.x, 0, s.y); G.rotation.y = -s.a; scene.add(G); for (const k of [-1, 1]) this.take(s.x - Math.sin(s.a) * W * k, s.y + Math.cos(s.a) * W * k, 1);
+  }
+  // ciel bouché : k de 0 (temps du lieu) à 1 (averse)
+  overcast(k) {
+    const { th, scene, sun, hemi } = this, dk = th.night > 0.5 ? 0.35 : 1, B = (this.sky0 ||= { sun: sun.color.clone(), bg: scene.background.clone(), hs: hemi.color.clone(), hg: hemi.groundColor.clone(), env: scene.environmentIntensity, grey: new THREE.Color('#aebccb'), low: new THREE.Color('#5a5f66'), fog: new THREE.Color(th.night > 0.5 ? '#0e1218' : '#6d7882') });
+    if (this.oc === k) return; this.oc = k; sun.intensity = this.sunI * (1 - 0.78 * k * dk); sun.color.copy(B.sun).lerp(B.grey, 0.8 * k); hemi.intensity = th.hemi[2] * (1 + 0.45 * k * dk); hemi.color.copy(B.hs).lerp(B.grey, 0.7 * k * dk); hemi.groundColor.copy(B.hg).lerp(B.low, 0.6 * k * dk); scene.background.copy(B.bg).lerp(B.fog, 0.85 * k); scene.fog.color.copy(scene.background); scene.environmentIntensity = B.env * (1 - 0.3 * k * dk);
   }
   setStart(n) { this.startMat.color.set(n > 0 ? '#ff2a12' : '#2bff5a').multiplyScalar(n > 0 ? 1.2 + (4 - n) * 1.4 : 5); }
 
