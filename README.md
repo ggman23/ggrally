@@ -78,6 +78,10 @@ L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-too
 
 `js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js` et `js/career.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js` et `js/uimodes.js`, le son synthétisé dans `js/audio.js`.
 
+## Idées pour la suite
+
+`docs/dossier-jeux-de-voitures.html` : 815 jeux de voitures comparés au nôtre, un index de 4 463 titres, 112 idées à trier et le projet de mode poursuite. La page s'ouvre dans un navigateur, sans serveur.
+
 ## Crédits
 
 Tracés des circuits réels : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), licence ODbL, simplifiés pour le jeu. Ferraille Royale n'est lié à aucun championnat, circuit ou constructeur.
