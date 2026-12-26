@@ -3,6 +3,7 @@
 import { sanitize } from './career.js';
 import { sanitizePro } from './modes.js';
 import { decode } from './ghost.js';
+import { decoder } from './telemetrie.js';
 import { joindreSuivi } from './missions.js';
 const K = 'ferraille-royale', KO = K + '-options', KP = K + '-courses';
 // Dans l'application Android, les données vont dans les préférences du téléphone.
@@ -31,10 +32,10 @@ export const vault = {
   async put(k, v) { mem.set(k, v); if (mem.size > 60) mem.delete(mem.keys().next().value); if (NATIVE) NATIVE.ecrireFichier(fileOf(k), v); else await tx('readwrite', (s) => s.put(v, k)); },
   async del(k) { mem.delete(k); if (NATIVE) NATIVE.effacerFichier(fileOf(k)); else await tx('readwrite', (s) => s.delete(k)); },
 };
-const ghostKeys = (p) => Object.entries(p.rec).flatMap(([k, r]) => [...(r.lap ? [k + '|t'] : []), ...Object.keys(r.race).map((l) => `${k}|c${l}`)]);
+const ghostKeys = (p) => Object.entries(p.rec).flatMap(([k, r]) => [...(r.lap ? [k + '|t', k + '|a'] : []), ...Object.keys(r.race).map((l) => `${k}|c${l}`)]);
 // Sauvegarde complète : carrière, courses, réglages, records et leurs fantômes, dans un seul fichier JSON.
 export async function exportAll(career, pro, opts) { const g = {}; for (const k of ghostKeys(pro)) { const v = await vault.get(k); if (v) g[k] = v; } return JSON.stringify({ jeu: 'Ferraille Royale', format: 2, date: new Date().toISOString(), carriere: career, courses: pro, options: opts, fantomes: g }, null, 1); }
-export function readAll(text) { let d; try { d = JSON.parse(text); } catch { return null; } if (!d || typeof d !== 'object' || d.jeu !== 'Ferraille Royale' || !(d.format <= 2)) return null; const pro = sanitizePro(d.courses), ok = new Set(ghostKeys(pro)), g = {}; for (const [k, v] of Object.entries(d.fantomes || {})) if (ok.has(k) && typeof v === 'string' && decode(v)) g[k] = v; const o = {}; for (const k in DEFAULTS) if (typeof d.options?.[k] === typeof DEFAULTS[k]) o[k] = d.options[k]; return { career: sanitize(d.carriere), pro, options: o, ghosts: g, date: d.date }; }
+export function readAll(text) { let d; try { d = JSON.parse(text); } catch { return null; } if (!d || typeof d !== 'object' || d.jeu !== 'Ferraille Royale' || !(d.format <= 2)) return null; const pro = sanitizePro(d.courses), ok = new Set(ghostKeys(pro)), g = {}; for (const [k, v] of Object.entries(d.fantomes || {})) if (ok.has(k) && typeof v === 'string' && (k.endsWith('|a') ? decoder(v) : decode(v))) g[k] = v; const o = {}; for (const k in DEFAULTS) if (typeof d.options?.[k] === typeof DEFAULTS[k]) o[k] = d.options[k]; return { career: sanitize(d.carriere), pro, options: o, ghosts: g, date: d.date }; }
 export const exportCode = (c) => 'FR1.' + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(c))));
 export function importCode(s) { try { const m = s.trim().replace(/\s+/g, ''); if (!m.startsWith('FR1.')) return null; return sanitize(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m.slice(4)), (q) => q.charCodeAt(0))))); } catch { return null; } }
 // Une sauvegarde distante l'emporte si elle est plus récente, ou si la locale vient d'être créée sans avoir couru.

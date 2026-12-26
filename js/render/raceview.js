@@ -95,6 +95,7 @@ export class RaceView {
       case 'but': for (let k = 0; k < 5; k++) fx.burst(e.x + (Math.random() - 0.5) * 6, e.y + (Math.random() - 0.5) * 14, k % 2 ? [2.6, 1.9, 0.3] : e.k ? [3, 0.6, 0.3] : [0.4, 1.2, 3], PT.DOT, 14); world.flash(e.x, e.y, 4, 300, e.k ? '#ff6a3c' : '#6cb8ff', 0.5); this.shake = Math.max(this.shake, 0.5); break;
       case 'quilles': if (e.strike) for (let k = 0; k < 6; k++) fx.burst(this.T.arena.lane.pins + Math.random() * 10, (Math.random() - 0.5) * 10, [[3, 0.6, 0.3], [2.6, 1.9, 0.3], [0.4, 1.4, 3]][k % 3], PT.DOT, 14); break;
       case 'elimine': fx.explosion(e.car.x, e.car.y, 0.9); world.flash(e.car.x, e.car.y, 3, 420, '#ff9540', 0.4); this.shake = Math.max(this.shake, (me(e.car) ? 1 : 0.6) * near(e.car.x, e.car.y)); break;
+      case 'double': { this.shake = Math.max(this.shake, 0.9); this.hurt = Math.max(this.hurt, 0.7); if (e.k === 'choc') { const c = hex(e.teinte || '#fff').map((v) => v / 190); fx.burst(e.x, e.y, c, PT.DOT, 26); fx.shards(e.x, 0.7, e.y, 14, hex(e.teinte || '#fff').map((v) => v / 400), 11); fx.add({ x: e.x, y: 0.6, z: e.y, life: 0.4, s0: 1, s1: 11, cell: PT.RING, r: c[0], g: c[1], b: c[2], a: 0.9, add: 1 }); } break; }
       case 'porte': case 'passage': case 'livre': { const c = P || e.car; if (c) fx.burst(c.x, c.y, [2.6, 1.9, 0.3], PT.DOT, 10); break; }
       case 'passe': fx.sparks(e.car.x, 2.4, e.car.y, 16, 7); break;
       case 'crevaison': fx.shards(e.car.x, 0.3, e.car.y, 8, [0.06, 0.06, 0.07], 8); if (me(e.car)) this.shake = Math.max(this.shake, 0.5); break;

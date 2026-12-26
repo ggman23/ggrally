@@ -69,11 +69,16 @@ export function drive(race, c, dt) {
       if (o.dead) avoid(o.x, o.y, 1.6, Math.max(6, vf));
       else if (vf > o.vf + 0.5 && !(c.aggr > 0.7 && c.hp > c.hpMax * 0.5 && A.seed < 0.5)) avoid(o.x, o.y, 1.3, (vf - o.vf) * 1.5 + 4);
     }
+    // ses propres doubles : on regarde où ils seront au moment de les croiser, et on prend la place libre
+    if (race.doubles?.length) {
+      const L = []; for (const q of race.doubles) { if (!q.on) continue; const di = ((q.i - i + n) % n) * T.ds, cl = vf - q.v * Math.cos(q.a - T.at(q.i * T.ds).a); if (di > 0.5 && di < 16 + Math.max(0, cl) * 2.2 && cl > 0) { const p = race.rules.soi.futur(q, di / cl), j = T.track(q.i, p.x, p.y); L.push([T.offsetAt(j, p.x, p.y), LN[j], T.hw[j] - 1.7, di]); } }
+      A.gene = 1; if (L.length) { let bc = 1e9, bo = 0; for (let o = -9; o <= 9; o += 0.5) { let k = Math.abs(o) * 0.08 + Math.abs(o - A.lane) * 0.12; for (const [oo, ln, m, di] of L) { const e = Math.abs(clamp(ln + o, -m, m) - oo); if (e < 3.8) k += (3.8 - e) * (di < 32 ? 4 : 1.6); } if (k < bc) { bc = k; bo = o; } } lane = bo; for (const [oo, ln, m, di] of L) if (di < 40 && Math.abs(clamp(ln + A.lane, -m, m) - oo) < 3.2) A.gene = 0.6; }
+    }
     if (skill > 0.76) for (const m of race.mines) avoid(m.x, m.y, 1.2, vf);
     for (const q of race.things) if (!q.gone && q.kind !== 'cone') avoid(q.x, q.y, q.r, vf); for (const q of race.slicks) avoid(q.x, q.y, q.r * 0.6, vf);
     if (T.iceSpots && skill > 0.8) for (const q of T.iceSpots) avoid(q.x, q.y, q.r * 0.6, vf);
     if (V) { const q = V.parOu(c); if (q !== null) lane = q - base; }
-    A.laneT = clamp(base + lane, lo, hi) - base;
+    A.laneT = race.doubles?.length ? lane : clamp(base + lane, lo, hi) - base;
 
     // armes
     if (!c.finished) {
@@ -103,7 +108,7 @@ export function drive(race, c, dt) {
   for (let q = 0; q <= h + 1; q++) vt = Math.min(vt, A.prof[(i + q) % n]);
   if (race.frein) vt *= race.frein[(i + 3) % n];
   const gm = c.gm * (1 - 0.16 * (c.eau ?? race.wet)) * (c.adh ?? 1); if (gm < 0.995 || gm > 1.005) vt *= Math.sqrt(gm);
-  if (c.band < 1) vt *= c.band; // un meneur isolé lève un peu le pied
+  if (A.gene < 1) vt *= A.gene; if (c.band < 1) vt *= c.band; // un meneur isolé lève un peu le pied
   if (c.finished) vt = Math.min(vt, c.st.vmax * 0.6);
   if (Math.abs(err) > 0.5) vt = Math.min(vt, 13);
   // passage à niveau : on attend que le train soit passé

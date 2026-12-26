@@ -30,13 +30,14 @@ export function sanitizePro(p) {
   o.best = Object.fromEntries(Object.entries(obj(o.best)).map(([k, b]) => [k, score(b)]).filter((e) => e[1])); o.adr = Object.fromEntries(Object.entries(obj(o.adr)).filter(([k, a]) => exoById(k.split('|')[0]) && auto(k.split('|')[1]) && num(a?.t, 0) > 0).map(([k, a]) => [k, { t: a.t, pen: num(a.pen, 0), m: num(a.m, -1) }]));
   o.gone = Object.fromEntries(Object.entries(obj(o.gone)).filter((e) => num(e[1], 0) > 0).slice(-80)); o.defi = o.defi && typeof o.defi.key === 'string' ? { key: o.defi.key, best: score(o.defi.best), n: num(o.defi.n, 0), suite: num(o.defi.suite, 0) } : null; return o;
 }
-const score = (b) => (b && Number.isFinite(b.v) ? { v: b.v, t: String(b.t || ''), d: num(b.d, 0), ok: !!b.ok } : null);
+const score = (b) => (b && Number.isFinite(b.v) ? { v: b.v, t: String(b.t || ''), d: num(b.d, 0), ok: !!b.ok, ...(num(b.e, 0) > 0 ? { e: b.e } : {}) } : null);
 const goodChamp = (c, lieu, auto) => !!c && auto(c.car) && Array.isArray(c.places) && c.places.length && c.places.every(lieu) && Array.isArray(c.field) && Array.isArray(c.results) && c.round >= 0;
 const goodChrono = (c, lieu, auto) => !!c && auto(c.car) && Array.isArray(c.places) && c.places.length && c.places.every(lieu) && Array.isArray(c.players) && c.players.length && Array.isArray(c.results) && c.round >= 0;
 
 // --- records : un par circuit, sens, voiture et préparation -----------------
 export const recKey = (o) => `${o.track}|${o.reverse ? 'i' : 'n'}|${o.car}|${o.tuned ? 'a' : 'o'}`;
 export const ghostKey = (o, laps) => `${recKey(o)}|${laps ? 'c' + laps : 't'}`;
+export const telKey = (o) => `${recKey(o)}|a`; // analyse du meilleur tour
 export const recOf = (p, o) => p.rec[recKey(o)] || { lap: null, race: {} };
 // Inscrit un essai terminé ; renvoie les records battus et les fantômes à écrire.
 export function putRecord(p, o, run) {
@@ -113,13 +114,13 @@ export const seedOf = (...a) => hashStr(a.join('/')) >>> 1;
 
 // --- formules gardées, circuits dessinés, résultats à battre --------------------
 const uid = (k) => k + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
-export const mixKey = (m) => ['goal', 'place', 'rev', 'car', 'laps', 'dur', 'tic', 'n', 'lvl', 'opp', 'police', 'trafic', 'arms', 'arme', 'meteo', 'bombe', 'vmin', 'chasseur', 'pieges', 'turbo', 'fragile', 'inverse', 'nuit', 'bonus'].map((k) => m[k]).join('/') + (m.goal === 'colis' ? `/${m.colis}` : '') + ((m.heure && m.heure !== 'lieu') || m.piste ? `/${m.heure}/${m.piste}` : '');
+export const mixKey = (m) => ['goal', 'place', 'rev', 'car', 'laps', 'dur', 'tic', 'n', 'lvl', 'opp', 'police', 'trafic', 'arms', 'arme', 'meteo', 'bombe', 'vmin', 'chasseur', 'pieges', 'turbo', 'fragile', 'inverse', 'nuit', 'bonus'].map((k) => m[k]).join('/') + (m.goal === 'colis' ? `/${m.colis}` : '') + (m.goal === 'soi' ? `/${m.sens}` : '') + ((m.heure && m.heure !== 'lieu') || m.piste ? `/${m.heure}/${m.piste}` : '');
 export const findMix = (p, m) => p.mixes.find((q) => mixKey(cleanMix(q.mix)) === mixKey(m));
 export function keepMix(p, m, name, best = null) { const old = findMix(p, m); if (old) { old.name = name || old.name; p.t = Date.now(); return old; } const e = { id: uid('m'), name: String(name || 'Formule').trim().slice(0, 40) || 'Formule', mix: { ...m }, best, n: 0, t: Date.now() }; p.mixes.unshift(e); if (p.mixes.length > 60) p.mixes.pop(); p.t = e.t; return e; }
 export function forget(p, list, id) { p[list] = p[list].filter((q) => q.id !== id); p.gone[id] = Date.now(); p.t = Date.now(); }
 export function keepTrack(p, def) { const t = cleanTrack({ ...def, id: def.id || uid('p-'), t: Date.now() }); if (!t) return null; const i = p.tracks.findIndex((q) => q.id === t.id); if (i >= 0) p.tracks[i] = t; else p.tracks.unshift(t); p.t = Date.now(); return t; }
 // Inscrit un résultat ; vrai s'il bat le précédent.
-export function putBest(old, s, ok) { return !old || (ok && !old.ok) || (ok === old.ok && s.v > old.v + 1e-6) ? { v: s.v, t: s.t, d: Date.now(), ok } : null; }
+export function putBest(old, s, ok) { return !old || (ok && !old.ok) || (ok === old.ok && s.v > old.v + 1e-6) ? { v: s.v, t: s.t, d: Date.now(), ok, ...(s.e ? { e: s.e } : {}) } : null; }
 export function putExo(p, exo, car, t, pen, m) { const k = `${exo}|${car}`, o = p.adr[k]; if (o && o.t <= t) return false; p.adr[k] = { t, pen, m: Math.max(m, -1) }; p.t = Date.now(); return true; }
 
 // --- qualifications ---------------------------------------------------------------

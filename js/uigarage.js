@@ -16,7 +16,7 @@ const ONGLETS = [['voitures', 'Voitures'], ['occasions', 'Occasions'], ['casse',
 const REPONSES = {
   oui: ['Marché conclu. Tope là.', 'Bon. Prends-la avant que je change d\'avis.', 'Tu me ruines. D\'accord.'], contre: ['Je peux descendre un peu. Un peu.', 'On se rapproche.', 'Fais encore un effort.', 'Presque.'], non: ['Tu plaisantes ?', 'À ce prix-là, je te vends le klaxon.', 'Non. Et ne recommence pas.'], ferme: ['Dernier prix. À prendre ou à laisser.', 'Je ne bouge plus d\'un centime.'], parti: ['La discussion est terminée. La voiture n\'est plus à vendre.', 'Vexé, le vendeur a raccroché.'],
 };
-const ROULER = [['tt', 'Chrono'], ['gp', 'Grand Prix'], ['champ', 'Championnat'], ['endu', 'Endurance'], ['libre', 'Combat libre'], ['derby', 'Démolition'], ['pour', 'Poursuite'], ['elim', 'Élimination'], ['adresse', 'Adresse'], ['foot', 'Football']];
+const ROULER = [['tt', 'Chrono'], ['gp', 'Grand Prix'], ['champ', 'Championnat'], ['endu', 'Endurance'], ['libre', 'Combat libre'], ['derby', 'Démolition'], ['pour', 'Poursuite'], ['elim', 'Élimination'], ['soi', 'Contre soi-même'], ['adresse', 'Adresse'], ['foot', 'Football']];
 const icones = {}; const icone = (k, c = '#f3efe6') => (icones[k + c] ||= (() => { const q = document.createElement('canvas'); q.width = k === 'nom' ? 256 : 128; q.height = 128; const g = q.getContext('2d'); g.translate(q.width / 2, 64); sticker(g, k, c, 'NOM', q.width); return q.toDataURL(); })());
 
 export class GarageUI extends PartiesUI {
@@ -157,5 +157,5 @@ export class GarageUI extends PartiesUI {
     }
     return super.act(a, v, b);
   }
-  fantomes(id) { return Object.entries(this.app.pro.rec).filter(([k]) => k.split('|')[2] === id).flatMap(([k, r]) => [k + '|t', ...Object.keys(r.race).map((l) => `${k}|c${l}`)]); }
+  fantomes(id) { return Object.entries(this.app.pro.rec).filter(([k]) => k.split('|')[2] === id).flatMap(([k, r]) => [k + '|t', k + '|a', ...Object.keys(r.race).map((l) => `${k}|c${l}`)]); }
 }

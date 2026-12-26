@@ -5,9 +5,10 @@ import { thing } from './things.js';
 import { Police, Traffic, Runner, Streets, clear } from './cops.js';
 import { Foot, Quilles, Adresse } from './games.js';
 import { Lecon } from './lecon.js';
+import { Doubles } from './doubles.js';
 
 const mmss = (t) => { t = Math.max(0, t); return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; };
-export const WHY = { arrete: 'Arrêté', bombe: 'Explosé avec la bombe', lent: 'Trop lent, boum', temps: 'Temps écoulé', dernier: 'Éliminé', chasseur: 'Rattrapé par ton fantôme', perdu: 'Perdu', casse: 'Colis en miettes' };
+export const WHY = { arrete: 'Arrêté', bombe: 'Explosé avec la bombe', lent: 'Trop lent, boum', temps: 'Temps écoulé', dernier: 'Éliminé', chasseur: 'Rattrapé par ton fantôme', soi: 'Rattrapé par toi-même', perdu: 'Perdu', casse: 'Colis en miettes' };
 
 export class Rules {
   // o : { goal, dur, tic, need, bags, n, police:{…}, bombe, vmin, chasseur, pieges, turbo, contre, foot, quilles, adresse }
@@ -25,6 +26,7 @@ export class Rules {
     if (this.goal === 'butin') { this.bags = o.bags || 3; this.got = 0; this.cargo = 0; this.stash = { kind: 'planque', x: 0, y: 0 }; this.bag = { kind: 'sac', on: true, t: 0, x: 0, y: 0 }; r.pickups.push(this.bag); this.spot(this.bag, 60, 130); }
     if (this.goal === 'colis') { this.stops = o.stops || 3; this.got = 0; this.loot = 0; this.etat = 1; this.clock = 4; this.dest = { kind: 'planque', on: true, x: P.x, y: P.y }; r.marks.push(this.dest); this.adresse(); }
     if (this.goal === 'duel') { this.rival = r.racers.find((c) => c !== P); this.jp = this.jr = 1; }
+    if (this.goal === 'soi') this.soi = new Doubles(this, { tours: o.stops, sens: o.sens, lvl: o.lvl });
     if (o.chasseur) { this.path = [{ x: P.x, y: P.y, a: P.a, s: 0 }]; this.hs = -40; this.hk = 0; this.heat = 0.74; }
     if (o.bombe) this.bt = 5; this.trap = 6; if (o.pieges) this.traps = [];
   }
@@ -79,6 +81,7 @@ export class Rules {
   go_colis(dt) { const r = this.r, P = this.P, q = this.dest; this.clock -= dt; if (Math.hypot(P.x - q.x, P.y - q.y) < 6.5 && Math.hypot(P.vx, P.vy) < 5) { this.got++; const v = Math.round((600 * this.etat * (this.o.colis === 'illegal' ? 1.5 : 1)) / 10) * 10; this.loot += v; r.emit('livre', { n: this.got, of: this.stops, x: q.x, y: q.y, colis: true, v }); if (this.got >= this.stops) return this.end(true, 'Tout est livré', `${this.loot} ₣ de commandes`); this.adresse(); } else if (this.clock <= 0) { this.clock = 0; this.end(false, 'Trop tard', `${this.got} livraison${this.got > 1 ? 's' : ''} sur ${this.stops}`); } }
   // duel à la distance : l'avance de l'un fait fondre la jauge de l'autre, de plus en plus vite
   go_duel(dt) { const r = this.r, P = this.P, V = this.rival; if (!V) return; if (V.dead) return this.end(true, 'Il n\'en reste rien', V.name); const g = P.prog - V.prog, d0 = r.track.big ? 14 : 9, k = clamp((Math.abs(g) - d0) / 50, 0, 1) * 0.055 * (1 + r.time / 50) * dt; this.gap = g; if (g > d0) this.jr = Math.max(0, this.jr - k); else if (g < -d0) this.jp = Math.max(0, this.jp - k); if (this.jr <= 0) this.end(true, 'Distancé !', `${V.name} a lâché prise en ${mmss(r.time)}`); else if (this.jp <= 0) this.end(false, 'Distancé', `${V.name} est trop loin devant`); }
+  go_soi(dt) { this.soi.step(dt); }
   go_police() { if (this.r.time > this.o.dur) this.end(false, 'Il s\'est envolé', `${this.runner.k} arrestation${this.runner.k > 1 ? 's' : ''} sur ${this.runner.L.length}`); }
   stepRunner(dt) {
     const r = this.r, P = this.P, c = this.runner.cur; if (!c || c.out) { if (this.rt > 0 && (this.rt -= dt) <= 0) this.runner.next(); return; }
@@ -110,6 +113,7 @@ export class Rules {
     if (this.goal === 'semer') L.push(this.police.seen || !(this.police.saw > 2) ? { t: 'Sème-les', sub: 'Sors de leur vue' } : { t: `Hors de vue ${Math.max(0, 7 - this.police.unseen).toFixed(0)}`, sub: 'Reste caché', p: this.police.unseen / 7 });
     if (this.goal === 'butin') L.push({ t: this.cargo ? `Butin ${Math.round(this.cargo)} ₣` : 'Va au sac', sub: `Livré ${this.got}/${this.bags}` });
     if (this.goal === 'colis') { L.push({ t: this.clock.toFixed(1).replace('.', ','), sub: `Adresse ${Math.min(this.stops, this.got + 1)}/${this.stops}`, warn: this.clock < 8, big: true }); if (this.o.colis === 'fragile') L.push({ t: 'Colis', p: this.etat, warn: this.etat < 0.45 }); }
+    if (this.soi) L.push(...this.soi.hud());
     if (this.goal === 'duel') L.push({ t: 'Toi', p: this.jp, warn: this.jp < 0.35 }, { t: this.rival?.name || 'Rival', p: this.jr, sub: this.gap === undefined ? '' : `${this.gap >= 0 ? '+' : '−'}${Math.abs(Math.round(this.gap))} m` });
     if (this.goal === 'police') { const c = this.runner.cur; L.push({ t: mmss(this.o.dur - r.time), sub: `Fuyard ${Math.min(this.runner.L.length, this.runner.k + 1)}/${this.runner.L.length}`, big: true }); if (c && !c.out) L.push({ t: 'Arrestation', p: c.arrest }); }
     if (this.goal === 'elim' && this.last && !this.done) L.push(this.tic ? { t: `${Math.max(0, Math.ceil(this.next - r.time))}`, sub: this.last === P ? 'Tu es dernier !' : `Dernier : ${this.last.name}`, warn: this.last === P, big: true } : { t: this.last === P ? 'Tu es dernier !' : 'Élimination au tour', sub: this.last === P ? 'Remonte avant la ligne' : `Dernier : ${this.last.name}`, warn: this.last === P });
