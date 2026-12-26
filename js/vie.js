@@ -211,7 +211,7 @@ export class Vie {
 
   // --- pièges à déclencher -----------------------------------------------------------------
   pieger(c) {
-    const r = this.r, T = this.T, L = r.racers.filter((o) => o !== c && !o.dead && !o.finished); if (!L.length) return null; const dev = L.filter((o) => o.prog > c.prog).sort((a, b) => a.prog - b.prog)[0] || L.sort((a, b) => b.prog - a.prog)[0], v = Math.max(15, dev.vf); for (let k = 0; k < 4; k++) { const j = (dev.i + Math.round((v * (1.25 + k * 0.26)) / T.ds)) % T.n, m = T.hw[j] - 1.4, p = T.at(j * T.ds, clamp((r.line || T.line)[j] + (this.R() - 0.5) * 7, -m, m)); r.things.push(thing(k === 1 ? 'fut' : 'rocher', p.x, p.y, { fall: 1.05 + k * 0.12, z: 50, mort: r.time + 40 })); } r.emit('piege', { car: c, cible: dev }); return dev;
+    const r = this.r, T = this.T, L = r.racers.filter((o) => o !== c && !o.dead && !o.finished); if (!L.length) return null; const dev = L.filter((o) => o.prog > c.prog).sort((a, b) => a.prog - b.prog)[0] || L.sort((a, b) => b.prog - a.prog)[0], v = Math.max(15, dev.vf); for (let k = 0; k < 4; k++) { const j = (dev.i + Math.round((v * (1.25 + k * 0.26)) / T.ds)) % T.n, m = T.hw[j] - 1.4, p = T.at(j * T.ds, clamp((r.line || T.line)[j] + (this.R() - 0.5) * 7, -m, m)); r.things.push(thing(k === 1 ? 'fut' : 'rocher', p.x, p.y, { fall: 1.05 + k * 0.12, z: 50, mort: r.time + 40, deg: 0.2 })); } r.emit('piege', { car: c, cible: dev }); return dev;
   }
 
   // --- chute dans un trou --------------------------------------------------------------------

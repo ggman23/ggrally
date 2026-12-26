@@ -23,7 +23,7 @@ L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent d
 | Mode | Principe |
 |---|---|
 | Carrière | Combat de rue armé, billets, garage, 15 rivaux et un duel final |
-| Missions et permis | Une carte illustrée, 37 missions à trois étoiles, sept permis à passer et douze contrats qui relient tous les modes |
+| Missions et permis | Une carte illustrée, 43 missions à trois étoiles, sept permis à passer et treize contrats qui relient tous les modes |
 | Poursuite | Tenir le temps demandé, semer la police, livrer un butin, ou jouer la police. Cinq niveaux de recherche, sur circuit ou dans un quartier ouvert |
 | Élimination | Le dernier sort, à chaque tour ou toutes les quelques secondes |
 | Combat libre | Une course armée, un duel à la distance ou une livraison, avec n'importe quel engin sur n'importe quel circuit |
@@ -46,9 +46,24 @@ L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent d
 ![Football](docs/foot.jpg)
 ![Un bus scolaire à Monza](docs/bus-monza.jpg)
 
+## Piste vivante
+
+Trois réglages, séparés, dans le Grand Prix, l'endurance, le championnat, la Fabrique et les parties libres. Sans y toucher, les courses restent celles d'avant.
+
+- **Heure** : celle du lieu, le jour qui se lève, le jour qui tombe, ou un jour et une nuit complets. Le soleil tourne, les phares et les réverbères s'allument. L'endurance propose 24 heures en 24 minutes environ
+- **Ciel** : averses qui vont et viennent, brume, ou tempête. La tempête dépend du lieu : orage, blizzard ou sable. La trajectoire sèche avant le reste, et la prochaine averse est annoncée
+- **Piste qui s'use** : la gomme se dépose sur la trajectoire, la terre et la neige se creusent
+- **Piste vivante** : en plus de l'usure, des obstacles tombent, la chaussée s'effondre, une cuve fuit, les raccourcis s'ouvrent et se ferment, un train traverse. Tout est annoncé avant, il reste toujours un passage, et les adversaires y sont soumis aussi
+- **Carrière** : un interrupteur au-dessus des courses. Éteint, rien ne change. Allumé, la prime de place monte de 30 %
+- **Championnat** : une option tire des conditions différentes à chaque manche, affichées d'avance
+
+![Le train de Bois-Brûlé](docs/piste-train.jpg)
+![Tempête de sable](docs/piste-tempete.jpg)
+![Blizzard, la nuit](docs/piste-blizzard.jpg)
+
 ## Missions et permis
 
-- **Missions** : 37 missions d'une à trois minutes, dans sept régions. Livrer des pizzas sans choc, semer la police, doubler six voitures à moto, faire rouler un bus trop vite pour s'arrêter… Chacune donne jusqu'à trois étoiles et une prime. La voiture est fournie, celle du garage est admise sous un certain indice
+- **Missions** : 43 missions d'une à trois minutes, dans sept régions. Livrer des pizzas sans choc, semer la police, doubler six voitures à moto, faire rouler un bus trop vite pour s'arrêter… Chacune donne jusqu'à trois étoiles et une prime. La voiture est fournie, celle du garage est admise sous un certain indice
 - **Permis** : ville, circuit, terre, neige, poids lourd, combat, puis la super-licence. 34 leçons courtes, à médailles. Un permis ouvre une région ; tout en argent, il rapporte une pièce ; tout en or, une voiture
 - **Régions** : le permis n'est jamais obligatoire, un total d'étoiles ouvre aussi la région. Seule l'île du Phare demande la super-licence
 - **Contrats** : une réussite dans un mode en ouvre un autre. Gagner en rallye donne un volant à La Sarthe, gagner une démolition amène un essai en monoplace. Ils avancent tout seuls, dans tous les modes, carrière comprise
@@ -120,7 +135,7 @@ npm run build
 
 L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-tools 35.0.1). La clé de signature n'est pas dans le dépôt : une mise à jour doit être signée avec la même clé, sinon Android oblige à désinstaller l'ancienne version.
 
-`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js` et `js/atelier.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js` et `js/uigarage.js`, le son synthétisé dans `js/audio.js`.
+`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js` et `js/atelier.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js` et `js/uigarage.js`, le son synthétisé dans `js/audio.js`.
 
 ## Idées pour la suite
 

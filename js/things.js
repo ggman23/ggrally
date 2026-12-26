@@ -22,7 +22,7 @@ export function stepThings(r, dt) {
       if (!best) continue; const mc = c.st.mass * (c.ram > 0 ? 3 : 1), mq = q.down ? q.m * 0.6 : q.m, im = 1 / mc + 1 / mq; q.x += nx * best * (1 / mq) / im; q.y += ny * best * (1 / mq) / im; c.x -= nx * best * (1 / mc) / im; c.y -= ny * best * (1 / mc) / im;
       const vn = (q.vx - c.vx) * nx + (q.vy - c.vy) * ny; if (vn >= 0) continue; const J = (-(1 + q.e) * vn) / im; q.vx += (J / mq) * nx; q.vy += (J / mq) * ny; c.vx -= (J / mc) * nx; c.vy -= (J / mc) * ny; const v = -vn;
       if (q.ball) { q.vz += Math.min(9, v * q.lift); const s = Math.hypot(q.vx, q.vy), m = 62; if (s > m) { q.vx *= m / s; q.vy *= m / s; } q.last = c; }
-      if (v > 0.6) { if (q.falls && !q.down && v > (q.kind === 'cone' ? 0.6 : 2)) { q.down = true; q.dir = Math.atan2(q.vy, q.vx); q.vz = Math.min(6, v * 0.25); r.emit('chute', { q, car: c, x: q.x, y: q.y }); } r.emit('pousse', { q, car: c, x: q.x, y: q.y, v }); if (q.kind === 'rocher' && v > 6) r.damage(c, (v - 6) * 1.1, null, 'rocher'); }
+      if (v > 0.6) { if (q.falls && !q.down && v > (q.kind === 'cone' ? 0.6 : 2)) { q.down = true; q.dir = Math.atan2(q.vy, q.vx); q.vz = Math.min(6, v * 0.25); r.emit('chute', { q, car: c, x: q.x, y: q.y }); } r.emit('pousse', { q, car: c, x: q.x, y: q.y, v }); if (q.kind === 'rocher' && v > 6) r.damage(c, (v - 6) * (q.deg ?? 1.1), null, 'rocher'); }
       q.live = true;
     }
   }

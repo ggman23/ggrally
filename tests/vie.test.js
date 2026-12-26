@@ -47,6 +47,9 @@ test('le train passe, on l\'attend, et il ne pardonne pas', () => {
 test('on tombe dans le trou, on en ressort devant', () => {
   let vu = 0; for (const seed of [3, 4, 5, 6]) { const r = course('taille', { piste: 2 }, { seed }), p = r.player; rouler(r, 300, () => r.vie.trous.length); const e = r.vie.trous[0]; if (!e) continue; vu++; const lap = p.lap; p.x = p.px = e.x; p.y = p.py = e.y; p.i = e.i; p.z = 0; p.air = false; p.prog = p.lap * r.track.len + e.i * r.track.ds; const ev = rouler(r, 2.4); assert.ok((ev.tombe || []).some((q) => q.car === p)); assert.equal(p.trou, 0); assert.ok(p.z > -0.1 && p.lap - lap <= 1); assert.ok(r.track.roadAt(p.x, p.y) < 0 || Math.abs(r.track.offsetAt(p.i, p.x, p.y)) < r.track.hw[p.i] + 1); } assert.ok(vu >= 1);
 });
+test('le détonateur : des rochers devant un rival, sans tout casser', () => {
+  const r = course('port', { piste: 2 }, { mode: 'combat' }); rouler(r, 12); const n = r.things.length, dev = r.vie.pieger(r.player), L = r.things.slice(n); assert.ok(dev && dev !== r.player); assert.equal(L.length, 4); for (const q of L) assert.ok(q.fall > 1 && q.mort > r.time && q.deg < 0.5); rouler(r, 45); assert.ok(L.every((q) => q.gone || !r.things.includes(q)));
+});
 test('la pluie mouille, la trajectoire sèche d\'abord', () => {
   const r = course('port', { ciel: 'averses', piste: 1 }, { laps: 8 }), v = r.vie, S = v.sky; assert.ok(S.length >= 1); let max = 0; rouler(r, 400, () => { max = Math.max(max, r.wet); return r.time > S[0][1] + 9; }); assert.ok(max > 0.4, `${max}`); let a = 0, b = 0, n = 0; const T = r.track; for (let i = 0; i < T.n; i += 3) { const at = (o) => v.eaux[v.ou(i, T.px[i] - T.ty[i] * o, T.py[i] + T.tx[i] * o)]; a += at(T.line[i]); b += Math.max(at(T.hw[i] - 1), at(1 - T.hw[i])); n++; } assert.ok(a < b * 0.9, `${a / n} ${b / n}`);
   const w = course('port', { ciel: 'averses' }); assert.equal(w.vie.prevision()[1], 'pluie'); assert.ok(w.vie.prevision()[0] > 3);
