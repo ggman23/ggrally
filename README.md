@@ -54,11 +54,11 @@ L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent d
 | Choisir pneus, essence, carrosserie | T, G, H | toucher le panneau |
 | Recommencer un essai chrono | Retour arrière | bouton ↺ |
 | Se replacer | R | |
-| Changer de caméra | V | Options |
+| Changer de caméra | V | icône caméra sous Pause |
 | Couper le son | M | Options |
 | Pause | P ou Échap | bouton Pause |
 
-Une manette fonctionne aussi. Les options règlent la difficulté, la taille des touches, le mode gaucher, l'accélération automatique, la trajectoire conseillée, les fantômes, les graphismes et le son.
+Une manette fonctionne aussi. Les options règlent la difficulté, la taille des touches, le mode gaucher, l'accélération automatique, la trajectoire conseillée, les fantômes, la caméra, l'opacité des infos en course, les graphismes et le son.
 
 ## Sauvegarde
 

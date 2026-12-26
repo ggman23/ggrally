@@ -13,6 +13,7 @@ import { Post } from './render/post.js';
 import { RaceView } from './render/raceview.js';
 import { Garage } from './render/garage.js';
 import { ModesUI, gapTxt } from './uimodes.js';
+import { CAMS } from './ui.js';
 import { Ghost, Recorder } from './ghost.js';
 import * as M from './modes.js';
 import { racerById, raceStats } from './data/race.js';
@@ -46,9 +47,9 @@ class App {
     const w = innerWidth, h = innerHeight, max = Math.min(devicePixelRatio || 1, this.q.dpr); this.r.setPixelRatio(max * this.scale); this.r.setSize(w, h, false); this.post.set(this.q.samples, this.q.bloom); if (this.view.world) this.view.resize(); if (this.garage) this.garageShift();
   }
   applyOptions(k) {
-    const o = this.opts; saveOptions(o); this.sound.volumes(); this.view.opts.camera = o.camera; this.view.opts.camBig = o.camBig; this.view.opts.tags = o.tags; this.view.opts.ghosts = o.ghosts; if (this.mode === 'race') { this.camClass(); this.guide(); } $('#touch').style.setProperty('--k', o.size); $('#touch').classList.toggle('swap', o.swap); if (k === 'quality') { this.q = this.pickQuality(); this.view.q = this.q; this.scale = 1; this.resize(); }
+    const o = this.opts; saveOptions(o); this.sound.volumes(); this.view.opts.camera = o.camera; this.view.opts.camBig = o.camBig; this.view.opts.tags = o.tags; this.view.opts.ghosts = o.ghosts; if (this.mode === 'race') { this.camClass(); this.guide(); } $('#touch').style.setProperty('--k', o.size); $('#hud').style.setProperty('--ho', o.hud); $('#touch').classList.toggle('swap', o.swap); if (k === 'quality') { this.q = this.pickQuality(); this.view.q = this.q; this.scale = 1; this.resize(); }
   }
-  touchMode(v) { document.body.classList.toggle('touch', v); $('#touch').hidden = !(v && this.mode === 'race' && !this.paused && !this.done); }
+  touchMode(v) { document.body.classList.toggle('touch', v); if (this.view) this.view.touch = v; $('#touch').hidden = !(v && this.mode === 'race' && !this.paused && !this.done); }
   save() { this.career.t = Date.now(); saveCareer(this.career); }
   // reprend une carrière venue d'un autre appareil
   adopt(c) { if (this.mode === 'race' && !this.offer?.free) { this.later = c; return; } this.career = c; localSave(c); const s = this.ui.screen; if (s === 'title') this.ui.title(); else if (s === 'hub') this.toHub(); else if (s === 'profile') this.toTitle(); }
@@ -102,7 +103,8 @@ class App {
     else { if (this.paused && k === 'KeyP') { this.resume(); return; } this.ui.key(k, e); } if (k === 'KeyM' && !e.target?.closest?.('input,textarea')) { this.opts.mute = !this.opts.mute; this.applyOptions(); }
   }
 
-  nextCam() { const k = this.race.track.big ? 'camBig' : 'camera'; this.opts[k] = (this.opts[k] + 1) % 3; this.applyOptions(); this.feed('Caméra : ' + ['vue du dessus', 'vue tournante', 'poursuite'][this.opts[k]]); }
+  nextCam() { const k = this.camKey(); this.opts[k] = (this.opts[k] + 1) % 3; this.applyOptions(); if (this.paused) this.view.update(1 / 60, this.acc / H); this.feed('Caméra : ' + CAMS[this.opts[k]][1].toLowerCase()); }
+  camKey(big = this.race?.track.big) { return big ? 'camBig' : 'camera'; }
 
   // --- courses sans armes, chronos, démolition --------------------------------
   savePro() { this.pro.t = Date.now(); savePro(this.pro); }
@@ -182,7 +184,7 @@ class App {
   async applyFile(d) { if (!d) return; for (const [k, v] of Object.entries(d.ghosts)) await vault.put(k, v); if (d.career) { this.career = d.career; this.save(); } this.pro = d.pro; this.savePro(); const o = this.opts, keep = { quality: o.quality, size: o.size, swap: o.swap, autoGas: o.autoGas }; Object.assign(o, d.options, keep); this.applyOptions(); }
 
   // --- tableau de bord
-  bindHud() { $('#h-stand').addEventListener('click', () => this.pitToggle()); $('#h-redo').addEventListener('click', () => this.redo()); $('#pit').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) this.pitCycle(b.dataset.p); }); }
+  bindHud() { $('#h-cam').addEventListener('click', () => { if (this.mode === 'race' && !this.paused && !this.done && !this.busy) this.nextCam(); }); $('#h-stand').addEventListener('click', () => this.pitToggle()); $('#h-redo').addEventListener('click', () => this.redo()); $('#pit').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) this.pitCycle(b.dataset.p); }); }
   camClass() { document.body.classList.toggle('chase', this.view.camMode === 2); }
   hud(on) {
     $('#hud').hidden = !on; this.touchMode(this.input.isTouch); if (!on) return; const r = this.race, B = document.body.classList; this.hudCache = {}; $('#msg').className = ''; $('#count').textContent = ''; $('#lapbox').className = ''; $('#h-gaps').innerHTML = ''; $('#h-wx').textContent = ''; $('#h-of').textContent = '/' + r.cars.length; this.camClass();
@@ -194,7 +196,7 @@ class App {
   setW(id, f) { const v = Math.round(clamp01(f) * 100); if (this.hudCache[id] !== v) { this.hudCache[id] = v; $(id).style.width = v + '%'; } }
   setHtml(id, v) { if (this.hudCache[id] !== v) { this.hudCache[id] = v; $(id).innerHTML = v; } }
   msg(t, k = '', d = 1700) { const m = $('#msg'); m.textContent = t; m.className = `on ${k}${t.length > 17 ? ' long' : ''}`; clearTimeout(this.mt); this.mt = setTimeout(() => m.classList.remove('on'), d); }
-  feed(t) { const f = $('#feed'), d = document.createElement('div'); d.textContent = t; f.append(d); while (f.children.length > 4) f.firstChild.remove(); setTimeout(() => d.remove(), 4000); }
+  feed(t) { const f = $('#feed'), d = document.createElement('div'); if (t.startsWith('Caméra') && f.lastChild?.textContent.startsWith('Caméra')) f.lastChild.remove(); d.textContent = t; f.append(d); while (f.children.length > 4) f.firstChild.remove(); setTimeout(() => d.remove(), 4000); }
   // écart avec une voiture : en secondes, ou en tours si elle en a un d'avance ou de retard
   gapOf(o, ahead) { const r = this.race, p = r.player, L = r.track.len, d = Math.abs(o.prog - p.prog); if (d >= L) { const n = Math.floor(d / L); return `${ahead ? '+' : '−'}${n} tour${n > 1 ? 's' : ''}`; } const g = ahead ? r.gap(o, p) : r.gap(p, o); return g === null ? '' : gapTxt(ahead ? g : -g, 1); }
   // écarts permanents : voisins en course, fantômes en chrono
@@ -208,9 +210,9 @@ class App {
   // bilan bref au passage de la ligne
   lapBox(e) {
     const r = this.race, p = r.player, tt = this.tt, b = $('#lapbox'), L = [], left = r.laps - e.lap, ref = tt ? e.ref : e.prev < 1e9 ? e.prev : null, d = ref ? e.time - ref : null; let head = left === 1 ? 'Dernier tour' : `Tour ${e.lap}`; if (e.last) head = `Tour ${e.lap}`;
-    const line = (n, v, k = '') => L.push(`<div><span>${n}</span><b class="${k}">${v}</b></div>`); if (d !== null) line(tt ? 'Record du tour' : 'Ton meilleur', gapTxt(d), d < 0 ? 'good' : 'bad');
-    if (tt) { for (const q of tt.lines.slice(0, 3)) { const u = q.ghost.timeAt(Math.min(p.prog, r.track.len * e.lap)); if (u != null) line(q.name, gapTxt(e.t0 + e.time - u), e.t0 + e.time < u ? 'good' : 'bad'); } } else { const a = r.order[p.pos - 2], z = r.order[p.pos]; if (a && !a.dead) line(`Devant, ${esc(a.name)}`, this.gapOf(a, true)); if (z && !z.dead) line(`Derrière, ${esc(z.name)}`, this.gapOf(z, false)); if (p.pos === 1) L.unshift('<div class="lead">Tu es en tête</div>'); }
-    b.innerHTML = `<small>${head}</small><strong class="${d !== null && d < 0 ? 'best' : ''}">${fmtTime(e.time)}</strong>${L.join('')}`; b.className = 'on'; clearTimeout(this.lt); this.lt = setTimeout(() => (b.className = ''), 3400);
+    const line = (n, v, k = '') => L.push(`<div class="${k === 'up' || k === 'dn' ? k : ''}"><span>${n}</span><b class="${k}">${v}</b></div>`); 
+    if (tt) { for (const q of tt.lines.slice(0, 3)) { const u = q.ghost.timeAt(Math.min(p.prog, r.track.len * e.lap)); if (u != null) line(q.name, gapTxt(e.t0 + e.time - u), e.t0 + e.time < u ? 'good' : 'bad'); } } else { const a = r.order[p.pos - 2], z = r.order[p.pos]; if (a && !a.dead) line(esc(a.name), this.gapOf(a, true), 'up'); if (z && !z.dead) line(esc(z.name), this.gapOf(z, false), 'dn'); if (p.pos === 1) L.push('<div class="lead">En tête</div>'); }
+    b.innerHTML = `<div class="t"><small>${head}</small><strong class="${d !== null && d < 0 ? 'best' : ''}">${fmtTime(e.time)}</strong>${d !== null ? `<b class="${d < 0 ? 'good' : 'bad'}">${gapTxt(d)}</b>` : ''}</div><div class="n">${L.join('')}</div>`; b.className = 'on'; clearTimeout(this.lt); this.lt = setTimeout(() => (b.className = ''), 3400);
   }
   updateHud() {
     const r = this.race, p = r.player, c = this.hudCache; this.tick = (this.tick || 0) + 1; this.setText('#h-pos', p.pos); if (c.first !== (p.pos === 1)) { c.first = p.pos === 1; $('.pos').classList.toggle('first', c.first); }
@@ -228,7 +230,7 @@ class App {
   }
   events(ev) {
     const r = this.race, me = r.player; for (const e of ev) switch (e.type) {
-      case 'beep': case 'go': { const c = $('#count'); c.textContent = e.type === 'go' ? 'Go !' : e.n; c.classList.remove('z'); void c.offsetWidth; c.classList.add('z'); break; }
+      case 'beep': case 'go': { const c = $('#count'); c.textContent = e.type === 'go' ? 'Go !' : e.n; c.classList.toggle('go', e.type === 'go'); c.classList.remove('z'); void c.offsetWidth; c.classList.add('z'); break; }
       case 'wreck': if (e.car === me) { this.msg('Épave !', 'bad', 2600); this.slow = 0.3; this.input.buzz(400); } else { if (e.by === me) { this.msg('Démoli !', 'gold'); this.slow = Math.min(this.slow, 0.55); } this.feed(e.by && e.by !== me ? `${e.by.name} démolit ${e.car.name}` : `${e.car.name} est hors course`); } break;
       case 'lap': if (e.car === me) { e.t0 = me.lapStart - e.time; if (this.tt) this.lapDone(e); if (!e.last || this.tt) this.lapBox(e); } break;
       case 'finish': if (e.car === me) { if (r.mode === 'chrono') this.msg(fmtTime(me.finishTime), 'gold', 2600); else this.msg(e.place === 1 ? 'Victoire !' : `${e.place}e place`, e.place === 1 ? 'gold' : '', 2600); } else if (!me.finished) this.feed(`${e.car.name} a fini`); break; case 'lastman': if (e.car === me) this.msg('Plus personne debout', 'gold', 2400); break;
