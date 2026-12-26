@@ -21,11 +21,8 @@ function catmull(pts, seg, t) {
   return [f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])];
 }
 
-export function buildTrack(def, opts = {}) {
-  const R = rng(def.seed * 7919);
-  const rev = !!opts.reverse;
-  const ar = def.arena, base = ar?.loop ? ar.loop : ar ? Array.from({ length: 16 }, (_, i) => { const t = (i / 16) * Math.PI * 2; return [Math.cos(t) * ar.w * (ar.ring ?? 0.66), Math.sin(t) * ar.h * (ar.ring ?? 0.66)]; }) : def.pts, src = rev ? base.slice().reverse() : base;
-  // 1. échantillonnage dense puis rééchantillonnage à pas constant
+// axe de la piste : positions, tangentes, courbure et demi-largeur, à pas constant
+export function axe(src, def) {
   const dense = [];
   for (let i = 0; i < src.length; i++) for (let j = 0; j < 40; j++) dense.push(catmull(src, i, j / 40));
   let len = 0; const cum = [0];
@@ -35,7 +32,7 @@ export function buildTrack(def, opts = {}) {
   }
   const n = Math.round(len / DS), ds = len / n;
   const px = new Float32Array(n), py = new Float32Array(n), tx = new Float32Array(n), ty = new Float32Array(n);
-  const k = new Float32Array(n), hw = new Float32Array(n), line = new Float32Array(n);
+  const k = new Float32Array(n), hw = new Float32Array(n);
   let di = 0;
   for (let i = 0; i < n; i++) {
     const s = i * ds;
@@ -64,6 +61,18 @@ export function buildTrack(def, opts = {}) {
   for (let i = 0; i < n; i++) hw[i] = baseHw + (vnoise(i * 0.035, 3.3, def.seed, 0) - 0.5) * 1.4;
   hw[0] = hw[0]; // la boucle est refermée ci-dessous
   for (let i = 0; i < 24; i++) hw[n - 1 - i] = lerp(hw[0], hw[n - 1 - i], i / 24);
+  return { n, ds, len, px, py, tx, ty, k, hw, baseHw };
+}
+
+// ponts, tunnels et carrefours d'un circuit court, sans construire la piste : pour les vignettes
+export function apercu(def) { if (!def.pts || def.arena || !(def.noeuds?.length || def.tunnels?.length)) return null; const A = axe(def.pts, def), O = ouvrages(A, def); if (!O) return null; const n = A.n, suite = (a, m) => Array.from({ length: m + 1 }, (_, q) => { const i = (((a + q) % n) + n) % n; return [A.px[i], A.py[i]]; }); return { ponts: O.ponts.map((q) => { const m = Math.round((q.a + 14) / A.ds); return suite(q.h - m, 2 * m); }), tunnels: O.tunnels.map((t) => suite(t.a, t.m)) }; }
+
+export function buildTrack(def, opts = {}) {
+  const R = rng(def.seed * 7919);
+  const rev = !!opts.reverse;
+  const ar = def.arena, base = ar?.loop ? ar.loop : ar ? Array.from({ length: 16 }, (_, i) => { const t = (i / 16) * Math.PI * 2; return [Math.cos(t) * ar.w * (ar.ring ?? 0.66), Math.sin(t) * ar.h * (ar.ring ?? 0.66)]; }) : def.pts, src = rev ? base.slice().reverse() : base;
+  // 1. échantillonnage dense puis rééchantillonnage à pas constant
+  const { n, ds, len, px, py, tx, ty, k, hw, baseHw } = axe(src, def), line = new Float32Array(n);
 
   // ponts, carrefours et tunnels : décident des abords et des étages
   const O = ar ? null : ouvrages({ px, py, tx, ty, k, hw, n, ds }, def);

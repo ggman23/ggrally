@@ -59,7 +59,7 @@ export const CIRCUITS = [
   C("jeddah", "Djeddah", "Arabie saoudite", 6.174, "f1", "corniche", "ville", "herbe", 5.8, 0.62, "La corniche à fond, de nuit, entre deux murs."),
   C("miami", "Miami", "États-Unis", 5.412, "f1", "tropical", "mixte", "bitume", 6, 0.62, "Des palmiers, un stade et une chicane très lente."),
   C("montreal", "Gilles-Villeneuve", "Montréal, Canada", 4.361, "f1", "parc", "mixte", "herbe", 5.7, 0.64, "Une île, de gros freinages et un mur qui attend les champions."),
-  C("monaco", "Monaco", "Monaco", 3.337, "f1", "riviera", "ville", "herbe", 4.9, 0.8, "Le plus lent, le plus étroit, le plus beau. Aucune erreur permise."),
+  { ...C("monaco", "Monaco", "Monaco", 3.337, "f1", "riviera", "ville", "herbe", 4.9, 0.8, "Le plus lent, le plus étroit, le plus beau. Aucune erreur permise."), tunnels: [[0.482, 0.582]] },
   C("barcelone", "Barcelone-Catalunya", "Espagne", 4.657, "f1", "sec", "perm", "gravier", 6.2, 0.62, "Le troisième virage dure une éternité."),
   C("spielberg", "Red Bull Ring", "Spielberg, Autriche", 4.326, "f1", "alpage", "perm", "gravier", 6.2, 0.64, "Dix virages, trois lignes droites, des alpages."),
   C("silverstone", "Silverstone", "Royaume-Uni", 5.891, "f1", "plaine", "perm", "bitume", 6.6, 0.62, "Maggotts, Becketts, Chapel : gauche, droite, gauche, sans lever."),

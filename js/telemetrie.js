@@ -64,7 +64,7 @@ export class Moniteur {
 const mini = (v, a, b) => { let k = a; for (let i = a; i <= b; i++) if (v[i] < v[k]) k = i; return k; }, maxi = (v, a, b) => { let k = a; for (let i = a; i <= b; i++) if (v[i] > v[k]) k = i; return k; };
 // Un tronçon par virage : il commence là où la référence est au plus vite avant le freinage, et finit au suivant.
 export function decouper(T, ref) {
-  const N = ref.t.length - 1, at = (s) => clamp(Math.round(s / PAS), 0, N), L = []; notesOf(T).filter((n) => !n.saut).forEach((n, i) => { const a = at(n.s - 6), b = at(n.e + 6); if (b <= a) return; const k = mini(ref.v, a, b); L.push({ num: [i + 1], n: [n], k, s: n.s, e: n.e, v: ref.v[k] }); });
+  const N = ref.t.length - 1, at = (s) => clamp(Math.round(s / PAS), 0, N), L = []; notesOf(T).filter((n) => !n.saut && !n.mot).forEach((n, i) => { const a = at(n.s - 6), b = at(n.e + 6); if (b <= a) return; const k = mini(ref.v, a, b); L.push({ num: [i + 1], n: [n], k, s: n.s, e: n.e, v: ref.v[k] }); });
   // les courbes prises à fond ne comptent pas, celles qui s'enchaînent sans reprendre de vitesse vont ensemble
   const vus = []; for (let i = 0; i < L.length; i++) { const q = L[i], a = i ? L[i - 1].k : 0, b = i < L.length - 1 ? L[i + 1].k : N, p = Math.min(ref.v[maxi(ref.v, Math.max(0, Math.min(a, q.k - 30)), q.k)], ref.v[maxi(ref.v, q.k, Math.min(N, Math.max(b, q.k + 30)))]); if (q.v < p * 0.95) vus.push(q); }
   vus.forEach((q, i) => { q.num = [i + 1]; }); const G = []; for (const q of vus) { const p = G[G.length - 1]; if (p && q.s - p.e < 60 && ref.v[maxi(ref.v, p.kf, q.k)] < Math.max(q.v, p.vf) * 1.07) { p.num.push(...q.num); p.n.push(...q.n); p.e = q.e; p.kf = q.k; p.vf = q.v; if (q.v < p.v) { p.v = q.v; p.k = q.k; } } else G.push({ ...q, kf: q.k, vf: q.v }); }

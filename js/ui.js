@@ -7,7 +7,8 @@ import { DRIVERS, BOSS, PLAYER_COLORS, HELMET_PATTERNS } from './data/drivers.js
 import { TRACKS } from './data/tracks.js';
 import { placeById } from './data/places.js';
 import { decode, wander } from './bigtrack.js';
-import { edge } from './track.js';
+import { edge, apercu } from './track.js';
+import { crossings } from './trace.js';
 import { exportCode, importCode, NATIVE } from './save.js';
 import { dire } from './vie.js';
 
@@ -21,13 +22,18 @@ export function helmet([a, b, v, p]) {
   return `<svg class="helm" viewBox="0 0 64 60" aria-hidden="true"><defs><clipPath id="${id}"><path d="M6 34C4 14 18 4 34 4s27 11 27 27v7H42l-3 10 3 7H18C9 53 7 44 6 34z"/></clipPath></defs><g clip-path="url(#${id})"><rect width="64" height="60" fill="${a}"/>${m}<path d="M34 20h30v16H40c-6 0-9-5-9-9 0-4 1-7 3-7z" fill="#17181a"/><path d="M36 22h28v11H41c-5 0-7-3-7-6 0-3 0-5 2-5z" fill="${v}"/><path d="M39 24h20l-2 3H38z" fill="#fff" opacity=".55"/><path d="M12 14c6-7 14-8 22-8" stroke="#fff" stroke-width="3" opacity=".35" fill="none"/></g><path d="M6 34C4 14 18 4 34 4s27 11 27 27v7H42l-3 10 3 7H18C9 53 7 44 6 34z" fill="none" stroke="#17181a" stroke-width="3"/></svg>`;
 }
 const helmOf = (id, c) => helmet(id === 'me' ? [c.color, c.color2, '#5fc3e8', c.pattern] : id === 'boss' ? BOSS.helmet : DRIVERS.find((d) => d.id === id).helmet);
+// dessus de la vignette : un pont repasse par-dessus, un tunnel plonge dans le noir
+function ouvragesSvg(d, o) {
+  let q = null; if (d.big) { const n = o.length; q = { ponts: crossings(o).map(([, j]) => Array.from({ length: 13 }, (_, k) => o[(j - 6 + k + n) % n])), tunnels: (d.tunnels || []).map(([a, b]) => o.slice(Math.round(a * n), Math.round(b * n) + 1)) }; } else q = apercu(d); if (!q) return '';
+  const D = (L) => 'M' + L.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L'); return q.tunnels.filter((L) => L.length > 1).map((L) => `<g class="tun"><path d="${D(L)}"/><path d="${D(L)}"/></g>`).join('') + q.ponts.map((L) => `<g><path d="${D(L)}"/><path d="${D(L)}"/></g>`).join('');
+}
 const maps = {};
 export const oubliCarte = (id) => { delete maps[id]; };
 const spline = (P) => { const n = P.length, o = []; for (let i = 0; i < n; i++) for (let j = 0; j < 8; j++) { const t = j / 8, a = P[(i - 1 + n) % n], b = P[i], c = P[(i + 1) % n], d = P[(i + 2) % n], f = (k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3); o.push([f(0), f(1)]); } return o; };
 // contour d'un tracé, ramené à une taille constante pour les grands circuits
 export function outline(id) { const d = placeById(id); if (d.arena) return edge(d.arena); if (!d.big) return spline(d.pts); const P = d.raw || (d.enc ? decode(d.enc) : wander(d.gen)), st = Math.max(1, Math.floor(P.length / 260)), Q = P.filter((_, i) => i % st === 0), xs = Q.map((p) => p[0]), ys = Q.map((p) => p[1]), k = 190 / Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)); return Q.map((p) => [p[0] * k, p[1] * k]); }
 export function mapSvg(id) {
-  if (!maps[id]) { const o = outline(id), xs = o.map((p) => p[0]), ys = o.map((p) => p[1]), x0 = Math.min(...xs) - 14, y0 = Math.min(...ys) - 14; const D = 'M' + o.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L') + 'Z'; if (placeById(id).arena) { const a = placeById(id).arena; maps[id] = `<svg class="map arena" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${(Math.max(...xs) + 14 - x0).toFixed(1)} ${(Math.max(...ys) + 14 - y0).toFixed(1)}" aria-hidden="true"><path d="${D}"/>${a.obst.map((q) => (q.r ? `<circle cx="${q.x}" cy="${q.y}" r="${q.r}"/>` : `<rect x="${q.x - q.w}" y="${q.y - q.h}" width="${2 * q.w}" height="${2 * q.h}"/>`)).join('')}</svg>`; return maps[id]; } maps[id] = `<svg class="map" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${(Math.max(...xs) + 14 - x0).toFixed(1)} ${(Math.max(...ys) + 14 - y0).toFixed(1)}" aria-hidden="true"><path d="${D}"/><path d="${D}"/><circle cx="${o[0][0].toFixed(1)}" cy="${o[0][1].toFixed(1)}" r="9"/></svg>`; }
+  if (!maps[id]) { const o = outline(id), xs = o.map((p) => p[0]), ys = o.map((p) => p[1]), x0 = Math.min(...xs) - 14, y0 = Math.min(...ys) - 14; const D = 'M' + o.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L') + 'Z'; if (placeById(id).arena) { const a = placeById(id).arena; maps[id] = `<svg class="map arena" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${(Math.max(...xs) + 14 - x0).toFixed(1)} ${(Math.max(...ys) + 14 - y0).toFixed(1)}" aria-hidden="true"><path d="${D}"/>${a.obst.map((q) => (q.r ? `<circle cx="${q.x}" cy="${q.y}" r="${q.r}"/>` : `<rect x="${q.x - q.w}" y="${q.y - q.h}" width="${2 * q.w}" height="${2 * q.h}"/>`)).join('')}</svg>`; return maps[id]; } maps[id] = `<svg class="map" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${(Math.max(...xs) + 14 - x0).toFixed(1)} ${(Math.max(...ys) + 14 - y0).toFixed(1)}" aria-hidden="true"><path d="${D}"/><path d="${D}"/>${ouvragesSvg(placeById(id), o)}<circle cx="${o[0][0].toFixed(1)}" cy="${o[0][1].toFixed(1)}" r="9"/></svg>`; }
   return maps[id];
 }
 export const CAMS = [[0, 'Vue du dessus'], [1, 'Dessus, tournante'], [2, 'Derrière la voiture']];

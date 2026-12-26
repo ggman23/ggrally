@@ -9,6 +9,7 @@ import { lit } from './lit.js';
 const COUPE = 1.7; // hauteur à laquelle on coupe un tunnel pour voir dedans
 // matière de chaque lieu : pierre, béton, ou roche ; et ce qui recouvre les tunnels
 const GENRE = {
+  riviera: { mur: ['#cdbfa6', '#b5a58a'], pat: 2, tunnel: 'galerie', toit: ['#c4b292', '#b09c7c'] },
   port: { mur: ['#a7a196', '#8f897f'], pat: 2, tunnel: 'galerie', toit: ['#8d8a84', '#77746f'] }, neon: { mur: ['#8f8ea6', '#75748c'], pat: 2, tunnel: 'galerie', toit: ['#5d5c74', '#4c4b60'], led: ['#ff3d9a', '#22d3ff'] },
   refinery: { mur: ['#8d8880', '#716c65'], pat: 2, tunnel: 'galerie', toit: ['#6d6963', '#58544f'] }, forest: { mur: ['#94887a', '#7b7063'], pat: 1, tunnel: 'butte', toit: ['#7a5c30', '#6a6a2e', '#8a5a2a'] },
   arena: { mur: ['#b39c7e', '#99846a'], pat: 1, tunnel: 'butte', toit: ['#8f8a52', '#7d7a48', '#a08c5c'] }, quarry: { mur: ['#cfc6b0', '#b3aa94'], pat: 1, tunnel: 'roche', toit: ['#cfc6b1', '#b4ab96', '#ddd5c2'] },
@@ -55,8 +56,8 @@ export class Ouvrages {
     if (!this.O) return this; const { G } = this, th = this.w.th;
     this.dur = this.mat({ vertexColors: true, roughness: 0.86, metalness: 0, side: THREE.DoubleSide }, { grunge: 0.3, ao: 0, key: 'pont', vpars: 'attribute vec2 aPt; varying vec2 vPt;', vert: 'vPt = aPt;', pars: `varying vec2 vPt; ${TROU_P}`, color: TROU + MOTIF + (this.G.neige ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86,.91,.97), smoothstep(.55,.85,vWN.y)*.8);' : '') });
     if (this.hauts.length) this.ponts(); this.creux = this.mat({ vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide }, { grunge: 0.42, ao: 0, key: 'tunnel', vpars: 'attribute vec2 aPt; varying vec2 vPt;', vert: 'vPt = aPt;', pars: `varying vec2 vPt; ${COUPE_P}`, color: COUPER + MOTIF });
-    const [A, B] = th.ground.map(TX.ground); this.terre = this.mat({ roughness: 0.95, metalness: 0, side: THREE.DoubleSide }, { grunge: 0, ao: 0, key: 'butte' + (G.tunnel === 'butte' ? 'v' : ''), uniforms: { uA: { value: A }, uB: { value: B }, uRk: { value: new THREE.Color(th.rock || '#77736b') } }, vpars: 'attribute vec2 aPt; varying vec2 vPt;', vert: 'vPt = aPt;', pars: `uniform sampler2D uA, uB; uniform vec3 uRk; varying vec2 vPt; ${COUPE_P}`,
-      color: `${COUPER} { vec2 p = vWP.xz; vec3 n1 = texture2D(uNz, p*.0123).rgb, n2 = texture2D(uNz, p*.083).rgb, n3 = texture2D(uNz, p*.37 + vWP.y*.11).rgb; vec4 a = texture2D(uA, (p + vWP.y*.6)/8.6), a2 = texture2D(uA, p.yx/23.+.3), b = texture2D(uB, (p - vWP.y*.6)/7.3); a = mix(a, a2, .35); vec3 k = mix(a, b, smoothstep(.5,.72, n1.r*.75 + n2.g*.35 + (b.a-a.a)*.35)).rgb; float sl = 1. - abs(vWN.y); vec3 rock = uRk*(.55 + .9*n3.r*n2.r + .5*n3.g); k = mix(k, rock*rock*1.15, smoothstep(${G.tunnel === 'butte' ? '.42, .7' : '.2, .42'}, sl + (n3.r-.5)*.3)); k *= .78 + .5*n1.g; diffuseColor.rgb = k*mix(.5, 1., vPt.y); }` });
+    if (G.tunnel !== 'galerie' && !this.T.big) { const [A, B] = th.ground.map(TX.ground); this.terre = this.mat({ roughness: 0.95, metalness: 0, side: THREE.DoubleSide }, { grunge: 0, ao: 0, key: 'butte' + (G.tunnel === 'butte' ? 'v' : ''), uniforms: { uA: { value: A }, uB: { value: B }, uRk: { value: new THREE.Color(th.rock || '#77736b') } }, vpars: 'attribute vec2 aPt; varying vec2 vPt;', vert: 'vPt = aPt;', pars: `uniform sampler2D uA, uB; uniform vec3 uRk; varying vec2 vPt; ${COUPE_P}`,
+      color: `${COUPER} { vec2 p = vWP.xz; vec3 n1 = texture2D(uNz, p*.0123).rgb, n2 = texture2D(uNz, p*.083).rgb, n3 = texture2D(uNz, p*.37 + vWP.y*.11).rgb; vec4 a = texture2D(uA, (p + vWP.y*.6)/8.6), a2 = texture2D(uA, p.yx/23.+.3), b = texture2D(uB, (p - vWP.y*.6)/7.3); a = mix(a, a2, .35); vec3 k = mix(a, b, smoothstep(.5,.72, n1.r*.75 + n2.g*.35 + (b.a-a.a)*.35)).rgb; float sl = 1. - abs(vWN.y); vec3 rock = uRk*(.55 + .9*n3.r*n2.r + .5*n3.g); k = mix(k, rock*rock*1.15, smoothstep(${G.tunnel === 'butte' ? '.42, .7' : '.2, .42'}, sl + (n3.r-.5)*.3)); k *= .78 + .5*n1.g; diffuseColor.rgb = k*mix(.5, 1., vPt.y); }` }); }
     for (const t of this.O.tunnels) this.tunnel(t); for (const q of this.O.niveaux) this.carrefour(q); return this;
   }
 
@@ -97,7 +98,7 @@ export class Ouvrages {
 
   // --- tunnels ----------------------------------------------------------------
   // bord intérieur du mur de chaque côté, sur circuit court comme sur grand circuit
-  larg(s, i) { const T = this.T; return T.big ? T.wall[s > 0 ? 1 : 0][i] : T.hw[i] + 1.12; }
+  larg(s, i) { const T = this.T; return T.big ? T.wall[s > 0 ? 1 : 0][i] + 0.9 : T.hw[i] + 1.12; }
   tunnel(t) {
     const { T, G, w } = this, n = T.n, W = (i) => ((i % n) + n) % n, F = new Tas(), box = G.tunnel === 'galerie' || T.big, el = (i) => (T.el ? T.el[i] : 0), idx = Array.from({ length: t.m + 1 }, (_, c) => W(t.a + c)), m = G.mur;
     // coupe transversale, du pied du talus au faîte : [écart au mur, hauteur]
@@ -151,7 +152,7 @@ export class Ouvrages {
   // --- à chaque image : qui est dessous, qui est dedans ? ------------------------
   suivre(dt, v, poursuite) {
     if (!this.O) return; const { T, O, U } = this, c = v.c, n = T.n, i = c.i ?? 0, cd = (a, b) => { const d = Math.abs(a - b); return Math.min(d, n - d) * T.ds; }; let p = 0, t = 0;
-    for (const q of O.ponts) if (!O.haut[i] && cd(i, q.b) < q.l + 16) p = 1; const S = poursuite ? 46 : 35; for (const u of O.tunnels) { const d = Math.min(cd(i, u.a), cd(i, u.b)); if (T.abri[i] || d < S) t = 1; } const k = 1 - Math.exp(-9 * dt); this.kp += (p - this.kp) * k; this.kt += (t - this.kt) * k; const sp = Math.hypot(c.vx || 0, c.vy || 0) || 1, a = Math.min(4, sp * 0.14); U.uPb.value.set(v.x + ((c.vx || 0) / sp) * a, (v.y || 0) - (c.z || 0), v.z + ((c.vy || 0) / sp) * a, this.kp); U.uPr.value = poursuite ? 13 : 11.5; U.uPt.value.set(v.x, c.el || 0, v.z, this.kt); U.uPs.value = S;
+    for (const q of O.ponts) if (!O.haut[i] && cd(i, q.b) < q.l + 16) p = 1; const S = T.big ? 150 : poursuite ? 60 : 35; for (const u of O.tunnels) { const d = Math.min(cd(i, u.a), cd(i, u.b)); if (T.abri[i] || d < S) t = 1; } const k = 1 - Math.exp(-9 * dt); this.kp += (p - this.kp) * k; this.kt += (t - this.kt) * k; const sp = Math.hypot(c.vx || 0, c.vy || 0) || 1, a = Math.min(4, sp * 0.14); U.uPb.value.set(v.x + ((c.vx || 0) / sp) * a, (v.y || 0) - (c.z || 0), v.z + ((c.vy || 0) / sp) * a, this.kp); U.uPr.value = poursuite ? 13 : 11.5; U.uPt.value.set(v.x, c.el || 0, v.z, this.kt); U.uPs.value = S;
   }
 }
 // matière des bandes et vibreurs posés sur un tablier : la même percée que le tablier

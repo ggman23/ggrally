@@ -70,7 +70,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .sel{background:rgba(255,194,26,.3);margin:0 -8px;padding-left:8px;padding-right:8px}
 .offer{grid-template-columns:112px 1fr auto;padding:12px 0}
 .offer svg.map{width:112px;height:86px}
-.map path{fill:none;stroke:var(--ink);stroke-width:13;stroke-linejoin:round}.map path+path{stroke:var(--bone);stroke-width:8}.map circle{fill:var(--red)}
+.map path{fill:none;stroke:var(--ink);stroke-width:13;stroke-linejoin:round}.map path+path{stroke:var(--bone);stroke-width:8}.map circle{fill:var(--red)}.map .tun path+path{stroke-dasharray:5 5;stroke:#8d867a!important}
 .offer .tier{display:inline-block;color:#fff;background:var(--steel);font-weight:700;font-size:14px;padding:1px 8px}.t2 .tier{background:#b5680a}.t3 .tier{background:var(--red)}
 .offer h3{font-size:27px;margin:3px 0 2px}
 .offer .pay{font-weight:700;white-space:nowrap}

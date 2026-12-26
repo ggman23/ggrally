@@ -10,6 +10,7 @@ import { BIG, NUIT, JOUR } from './themes2.js';
 import { mat } from './geom.js';
 import { lit, VIVRE } from './lit.js';
 import { makeEnv } from './env.js';
+import { Ouvrages } from './ouvrages.js';
 
 const tick = () => new Promise((r) => setTimeout(r)), CELL = 32, TILE = 48, CH = 56;
 const ROAD = { asphalt: 0.86, dirt: 0.97, sand: 0.98, snow: 0.75, ice: 0.16, mud: 0.5 };
@@ -25,15 +26,15 @@ export class World2 extends World {
   ao() {} aoBox() {}
 
   async build(progress = () => {}) {
-    const { th, scene } = this; progress(0.05, 'Reconnaissance du tracé'); await tick();
+    const { th, scene, T } = this; progress(0.05, 'Reconnaissance du tracé'); await tick();
     scene.background = new THREE.Color(th.bg); if (!this.cles) { this.envRT = makeEnv(this.r, th.env); scene.environment = this.envRT.texture; } this.ouvrirCiel(); scene.environmentIntensity = th.night > 0.5 ? 0.75 : 0.62; scene.fog = new THREE.Fog(th.bg, 95, 190);
     const [sc, si, sd] = th.sun; this.sunDir = new THREE.Vector3(...sd).normalize(); const sun = (this.sun = new THREE.DirectionalLight(sc, si)); sun.castShadow = true; sun.shadow.mapSize.set(this.q.shadow, this.q.shadow); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; sun.shadow.radius = 2.2; scene.add(sun, sun.target); this.sunI = si;
     scene.add((this.hemi = new THREE.HemisphereLight(...th.hemi)));
     this.blasts = [0, 1].map(() => { const l = new THREE.PointLight('#ff9a3c', 0, 34, 1.6); l.position.set(0, -50, 0); scene.add(l); return { l, t: 0, k: 1 }; });
     this.heights(); this.lightCanvas(); progress(0.2, 'Coulée du bitume'); await tick();
-    this.materials(); this.moreMaterials(); this.trackside(); progress(0.4, 'Pose des barrières'); await tick();
+    this.materials(); this.moreMaterials(); for (const t of T.ouv?.tunnels || []) for (let q = -2; q <= t.m + 2; q += 2) for (const s of [0, 1]) { const [x, y] = this.side((t.a + q + T.n) % T.n, s, 2.4); this.occ.push([x, y, 3.2]); } this.trackside(); progress(0.4, 'Pose des barrières'); await tick();
     this.ribbon(); progress(0.6, 'Plantations'); await tick(); this.decalMat = (o) => this.keep(lit(new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...o }), { grunge: 0.2, ao: 0 }));
-    this.buildStart(); this.spots(); if (th.water) this.sea2(); this.makePools(); progress(0.8, 'Branchement des lumières'); await tick();
+    this.buildStart(); this.spots(); if (T.ouv) this.ouv = new Ouvrages(this).batir(); if (th.water) this.sea2(); this.makePools(); progress(0.8, 'Branchement des lumières'); await tick();
     this.finishLights(); progress(0.95, 'Chauffe des moteurs'); await tick();
   }
 
@@ -125,7 +126,7 @@ export class World2 extends World {
           for (let q = 0; q < 4; q++) { col.set(cl[k]); if (rough) { col.lerp(c2.set(cl[Math.max(0, Math.min(cl.length - 1, k + (q % 2 ? 1 : -1)))]), 0.5); col.multiplyScalar(0.82 + 0.36 * vnoise((q > 1 ? j : i) * 0.33, k * 1.7 + s * 5, 8)); } C.push(col.r, col.g, col.b); S.push((c0 + c + (q > 1 ? 1 : 0)) * T.ds, mo); } if (s) I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); else I.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); }
         // piles et flancs du pont
         if (el[i] > 0.3 && T.cross) { const lo = T.cross[0]; let ok = true; for (let q = -14; q <= 14; q++) if (Math.hypot(T.px[i] - T.ty[i] * T.wall[s][i] * g - T.px[w(lo + q)], T.py[i] + T.tx[i] * T.wall[s][i] * g - T.py[w(lo + q)]) < T.hw[lo] + 3) ok = false; const o = P.length / 3, y0 = (q) => (ok ? 0 : el[q] - 0.9), wo = 0.88; for (const q of [i, j]) { const oo = (T.wall[s][q] + wo) * g, x = T.px[q] - T.ty[q] * oo, z = T.py[q] + T.tx[q] * oo; P.push(x, el[q], z, x, Math.min(el[q], y0(q)), z); N.push(-T.ty[q] * g, 0, T.tx[q] * g, -T.ty[q] * g, 0, T.tx[q] * g); C.push(0.42, 0.4, 0.37, 0.3, 0.28, 0.26); S.push((q === i ? c0 + c : c0 + c + 1) * T.ds, 1, (q === i ? c0 + c : c0 + c + 1) * T.ds, 1); } if (s) I.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); else I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
-        if ((kd === 'jersey' && T.def.style !== 'mixte') || kd === 'block') { const o = F.length / 3; for (const q of [i, j]) { const oo = (T.wall[s][q] + (kd === 'block' ? 1.3 : 0.62)) * g, x = T.px[q] - T.ty[q] * oo, z = T.py[q] + T.tx[q] * oo; F.push(x, el[q] + 0.95, z, x, el[q] + 3.3, z); } FI.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); if ((c0 + c) % 3 === 0) { const oo = (T.wall[s][i] + (kd === 'block' ? 1.3 : 0.62)) * g; this.fix('post', T.px[i] - T.ty[i] * oo, T.py[i] + T.tx[i] * oo, Math.atan2(-T.ty[i], -T.tx[i]) + (s ? Math.PI : 0), 1, { ao: 0, h: el[i] }); } }
+        if (!T.abri?.[i] && ((kd === 'jersey' && T.def.style !== 'mixte') || kd === 'block')) { const o = F.length / 3; for (const q of [i, j]) { const oo = (T.wall[s][q] + (kd === 'block' ? 1.3 : 0.62)) * g, x = T.px[q] - T.ty[q] * oo, z = T.py[q] + T.tx[q] * oo; F.push(x, el[q] + 0.95, z, x, el[q] + 3.3, z); } FI.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); if ((c0 + c) % 3 === 0) { const oo = (T.wall[s][i] + (kd === 'block' ? 1.3 : 0.62)) * g; this.fix('post', T.px[i] - T.ty[i] * oo, T.py[i] + T.tx[i] * oo, Math.atan2(-T.ty[i], -T.tx[i]) + (s ? Math.PI : 0), 1, { ao: 0, h: el[i] }); } }
       } }
     if (P.length) { const g = this.keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 2)); g.setIndex(I); const q = new THREE.Mesh(g, M.bar); q.castShadow = q.receiveShadow = true; scene.add(q); }
     if (F.length) { const g = this.keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(F, 3)); g.setIndex(FI); g.computeVertexNormals(); const q = new THREE.Mesh(g, M.fence); q.renderOrder = 6; scene.add(q); }
@@ -133,7 +134,7 @@ export class World2 extends World {
 
   // --- éléments posés le long de la piste ----------------------------------------
   key(x, y) { return Math.floor(x / CELL) * 65536 + Math.floor(y / CELL); }
-  fix(type, x, y, a = 0, s = 1, { v = 0, h = null, r = 0, ao = 1, sx = s, sy = s, sz = s, color = null } = {}) { const k = this.key(x, y); if (!this.fixed.has(k)) this.fixed.set(k, []); const H = h ?? Math.max(-0.07, this.H(x, y)); this.fixed.get(k).push({ t: type + '|' + v, m: mat(x, H, y, 0, -a, 0, sx, sy, sz), c: color, ao: ao * Math.max(s, 0.5) * 1.5, x, y, h: H }); if (r) this.occ.push([x, y, r]); }
+  fix(type, x, y, a = 0, s = 1, { v = 0, h = null, r = 0, ao = 1, sx = s, sy = s, sz = s, color = null } = {}) { if (this.T.abri && this.T.abri[this.T.nearestIdx(x, y)] && this.T.wallAt(x, y) < 3) return; const k = this.key(x, y); if (!this.fixed.has(k)) this.fixed.set(k, []); const H = h ?? Math.max(-0.07, this.H(x, y)); this.fixed.get(k).push({ t: type + '|' + v, m: mat(x, H, y, 0, -a, 0, sx, sy, sz), c: color, ao: ao * Math.max(s, 0.5) * 1.5, x, y, h: H }); if (r) this.occ.push([x, y, r]); }
   // place libre d'au moins `r` autour du point, au-delà des murs
   room(x, y, r, gap = 0.8) { if (this.T.wallAt(x, y) < r + gap || this.sea(x, y) > -r * 0.5) return false; for (const o of this.occ) if ((o[0] - x) ** 2 + (o[1] - y) ** 2 < (o[2] + r) ** 2) return false; return true; }
   side(i, s, o) { const T = this.T, g = s ? 1 : -1, q = (T.wall[s][i] + o) * g; return [T.px[i] - T.ty[i] * q, T.py[i] + T.tx[i] * q, Math.atan2(-T.tx[i] * g, T.ty[i] * g)]; } // position et cap vers la piste

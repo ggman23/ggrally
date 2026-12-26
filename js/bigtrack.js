@@ -84,6 +84,10 @@ export function buildBig(def, opts = {}) {
   // relief : pont au-dessus du croisement
   const el = F(); if (cross) { const c = cross[1]; for (let q = -46; q <= 46; q++) { const j = w(c + q); el[j] = 3.6 * (1 - smooth(9, 46, Math.abs(q))); } }
 
+  // tunnels : fractions du tour, dans le sens d'origine
+  const trous = (def.tunnels || []).map((t) => (rev ? [1 - t[1], 1 - t[0]] : t)).map(([a, b]) => { const i = Math.round(a * n), j = Math.round(b * n); return { a: i, b: j, m: j - i, len: (j - i) * ds }; }).filter((t) => t.m > 4 && t.a > 0 && t.b < n); let abri = null;
+  if (trous.length) { abri = new Float32Array(n); for (const t of trous) for (let q = t.a; q <= t.b; q++) abri[q] = 1; }
+
   // revêtement de chaque portion
   const base = { terre: SURF.TRACK, sable: SURF.SAND, neige: SURF.SNOW, glace: SURF.ICEROAD, boue: SURF.MUD, bitume: SURF.ROAD }[def.surf || 'bitume'], rs = new Uint8Array(n).fill(base);
   if (def.mix) for (const [name, share, sc] of def.mix) { const v = { terre: SURF.TRACK, sable: SURF.SAND, neige: SURF.SNOW, glace: SURF.ICEROAD, boue: SURF.MUD, bitume: SURF.ROAD }[name], m = Math.max(3, Math.round(len / sc)), sd = def.seed + name.length * 13; for (let i = 0; i < n; i++) if (vnoise((i / n) * m, 2.2, sd, m) > 1 - share && Math.min(i, n - i) * ds > 40) rs[i] = v; }
@@ -91,6 +95,7 @@ export function buildBig(def, opts = {}) {
 
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < n; i++) { x0 = Math.min(x0, px[i]); x1 = Math.max(x1, px[i]); y0 = Math.min(y0, py[i]); y1 = Math.max(y1, py[i]); } x0 -= 80; y0 -= 80; x1 += 80; y1 += 80;
   const T = { def, big: true, rally, n, ds, len, px, py, tx, ty, k, hw, line, lk, cuts: [], reverse: rev, x0, y0, x1, y1, seed: def.seed, wall, run, kerb, cn, pit, el, cross, rs, ramps: [], pickups: [], near };
+  if (abri) { T.abri = abri; T.ouv = { tunnels: trous, noeuds: [], ponts: [], niveaux: [], haut: new Uint8Array(n), abri }; T.occupe = (i) => trous.some((t) => i > t.a - 14 / ds && i < t.b + 14 / ds); }
   T.nearestIdx = (x, y) => { let best = 1e18, bi = 0; for (let i = 0; i < n; i += 4) { const d = (x - px[i]) ** 2 + (y - py[i]) ** 2; if (d < best) { best = d; bi = i; } } const c = bi; for (let q = -4; q <= 4; q++) { const i = w(c + q), d = (x - px[i]) ** 2 + (y - py[i]) ** 2; if (d < best) { best = d; bi = i; } } return bi; };
   T.track = (idx, x, y) => { let best = 1e18, bi = idx; for (let o = -12; o <= 12; o++) { const i = w(idx + o), d = (x - px[i]) ** 2 + (y - py[i]) ** 2; if (d < best) { best = d; bi = i; } } return best > 70 * 70 ? T.nearestIdx(x, y) : bi; };
   T.offsetAt = (i, x, y) => (x - px[i]) * -ty[i] + (y - py[i]) * tx[i];
