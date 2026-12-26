@@ -11,11 +11,11 @@ export const WL = {
 export function setWorldLight(texture, x0, y0, w, h, intensity) { WL.uLM.value = texture || black; WL.uLMo.value.set(x0, y0, 1 / w, 1 / h); WL.uLMi.value = texture ? intensity : 0; }
 
 // Ce que la piste a vécu : gomme et ornières (r), eau (g), couche de sable, neige ou boue (b), creux où l'eau reste (a).
-export const VIVRE = `uniform sampler2D uVi; uniform float uVk; uniform vec3 uVc; uniform vec4 uVg; float gE = 0.;
+export const VIVRE = `uniform sampler2D uVi; uniform float uVk, uVb; uniform vec3 uVc; uniform vec4 uVg; float gE = 0.;
 void vivre(vec4 V, inout vec4 k, float dur, vec3 a2, vec3 a3){
   float u = smoothstep(.04,.8, V.r + (a3.g-.5)*.12*step(.02,V.r)); k.rgb *= mix(1., mix(.5+.2*a3.r, .62, dur), u); k.a -= (1.-dur)*u*.35;
-  float c = smoothstep(.14,.6, V.b*1.1 + ((a3.g-.5)*.4 + (a2.r-.5)*.36)*step(.01,V.b)); k = mix(k, vec4(uVc*(.72+.42*a2.g+.2*a3.r), .35+.6*a3.b), c);
-  gE = V.g*(1.-c*.85); gWet = smoothstep(.68,.8, V.a*.62 + gE*.42 + (a3.g-.5)*.05)*smoothstep(.1,.35,gE); }`;
+  if (V.b > .01) { vec2 q = vWP.xz; float g1 = texture2D(uNz, vec2(q.x*.8+q.y*.6, q.y*.8-q.x*.6)*.157).g, g2 = texture2D(uNz, vec2(q.x*.28-q.y*.96, q.y*.28+q.x*.96)*.262+.37).b, g3 = texture2D(uNz, q*.041+.7).r; float c = smoothstep(.2,.56, V.b*1.1 + (g1-.5)*.42 + (g2-.5)*.3 + (g3-.5)*.34); k = mix(k, vec4(uVc*(.7+.34*g1+.26*g2), .35+.6*g2), c); gE = V.g*(1.-c*.85); } else gE = V.g;
+  gWet = max(smoothstep(.68,.8, V.a*.62 + gE*.42 + (a3.g-.5)*.05)*smoothstep(.1,.35,gE), .62*smoothstep(.25,.75,gE)*smoothstep(.4,.62, a2.r*.55+a3.g*.45)); }`;
 
 export function lit(m, { grunge = 0.1, ao = 1, uniforms = {}, pars = '', color = '', emissive = '', rough = '', vpars = '', vert = '', key = '' } = {}) {
   WL.uNz.value ||= noiseTexture();

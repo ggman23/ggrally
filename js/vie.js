@@ -7,6 +7,9 @@ import { lapTime } from './ai.js';
 
 export const HEURES = { lieu: 'Celle du lieu', soir: 'Le jour tombe', aube: 'Le jour se lève', cycle: 'Un jour entier' };
 export const PISTES = [['Toujours la même', 'Le dernier tour ressemble au premier.'], ['Qui s\'use', 'La gomme se dépose, les ornières se creusent, la trajectoire sèche d\'abord.'], ['Vivante', 'Elle s\'use, et en plus il s\'y passe des choses : éboulements, trous, portes, train.']];
+// ce que le décor doit prévoir : l'heure qui tourne et la voie ferrée ; sa signature dit si un décor déjà bâti convient
+export const decor = (v, big) => (v ? { heure: JOUR[v.heure] ? v.heure : null, voie: v.piste > 1 && !big } : null);
+export const signe = (d) => (d && (d.heure || d.voie) ? `${d.heure || ''}|${d.voie ? 1 : 0}` : '');
 const JOUR = { soir: [16.5, 22.6], aube: [4.2, 10.5], cycle: [15, 39] };
 
 // --- ce que chaque décor a à raconter ----------------------------------------
@@ -82,17 +85,17 @@ export class Vie {
   // case sous un point ; `i` : indice de piste, utile sur les grands circuits
   ou(i, x, y) { const T = this.T; if (T.big) { const u = (x - T.px[i]) * T.tx[i] + (y - T.py[i]) * T.ty[i], a = Math.floor((((i * T.ds + u) / this.cl) % this.W + this.W) % this.W), j = Math.floor((T.offsetAt(i, x, y) - this.o0) / this.lw); return j < 0 || j >= this.H ? -1 : j * this.W + a; } const a = Math.round(x - T.x0), b = Math.round(y - T.y0); return a < 0 || b < 0 || a >= this.W || b >= this.H ? -1 : b * this.W + a; }
   entretien(dt) {
-    const L = this.L, m = Math.ceil(L.length * Math.min(1, dt * 2.4)), st = (dt * L.length) / m, pl = this.pluie, dry = clamp(this.span / 11, 9, 60), { eaux: E, cou: C, bas: B } = this, ne = this.genre === 'neige' ? this.force * 0.85 : 0, sa = this.genre === 'sable' ? this.force * 0.5 : 0; let g = 0;
+    const L = this.L, m = Math.ceil(L.length * Math.min(1, dt * 2.4)), st = (dt * L.length) / m, pl = this.pluie, dry = clamp(this.span / 11, 9, 60), { eaux: E, cou: C, bas: B } = this, ne = this.genre === 'neige' ? this.force : 0, sa = this.genre === 'sable' ? this.force * 0.5 : 0; let g = 0;
     for (let q = 0; q < m; q++) {
       const k = L[(this.cur + q) % L.length], b = B[k]; if (this.fixe) E[k] += (Math.min(1, this.fixe * (0.75 + 0.7 * b)) - E[k]) * Math.min(1, st / 9); else if (pl > 0.02) { const c = Math.min(1, pl * (0.72 + 0.7 * b)); E[k] += c > E[k] ? Math.min(c - E[k], (st * (0.5 + b)) / 11) : -st / dry / 3; } else if (E[k] > 0) E[k] = Math.max(0, E[k] - (st / dry) * (1.75 - 1.5 * b));
-      if (ne || sa) { const c = ne || sa * smooth(0.4, 0.72, b); if (C[k] < c) C[k] = Math.min(c, C[k] + st / 34); } g += this.use[k]; this.octets(k);
+      if (ne || sa) { const c = ne ? ne * (0.2 + 0.6 * smooth(0.3, 0.7, b)) : sa * smooth(0.4, 0.72, b); if (C[k] < c) C[k] = Math.min(c, C[k] + st / 34); } g += this.use[k]; this.octets(k);
     }
     this.cur = (this.cur + m) % L.length; this.moy += (g / m - this.moy) * 0.05; this.sale = 1;
   }
   // une voiture passe : elle dépose de la gomme, creuse, chasse l'eau et balaie la couche
   passer(c, dt) {
     if (c.air || c.out || c.pit) return; const v = Math.abs(c.vf), f = (v * dt) / this.cl; if (f < 1e-4) return; const ca = Math.cos(c.a), sa = Math.sin(c.a), k = this.k * f, w = c.wid * 0.4;
-    for (const o of [-w, w]) { const i = this.ou(c.i, c.x - sa * o, c.y + ca * o); if (i < 0) continue; this.use[i] = Math.min(1, this.use[i] + k * (1 + c.slip)); if (this.eaux[i] > 0) this.eaux[i] = Math.max(0, this.eaux[i] - f * (this.pluie > 0.1 || this.fixe ? 0.035 : 0.1)); if (this.cou[i] > 0) this.cou[i] = Math.max(0, this.cou[i] - f * 0.055); }
+    for (const o of [-w, w]) { const i = this.ou(c.i, c.x - sa * o, c.y + ca * o); if (i < 0) continue; this.use[i] = Math.min(1, this.use[i] + k * (1 + c.slip)); if (this.eaux[i] > 0) this.eaux[i] = Math.max(0, this.eaux[i] - f * (this.pluie > 0.1 || this.fixe ? 0.035 : 0.1)); if (this.cou[i] > 0) this.cou[i] = Math.max(0, this.cou[i] - f * (this.genre === 'neige' ? 0.12 : 0.055)); }
   }
   // ce que le sol fait à la voiture : adhérence et vitesse
   toucher(c) {

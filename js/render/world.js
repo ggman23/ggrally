@@ -26,13 +26,13 @@ export class World {
   keep(x) { this.junk.push(x); return x; }
   // prépare le décor à changer d'heure : on le bâtit de nuit (lampadaires, fenêtres), la lumière vient ensuite
   vivre(vif, jour, nuit) {
-    this.vif = vif; this.nuitM = []; this.wet = { value: this.th.wet || 0 }; this.vieU = { uVi: { value: VIDE }, uVk: { value: 0 }, uVc: { value: new THREE.Color('#c9a878') }, uVg: { value: new THREE.Vector4() } }; const h = vif?.heure; if (!h) return;
+    this.vif = vif; this.nuitM = []; this.wet = { value: this.th.wet || 0 }; this.vieU = { uVi: { value: VIDE }, uVk: { value: 0 }, uVc: { value: new THREE.Color('#c9a878') }, uVg: { value: new THREE.Vector4() }, uVb: { value: 0 } }; const h = vif?.heure; if (!h) return;
     const base = this.th, noir = base.night > 0.35, day = noir ? { ...jour } : base, dark = noir && base.night > 0.6 ? base : { ...nuit }; this.cles = [{ sun: day.sun, hemi: day.hemi, bg: day.bg, expo: day.expo, grade: day.grade, env: day.env }, { sun: dark.sun, hemi: dark.hemi, bg: dark.bg, expo: dark.expo, grade: dark.grade, env: dark.env }];
     this.th = { ...base, night: 1, lamps: Math.max(0.8, base.lamps || 0), lampCol: base.lampCol || '#ffd9a0', sun: day.sun, hemi: day.hemi, bg: day.bg, expo: day.expo, grade: day.grade, env: day.env };
   }
   ouvrirCiel() { if (!this.cles) return; this.ciel = this.keep(new Ciel(this, ...this.cles, HEURES[this.vif.heure])); this.scene.environment = this.ciel.texture; }
   // branche ce que la piste a vécu sur les sols
-  brancher(tex, on, g) { const U = this.vieU; U.uVi.value = tex || VIDE; U.uVk.value = on ? 1 : 0; if (g) U.uVg.value.set(...g); }
+  brancher(tex, on, g) { const U = this.vieU; U.uVb.value = this.th.wet || 0; U.uVi.value = tex || VIDE; U.uVk.value = on ? 1 : 0; if (g) U.uVg.value.set(...g); }
   get nk() { return this.sky0 ? this.sky0.nk : this.th.night > 0.5 ? 1 : 0; }
 
   async build(progress = () => {}) {
@@ -69,7 +69,7 @@ export class World {
     for (let i = 0; i < T.n; i++) { bx0 = Math.min(bx0, T.px[i]); bx1 = Math.max(bx1, T.px[i]); by0 = Math.min(by0, T.py[i]); by1 = Math.max(by1, T.py[i]); }
     if (T.arena) [bx0, bx1, by0, by1] = T.bb;
     this.bb = { x0: bx0, x1: bx1, y0: by0, y1: by1 };
-    for (let y = by0; y <= by1; y += 3) for (let x = bx0; x <= bx1; x += 3) { const w = T.wallAt(x, y); if (w > 7) list.push([w, x, y]); }
+    for (let y = by0; y <= by1; y += 3) for (let x = bx0; x <= bx1; x += 3) { const w = Math.min(T.wallAt(x, y), this.voie ? aVoie(this.voie, x, y) - 3.4 : 99); if (w > 7) list.push([w, x, y]); }
     list.sort((a, b) => b[0] - a[0]); this.pockets = [];
     for (const [w, x, y] of list) if (!this.pockets.some((p) => Math.hypot(p.x - x, p.y - y) < p.w + w * 0.85)) this.pockets.push({ x, y, w });
     this.seaY = by1 + (T.arena ? 15 : 26);
@@ -347,7 +347,7 @@ export class World {
         float rm = smoothstep(.22, -.22, rd + (s.a-.5)*.9); vec3 as = mix(s.rgb, s2.rgb, .3)*uAc*(.72+.5*n1.r)*(.9+.22*n2.b); k = mix(k, vec4(as, s.a), rm);
         float dust = smoothstep(-2.6, .2, rd + (n3.g-.5)*2.4)*rm; k.rgb = mix(k.rgb, c.rgb*.8, dust*.42);
         gShd = texture2D(uSh, (p-uSo.xy)*uSo.zw).rgb; k.rgb *= gShd; gH = k.a*(1.-.45*rm);
-        gE = uWet; gWet = uWet*smoothstep(.47,.62, n1.g*.55+n2.r*.5 - (1.-rm)*.05)*(1.-rk); float cw = .85; if (uVk > .5) { vec4 V = texture2D(uVi, (p-uVg.xy)*uVg.zw); float inn = smoothstep(1.6, -.6, wl); V = mix(vec4(0., V.g, V.b, 0.), V, inn); vivre(V, k, rm, n2, n3); gH = k.a*(1.-.45*rm); gWet *= 1.-rk; cw = .62; } k.rgb *= mix(1., .5, gWet) * mix(1., cw, smoothstep(0., .7, gE)); diffuseColor.rgb = k.rgb; }`,
+        gE = uWet; gWet = uWet*smoothstep(.47,.62, n1.g*.55+n2.r*.5 - (1.-rm)*.05)*(1.-rk); float cw = .85; if (uVk > .5) { vec4 V = texture2D(uVi, (p-uVg.xy)*uVg.zw); float inn = smoothstep(1.6, -.6, wl); V = mix(vec4(0., uWet, V.b, 0.), vec4(V.r, max(V.g, uVb), V.ba), inn); vivre(V, k, rm, n2, n3); gH = k.a*(1.-.45*rm); gWet *= 1.-rk; cw = .62; } k.rgb *= mix(1., .5, gWet) * mix(1., cw, smoothstep(0., .7, gE)); diffuseColor.rgb = k.rgb; }`,
       rough: 'roughnessFactor = mix(mix(.97, .62, gE), .045, gWet); roughnessFactor = clamp(roughnessFactor - (gH-.5)*.12, .04, 1.);',
     }));
     const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `{ vec2 d = vec2(dFdx(gH), dFdy(gH)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); float bs = .11*(1.-gWet); vec3 gr = sign(dt)*(d.x*r1 + d.y*r2)*bs; normal = normalize(abs(dt)*normal - gr); }`); };
