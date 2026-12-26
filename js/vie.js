@@ -49,7 +49,7 @@ export function voieFerree(T) {
   for (let q = 0; q < 24; q++) {
     const a = (q / 24) * Math.PI, dx = Math.cos(a), dy = Math.sin(a); if (mer && Math.abs(dy) > 0.36) continue;
     for (let c = -90; c <= 90; c += 6) {
-      const X = [], S = (i) => -T.px[i] * dy + T.py[i] * dx - c; let ok = true, note = 0; for (let i = 0; i < n && ok; i++) { const s = S(i), z = S((i + 1) % n); if (s * z > 0 || s === z) continue; const cr = Math.abs(T.tx[i] * dy - T.ty[i] * dx), d = i * T.ds; if (cr < 0.8 || d < 46 || d > T.len - 66 || T.lk[i] > 0.03 || T.ramps.some((r) => Math.abs(r.s - d) < 20)) { ok = false; break; } X.push({ i, s: T.px[i] * dx + T.py[i] * dy, cr }); note += cr - T.lk[i] * 12; }
+      const X = [], S = (i) => -T.px[i] * dy + T.py[i] * dx - c; let ok = true, note = 0; for (let i = 0; i < n && ok; i++) { const s = S(i), z = S((i + 1) % n); if (s * z > 0 || s === z) continue; const cr = Math.abs(T.tx[i] * dy - T.ty[i] * dx), d = i * T.ds; if (cr < 0.8 || T.occupe?.(i) || d < 46 || d > T.len - 66 || T.lk[i] > 0.03 || T.ramps.some((r) => Math.abs(r.s - d) < 20)) { ok = false; break; } X.push({ i, s: T.px[i] * dx + T.py[i] * dy, cr }); note += cr - T.lk[i] * 12; }
       if (!ok || X.length < 2 || X.length > 4) continue; for (let i = 0; i < n && ok; i++) if (Math.abs(S(i)) < T.hw[i] + 5.5 && !X.some((x) => { const d = Math.abs(x.i - i); return Math.min(d, n - d) * T.ds < (T.hw[i] + 5.5) / x.cr + 5; })) ok = false;
       if (ok) for (const k of T.cuts) if (k.pts.some((p, i) => { const s = (o) => -o[0] * dy + o[1] * dx - c, o = k.pts[i + 1]; return Math.abs(s(p)) < k.w + 4 || (o && s(p) * s(o) < 0); })) ok = false;
       if (!ok) continue; note -= Math.abs(c) * 0.004 + (X.length - 2) * 0.6; if (!best || note > best.note) best = { note, x: -dy * c, y: dx * c, dx, dy, a, X: X.map((x) => ({ i: x.i, s: x.s })) };
@@ -88,12 +88,12 @@ export class Vie {
     const c = this.W * this.H; this.use = new Float32Array(c); this.eaux = new Float32Array(c).fill(this.r.wet); this.cou = new Float32Array(c); this.px = new Uint8Array(c * 4); this.sale = 1;
     // cases à entretenir : la route seulement ; bassins : là où l'eau reste
     const L = []; this.bas = new Float32Array(c); if (big) for (let j = 0; j < this.H; j++) for (let i = 0; i < this.W; i++) { const k = j * this.W + i, s = i * this.cl, o = this.o0 + (j + 0.5) * this.lw; L.push(k); this.bas[k] = vnoise(s * 0.045, o * 0.16 + 9, T.seed + 21) * 0.8 + vnoise(s * 0.16, o * 0.4, T.seed + 22) * 0.2; }
-    else for (let k = 0; k < c; k++) { if (T.wall[k] > 1) continue; const x = k % this.W, y = (k / this.W) | 0; L.push(k); this.bas[k] = vnoise(x * 0.085, y * 0.085, T.seed + 21) * 0.8 + vnoise(x * 0.27, y * 0.27, T.seed + 22) * 0.2; }
+    else for (let k = 0; k < c; k++) { if (T.abri?.[T.near[k]]) { this.eaux[k] = 0; continue; } if (T.wall[k] > 1) continue; const x = k % this.W, y = (k / this.W) | 0; L.push(k); this.bas[k] = vnoise(x * 0.085, y * 0.085, T.seed + 21) * 0.8 + vnoise(x * 0.27, y * 0.27, T.seed + 22) * 0.2; }
     this.L = Uint32Array.from(L); this.cur = 0; this.moy = 0; for (const k of this.L) this.octets(k);
   }
   octets(k) { const p = k * 4, d = this.px; d[p] = this.use[k] * 255; d[p + 1] = this.eaux[k] * 255; d[p + 2] = this.cou[k] * 255; d[p + 3] = this.bas[k] * 255; }
   // case sous un point ; `i` : indice de piste, utile sur les grands circuits
-  ou(i, x, y) { const T = this.T; if (T.big) { const u = (x - T.px[i]) * T.tx[i] + (y - T.py[i]) * T.ty[i], a = Math.floor((((i * T.ds + u) / this.cl) % this.W + this.W) % this.W), j = Math.floor((T.offsetAt(i, x, y) - this.o0) / this.lw); return j < 0 || j >= this.H ? -1 : j * this.W + a; } const a = Math.round(x - T.x0), b = Math.round(y - T.y0); return a < 0 || b < 0 || a >= this.W || b >= this.H ? -1 : b * this.W + a; }
+  ou(i, x, y) { const T = this.T; if (T.haut?.[i]) return -1; if (T.big) { const u = (x - T.px[i]) * T.tx[i] + (y - T.py[i]) * T.ty[i], a = Math.floor((((i * T.ds + u) / this.cl) % this.W + this.W) % this.W), j = Math.floor((T.offsetAt(i, x, y) - this.o0) / this.lw); return j < 0 || j >= this.H ? -1 : j * this.W + a; } const a = Math.round(x - T.x0), b = Math.round(y - T.y0); return a < 0 || b < 0 || a >= this.W || b >= this.H ? -1 : b * this.W + a; }
   entretien(dt) {
     const L = this.L, m = Math.ceil(L.length * Math.min(1, dt * 2.4)), st = (dt * L.length) / m, pl = this.pluie, dry = clamp(this.span / 11, 9, 60), { eaux: E, cou: C, bas: B } = this, ne = this.genre === 'neige' ? this.force : 0, sa = this.genre === 'sable' ? this.force * 0.5 : 0; let g = 0;
     for (let q = 0; q < m; q++) {
@@ -109,7 +109,7 @@ export class Vie {
   }
   // ce que le sol fait à la voiture : adhérence et vitesse
   toucher(c) {
-    c.eau = this.r.wet; c.adh = c.vsol = 1; if (!this.use || c.air) return; const k = this.ou(c.i, c.x, c.y); if (k < 0) return; const e = this.eaux[k], u = this.lisse(this.use, k), co = this.cou[k], dur = c.surf === SURF.ROAD || c.surf === SURF.KERB || c.surf === SURF.RUNOFF; c.eau = this.r.endu && !this.piste ? this.r.wet : e; let g = 1, v = 1;
+    c.eau = this.r.wet; c.adh = c.vsol = 1; if (this.T.abri?.[c.i]) { c.eau = 0; return; } if (!this.use || c.air) return; const k = this.ou(c.i, c.x, c.y); if (k < 0) return; const e = this.eaux[k], u = this.lisse(this.use, k), co = this.cou[k], dur = c.surf === SURF.ROAD || c.surf === SURF.KERB || c.surf === SURF.RUNOFF; c.eau = this.r.endu && !this.piste ? this.r.wet : e; let g = 1, v = 1;
     if (this.piste) { if (dur) { const m = clamp01(this.moy * 5 - u * 2.4); g *= 1 + 0.05 * clamp01(u * 1.6) - 0.05 * m; } else { const a = clamp01(u / 0.3), b = clamp01((u - 0.35) / 0.6); g *= 1 + 0.06 * a - 0.17 * b; v *= 1 - 0.06 * b; } }
     if (e > 0.62 && dur) { const q = smooth(0.62, 0.8, this.bas[k]) * smooth(0.62, 0.85, e); if (q > 0) { g *= 1 - 0.4 * q; v *= 1 - 0.07 * q; if (q > 0.5 && c.isPlayer && Math.abs(c.vf) > 16 && !(c.flq > this.r.time)) { c.flq = this.r.time + 0.8; this.r.emit('flaque', { x: c.x, y: c.y, car: c }); } } }
     if (co > 0.02) { const m = COUCHE[this.matiere], q = clamp01(co * 1.15), a = c.aff || 0; g *= 1 - (1 - m[1]) * q * (1 - 0.5 * a); v *= 1 - (1 - m[0]) * q * (1 - 0.7 * a); }
@@ -130,7 +130,7 @@ export class Vie {
     }
     if (!r.endu && !this.fixe) { this.eau = clamp01(this.eau + (this.pluie > 0.02 ? (Math.max(0, this.pluie - this.eau) * dt) / 9 : -dt / clamp(this.span / 11, 9, 60))); r.wet = this.eau; }
   }
-  souffler(dt) { for (const c of this.r.cars) { if (c.out || c.pit || c.trou > 0) continue; const m = Math.max(0.7, c.st.mass), k = Math.min(1, Math.hypot(c.vx, c.vy) / 9); c.vx += (this.vx / m) * k * dt; c.vy += (this.vy / m) * k * dt; } }
+  souffler(dt) { for (const c of this.r.cars) { if (c.out || c.pit || c.trou > 0 || this.T.abri?.[c.i]) continue; const m = Math.max(0.7, c.st.mass), k = Math.min(1, Math.hypot(c.vx, c.vy) / 9); c.vx += (this.vx / m) * k * dt; c.vy += (this.vy / m) * k * dt; } }
 
   // --- événements : calendrier tiré au sort au départ ------------------------------------
   prevoir() {
@@ -147,7 +147,7 @@ export class Vie {
   }
   // note d'un emplacement : rectiligne, dégagé, loin du reste
   place(k, i, pris) {
-    const T = this.T, s = i * T.ds, ecart = T.big ? 150 : 46, cd = (a, b) => { const d = Math.abs(a - b); return Math.min(d, T.n - d) * T.ds; }; let z = this.R() * 0.5; if (s < 70 || s > T.len - (T.big ? 130 : 74)) return -99; if (T.pit && (s < T.pit.b + 30 || s > T.len - T.pit.a - 40)) return -99; if (pris.some((p) => cd(p, i) < ecart)) return -99; if (T.ramps.some((q) => cd(Math.round(q.s / T.ds), i) < 26)) return -99; if (T.cross && T.cross.some((q) => cd(q, i) < 60)) return -99; if (this.voie && this.voie.X.some((q) => cd(q.i, i) < 32)) return -99;
+    const T = this.T, s = i * T.ds, ecart = T.big ? 150 : 46, cd = (a, b) => { const d = Math.abs(a - b); return Math.min(d, T.n - d) * T.ds; }; let z = this.R() * 0.5; if (s < 70 || s > T.len - (T.big ? 130 : 74)) return -99; if (T.pit && (s < T.pit.b + 30 || s > T.len - T.pit.a - 40)) return -99; if (pris.some((p) => cd(p, i) < ecart)) return -99; if (T.ramps.some((q) => cd(Math.round(q.s / T.ds), i) < 26)) return -99; if (T.occupe && (T.occupe(i) || T.occupe(i - 9) || T.occupe(i + 9))) return -99; if (T.cross && T.cross.some((q) => cd(q, i) < 60)) return -99; if (this.voie && this.voie.X.some((q) => cd(q.i, i) < 32)) return -99;
     let m = 0; for (let q = -7; q <= 5; q++) m = Math.max(m, T.lk[(i + q + T.n) % T.n]); if (k !== 'coulee' && k !== 'huile') { if (m > 0.035) return -99; if (T.hw[i] < (T.big ? 3.9 : 5.6)) return -99; for (const c of T.cuts) if (c.pts.some((p) => Math.hypot(p[0] - T.px[i], p[1] - T.py[i]) < T.hw[i] + 8)) return -99; } return z - m * 30 + T.hw[i] * 0.05;
   }
   creer(k, i, f) {

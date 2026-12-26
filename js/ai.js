@@ -1,6 +1,7 @@
 // Pilotes artificiels : suivi de trajectoire, dépassements, tir, bonus, dégagement.
 import { clamp, clamp01, wrapAngle } from './util.js';
 import { wantsSpecial } from './arms.js';
+import { ailleurs } from './ouvrages.js';
 // adhérence de chaque revêtement, dans l'ordre de SURF
 const SG = [1, 0.8, 0.82, 0.3, 0.56, 0.5, 0.97, 0.96, 0.68, 0.6, 0.52, 0.36, 0.52, 0.55, 0.45], SV = [1, 0.74, 0.9, 1, 0.62, 0.36, 0.98, 1, 0.93, 0.84, 0.9, 0.96, 0.74, 0.5, 0.46];
 const DUR = [0.72, 0.55, 0.5], MOU = [0.5, 0.5, 0.36]; // terre, neige, glace ; puis sable et boue, où l'on s'enfonce
@@ -23,6 +24,11 @@ export function makeProfile(T, st, skill) {
 // Temps d'un tour lancé, d'après ce profil et ce que le sol laisse passer.
 export function lapTime(T, st, skill = 0.95) {
   const v = makeProfile(T, st, skill), off = st.off || 0; let t = 0, s = v[0]; for (let p = 0; p < 2; p++) { t = 0; for (let i = 0; i < T.n; i++) { const q = T.rs ? T.rs[i] : 0, mb = q > 7 ? meuble(q, off) : null, top = st.vmax * (q > 7 ? (SV[q] + (1 - SV[q]) * 0.78 * off) * (mb ? mb[0] : 1) : 1); s = Math.min(v[i], Math.sqrt(s * s + 2 * T.ds * st.acc * (mb ? mb[2] : 1) * Math.max(0.02, 1.1 - (s / top) ** 2.2)), Math.max(top * 1.01, s - 0.4)); t += (T.ds / Math.max(4, s)) * (mb && q === 11 ? 1.1 : 1); } } return t;
+}
+
+// quelqu'un d'autre atteindra-t-il le carrefour en même temps ? Rend la part de vitesse à garder.
+function croise(race, c, vf) {
+  const T = race.track, n = T.n, d = (a, b) => ((b - a + n) % n) * T.ds; for (const q of T.ouv.niveaux) for (const [a, b] of [[q.i, q.j], [q.j, q.i]]) { const s = d(c.i, a); if (s < 7 || s > 46 || vf < 8) continue; const t = s / vf; for (const o of race.cars) { if (o === c || o.out || o.dead || o.vf < 6) continue; const u = d(o.i, b); if (u < 75 && Math.abs(u / o.vf - t) < 0.42 && u / o.vf < t + 0.1) return 0.74; } } return 1;
 }
 
 export function drive(race, c, dt) {
@@ -48,7 +54,7 @@ export function drive(race, c, dt) {
         const dx = p.x - c.x, dy = p.y - c.y, ahead = dx * Math.cos(c.a) + dy * Math.sin(c.a);
         if (ahead < 5 || ahead > 34) continue;
         const want = p.kind === 'fix' ? 1.6 - (c.hp / c.hpMax) * 1.4 : p.kind === 'ammo' ? 1 - c.ammo / 100 : p.kind === 'nitro' ? 0.7 - c.nitro / 160 : 0.45;
-        const pi = Math.round(p.s / T.ds) % n, o = T.offsetAt(pi, p.x, p.y), cost = Math.abs(o - LN[pi]) / 9;
+        const pi = Math.round(p.s / T.ds) % n; if (T.ouv && ((pi - i + n) % n) * T.ds > 60) continue; const o = T.offsetAt(pi, p.x, p.y), cost = Math.abs(o - LN[pi]) / 9;
         const sc = want - cost;
         if (sc > bs) { bs = sc; lane = o - LN[pi]; }
       }
@@ -65,7 +71,7 @@ export function drive(race, c, dt) {
       lane = pick - base;
     };
     for (const o of race.cars) {
-      if (o === c || o.out) continue; if (o.npc === 'trafic' && !o.dead) { const ov = o.vx * Math.cos(c.a) + o.vy * Math.sin(c.a); if (vf > ov + 0.5) avoid(o.x, o.y, 1.5, (vf - ov) * 1.7 + 6); continue; }
+      if (o === c || o.out || ailleurs(o, c)) continue; if (o.npc === 'trafic' && !o.dead) { const ov = o.vx * Math.cos(c.a) + o.vy * Math.sin(c.a); if (vf > ov + 0.5) avoid(o.x, o.y, 1.5, (vf - ov) * 1.7 + 6); continue; }
       if (o.dead) avoid(o.x, o.y, 1.6, Math.max(6, vf));
       else if (vf > o.vf + 0.5 && !(c.aggr > 0.7 && c.hp > c.hpMax * 0.5 && A.seed < 0.5)) avoid(o.x, o.y, 1.3, (vf - o.vf) * 1.5 + 4);
     }
@@ -74,10 +80,12 @@ export function drive(race, c, dt) {
       const L = []; for (const q of race.doubles) { if (!q.on) continue; const di = ((q.i - i + n) % n) * T.ds, cl = vf - q.v * Math.cos(q.a - T.at(q.i * T.ds).a); if (di > 0.5 && di < 16 + Math.max(0, cl) * 2.2 && cl > 0) { const p = race.rules.soi.futur(q, di / cl), j = T.track(q.i, p.x, p.y); L.push([T.offsetAt(j, p.x, p.y), LN[j], T.hw[j] - 1.7, di]); } }
       A.gene = 1; if (L.length) { let bc = 1e9, bo = 0; for (let o = -9; o <= 9; o += 0.5) { let k = Math.abs(o) * 0.08 + Math.abs(o - A.lane) * 0.12; for (const [oo, ln, m, di] of L) { const e = Math.abs(clamp(ln + o, -m, m) - oo); if (e < 3.8) k += (3.8 - e) * (di < 32 ? 4 : 1.6); } if (k < bc) { bc = k; bo = o; } } lane = bo; for (const [oo, ln, m, di] of L) if (di < 40 && Math.abs(clamp(ln + A.lane, -m, m) - oo) < 3.2) A.gene = 0.6; }
     }
-    if (skill > 0.76) for (const m of race.mines) avoid(m.x, m.y, 1.2, vf);
-    for (const q of race.things) if (!q.gone && q.kind !== 'cone') avoid(q.x, q.y, q.r, vf); for (const q of race.slicks) avoid(q.x, q.y, q.r * 0.6, vf);
+    if (skill > 0.76) for (const m of race.mines) if (!ailleurs(m, c)) avoid(m.x, m.y, 1.2, vf);
+    for (const q of race.things) if (!q.gone && q.kind !== 'cone' && !ailleurs(q, c)) avoid(q.x, q.y, q.r, vf); for (const q of race.slicks) if (!ailleurs(q, c)) avoid(q.x, q.y, q.r * 0.6, vf);
     if (T.iceSpots && skill > 0.8) for (const q of T.iceSpots) avoid(q.x, q.y, q.r * 0.6, vf);
     if (V) { const q = V.parOu(c); if (q !== null) lane = q - base; }
+    // croisement à niveau : on regarde qui arrive par l'autre branche ; les plus prudents lèvent le pied
+    A.cede = 1; if (T.ouv?.niveaux.length && !c.finished && A.seed > 0.35 + 0.5 * (c.aggr || 0)) A.cede = croise(race, c, vf);
     A.laneT = race.doubles?.length ? lane : clamp(base + lane, lo, hi) - base;
 
     // armes
@@ -107,8 +115,8 @@ export function drive(race, c, dt) {
   const h = Math.max(1, Math.round(vf * 0.1 / T.ds));
   for (let q = 0; q <= h + 1; q++) vt = Math.min(vt, A.prof[(i + q) % n]);
   if (race.frein) vt *= race.frein[(i + 3) % n];
-  const gm = c.gm * (1 - 0.16 * (c.eau ?? race.wet)) * (c.adh ?? 1); if (gm < 0.995 || gm > 1.005) vt *= Math.sqrt(gm);
-  if (A.gene < 1) vt *= A.gene; if (c.band < 1) vt *= c.band; // un meneur isolé lève un peu le pied
+  const gm = T.abri?.[i] ? c.gm : c.gm * (1 - 0.16 * (c.eau ?? race.wet)) * (c.adh ?? 1); if (gm < 0.995 || gm > 1.005) vt *= Math.sqrt(gm);
+  if (A.cede < 1) vt *= A.cede; if (A.gene < 1) vt *= A.gene; if (c.band < 1) vt *= c.band; // un meneur isolé lève un peu le pied
   if (c.finished) vt = Math.min(vt, c.st.vmax * 0.6);
   if (Math.abs(err) > 0.5) vt = Math.min(vt, 13);
   // passage à niveau : on attend que le train soit passé
@@ -153,7 +161,7 @@ export function hunt(race, c, dt) {
   if (gx === undefined) { const lead = clamp(dist / 34, 0, 0.7); gx = o.x + o.vx * lead; gy = o.y + o.vy * lead; if (A.flee) { gx = c.x * 2 - gx; gy = c.y * 2 - gy; } }
   let want = Math.atan2(gy - c.y, gx - c.x);
   // évite les murs et les piliers en sondant devant
-  const probe = (a, r) => T.wallAt(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r), r = 5 + Math.abs(c.vf) * 0.32; if (probe(want, Math.min(r, dist)) > -1.2) { for (const q of [0.5, -0.5, 1, -1, 1.6, -1.6]) if (probe(want + q, r) < -1.4) { want += q; break; } }
+  const probe = (a, r) => { const x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r; return T.murAt ? T.murAt(c.i, x, y) : T.wallAt(x, y); }, r = 5 + Math.abs(c.vf) * 0.32; if (probe(want, Math.min(r, dist)) > -1.2) { for (const q of [0.5, -0.5, 1, -1, 1.6, -1.6]) if (probe(want + q, r) < -1.4) { want += q; break; } }
   const err = wrapAngle(want - c.a);
   // deux voitures qui se tournent autour ne se touchent jamais : au bout d'un moment, marche arrière et on repart de face
   if (dist < 24 && Math.abs(err) > 0.6 && !A.flee) A.miss = (A.miss || 0) + dt; else A.miss = Math.max(0, (A.miss || 0) - dt * 2); if (A.miss > 1.3 && !(A.rev > 0)) { A.rev = 0.6 + race.R() * 0.7; A.miss = -0.6; }

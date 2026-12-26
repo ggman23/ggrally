@@ -13,7 +13,7 @@ export const glow = () => (GLOW ||= glowTex(2.2));
 
 export class Fx {
   constructor(scene, max, tint = [1, 1, 1]) {
-    this.scene = scene; this.max = max; this.tint = tint; this.n = 0; this.d = new Float32Array(max * F); this.debris = []; this.amb = 1;
+    this.scene = scene; this.max = max; this.tint = tint; this.n = 0; this.d = new Float32Array(max * F); this.debris = []; this.amb = 1; this.y0 = 0;
     const g = (this.g = new THREE.InstancedBufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.aP = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.aV = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.aC = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.aM = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2);
     for (const a of [this.aP, this.aV, this.aC, this.aM]) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP', this.aP); g.setAttribute('iV', this.aV); g.setAttribute('iC', this.aC); g.setAttribute('iM', this.aM);
@@ -29,7 +29,7 @@ export class Fx {
   add(o) {
     if (this.n >= this.max) { if (o.life < 0.4) return; this.kill(Math.floor(R() * this.n)); }
     const i = this.n++ * F, d = this.d, c = o.add ? [1, 1, 1] : this.tint;
-    d[i] = o.x; d[i + 1] = o.y; d[i + 2] = o.z; d[i + 3] = o.vx || 0; d[i + 4] = o.vy || 0; d[i + 5] = o.vz || 0; d[i + 6] = o.life; d[i + 7] = o.life; d[i + 8] = o.s0; d[i + 9] = o.s1 ?? o.s0; d[i + 10] = o.rot ?? R() * 6.28; d[i + 11] = o.vr || 0; d[i + 12] = o.cell || 0; d[i + 13] = (o.r ?? 1) * c[0]; d[i + 14] = (o.g ?? 1) * c[1]; d[i + 15] = (o.b ?? 1) * c[2]; d[i + 16] = o.a ?? 1; d[i + 17] = o.add || 0; d[i + 18] = o.drag || 0; d[i + 19] = (o.grav || 0) + (o.stretch ? 1000 * o.stretch : 0);
+    d[i] = o.x; d[i + 1] = o.y + this.y0; d[i + 2] = o.z; d[i + 3] = o.vx || 0; d[i + 4] = o.vy || 0; d[i + 5] = o.vz || 0; d[i + 6] = o.life; d[i + 7] = o.life; d[i + 8] = o.s0; d[i + 9] = o.s1 ?? o.s0; d[i + 10] = o.rot ?? R() * 6.28; d[i + 11] = o.vr || 0; d[i + 12] = o.cell || 0; d[i + 13] = (o.r ?? 1) * c[0]; d[i + 14] = (o.g ?? 1) * c[1]; d[i + 15] = (o.b ?? 1) * c[2]; d[i + 16] = o.a ?? 1; d[i + 17] = o.add || 0; d[i + 18] = o.drag || 0; d[i + 19] = (o.grav || 0) + (o.stretch ? 1000 * o.stretch : 0);
   }
   kill(k) { this.n--; if (k !== this.n) this.d.copyWithin(k * F, this.n * F, this.n * F + F); }
   update(dt) {
@@ -72,12 +72,12 @@ export class Fx {
   }
   skid(p, q, w, a0, a1, c) { // segment p→q
     const dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1, nx = (-dz / l) * w, nz = (dx / l) * w, i = this.sI, P = this.sP.array, C = this.sC.array;
-    P.set([p[0] - nx, 0.035, p[1] - nz, p[0] + nx, 0.035, p[1] + nz, q[0] - nx, 0.035, q[1] - nz, q[0] + nx, 0.035, q[1] + nz], i * 12); C.set([...c, a0, ...c, a0, ...c, a1, ...c, a1], i * 16); this.sLo = Math.min(this.sLo, i); this.sHi = Math.max(this.sHi, i); this.sI = (i + 1) % this.sN;
+    const y = (p[2] || 0) + 0.035, z = (q[2] || 0) + 0.035; P.set([p[0] - nx, y, p[1] - nz, p[0] + nx, y, p[1] + nz, q[0] - nx, z, q[1] - nz, q[0] + nx, z, q[1] + nz], i * 12); C.set([...c, a0, ...c, a0, ...c, a1, ...c, a1], i * 16); this.sLo = Math.min(this.sLo, i); this.sHi = Math.max(this.sHi, i); this.sI = (i + 1) % this.sN;
   }
   flushSkids() { if (this.sHi < 0) return; for (const [a, k] of [[this.sP, 12], [this.sC, 16]]) { a.clearUpdateRanges(); a.addUpdateRange(this.sLo * k, (this.sHi - this.sLo + 1) * k); a.needsUpdate = true; } this.sLo = 1e9; this.sHi = -1; }
 
   initDecals() { SCORCH ||= scorchTex(); const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = (this.dM = new THREE.MeshBasicMaterial({ map: SCORCH, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); this.dec = new THREE.InstancedMesh(g, m, 48); this.dec.count = 0; this.dec.frustumCulled = false; this.dec.renderOrder = 4; this.dI = 0; this.scene.add(this.dec); }
-  scorch(x, z, s) { this.dec.setMatrixAt(this.dI, mat(x, 0.04, z, 0, R() * 6.28, 0, s)); this.dI = (this.dI + 1) % 48; this.dec.count = Math.max(this.dec.count, this.dI || 48); this.dec.instanceMatrix.needsUpdate = true; }
+  scorch(x, z, s) { this.dec.setMatrixAt(this.dI, mat(x, 0.04 + this.y0, z, 0, R() * 6.28, 0, s)); this.dI = (this.dI + 1) % 48; this.dec.count = Math.max(this.dec.count, this.dI || 48); this.dec.instanceMatrix.needsUpdate = true; }
 
   // roues et tôles éjectées
   throwMesh(geo, material, x, y, z, vx, vy, vz, life = 5, r = 0.35) { const m = new THREE.Mesh(geo, material); m.castShadow = true; m.position.set(x, y, z); this.scene.add(m); this.debris.push({ m, vx, vy, vz, t: life, r, ax: R() * 9, az: R() * 9 }); }

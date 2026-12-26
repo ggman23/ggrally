@@ -1,6 +1,7 @@
 // Géométrie pure d'un circuit : courbe, largeur, trajectoire idéale, champ de
 // distance (murs + surface). Aucune dépendance au rendu : utilisable sous Node.
 import { clamp, lerp, rng, vnoise, wrapAngle, smooth } from './util.js';
+import { ouvrages, fondre, PARAPET } from './ouvrages.js';
 
 const DS = 2;            // pas d'échantillonnage de la route
 const CELL = 1;          // maille du champ de distance
@@ -64,6 +65,9 @@ export function buildTrack(def, opts = {}) {
   hw[0] = hw[0]; // la boucle est refermée ci-dessous
   for (let i = 0; i < 24; i++) hw[n - 1 - i] = lerp(hw[0], hw[n - 1 - i], i / 24);
 
+  // ponts, carrefours et tunnels : décident des abords et des étages
+  const O = ar ? null : ouvrages({ px, py, tx, ty, k, hw, n, ds }, def);
+
   // 2. trajectoire idéale : on tend un élastique dans la largeur de la route
   {
     const m = 2.4, X = new Float64Array(n), Y = new Float64Array(n);
@@ -117,6 +121,7 @@ export function buildTrack(def, opts = {}) {
   const road = new Float32Array(gw * gh);   // <0 : sur l'asphalte
   const dirt = new Float32Array(gw * gh);   // <0 : sur un raccourci
   const near = new Uint16Array(gw * gh);    // échantillon de route le plus proche
+  const mur = O?.ponts.length ? new Float32Array(gw * gh) : wall; // comme `wall`, au rez-de-chaussée seulement
   const shoulder = def.shoulder || 4.2;
   // recherche accélérée par paquets d'échantillons
   const B = 8, nb = Math.ceil(n / B), bx = [], by = [], br = [];
@@ -125,12 +130,13 @@ export function buildTrack(def, opts = {}) {
     for (let i = b * B; i < Math.min(n, b * B + B); i++) r = Math.max(r, Math.hypot(px[i] - px[c], py[i] - py[c]));
     bx.push(px[c]); by.push(py[c]); br.push(r);
   }
-  const nearest = (x, y) => {
+  const nearest = (x, y, bas = false) => {
     let best = 1e18, bi = 0;
     for (let b = 0; b < nb; b++) {
       const dc = Math.hypot(x - bx[b], y - by[b]) - br[b];
       if (dc > 0 && dc * dc > best) continue;
       for (let i = b * B, e = Math.min(n, i + B); i < e; i++) {
+        if (bas && O.haut[i]) continue;
         const d = (x - px[i]) ** 2 + (y - py[i]) ** 2;
         if (d < best) { best = d; bi = i; }
       }
@@ -148,10 +154,16 @@ export function buildTrack(def, opts = {}) {
   };
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
     const x = x0 + i * CELL, y = y0 + j * CELL, id = j * gw + i;
-    const ni = nearest(x, y), d = segDist(ni, x, y);
+    const ni = nearest(x, y, mur !== wall), d = segDist(ni, x, y), s0 = O ? O.serre[ni] : 0;
     near[id] = ni;
     road[id] = d - hw[ni];
-    let w = road[id] - shoulder - (vnoise(x * 0.06, y * 0.06, def.seed + 5) - 0.4) * 3;
+    let w = road[id] - lerp(shoulder, 1.1, s0) - (vnoise(x * 0.06, y * 0.06, def.seed + 5) - 0.4) * 3 * (1 - s0), bord = 1e3;
+    if (O) {
+      // carrefour : les quatre coins sont arrondis, on n'y finit pas sur une arête
+      for (const q of O.niveaux) { if (Math.abs(x - q.x) > 44 || Math.abs(y - q.y) > 44) continue; const D = (c) => { let b = 1e9; for (let u = -26; u <= 26; u++) { const j = (c + u + n) % n; b = Math.min(b, Math.hypot(x - px[j], y - py[j]) - hw[j] - lerp(shoulder, 1.1, O.serre[j])); } return b; }; w = Math.min(w, fondre(D(q.i), D(q.j), 10)); }
+      // emprise des ponts : le décor l'évite, la route du dessous passe
+      for (const q of O.ponts) { if (Math.hypot(x - q.x, y - q.y) > q.r + 30) continue; const m = Math.ceil(q.r / ds); for (let u = -m; u <= m; u++) { const j = (q.h + u + n) % n; bord = Math.min(bord, Math.hypot(x - px[j], y - py[j]) - hw[j] - PARAPET - 0.7); } }
+    }
     let dd = 1e3;
     for (const c of cuts) for (let s = 0; s < c.pts.length - 1; s++) {
       const [ax, ay] = c.pts[s], [ex, ey] = c.pts[s + 1], dx = ex - ax, dy = ey - ay;
@@ -162,6 +174,7 @@ export function buildTrack(def, opts = {}) {
     // union adoucie couloir + raccourcis
     const e = 3, a = w, b2 = dd - 0.6, h = clamp(0.5 + 0.5 * (b2 - a) / e, 0, 1);
     wall[id] = lerp(b2, a, h) - e * h * (1 - h);
+    if (mur !== wall) { mur[id] = wall[id]; wall[id] = Math.min(wall[id], bord); }
     if (ar) { // enceinte moins obstacles ; le reste du sol est en terre
       let s = arenaSd(ar, x, y) + (vnoise(x * 0.05, y * 0.05, def.seed + 5) - 0.5) * 2.4, o = 1e3; for (const q of ar.obst) o = Math.min(o, obstSd(q, x, y)); wall[id] = Math.max(s, -o);
       for (const [ax, ay, bx, by, w] of ar.roads || []) { const dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1); road[id] = Math.min(road[id], Math.hypot(x - ax - dx * t, y - ay - dy * t) - w); }
@@ -171,8 +184,9 @@ export function buildTrack(def, opts = {}) {
 
   const T = {
     def, n, ds, len, px, py, tx, ty, k, hw, line, lk, cuts, reverse: rev,
-    x0, y0, x1, y1, gw, gh, cell: CELL, wall, road, dirt, near, seed: def.seed,
+    x0, y0, x1, y1, gw, gh, cell: CELL, wall, mur, road, dirt, near, seed: def.seed,
   };
+  if (O) { T.ouv = O; T.abri = O.abri; T.occupe = (i) => !!O.occupe[((i % n) + n) % n]; if (O.ponts.length) { T.el = O.el; T.haut = O.haut; T.pente = O.pente; } }
   if (ar) { T.arena = ar; T.cx0 = T.cy0 = 0; T.R = Math.max(ar.w, ar.h) + 2; T.bb = [-ar.w, ar.w, -ar.h, ar.h]; }
   const sample = (g, x, y) => {
     const fx = clamp((x - x0) / CELL, 0, gw - 1.001), fy = clamp((y - y0) / CELL, 0, gh - 1.001);
@@ -187,7 +201,7 @@ export function buildTrack(def, opts = {}) {
     const gx = sample(wall, x + e, y) - sample(wall, x - e, y), gy = sample(wall, x, y + e) - sample(wall, x, y - e);
     const l = Math.hypot(gx, gy) || 1; out.x = gx / l; out.y = gy / l; return out;
   };
-  T.nearestIdx = nearest;
+  T.nearestIdx = (x, y) => nearest(x, y);
   // recherche locale autour d'un indice connu
   T.track = (idx, x, y) => {
     let best = 1e18, bi = idx;
@@ -195,7 +209,8 @@ export function buildTrack(def, opts = {}) {
       const i = (idx + o + n) % n, d = (x - px[i]) ** 2 + (y - py[i]) ** 2;
       if (d < best) { best = d; bi = i; }
     }
-    if (best > 26 * 26) bi = nearest(x, y);
+    // passé un carrefour par la mauvaise branche, on garde sa place : pas de raccourci par l'autre boucle
+    if (best > 26 * 26 && !O?.niveaux.length) bi = nearest(x, y);
     return bi;
   };
   T.offsetAt = (i, x, y) => (x - px[i]) * -ty[i] + (y - py[i]) * tx[i];
@@ -205,7 +220,14 @@ export function buildTrack(def, opts = {}) {
     let ux = lerp(tx[i], tx[j], f), uy = lerp(ty[i], ty[j], f); const l = Math.hypot(ux, uy); ux /= l; uy /= l;
     return { x: X - uy * off, y: Y + ux * off, a: Math.atan2(uy, ux), i };
   };
-  T.surfaceAt = (x, y) => {
+  if (T.el) {
+    T.elAt = (i, x, y) => { const u = ((x - px[i]) * tx[i] + (y - py[i]) * ty[i]) / ds, j = (i + (u < 0 ? -1 : 1) + n) % n; return lerp(O.el[i], O.el[j], clamp(Math.abs(u), 0, 1)); };
+    // distance au mur vue de l'étage où l'on roule : parapets en haut, barrières en bas
+    T.murAt = (i, x, y) => { if (O.haut[i]) { const j = T.track(i, x, y); if (O.haut[j]) return Math.abs(T.offsetAt(j, x, y)) - hw[j] - PARAPET; } return sample(mur, x, y); };
+    T.murNormal = (i, x, y, out) => { if (O.haut[i]) { const j = T.track(i, x, y); if (O.haut[j]) { const g = T.offsetAt(j, x, y) > 0 ? 1 : -1; out.x = -ty[j] * g; out.y = tx[j] * g; return out; } } const e = 0.7, gx = sample(mur, x + e, y) - sample(mur, x - e, y), gy = sample(mur, x, y + e) - sample(mur, x, y - e), l = Math.hypot(gx, gy) || 1; out.x = gx / l; out.y = gy / l; return out; };
+  }
+  T.surfaceAt = (x, y, i) => {
+    if (T.haut && T.haut[i]) return SURF.ROAD;
     if (sample(road, x, y) < 0.2) return T.iceAt && T.iceAt(x, y) ? SURF.ICE : SURF.ROAD;
     if (sample(dirt, x, y) < 0) return SURF.DIRT;
     return SURF.SHOULDER;
@@ -220,11 +242,12 @@ export function buildTrack(def, opts = {}) {
     for (let i = 0; i < c; i++) { const s = (0.12 + i * 0.86 / c + R() * 0.05) * len, p = T.at(s, R.range(-3.5, 3.5)); T.iceSpots.push({ x: p.x, y: p.y, r: R.range(2, 3), a: p.a }); }
     T.iceAt = (x, y) => T.iceSpots.some((q) => (x - q.x) ** 2 + (y - q.y) ** 2 < q.r * q.r * 0.8);
   }
+  if (O && T.iceSpots) T.iceSpots = T.iceSpots.filter((q) => { for (let i = 0; i < n; i++) if (O.occupe[i] && Math.hypot(q.x - px[i], q.y - py[i]) < q.r + 4) return false; return true; });
   // tremplins
   T.ramps = (def.ramps || []).map((f) => {
     const ff = rev ? 1 - f : f, s = ff * len, p = T.at(s, 0);
     return { s, x: p.x, y: p.y, a: p.a, w: 4.2, l: 5.5 };
-  });
+  }).filter((r) => { const i = Math.round(r.s / ds); return !O || ![-10, -5, 0, 5, 10].some((q) => T.occupe(i + q)); });
   // emplacements des bonus : répartis, hors de la grille et des tremplins
   T.pickups = [];
   const kinds = ['cash', 'cash', 'fix', 'cash', 'ammo', 'cash', 'nitro', 'cash'];
@@ -234,7 +257,7 @@ export function buildTrack(def, opts = {}) {
     if (T.ramps.some((r) => Math.abs(r.s - s) < 16)) continue;
     const j = Math.floor(s / ds) % n, m = hw[j] - 1.8;
     const p = T.at(s, R.range(-m, m));
-    T.pickups.push({ kind: kinds[i % kinds.length], x: p.x, y: p.y, s });
+    T.pickups.push({ kind: kinds[i % kinds.length], x: p.x, y: p.y, s, i: p.i });
   }
   for (const c of cuts) { const p = c.pts[c.pts.length >> 1]; T.pickups.push({ kind: 'cash', x: p[0], y: p[1], big: true, s: nearest(p[0], p[1]) * ds }); }
   if (ar) { // bonus éparpillés, départ en cercle face au centre, plan plein
