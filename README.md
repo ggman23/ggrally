@@ -29,7 +29,8 @@ L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent d
 | Combat libre | Une course armée, un duel à la distance ou une livraison, avec n'importe quel engin sur n'importe quel circuit |
 | Grand Prix | Course pure, sans armes, sur 76 circuits, avec ou sans qualifications. Pilotage seul : ni essence ni usure |
 | Championnat | Saison 2026, légendes, rallye, raid ou circuits courts, avec points et améliorations |
-| Contre-la-montre | 1 à 100 tours, fantôme du meilleur tour et de la meilleure course, 1 à 8 joueurs à tour de rôle, championnat chrono |
+| Contre-la-montre | 1 à 100 tours, fantôme du meilleur tour et de la meilleure course, analyse virage par virage, 1 à 8 joueurs à tour de rôle, championnat chrono |
+| Contre soi-même | Chaque tour bouclé reste en piste : ta propre voiture, bien solide, refait ton chemin en boucle. Trois vies |
 | Endurance | Météo changeante, pneus, essence et arrêts aux stands |
 | Démolition | Aucun sens de circulation : le dernier qui roule a gagné |
 | Adresse | Dix parcours au chronomètre, médailles calculées pour chaque engin |
@@ -45,6 +46,18 @@ L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent d
 ![Poursuite de nuit](docs/poursuite.jpg)
 ![Football](docs/foot.jpg)
 ![Un bus scolaire à Monza](docs/bus-monza.jpg)
+
+## Chrono
+
+- **Analyse du tour** : après un essai, ou depuis le record. La carte du circuit se colore, vert où tu gagnes, rouge hachuré où tu perds. Chaque virage a son écart, sa trajectoire, ses vitesses, son point de freinage et un conseil en une phrase
+- **Le moniteur** : un pilote artificiel dans la même voiture, sur le même circuit. Il sert de référence quand tu n'as pas encore de record, et son fantôme peut rouler avec toi
+- **Travailler ce virage** : le même virage en boucle, avec l'élan, l'écart à chaque passage et ton meilleur
+- **En piste** : trois secteurs, l'écart annoncé à la sortie de chaque virage, la petite carte qui se colore derrière toi. Tout se coupe
+- **Contre soi-même** : tes anciens tours roulent dans ton sens, à contresens ou dans les deux. Un temps maximum par tour, une vie rendue tous les cinq tours, une version sans fin
+
+![Analyse du tour](docs/analyse.jpg)
+![Un virage de près](docs/virage.jpg)
+![Contre soi-même](docs/contre-soi.jpg)
 
 ## Piste vivante
 
@@ -135,7 +148,7 @@ npm run build
 
 L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-tools 35.0.1). La clé de signature n'est pas dans le dépôt : une mise à jour doit être signée avec la même clé, sinon Android oblige à désinstaller l'ancienne version.
 
-`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js` et `js/atelier.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js` et `js/uigarage.js`, le son synthétisé dans `js/audio.js`.
+`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/doubles.js` et `js/atelier.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js` et `js/uichrono.js`, le son synthétisé dans `js/audio.js`.
 
 ## Idées pour la suite
 

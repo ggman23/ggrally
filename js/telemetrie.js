@@ -42,7 +42,8 @@ export const memeCircuit = (x, T) => !!x && Math.abs(x.len - T.len) < 0.6 && x.t
 // Un ancien fantôme ne contient que des positions : vitesse et trajectoire s'en déduisent, pas les pédales.
 export function deFantome(g, T, time) {
   if (!g?.ok) return null; const n = points(T), x = { ...vierge(n), len: T.len, time, arret: false, muet: true }, at = (s) => g.timeAt(s) ?? time; let t = 0;
-  for (let k = 0; k < n; k++) { const s = k * PAS; t = x.t[k] = Math.max(t, clamp(at(s), 0, time)); const a = Math.max(0, s - 9), b = Math.min(T.len, s + 9); x.v[k] = clamp((b - a) / Math.max(0.02, Math.min(time, at(b)) - at(a)), 0, 110); const q = g.at(at(s)); x.o[k] = T.offsetAt(q.i, q.x, q.y); } x.arret = x.v[1] < Math.max(...x.v) * 0.3; return x;
+  for (let k = 0; k < n; k++) { const s = k * PAS; t = x.t[k] = Math.max(t, clamp(at(s), 0, time)); // vitesse sur la trajectoire vraiment suivie, lissée sur trois relevés
+    const v = at(s), w = (d) => g.at(clamp(v + d, g.t0, g.end - 0.01)).v; x.v[k] = clamp((w(-0.2) + 2 * w(0) + w(0.2)) / 4, 0, 110); const q = g.at(v); x.o[k] = T.offsetAt(q.i, q.x, q.y); } x.arret = x.v[1] < Math.max(...x.v) * 0.3; return x;
 }
 
 // Le moniteur : un pilote artificiel sans adversaire, dans la même voiture. Avance par petits bouts pour ne rien figer.

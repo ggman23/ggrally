@@ -5,8 +5,7 @@ import { clamp, wrapAngle, fmtTime } from './util.js';
 const PAS = 2.5, MAX = 16; export const VIES = 3;
 export const SENS = { deux: ['Les deux', 'Un tour sur deux, il roule à contresens.'], meme: ['Dans ton sens', 'Tes anciens tours traînent devant toi.'], face: ['À contresens', 'Tu te croises toi-même, de face.'] };
 // part de ta vitesse à laquelle roulent les doubles : ils doivent gêner, pas surprendre
-const ALLURE = { meme: 0.34, face: 0.36 }, DELAI = [1.95, 1.6, 1.42, 1.28], VIF = [0.78, 1, 1.12, 1.25];
-const vdc = (k) => { let q = 0, b = 0.5; while (k) { if (k & 1) q += b; k >>= 1; b /= 2; } return q; }; // 1/2, 1/4, 3/4, 1/8…
+const ALLURE = { meme: 0.34, face: 0.29 }, DELAI = [1.95, 1.6, 1.42, 1.28], VIF = [0.78, 1, 1.12, 1.25];
 export const TEINTES = ['#35b6ff', '#ff8a1f', '#9be15d', '#ff5fa2', '#b48bff', '#ffd23d', '#38d6b8', '#ff6b4a'];
 const rvb = (h) => [1, 3, 5].map((i) => parseInt(String(h).slice(i, i + 2), 16) || 0), loin = (a, b) => { const p = rvb(a), q = rvb(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
 
@@ -17,9 +16,11 @@ export class Doubles {
   }
   neuf() { this.S = []; this.sp = this.P.prog; }
   // un relevé tous les deux mètres et demi, le long du chemin vraiment suivi
-  noter() { const P = this.P; if (P.prog < this.sp && this.S.length) return; if (P.air && P.z > 1) return; this.S.push([P.x, P.y, P.a, Math.max(0, P.vf)]); this.sp = P.prog + PAS; }
+  noter() { const P = this.P; if (P.prog < this.sp && this.S.length) return; if (P.air && P.z > 1) return; this.S.push([P.x, P.y, P.a, Math.max(0, P.vf), P.prog]); this.sp = P.prog + PAS; }
   // transforme un tour en circuit fermé, parcouru en un temps connu
   creer(S, k) {
+    // la grille est avant la ligne : le premier tour se recouvre un peu, on coupe ce qui dépasse
+    if (S.length) { const fin = S[0][4] + this.T.len - PAS * 0.4; S = S.filter((q) => q[4] < fin); }
     const n = S.length; if (n < 12) return null; const X = new Float32Array(n), Y = new Float32Array(n), A = new Float32Array(n), t = new Float32Array(n + 1), vm = S.reduce((s, q) => s + q[3], 0) / n; const f = Math.min(14, n >> 2), dx = S[0][0] - S[n - 1][0], dy = S[0][1] - S[n - 1][1], recolle = Math.hypot(dx, dy) < 40; for (let i = 0; i < n; i++) { X[i] = S[i][0]; Y[i] = S[i][1]; }
     if (recolle) { const ca = Math.cos(S[0][2]), sa = Math.sin(S[0][2]), lat = -dx * sa + dy * ca; for (let i = 0; i < f; i++) { const w = (i + 1) / f, j = n - f + i, s = w * w * (3 - 2 * w); X[j] -= sa * lat * s; Y[j] += ca * lat * s; } }
     for (let i = 0; i < n; i++) { const a = (i + n - 1) % n, b = (i + 1) % n; A[i] = Math.atan2(Y[b] - Y[a], X[b] - X[a]); } let s = 0; for (let i = 0; i < n; i++) { const b = (i + 1) % n; t[i] = s; s += Math.hypot(X[b] - X[i], Y[b] - Y[i]) / clamp(S[i][3], vm * 0.55, vm * 1.6); } t[n] = s;
@@ -28,6 +29,11 @@ export class Doubles {
   }
   // place le double à la fraction f de sa boucle
   poser(d, f) { d.u = (((f % 1) + 1) % 1) * d.t[d.n]; d.j = 0; this.avancer(d, 0); d.i = this.T.nearestIdx(d.x, d.y); d.px = d.x; d.py = d.y; d.pa = d.a; }
+  // il entre en piste loin du joueur, et le plus loin possible des doubles qui roulent dans le même sens :
+  // tous mettent le même temps à boucler, l'écart de départ se garde
+  place(d) {
+    const L = this.L.filter((q) => q !== d && q.sens === d.sens), n = this.T.n, e = (a, b) => { const x = Math.abs(a - b) % n; return Math.min(x, n - x) / n; }; let bf = 0.5, bk = -1; for (let k = 0; k <= 28; k++) { const f = 0.22 + k * 0.02; this.poser(d, f); const m = Math.min(e(d.i, this.P.i) * 0.6, ...L.map((q) => e(d.i, q.i))); if (m > bk + 1e-6) { bk = m; bf = f; } } this.poser(d, bf);
+  }
   avancer(d, dt) {
     const tot = d.t[d.n]; d.u += dt * d.e * d.sens; if (d.u >= tot) d.u -= tot; if (d.u < 0) d.u += tot; while (d.j < d.n - 1 && d.t[d.j + 1] <= d.u) d.j++; while (d.j > 0 && d.t[d.j] > d.u) d.j--; const a = d.j, b = (a + 1) % d.n, w = clamp((d.u - d.t[a]) / Math.max(1e-6, d.t[a + 1] - d.t[a]), 0, 1), x = d.X[a] + (d.X[b] - d.X[a]) * w, y = d.Y[a] + (d.Y[b] - d.Y[a]) * w; if (dt) d.v = Math.hypot(x - d.x, y - d.y) / dt; d.x = x; d.y = y; d.a = wrapAngle(d.A[a] + wrapAngle(d.A[b] - d.A[a]) * w + (d.sens < 0 ? Math.PI : 0));
   }
@@ -43,7 +49,7 @@ export class Doubles {
     const lap = Math.floor((P.prog + 1e-6) / T.len); if (lap > this.n) {
       const t = r.time - this.t0; this.t0 = r.time; this.der = t; this.top = Math.min(this.top ?? 1e9, t); this.n = lap; this.J.push({ n: lap, t, sens: 0, choc: 0, teinte: null }); if (this.but && lap >= this.but) { this.g.end(true, 'Tu t\'es semé !', `${lap} tours en ${fmtTime(r.time)}`); return; }
       if (lap % 5 === 0 && this.vies < VIES) { this.vies++; r.emit('vie', { n: this.vies, tour: lap }); }
-      const d = this.creer(this.S, lap); this.neuf(); this.reste = this.max; if (d) { if (this.L.length >= MAX) this.L.shift(); this.L.push(d); Object.assign(this.J[lap - 1], { sens: d.sens, teinte: d.teinte }); this.poser(d, 0.28 + 0.44 * vdc(lap)); } r.emit('tourdouble', { n: lap, t, d });
+      const d = this.creer(this.S, lap); this.neuf(); this.reste = this.max; if (d) { if (this.L.length >= MAX) this.L.shift(); this.L.push(d); Object.assign(this.J[lap - 1], { sens: d.sens, teinte: d.teinte }); this.place(d); } r.emit('tourdouble', { n: lap, t, d });
     }
   }
   hud() { const r = this.r; return [{ vies: this.vies, sur: VIES, t: '', sub: this.vies > 1 ? `${this.vies} vies` : 'Dernière vie', warn: this.vies < 2 }, { t: this.but ? `${Math.min(this.but, this.n + 1)}/${this.but}` : `${this.n + 1}`, sub: this.L.length ? `${this.L.length} double${this.L.length > 1 ? 's' : ''}` : 'La voie est libre', big: true }, { t: Math.max(0, this.reste).toFixed(this.reste < 10 ? 1 : 0).replace('.', ','), sub: 's pour boucler', warn: this.reste < 6 && r.time > 1 }]; }
