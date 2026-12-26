@@ -44,7 +44,13 @@ export const RACERS = [
 // Les voitures de la Ferraille, désarmées, roulent aussi en course pure.
 export const FERRAILLE = CARS.map((c) => ({ ...c, cls: 'ferraille', kmh: 4.6, off: 0.3, brk: 46, df: 0, race: true, plain: c }));
 export const ALL = [...RACERS, ...FERRAILLE];
-export const racerById = (id) => ALL.find((c) => c.id === id);
+// Voitures du garage personnel et voiture de carrière, branchées par atelier.js.
+const GARAGE = new Map();
+export const setGarage = (L) => { GARAGE.clear(); for (const c of L) GARAGE.set(c.id, c); };
+export const garageCars = () => [...GARAGE.values()].filter((c) => c.pieces || c.carriere);
+export const racerById = (id) => GARAGE.get(id) || ALL.find((c) => c.id === id);
+// Effet des pièces montées sur les qualités d'origine.
+const regler = (s, k) => (k ? { ...s, vmax: s.vmax * k.v, acc: s.acc * k.a, grip: s.grip * k.g, brk: (s.brk || 46) * k.b, df: (s.df || 0) + k.df, hp: s.hp * k.hp, mass: s.mass * k.mass, off: k.off, nit: k.nit } : s);
 export const CLASSES = {
   f1: { name: 'Monoplaces', cat: ['f1', 'legende'] }, endu: { name: 'Endurance', cat: ['legende', 'f1'] }, gt: { name: 'GT', cat: ['legende', 'f1'] }, route: { name: 'De la rue', cat: ['f1', 'legende', 'rallye'] },
   camion: { name: 'Camions', cat: ['f1', 'legende'] }, rallye: { name: 'Rallye', cat: ['rallye'] }, raid: { name: 'Rallye-raid', cat: ['raid', 'rallye'] }, ferraille: { name: 'Ferraille', cat: ['ferraille', 'f1', 'legende'] },
@@ -62,7 +68,8 @@ export const TUNE0 = { engine: 0, tires: 0, brakes: 0, boost: 0 };
 // elle reprend sa vraie place dans la hiérarchie : [pointe, reprises, tenue, freins].
 const GRAND = [4.6 / 6, 0.38, 0.29, 0.5];
 export const kmhDe = (car, big) => (big && (car.plain || !car.kmh) ? 6 : car.kmh || 4.6);
-export function raceStats(car, up = {}, big = false) {
+export const raceStats = (car, up = {}, big = false) => regler(origine(car, up, big), car.k);
+function origine(car, up, big) {
   if (car.plain) { const [mv, ma, mg, mb] = big ? GRAND : [1, 1, 1, 1], s = carStats(car.plain, { engine: 2, tires: 2, armor: 0, gun: 0 }), e = up.engine || 0, t = up.tires || 0; return { ...s, vmax: s.vmax * (1 + 0.012 * e) * mv, acc: s.acc * (1 + 0.035 * e) * ma, grip: s.grip * (1 + 0.022 * t) * mg, brk: 46 * (1 + 0.05 * (up.brakes || 0)) * mb, df: 0.03 * (up.boost || 0), hp: 100, off: car.off }; }
   const e = up.engine || 0, t = up.tires || 0, b = up.brakes || 0, a = up.boost || 0;
   // les petits circuits sont à l'échelle du jeu d'origine : tout y est deux fois plus vif
@@ -71,9 +78,10 @@ export function raceStats(car, up = {}, big = false) {
 }
 
 // Même véhicule, mais avec de la tôle à perdre et parfois une mitrailleuse : combat, poursuite, règles.
-export function fightStats(car, up = {}, big = false) {
+export const fightStats = (car, up = {}, big = false) => regler(combat(car, up, big), car.k);
+function combat(car, up, big) {
   if (car.plain) { const s = carStats(car.plain, up); return big ? { ...s, vmax: s.vmax * GRAND[0], acc: s.acc * GRAND[1], grip: s.grip * GRAND[2], brk: 46 * GRAND[3], off: car.off } : { ...s, off: car.off }; }
-  const s = raceStats(car, { engine: up.engine || 0, tires: up.tires || 0, brakes: 2, boost: 1 }, big), g = carStats(CARS[0], { gun: up.gun || 0 }); return { ...s, hp: clamp(55 + 55 * car.mass, 70, 280) * (1 + 0.24 * (up.armor || 0)), gun: g.gun, gunDmg: g.gunDmg, gunRate: g.gunRate };
+  const s = origine(car, { engine: up.engine || 0, tires: up.tires || 0, brakes: 2, boost: 1 }, big), g = carStats(CARS[0], { gun: up.gun || 0 }); return { ...s, hp: clamp(55 + 55 * car.mass, 70, 280) * (1 + 0.24 * (up.armor || 0)), gun: g.gun, gunDmg: g.gunDmg, gunRate: g.gunRate };
 }
 
 // Plateau : les seize de la Ferraille, puis des renforts venus d'ailleurs.

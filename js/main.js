@@ -13,12 +13,13 @@ import { Post } from './render/post.js';
 import { RaceView } from './render/raceview.js';
 import { Garage } from './render/garage.js';
 import { gapTxt } from './uimodes.js';
-import { PartiesUI } from './uiparties.js';
+import { GarageUI } from './uigarage.js';
 import { Parties } from './parties.js';
 import { CAMS } from './ui.js';
 import { Ghost, Recorder } from './ghost.js';
 import * as M from './modes.js';
 import { racerById, raceStats, kmhDe } from './data/race.js';
+import { brancher } from './atelier.js';
 import { TYRES } from './endurance.js';
 import { makeProfile } from './ai.js';
 import { Input } from './input.js';
@@ -38,7 +39,7 @@ class App {
     this.opts = loadOptions(); this.career = loadCareer(); this.pro = loadPro(); this.dl = globalThis.claude?.use?.('downloads')?.catch(() => null) ?? null; this.sound = new Sound(this.opts); this.input = new Input(this.opts); this.mode = null; this.busy = false; this.paused = false; this.acc = 0; this.slow = 1; this.tracks = {}; this.ft = 0; this.fn = 0; this.hudCache = {};
     this.input.on.key = (k, e, rep) => this.key(k, e, rep); this.input.on.mode = (v) => this.touchMode(v); this.input.bind($('#touch')); this.touchMode(this.input.isTouch);
     this.r = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, powerPreference: 'high-performance', stencil: false }); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.info.autoReset = true;
-    this.post = new Post(this.r); this.scale = 1; this.q = this.pickQuality(); this.view = new RaceView(this.r, this.post, this.q); this.ui = new PartiesUI(this); this.bindHud(); this.applyOptions(); this.resize();
+    this.post = new Post(this.r); this.scale = 1; this.q = this.pickQuality(); this.view = new RaceView(this.r, this.post, this.q); this.ui = new GarageUI(this); this.bindHud(); this.applyOptions(); this.resize();
     addEventListener('resize', () => this.resize()); addEventListener('orientationchange', () => setTimeout(() => this.resize(), 250));
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.mode === 'race' && !this.done) this.pause(); this.sound.ctx?.suspend(); } else this.sound.ctx?.resume(); });
     for (const ev of ['pointerup', 'keydown', 'touchend']) addEventListener(ev, () => this.sound.unlock(), { passive: true }); $('#h-pause').addEventListener('click', () => this.pause());
@@ -46,7 +47,9 @@ class App {
   }
   // le profil porte aussi les circuits dessinés : ils entrent dans la liste des lieux avec lui
   get pro() { return this.prof; }
-  set pro(p) { this.prof = p; setCustom(p.tracks); for (const k of Object.keys(this.tracks || {})) if (k.startsWith('p-')) delete this.tracks[k]; this.ui?.relire(); }
+  set pro(p) { this.prof = p; this.autos(); setCustom(p.tracks); for (const k of Object.keys(this.tracks || {})) if (k.startsWith('p-')) delete this.tracks[k]; this.ui?.relire(); }
+  // les voitures du garage entrent dans la liste des engins, avec celle de la carrière
+  autos() { if (this.prof) brancher(this.prof, this.career); }
   pickQuality() { return QUAL[this.opts.quality] || (coarse ? QUAL.medium : QUAL.high); }
   resize() {
     const w = innerWidth, h = innerHeight, max = Math.min(devicePixelRatio || 1, this.q.dpr); this.r.setPixelRatio(max * this.scale); this.r.setSize(w, h, false); this.post.set(this.q.samples, this.q.bloom); if (this.view.world) this.view.resize(); if (this.garage) this.garageShift();
@@ -55,9 +58,9 @@ class App {
     const o = this.opts; saveOptions(o); this.sound.volumes(); this.view.opts.camera = o.camera; this.view.opts.camBig = o.camBig; this.view.opts.tags = o.tags; this.view.opts.ghosts = o.ghosts; if (this.mode === 'race') { this.camClass(); this.guide(); } $('#touch').style.setProperty('--k', o.size); $('#hud').style.setProperty('--ho', o.hud); $('#touch').classList.toggle('swap', o.swap); if (k === 'quality') { this.q = this.pickQuality(); this.view.q = this.q; this.scale = 1; this.resize(); }
   }
   touchMode(v) { document.body.classList.toggle('touch', v); if (this.view) this.view.touch = v; $('#touch').hidden = !(v && this.mode === 'race' && !this.paused && !this.done); }
-  save() { this.career.t = Date.now(); saveCareer(this.career); }
+  save() { this.career.t = Date.now(); saveCareer(this.career); this.autos(); }
   // reprend une carrière venue d'un autre appareil
-  adopt(c) { if (this.mode === 'race' && this.offer?.kind === 'career') { this.later = c; return; } this.career = c; localSave(c); const s = this.ui.screen; if (s === 'title') this.ui.title(); else if (s === 'hub') this.toHub(); else if (s === 'profile') this.toTitle(); }
+  adopt(c) { if (this.mode === 'race' && this.offer?.kind === 'career') { this.later = c; return; } this.career = c; localSave(c); this.autos(); const s = this.ui.screen; if (s === 'title') this.ui.title(); else if (s === 'hub') this.toHub(); else if (s === 'profile') this.toTitle(); }
   fullscreen() { if (NATIVE) return; const d = document; try { if (d.fullscreenElement) { d.exitFullscreen(); return; } const p = d.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); p?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch { /* refusé par le navigateur */ } }
   track(id, rev) { const k = id + !!rev, d = placeById(id); if (!this.tracks[k]) { const L = Object.keys(this.tracks); if (L.length > 5) delete this.tracks[L[0]]; this.tracks[k] = (d.big ? buildBig : buildTrack)(d, { reverse: rev }); } return this.tracks[k]; }
   fade(on) { $('#fade').classList.toggle('on', on); return new Promise((r) => setTimeout(r, on ? 340 : 20)); }
@@ -71,10 +74,10 @@ class App {
     this.hud(false); this.sound.music('menu'); this.ui.title(); if (this.mode === 'demo' && this.view.world) return; this.busy = true; await this.fade(true); this.view.watch = null; await this.demo(); this.busy = false; this.fade(false);
   }
   ensureGarage() { this.garage ||= new Garage(this.r, this.post, this.q); if (this.mode !== 'garage') { this.view.dispose(); this.race = null; } this.mode = 'garage'; this.garageShift(); this.sound.music('menu'); this.hud(false); this.done = false; }
-  garageShift() { const p = innerWidth < innerHeight; this.garage.shift = p ? [0, -0.27] : [-0.25, 0.02]; this.garage.zoom = p ? 1 : innerHeight < 480 ? 1.1 : 1.16; }
+  garageShift(large = false) { const p = innerWidth < innerHeight; this.garage.shift = p ? [0, -0.27] : [-0.25, 0.02]; this.garage.zoom = p ? (large ? 1.22 : 1) : innerHeight < 480 ? 1.1 : 1.16; }
   async toHub() { this.offers = C.offers(this.career); if (this.career.health < 0.7) this.ui.tab = 'shop'; else if (!this.ui.tab) this.ui.tab = 'race'; await this.swap(() => { this.ensureGarage(); this.refreshGarage(); this.ui.hub(); }); }
   async swap(fn) { if (this.mode === 'garage') { fn(); return; } this.busy = true; await this.fade(true); fn(); this.busy = false; this.fade(false); }
-  refreshGarage() { const c = this.career; this.garage.show(carById(c.car), { color: c.color, color2: c.color2, pattern: c.pattern, num: c.num, up: { ...c.up }, spikes: c.items.spikes, damage: clamp(1.02 - c.health * 1.05, 0, 0.9) }); }
+  refreshGarage(doux = false) { const c = this.career; this.garage.show(carById(c.car), { color: c.color, color2: c.color2, pattern: c.pattern, num: c.num, name: c.name, look: c.look, up: { ...c.up }, spikes: c.items.spikes, damage: clamp(1.02 - c.health * 1.05, 0, 0.9) }, doux); }
   toProfile() { const R = Math.random; this.ui.draft = { name: this.career?.name || 'Pilote', color: '#d9280f', color2: '#f3efe6', pattern: 'bandes', num: 1 + Math.floor(R() * 98) }; this.swap(() => { this.ensureGarage(); this.previewDraft(); this.ui.profile(); }); }
   previewDraft() { const d = this.ui.draft; this.garage.show(CARS[0], { color: d.color, color2: d.color2, pattern: d.pattern, num: d.num, up: {} }); }
   createCareer(d) { this.career = C.newCareer({ ...d, name: d.name.trim() || 'Pilote' }); this.save(); this.ui.tab = 'race'; this.toHub(); }
@@ -105,11 +108,14 @@ class App {
   camKey(big = this.race?.track.big) { return big ? 'camBig' : 'camera'; }
 
   // --- courses sans armes, chronos, démolition --------------------------------
-  savePro() { this.pro.t = Date.now(); savePro(this.pro); }
-  me() { const c = this.career; return { name: c?.name || 'Pilote', color: c?.color || '#d9280f', color2: c?.color2 || '#f3efe6', pattern: c?.pattern || 'bandes', num: c?.num ?? 9 }; }
+  savePro() { this.pro.t = Date.now(); savePro(this.pro); this.autos(); }
+  // couleurs du pilote ; une voiture du garage apporte sa propre peinture
+  previewAuto(d, doux = false) { if (this.mode !== 'garage') return; const l = d.look; this.garage.show(d, { ...this.me(), color: l.c1, color2: l.c2, pattern: l.pat, num: l.num, look: l, up: {}, pure: true }, doux); }
+  oublier(L) { for (const k of L) vault.del(k); }
+  me(id) { const c = this.career, l = id && racerById(id)?.look, m = { name: c?.name || 'Pilote', color: c?.color || '#d9280f', color2: c?.color2 || '#f3efe6', pattern: c?.pattern || 'bandes', num: c?.num ?? 9 }; return l ? { ...m, color: l.c1, color2: l.c2, pattern: l.pat, num: l.num, look: l } : m; }
   toModes(m, champ = false) { this.swap(() => { this.ensureGarage(); this.ui.m = m; if (champ) this.ui.champ(); else this.ui.setup(m); }); }
-  previewPure(id, tint = null) { if (this.mode !== 'garage') return; this.garage.show(racerById(id), { ...this.me(), ...(tint ? { color: tint } : {}), up: {}, pure: true }); }
-  mine(id, up, big, x = {}) { const car = racerById(id); return { isPlayer: true, did: 'me', ...this.me(), car, up: { ...up, gun: 0, armor: 0 }, stats: raceStats(car, up, big), skill: 0.92, aggr: 0.4, ...x }; }
+  previewPure(id, tint = null) { if (this.mode !== 'garage') return; this.garage.show(racerById(id), { ...this.me(id), ...(tint ? { color: tint } : {}), up: {}, pure: true }); }
+  mine(id, up, big, x = {}) { const car = racerById(id); return { isPlayer: true, did: 'me', ...this.me(id), car, up: { ...up, gun: 0, armor: 0 }, stats: raceStats(car, up, big), skill: 0.92, aggr: 0.4, ...x }; }
   // les plus rapides devant, le joueur au milieu du plateau
   gridUp(L, me, at = 0.55) { const E = L.slice().sort((a, b) => (b.skill || 0) - (a.skill || 0)); E.splice(Math.round(E.length * at), 0, me); return E.map((e, i) => ({ ...e, slot: i })); }
   startPure(o) {

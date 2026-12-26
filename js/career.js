@@ -3,6 +3,7 @@ import { rng, clamp } from './util.js';
 import { CARS, BOSS_CAR, UPGRADES, carById, carStats, carValue, upgradePrice, itemPrice, ARMOIRE } from './data/cars.js';
 import { DRIVERS, BOSS } from './data/drivers.js';
 import { TRACKS } from './data/tracks.js';
+import { cleanLook } from './atelier.js';
 
 export const TIERS = {
   1: { name: 'Petite série', prize: [900, 560, 360, 180, 90, 0], pts: [5, 3, 2, 1, 0, 0], unit: 45, kill: 250, need: 0 },
@@ -19,6 +20,8 @@ export function newCareer(p = {}) {
     stats: { races: 0, wins: 0, kills: 0, earned: 0, wrecked: 0 }, best: {}, champion: 0, level: 0, seen: {},
   };
 }
+// Décoration de la voiture : jante, néon, plaque et autocollants. Couleurs et numéro restent dans la carrière.
+export const decor = (l) => { const { jante, neon, plaque, st } = cleanLook(l); return { jante, neon, plaque, st }; };
 // Répare une sauvegarde incomplète ou ancienne plutôt que de la refuser.
 export function sanitize(c) {
   if (!c || typeof c !== 'object' || !c.car) return null;
@@ -28,6 +31,7 @@ export function sanitize(c) {
   for (const k of ['cash', 'pts', 'round', 'seed', 't', 'health']) if (!Number.isFinite(o[k])) o[k] = n[k];
   o.health = clamp(o.health, 0, 1); o.name = String(o.name).slice(0, 16); o.num = clamp(o.num | 0, 0, 99);
   for (const k of ['color', 'color2']) if (!/^#[0-9a-f]{6}$/i.test(o[k])) o[k] = n[k];
+  if (o.look && typeof o.look === 'object') o.look = decor(o.look); else delete o.look;
   const I = o.items; I.mines = clamp(I.mines | 0, 0, 8); if (!ARMOIRE[I.arme]) I.arme = 'mine'; I.armes = Object.fromEntries(Object.entries(I.armes && typeof I.armes === 'object' ? I.armes : {}).filter(([k]) => ARMOIRE[k] && k !== 'mine').map(([k, v]) => [k, clamp(v | 0, 0, 8)]));
   return o;
 }
@@ -94,7 +98,7 @@ export const charges = (c, k = c.items.arme || 'mine') => (k === 'mine' ? c.item
 const ranger = (c, k, n) => { n = clamp(Math.round(n), 0, 8); if (k === 'mine') c.items.mines = n; else (c.items.armes ||= {})[k] = n; };
 export const chooseArm = (c, k) => { if (!ARMOIRE[k]) return false; c.items.arme = k; c.t = Date.now(); return true; };
 export function mySetup(c) {
-  const car = carById(c.car); return { isPlayer: true, did: 'me', name: c.name, color: c.color, color2: c.color2, pattern: c.pattern, num: c.num, car, up: { ...c.up }, stats: carStats(car, c.up), health: Math.max(0.35, c.health), mines: charges(c), arme: c.items.arme || 'mine', spikes: c.items.spikes, fuel: c.items.fuel, kit: c.items.kit, skill: 0.9, aggr: 0.6 };
+  const car = carById(c.car); return { isPlayer: true, did: 'me', name: c.name, color: c.color, color2: c.color2, pattern: c.pattern, num: c.num, look: c.look, car, up: { ...c.up }, stats: carStats(car, c.up), health: Math.max(0.35, c.health), mines: charges(c), arme: c.items.arme || 'mine', spikes: c.items.spikes, fuel: c.items.fuel, kit: c.items.kit, skill: 0.9, aggr: 0.6 };
 }
 export function entrants(c, offer) {
   const R = rng(c.seed + c.round * 31 + offer.tier * 7), L = offer.duel ? [{ did: 'boss', name: BOSS.name, color: BOSS.color, color2: '#ffb000', pattern: 'rivets', num: 0, car: BOSS_CAR, up: { engine: 2 + c.level, tires: 2 + c.level, armor: Math.min(4, c.level), gun: 3 }, stats: carStats(BOSS_CAR, { engine: c.level, tires: c.level, armor: c.level, gun: 3 }), skill: 1, aggr: 1, mines: 6, spikes: true }] : offer.rivals.map((id, i) => rivalSetup(id, offer.tier, c, i, R));

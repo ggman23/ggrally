@@ -146,7 +146,7 @@ export class Race {
     c.boosting = false;
     if (!c.air && !c.dead) {
       if (ctl.turbo && c.nitro > 0 && !c.finished) {
-        c.boosting = true; c.nitro = Math.max(0, c.nitro - dt * (c.fuel ? 14 : 27));
+        c.boosting = true; c.nitro = Math.max(0, c.nitro - dt * (c.fuel ? 14 : 27) * (c.st.nit || 1));
         if (this.pure) { vmax *= 1.075; acc *= 1.4; } else { vmax *= 1.27; acc *= 1.75; }
         if (c.fuel && c.hp > c.hpMax * 0.15) c.hp -= dt * 1.1;
       } else c.nitro = Math.min(100, c.nitro + dt * (this.pure ? (ctl.brake > 0 && vf > 12 ? 13 : 3.4) : 1.6));

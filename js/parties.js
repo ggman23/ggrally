@@ -17,7 +17,7 @@ const EPREUVE = { tenir: 'Cavale', semer: 'Cavale', butin: 'Braquage', police: '
 export const Parties = {
   // --- parties à règles : { mix, x: { from, id, defi, hasard } }
   startMix(mix, x = {}) {
-    const m = cleanMix(mix), big = !!placeById(m.place).big, seed = x.defi ? hashStr('grille/' + x.defi) >>> 1 : hasard(), B = buildMix(m, big, this.me(), seed); this.busy = true;
+    const m = cleanMix(mix), big = !!placeById(m.place).big, seed = x.defi ? hashStr('grille/' + x.defi) >>> 1 : hasard(), B = buildMix(m, big, this.me(m.car), seed); this.busy = true;
     return this.launch({ kind: 'mix', track: m.place, reverse: m.rev, laps: B.opts.laps, mix: m, x, nuit: B.nuit, inverse: B.inverse }, B.E, B.opts);
   },
   startDefi() { const k = dayKey(); return this.startMix(dailyMix(k), { from: 'defi', defi: k }); },
@@ -35,7 +35,7 @@ export const Parties = {
   doubler() { this.race.rules.more(); this.resume(); this.msg('Quitte ou double', 'gold', 1500); },
 
   // --- jeux : football, quilles, adresse
-  startGame(j) { const g = { ...j }, B = buildGame(g, this.me(), hasard()); this.busy = true; return this.launch({ kind: 'jeu', track: B.track, reverse: false, laps: 1, jeu: g }, B.E, B.opts); },
+  startGame(j) { const g = { ...j }, B = buildGame(g, this.me(g.car), hasard()); this.busy = true; return this.launch({ kind: 'jeu', track: B.track, reverse: false, laps: 1, jeu: g }, B.E, B.opts); },
   endGame(o) {
     const r = this.race, g = r.rules.game, p = r.player, pro = this.pro, j = o.jeu, out = {}; if (!p.gone) {
       if (j.jeu === 'adresse') { const e = exoById(j.exo), par = exoPar(e, p.st, p.car), m = exoMedals(par); out.done = !!r.rules.done?.win; out.t = g.total; out.pen = g.pen; out.medals = m; out.old = pro.adr[`${j.exo}|${j.car}`] || null; out.m = out.done ? m.findIndex((q) => out.t <= q) : -1; if (out.done) { out.rec = M.putExo(pro, j.exo, j.car, out.t, out.pen, out.m); const was = out.old?.m ?? -1; if (out.m >= 0 && (was < 0 || out.m < was)) { out.prize = [2500, 1500, 800][out.m] - (was >= 0 ? [2500, 1500, 800][was] : 0); pro.cash += out.prize; } } }
@@ -81,5 +81,5 @@ export const Parties = {
       case 'fin': if (e.title && !me.dead) S(e.title, e.win ? 'gold' : 'bad', 2600); break;
     }
   },
-  previewMix(m) { if (this.mode !== 'garage') return; this.garage.show(racerById(m.car), { ...this.me(), up: m.arms ? { engine: 2, tires: 2, armor: 2, gun: 2 } : {}, pure: false }); },
+  previewMix(m) { if (this.mode !== 'garage') return; this.garage.show(racerById(m.car), { ...this.me(m.car), up: m.arms ? { engine: 2, tires: 2, armor: 2, gun: 2 } : {}, pure: false }); },
 };

@@ -31,11 +31,13 @@ export class Garage {
     const tube = new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 5.6, 5) }); for (const z of [-5, 4]) { const t = new THREE.Mesh(new THREE.BoxGeometry(9, 0.12, 0.3), tube); t.position.set(0, 9.6, z); s.add(t); }
     this.fx = new Fx(s, 220, [0.6, 0.55, 0.5]); this.t = 0; this.spin = 0.6; this.vel = 0.22; this.car = null; this.sparkT = 2; this.shift = [0, 0];
   }
-  show(car, o) { const k = JSON.stringify([car.id, o]); if (k === this.key2) return; const first = !this.key2; this.key2 = k; if (this.car) { this.table.remove(this.car); this.car.userData.dispose(); } this.car = buildCar(car, { ...o, showroom: true }); this.car.userData.uD.value = o.damage || 0; this.car.userData.uHead.value = 0.7; this.car.position.y = 0.23; this.table.add(this.car); if (!first) { this.drop = 1; this.fx.sparks(0, 0.8, 0, 24, 9); } }
-  drag(dx) { this.vel = dx * 0.9; this.spin += dx * 0.012; }
+  // présente un côté de la voiture ; un geste du joueur reprend la main
+  face(a) { this.goal = a; }
+  show(car, o, doux = false) { const k = JSON.stringify([car.id, car.pieces, car.tole, o]); if (k === this.key2) return; const first = !this.key2; this.key2 = k; if (this.car) { this.table.remove(this.car); this.car.userData.dispose(); } this.car = buildCar(car, { ...o, showroom: true }); this.car.userData.uD.value = Math.max(o.damage || 0, this.car.userData.usure || 0); this.car.userData.uHead.value = 0.7; this.car.position.y = 0.23; this.table.add(this.car); if (!first && !doux) { this.drop = 1; this.fx.sparks(0, 0.8, 0, 24, 9); } }
+  drag(dx) { this.goal = null; this.vel = dx * 0.9; this.spin += dx * 0.012; }
   // `shift` décale le sujet pour laisser la place aux panneaux (fractions d'écran)
   update(dt) {
-    this.t += dt; WL.uTime.value = this.t; setWorldLight(null, 0, 0, 1, 1, 0); this.vel = damp(this.vel, 0.22, 1.4, dt); this.spin += this.vel * dt; this.table.rotation.y = this.spin; this.drop = damp(this.drop || 0, 0, 7, dt); if (this.car) this.car.position.y = 0.23 + this.drop * 0.7;
+    this.t += dt; WL.uTime.value = this.t; setWorldLight(null, 0, 0, 1, 1, 0); if (this.goal != null) { this.vel = 0; const d = Math.atan2(Math.sin(this.goal - this.spin), Math.cos(this.goal - this.spin)); this.spin += d * Math.min(1, dt * 5); } this.vel = damp(this.vel, this.goal != null ? 0 : 0.22, 1.4, dt); this.spin += this.vel * dt; this.table.rotation.y = this.spin; this.drop = damp(this.drop || 0, 0, 7, dt); if (this.car) this.car.position.y = 0.23 + this.drop * 0.7;
     this.sparkT -= dt; if (this.sparkT < 0) { this.sparkT = 1 + Math.random() * 4; const x = Math.random() < 0.5 ? -9 : 9; this.fx.sparks(x, 1.8, -9.4, 14, 6); } this.neon.color.setScalar(Math.sin(this.t * 31) * Math.sin(this.t * 3.1) > 0.82 ? 0.7 : 1.9); this.fx.update(dt); this.fx.flush();
     const v = this.r.getDrawingBufferSize(new THREE.Vector2()), a = v.x / v.y, c = this.cam; c.aspect = a; const portrait = a < 1; c.fov = 30; const d = (portrait ? 15.5 / Math.max(a, 0.42) * 0.72 : 14.5) * (this.zoom || 1); c.position.set(0, d * 0.42, d * 0.9); c.lookAt(0, 0.75, 0); const [sx, sy] = this.shift; c.setViewOffset(v.x, v.y, -sx * v.x, -sy * v.y, v.x, v.y); c.updateProjectionMatrix();
   }
