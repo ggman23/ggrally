@@ -2,7 +2,7 @@
 // Pas de DOM ni de Three.js ici ; le rendu lit l'état et consomme `events`.
 import { clamp, clamp01, smooth, wrapAngle, rng } from './util.js';
 import { SURF } from './track.js';
-import { drive, hunt, makeProfile } from './ai.js';
+import { drive, hunt, makeProfile, meuble } from './ai.js';
 import { Endurance } from './endurance.js';
 import { special, stepArms, wantsSpecial } from './arms.js';
 import { stepThings } from './things.js';
@@ -69,7 +69,7 @@ export class Race {
     const st = e.stats, g = e.at ? { i: this.track.nearestIdx(e.at.x, e.at.y), ...e.at } : this.derby ? this.ring(e.slot ?? i) : this.track.grid(e.slot ?? i), gs = this.track.big ? 8 + (e.slot ?? i) * 6.6 : 7 + (e.slot ?? i) * 5.2;
     const c = {
       ...e, id: i, st, x: g.x, y: g.y, a: g.a, px: g.x, py: g.y, pa: g.a, vx: 0, vy: 0, w: 0, spin: 0,
-      z: 0, vz: 0, air: false, pz: 0, i: g.i, prog: -gs, base: -gs, lap: 0, el: 0, gm: 1, off: e.car.off || 0, hist: new Float32Array(512), hk: 0, laps: [], draft: 0, pos: i + 1,
+      z: 0, vz: 0, air: false, pz: 0, i: g.i, prog: -gs, base: -gs, lap: 0, el: 0, gm: 1, aff: Math.max(e.car.off || 0, e.stats?.off || 0), hist: new Float32Array(512), hk: 0, laps: [], draft: 0, pos: i + 1,
       hpMax: st.hp * (this.derby ? 2.4 + this.count * 0.06 : 1) * (e.life ?? 1), hp: st.hp * (this.derby ? 2.4 + this.count * 0.06 : e.health ?? 1) * (e.life ?? 1), nitro: 60, ammo: 100, mines: e.mines || 0, spikes: !!e.spikes,
       fuel: !!e.fuel, kit: !!e.kit, cd: 0, mineCd: 0, hitCd: 0, dead: false, finished: false, finishTime: 0,
       len: e.car.len, wid: e.car.wid, r: e.car.wid * 0.5, off: (e.car.len - e.car.wid) * 0.5,
@@ -132,9 +132,9 @@ export class Race {
     let ca = Math.cos(c.a), sa = Math.sin(c.a);
     let vf = c.vx * ca + c.vy * sa, vl = -c.vx * sa + c.vy * ca;
     const surf = T.surfaceAt(c.x, c.y, c.i); c.surf = surf;
-    let S = SURFACE[surf]; if (S.off && c.off) S = { v: S.v + (1 - S.v) * 0.7 * c.off, g: S.g + (1 - S.g) * 0.42 * c.off };
+    let S = SURFACE[surf]; if (S.off && c.aff) S = { v: S.v + (1 - S.v) * 0.78 * c.aff, g: S.g + (1 - S.g) * 0.47 * c.aff };
     const hurt = c.hp < c.hpMax * 0.25 ? 0.93 : 1, gm = c.gm * (1 - 0.16 * this.wet);
-    let vmax = st.vmax * S.v * hurt * (c.band || 1), acc = st.acc, grip = st.grip * S.g * gm * this.glace;
+    let vmax = st.vmax * S.v * hurt * (c.band || 1), acc = st.acc, grip = st.grip * S.g * gm * this.glace; const mb = T.rs && surf > 7 ? meuble(surf, c.aff) : null; if (mb) { vmax *= mb[0]; grip *= mb[1]; acc *= mb[2]; }
     if (c.flat > 0) { vmax *= 0.72; grip *= 0.7; } if (c.oil > 0) grip *= 0.3; if (c.ram > 0) { vmax *= 1.18; acc *= 1.9; }
     if (st.df) grip *= 1 + st.df * Math.min(1.2, Math.max(0, vf) / st.vmax) ** 2;
     if (this.mode === 'course') { // aspiration derrière une voiture
@@ -154,7 +154,7 @@ export class Race {
       if (gas > 0 && vf < vmax) vf += acc * gas * dt * clamp01(1.12 - (Math.max(0, vf) / vmax) ** 2.2);
       if (vf > vmax) vf -= (vf - vmax) * 2.4 * dt;
       if (ctl.brake > 0) {
-        if (vf > 0.6) vf = Math.max(0, vf - (st.brk || 46) * S.g * gm * (st.df ? 1 + 0.5 * st.df * (vf / st.vmax) ** 2 : 1) * ctl.brake * dt);
+        if (vf > 0.6) vf = Math.max(0, vf - (st.brk || 46) * S.g * (mb ? mb[1] : 1) * gm * (st.df ? 1 + 0.5 * st.df * (vf / st.vmax) ** 2 : 1) * ctl.brake * dt);
         else if (vf > -11) vf -= acc * 0.7 * ctl.brake * dt;
       } else if (!gas) vf -= vf * 0.55 * dt;
       vf -= vf * 0.04 * dt;

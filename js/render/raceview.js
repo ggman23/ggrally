@@ -143,6 +143,7 @@ export class RaceView {
   get wetK() { return this.race.wet > 0.15 || (!this.race.endu && this.world.th.wet); }
   get camMode() { return this.big ? this.opts.camBig ?? 2 : this.opts.camera ?? 0; }
   camera(dt, v) {
+    const G = this.race.rules?.game, b = G?.st === 'roule' && !G.ball.gone ? G.ball : null; if (b) v = { x: b.x, z: b.y, a: 0, c: { vx: b.vx * 0.6, vy: 0, vf: 14, w: 0, el: 0 } }; // au bowling, on suit la boule
     const md = this.camMode; if (md === 2) return this.chase(dt, v); if (this.mode3) { this.mode3 = false; this.cam.fov = 34; this.cam.updateProjectionMatrix(); this.hh = undefined; this.lx = undefined; if (!md) this.yaw = 0; }
     const c = v.c, sp = clamp01(Math.abs(c.vf) / 55), cam = this.cam, follow = md === 1; const want = follow ? -(v.a + Math.PI / 2) : 0; this.yaw = angleLerp(this.yaw, want, 1 - Math.exp(-3.2 * dt));
     // sur les grands circuits la vue s'élargit avec la vitesse pour laisser le temps de freiner

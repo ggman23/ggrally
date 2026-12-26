@@ -4,7 +4,7 @@ import { clamp, rng, hashStr } from './util.js';
 import { ALL, RACERS, TUNE, TUNE0, CLASSES, racerById, raceStats, rivals, field, PTS_GP } from './data/race.js';
 import { PLACES, placeById, placesOf } from './data/places.js';
 import { DRIVERS } from './data/drivers.js';
-import { makeProfile } from './ai.js';
+import { lapTime } from './ai.js';
 import { GOALS, cleanMix } from './mix.js';
 import { cleanTrack } from './trace.js';
 import { exoById } from './data/adresse.js';
@@ -14,14 +14,14 @@ export const PLAYER_TINTS = ['#ff5a3c', '#4aa8ff', '#6ecb4f', '#ffc21a', '#c77df
 export const COST = [4000, 8000, 14000, 22000, 34000];
 
 // --- profil « courses » ----------------------------------------------------
-export const newPro = () => ({ v: 1, t: 0, cash: 6000, tunes: {}, rec: {}, champ: null, chrono: null, stats: { races: 0, wins: 0, podiums: 0, titles: 0, derby: 0, foot: 0, cavales: 0, pris: 0 }, names: ['Joueur 1', 'Joueur 2'], mixes: [], tracks: [], gone: {}, best: {}, adr: {}, defi: null });
+export const newPro = () => ({ v: 2, t: 0, cash: 6000, tunes: {}, rec: {}, champ: null, chrono: null, stats: { races: 0, wins: 0, podiums: 0, titles: 0, derby: 0, foot: 0, cavales: 0, pris: 0 }, names: ['Joueur 1', 'Joueur 2'], mixes: [], tracks: [], gone: {}, best: {}, adr: {}, defi: null });
 const num = (v, d) => (Number.isFinite(v) ? v : d), obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 export function sanitizePro(p) {
-  const n = newPro(), o = { ...n, ...obj(p) }; o.tracks = (Array.isArray(o.tracks) ? o.tracks : []).map(cleanTrack).filter(Boolean).slice(0, 40); const own = new Set(o.tracks.map((t) => t.id)), lieu = (id) => own.has(id) || (!!placeById(id) && placeById(id).cat !== 'perso'); o.t = num(o.t, 0); o.cash = Math.max(0, Math.round(num(o.cash, n.cash))); o.stats = { ...n.stats, ...obj(o.stats) }; for (const k in o.stats) o.stats[k] = num(o.stats[k], 0);
+  const n = newPro(), o = { ...n, ...obj(p) }; o.tracks = (Array.isArray(o.tracks) ? o.tracks : []).map(cleanTrack).filter(Boolean).slice(0, 40); const own = new Set(o.tracks.map((t) => t.id)), lieu = (id) => own.has(id) || (!!placeById(id) && placeById(id).cat !== 'perso'); o.v = 2; o.t = num(o.t, 0); o.cash = Math.max(0, Math.round(num(o.cash, n.cash))); o.stats = { ...n.stats, ...obj(o.stats) }; for (const k in o.stats) o.stats[k] = num(o.stats[k], 0);
   const T = {}; for (const [k, u] of Object.entries(obj(o.tunes))) if (racerById(k)) T[k] = Object.fromEntries(Object.keys(TUNE).map((q) => [q, clamp(num(u?.[q], 0) | 0, 0, TUNE[q].max)])); o.tunes = T;
-  const R = {}; for (const [k, r] of Object.entries(obj(o.rec))) { const [pl, , car] = k.split('|'); if (!lieu(pl) || !racerById(car) || !r || typeof r !== 'object') continue; const race = {}; for (const [l, e] of Object.entries(obj(r.race))) if (num(e?.t, 0) > 0) race[l] = { t: e.t, n: String(e.n || '').slice(0, 16), d: num(e.d, 0) }; const lap = num(r.lap?.t, 0) > 0 ? { t: r.lap.t, n: String(r.lap.n || '').slice(0, 16), d: num(r.lap.d, 0) } : null; if (lap || Object.keys(race).length) R[k] = { lap, race }; } o.rec = R;
+  const R = {}; for (const [k, r] of Object.entries(obj(o.rec))) { const [pl, , car] = k.split('|'); if (!lieu(pl) || !racerById(car) || !r || typeof r !== 'object') continue; if (!(p.v >= 2)) { const q = placeById(pl), C = racerById(car); if (C.plain ? q?.big : ['rallye', 'raid'].includes(q?.cat) && (C.off || 0) < 0.6) continue; } const race = {}; for (const [l, e] of Object.entries(obj(r.race))) if (num(e?.t, 0) > 0) race[l] = { t: e.t, n: String(e.n || '').slice(0, 16), d: num(e.d, 0) }; const lap = num(r.lap?.t, 0) > 0 ? { t: r.lap.t, n: String(r.lap.n || '').slice(0, 16), d: num(r.lap.d, 0) } : null; if (lap || Object.keys(race).length) R[k] = { lap, race }; } o.rec = R;
   o.names = (Array.isArray(o.names) ? o.names : n.names).slice(0, 8).map((s) => String(s).slice(0, 14)); o.champ = goodChamp(o.champ, lieu) ? o.champ : null; o.chrono = goodChrono(o.chrono, lieu) ? o.chrono : null;
-  o.mixes = (Array.isArray(o.mixes) ? o.mixes : []).filter((m) => m && m.id && lieu(m.mix?.place) && racerById(m.mix?.car) && GOALS[m.mix?.goal]).slice(0, 60).map((m) => ({ id: String(m.id).slice(0, 20), name: String(m.name || 'Formule').slice(0, 28), mix: m.mix, best: score(m.best), n: num(m.n, 0), t: num(m.t, 0) }));
+  o.mixes = (Array.isArray(o.mixes) ? o.mixes : []).filter((m) => m && m.id && lieu(m.mix?.place) && racerById(m.mix?.car) && GOALS[m.mix?.goal]).slice(0, 60).map((m) => ({ id: String(m.id).slice(0, 20), name: String(m.name || 'Formule').slice(0, 40), mix: m.mix, best: score(m.best), n: num(m.n, 0), t: num(m.t, 0) }));
   o.best = Object.fromEntries(Object.entries(obj(o.best)).map(([k, b]) => [k, score(b)]).filter((e) => e[1])); o.adr = Object.fromEntries(Object.entries(obj(o.adr)).filter(([k, a]) => exoById(k.split('|')[0]) && racerById(k.split('|')[1]) && num(a?.t, 0) > 0).map(([k, a]) => [k, { t: a.t, pen: num(a.pen, 0), m: num(a.m, -1) }]));
   o.gone = Object.fromEntries(Object.entries(obj(o.gone)).filter((e) => num(e[1], 0) > 0).slice(-80)); o.defi = o.defi && typeof o.defi.key === 'string' ? { key: o.defi.key, best: score(o.defi.best), n: num(o.defi.n, 0), suite: num(o.defi.suite, 0) } : null; return o;
 }
@@ -46,7 +46,7 @@ export const tuneCost = (id, l) => { const c = racerById(id), k = { f1: 1.35, en
 export function buyTune(p, id, k) { const u = tuneOf(p, id), l = u[k]; if (l >= TUNE[k].max) return false; const c = tuneCost(id, l); if (p.cash < c) return false; p.cash -= c; u[k]++; p.tunes[id] = u; p.t = Date.now(); return true; }
 
 // Temps de référence d'un pilote artificiel, tiré du profil de vitesse de la piste.
-export function parLap(T, car, up = TUNE0, skill = 0.95) { const v = makeProfile(T, raceStats(car, up, !!T.big), skill), st = raceStats(car, up, !!T.big); let t = 0, s = v[0]; for (let p = 0; p < 2; p++) { t = 0; for (let i = 0; i < T.n; i++) { s = Math.min(v[i], Math.sqrt(s * s + 2 * T.ds * st.acc * Math.max(0.02, 1.1 - (s / st.vmax) ** 2.2)), st.vmax * 1.01); t += T.ds / Math.max(4, s); } } return t; }
+export const parLap = (T, car, up = TUNE0, skill = 0.95) => lapTime(T, raceStats(car, up, !!T.big), skill);
 // médailles d'un tour : or, argent, bronze
 export const medals = (par) => [par * 0.99, par * 1.03, par * 1.09];
 export const medalOf = (t, par) => { const m = medals(par); return t <= m[0] ? 0 : t <= m[1] ? 1 : t <= m[2] ? 2 : -1; };
@@ -105,7 +105,7 @@ export const seedOf = (...a) => hashStr(a.join('/')) >>> 1;
 const uid = (k) => k + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
 export const mixKey = (m) => ['goal', 'place', 'rev', 'car', 'laps', 'dur', 'tic', 'n', 'lvl', 'opp', 'police', 'trafic', 'arms', 'arme', 'meteo', 'bombe', 'vmin', 'chasseur', 'pieges', 'turbo', 'fragile', 'inverse', 'nuit', 'bonus'].map((k) => m[k]).join('/');
 export const findMix = (p, m) => p.mixes.find((q) => mixKey(cleanMix(q.mix)) === mixKey(m));
-export function keepMix(p, m, name, best = null) { const old = findMix(p, m); if (old) { old.name = name || old.name; p.t = Date.now(); return old; } const e = { id: uid('m'), name: String(name || 'Formule').trim().slice(0, 28) || 'Formule', mix: { ...m }, best, n: 0, t: Date.now() }; p.mixes.unshift(e); if (p.mixes.length > 60) p.mixes.pop(); p.t = e.t; return e; }
+export function keepMix(p, m, name, best = null) { const old = findMix(p, m); if (old) { old.name = name || old.name; p.t = Date.now(); return old; } const e = { id: uid('m'), name: String(name || 'Formule').trim().slice(0, 40) || 'Formule', mix: { ...m }, best, n: 0, t: Date.now() }; p.mixes.unshift(e); if (p.mixes.length > 60) p.mixes.pop(); p.t = e.t; return e; }
 export function forget(p, list, id) { p[list] = p[list].filter((q) => q.id !== id); p.gone[id] = Date.now(); p.t = Date.now(); }
 export function keepTrack(p, def) { const t = cleanTrack({ ...def, id: def.id || uid('p-'), t: Date.now() }); if (!t) return null; const i = p.tracks.findIndex((q) => q.id === t.id); if (i >= 0) p.tracks[i] = t; else p.tracks.unshift(t); p.t = Date.now(); return t; }
 // Inscrit un résultat ; vrai s'il bat le précédent.
@@ -114,5 +114,5 @@ export function putExo(p, exo, car, t, pen, m) { const k = `${exo}|${car}`, o = 
 
 // --- qualifications ---------------------------------------------------------------
 // Tour lancé d'une voiture donnée, d'après le profil de vitesse de la piste.
-export function lapOf(T, st, skill = 0.95) { const v = makeProfile(T, st, skill); let t = 0, s = v[0]; for (let p = 0; p < 2; p++) { t = 0; for (let i = 0; i < T.n; i++) { s = Math.min(v[i], Math.sqrt(s * s + 2 * T.ds * st.acc * Math.max(0.02, 1.1 - (s / st.vmax) ** 2.2)), st.vmax * 1.01); t += T.ds / Math.max(4, s); } } return t; }
+export const lapOf = lapTime;
 export function qualiTimes(T, E, seed, wet = 0) { const R = rng(seed + 77), k = 1 - 0.34 * wet; return E.filter((e) => !e.isPlayer).map((e) => ({ did: e.did, name: e.name, color: e.color, car: e.car, time: lapOf(T, wet ? { ...e.stats, grip: e.stats.grip * k, brk: (e.stats.brk || 46) * k } : e.stats, clamp(e.skill, 0.8, 1)) * R.range(1.004, 1.03) })).sort((a, b) => a.time - b.time); }

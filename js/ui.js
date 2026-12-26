@@ -37,7 +37,7 @@ const KEYSP = `<div class="keys"><kbd>↑ ou Z</kbd><span>Accélérer</span><kbd
 export class UI {
   constructor(app) {
     this.app = app; this.el = $('#ui'); this.tab = 'race'; this.screen = null; 
-    this.el.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; app.sound.unlock(); if (app.busy) return; this.act(b.dataset.a, b.dataset.v, b); });
+    this.el.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; app.sound.unlock(); if (app.busy) { clearTimeout(this.att); const re = () => { if (b.isConnected) { if (app.busy) this.att = setTimeout(re, 60); else b.click(); } }; this.att = setTimeout(re, 60); return; } this.act(b.dataset.a, b.dataset.v, b); }); // un appui pendant un chargement est honoré juste après
     this.el.addEventListener('input', (e) => this.input(e.target)); this.el.addEventListener('change', (e) => this.input(e.target, true));
   }
   set(name, html, o = {}) { const same = this.screen === name, s = same ? $('.scroll', this.el)?.scrollTop : 0, f = same && document.activeElement?.dataset?.a ? [document.activeElement.dataset.a, document.activeElement.dataset.v] : null; this.screen = name; this.el.innerHTML = html; if (s) { const k = $('.scroll', this.el); if (k) k.scrollTop = s; } if (f) [...this.el.querySelectorAll('[data-a]')].find((b) => b.dataset.a === f[0] && b.dataset.v === f[1])?.focus({ preventScroll: true }); else if (!this.app.input.isTouch && !o.nofocus) (this.el.querySelector('[data-f]') || this.el.querySelector('.btn'))?.focus({ preventScroll: true }); }

@@ -2,18 +2,27 @@
 import { clamp, clamp01, wrapAngle } from './util.js';
 import { wantsSpecial } from './arms.js';
 // adhérence de chaque revêtement, dans l'ordre de SURF
-const SG = [1, 0.8, 0.82, 0.3, 0.56, 0.5, 0.97, 0.96, 0.68, 0.6, 0.52, 0.36, 0.52, 0.55, 0.45];
+const SG = [1, 0.8, 0.82, 0.3, 0.56, 0.5, 0.97, 0.96, 0.68, 0.6, 0.52, 0.36, 0.52, 0.55, 0.45], SV = [1, 0.74, 0.9, 1, 0.62, 0.36, 0.98, 1, 0.93, 0.84, 0.9, 0.96, 0.74, 0.5, 0.46];
+const DUR = [0.72, 0.55, 0.5], MOU = [0.5, 0.5, 0.36]; // terre, neige, glace ; puis sable et boue, où l'on s'enfonce
+// Pneus lisses et caisse basse sur sol meuble : ce qui reste de [vitesse, adhérence, motricité].
+// `off` va de 0 (monoplace) à 1 (raid) ; à partir de 0,6 le véhicule est chez lui.
+export function meuble(s, off = 0) { const p = s > 7 ? clamp01(off / 0.6) : 1; if (p >= 1) return null; const k = s === 9 || s > 11 ? MOU : DUR; return [k[0] + (1 - k[0]) * p, k[1] + (1 - k[1]) * p, k[2] + (1 - k[2]) * p]; }
 
 // Vitesse maximale tenable en chaque point, avec anticipation du freinage.
 export function makeProfile(T, st, skill) {
   const n = T.n, v = new Float32Array(n), g = st.grip * (0.62 + 0.36 * skill);
   const df = st.df || 0, top = st.vmax * 1.3;
-  for (let i = 0; i < n; i++) { const sg = T.rs ? SG[T.rs[i]] + (1 - SG[T.rs[i]]) * 0.42 * (st.off || 0) * (T.rs[i] > 3 ? 1 : 0) : 1, G = g * sg, d = Math.max(0.0008, T.lk[i]) - (G * df) / st.vmax ** 2; v[i] = d <= 0 ? top : Math.min(top, Math.sqrt(G / Math.max(0.0008, d))); }
-  const sb = T.rs ? 0.4 + 0.6 * SG[T.rs[0]] : 1, br = (st.brk ? st.brk * 0.6 : 30) * (0.75 + 0.25 * skill) * sb;
+  for (let i = 0; i < n; i++) { const sg = T.rs ? SG[T.rs[i]] + (1 - SG[T.rs[i]]) * 0.47 * (st.off || 0) * (T.rs[i] > 3 ? 1 : 0) : 1, mb = T.rs && meuble(T.rs[i], st.off), G = g * sg * (mb ? mb[1] : 1), d = Math.max(0.0008, T.lk[i]) - (G * df) / st.vmax ** 2; v[i] = d <= 0 ? top : Math.min(top, Math.sqrt(G / Math.max(0.0008, d))); }
+  const sb = T.rs ? (0.4 + 0.6 * SG[T.rs[0]]) * (meuble(T.rs[0], st.off)?.[1] ?? 1) : 1, br = (st.brk ? st.brk * 0.6 : 30) * (0.75 + 0.25 * skill) * sb;
   for (let p = 0; p < 2; p++) for (let i = n - 1; i >= 0; i--) {
     const j = (i + 1) % n; v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * br * T.ds));
   }
   return v;
+}
+
+// Temps d'un tour lancé, d'après ce profil et ce que le sol laisse passer.
+export function lapTime(T, st, skill = 0.95) {
+  const v = makeProfile(T, st, skill), off = st.off || 0; let t = 0, s = v[0]; for (let p = 0; p < 2; p++) { t = 0; for (let i = 0; i < T.n; i++) { const q = T.rs ? T.rs[i] : 0, mb = q > 7 ? meuble(q, off) : null, top = st.vmax * (q > 7 ? (SV[q] + (1 - SV[q]) * 0.78 * off) * (mb ? mb[0] : 1) : 1); s = Math.min(v[i], Math.sqrt(s * s + 2 * T.ds * st.acc * (mb ? mb[2] : 1) * Math.max(0.02, 1.1 - (s / top) ** 2.2)), Math.max(top * 1.01, s - 0.4)); t += (T.ds / Math.max(4, s)) * (mb ? 1.1 - 0.08 * clamp01(off / 0.6) : 1); } } return t;
 }
 
 export function drive(race, c, dt) {

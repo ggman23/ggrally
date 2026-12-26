@@ -4,7 +4,7 @@ import { UI, mapSvg, helmet, CAMS } from './ui.js';
 import { esc, money, ordinal, fmtTime, clamp } from './util.js';
 import * as C from './career.js';
 import * as M from './modes.js';
-import { ALL, CLASSES, TUNE, racerById, raceStats, PTS_GP } from './data/race.js';
+import { ALL, CLASSES, TUNE, racerById, raceStats, kmhDe, PTS_GP } from './data/race.js';
 import { placeById, placesOf } from './data/places.js';
 import { DRIVERS } from './data/drivers.js';
 import { TYRES } from './endurance.js';
@@ -13,7 +13,7 @@ import { NATIVE } from './save.js';
 const $ = (s, r = document) => r.querySelector(s);
 export const gapTxt = (d, k = 2) => (d == null || !isFinite(d) ? '—' : (d < 0 ? '−' : '+') + Math.abs(d).toFixed(k).replace('.', ','));
 const MEDAL = ['Or', 'Argent', 'Bronze'];
-const kmTxt = (p) => (p.arena ? 'Arène' : p.km ? `${String(p.km).replace('.', ',')} km` : p.big ? 'Spéciale' : 'Circuit court');
+const kmTxt = (p) => (p.cat === 'quartier' ? 'Quartier' : p.arena ? 'Arène' : p.km ? `${String(p.km).replace('.', ',')} km` : p.big ? 'Spéciale' : 'Circuit court');
 const WET = { sec: 'Temps sec', variable: 'Météo variable', pluie: 'Pluie' };
 export const DEFAULT_SETUP = { gp: { track: 'monza', car: 'mono', laps: 3, size: 12, mixed: false, weather: 'sec', reverse: false, qualif: false }, tt: { track: 'spa', car: 'mono', laps: 3, reverse: false, tuned: false, players: 1, format: 'un' }, endu: { track: 'lemans', car: 'hyper', laps: 5, size: 12, weather: 'variable', tyre: 'medium', fuel: 1, reverse: false }, champ: { cal: 'f1', car: 'mono', laps: 3, size: 12, n: 6, qualif: false }, chrono: { places: [] }, libre: { places: [] }, cat: 'f1', cls: 'f1' };
 
@@ -31,7 +31,7 @@ export class ModesUI extends UI {
   fieldRow(t, html, note = '') { return `<div class="field"><span>${t}${note ? ` <small>${note}</small>` : ''}</span>${html}</div>`; }
   placeBtn(id, a = 'pick-place') { const p = placeById(id); return `<button class="pickb" data-a="${a}">${mapSvg(id)}<span><b>${esc(p.name)}</b><small>${esc(p.pays ? `${p.pays}, ` : '')}${kmTxt(p)}</small></span><em>Changer</em></button>`; }
   carBtn(id) { const c = racerById(id); return `<button class="pickb car" data-a="pick-car"><span><b>${esc(c.name)}</b><small>${esc(CLASSES[c.cls].name)}, ${this.kmh(c)} km/h</small></span>${this.pureBars(c, this.s[this.m] ? M.tuneOf(this.app.pro, id) : {})}<em>Changer</em></button>`; }
-  pureBars(c, up, ref) { const k = c.kmh || 4.6, s = raceStats(c, up, true), r = ref || s, N = { vmax: ['Vitesse', 365 / k], acc: ['Reprises', 17.5], grip: ['Tenue', 23], brk: ['Freins', 48] }; return `<div class="stats">${Object.entries(N).map(([q, [n, m]]) => { const a = clamp(s[q] / m, 0.03, 1) * 100, b = clamp(r[q] / m, 0.03, 1) * 100; return `<span>${n}</span><u><b class="${a < b ? 'neg' : ''}" style="width:${Math.max(a, b)}%"></b><i style="width:${Math.min(a, b)}%"></i></u>`; }).join('')}</div>`; }
+  pureBars(c, up, ref) { const k = kmhDe(c, true), s = raceStats(c, up, true), r = ref || s, N = { vmax: ['Vitesse', 365 / k], acc: ['Reprises', 17.5], grip: ['Tenue', 23], brk: ['Freins', 48] }; return `<div class="stats">${Object.entries(N).map(([q, [n, m]]) => { const a = clamp(s[q] / m, 0.03, 1) * 100, b = clamp(r[q] / m, 0.03, 1) * 100; return `<span>${n}</span><u><b class="${a < b ? 'neg' : ''}" style="width:${Math.max(a, b)}%"></b><i style="width:${Math.min(a, b)}%"></i></u>`; }).join('')}</div>`; }
   side(name, title, body, acts, x = '') { this.set(name, `<div class="plate side ${x}"><h2>${title}</h2><div class="scroll form">${body}</div><div class="acts">${acts}</div></div>`); }
 
   // --- préparation d'une course
@@ -55,7 +55,7 @@ export class ModesUI extends UI {
   }
 
   // --- choix et amélioration de la voiture
-  kmh(c) { return Math.round(raceStats(c, {}, true).vmax * (c.kmh || 4.6)); }
+  kmh(c) { return Math.round(raceStats(c, {}, true).vmax * kmhDe(c, true)); }
   pickCar() {
     const p = this.app.pro, s = this.cur, pur = !!this.s[this.m], lock = this.carBack === 'champ-hub', cls = (this.s.cls = CLASSES[this.s.cls] ? this.s.cls : racerById(s.car).cls), L = ALL.filter((c) => (lock ? c.id === s.car : c.cls === cls)), cat = this.m === 'champ' ? (M.CALENDARS.find((q) => q.id === s.cal).cat[0] || 'f1') : placeById(this.lieu)?.cat, order = Object.keys(CLASSES).sort((a, b) => CLASSES[b].cat.includes(cat) - CLASSES[a].cat.includes(cat)); this.app.previewPure(s.car);
     const ref = raceStats(racerById(s.car), pur ? M.tuneOf(p, s.car) : {}, true), cur = racerById(s.car), u = M.tuneOf(p, s.car);
@@ -101,7 +101,7 @@ export class ModesUI extends UI {
   pureResults(o, race, out) {
     const me = race.player, O = race.order, w0 = O[0], w = me.pos === 1 ? 'Victoire !' : me.pos <= 3 ? `Podium, ${ordinal(me.pos)}` : ordinal(me.pos), bl = Math.min(...O.map((c) => c.bestLap)), cell = (c) => !c.finished ? 'Abandon' : c === w0 ? fmtTime(c.finishTime) : c.lap < w0.lap ? `+${w0.lap - c.lap} tour${w0.lap - c.lap > 1 ? 's' : ''}` : gapTxt(c.finishTime - w0.finishTime);
     this.set('res', `<div class="res"><div class="head"><h2>${w}</h2><p>Meilleur tour : ${fmtTime(me.bestLap)}</p></div><div class="plate scroll"><table>${O.map((c) => `<tr class="${c.isPlayer ? 'me' : ''} ${c.dead ? 'dead' : ''}"><td>${c.pos}</td><td>${c.isPlayer ? this.myHelm() : this.helmFor(c.did, c.color)}</td><td>${esc(c.name)}<small>${esc(c.car.name)}${c.bestLap === bl ? ', meilleur tour' : ''}${race.endu ? `, ${c.pits} arrêt${c.pits > 1 ? 's' : ''}` : ''}</small></td><td>${cell(c)}${o.kind === 'champ' ? `<small>${PTS_GP[c.pos - 1] || 0} pts</small>` : ''}</td></tr>`).join('')}</table></div>
-      <div class="plate scroll"><dl><dt>Prime de ${me.pos === 1 ? 'victoire' : ordinal(me.pos) + ' place'}</dt><dd>${money(out.prize)}</dd><dt>Primes en caisse</dt><dd>${money(this.app.pro.cash)}</dd>${race.endu ? `<dt>Arrêts aux stands</dt><dd>${me.pits}</dd>` : ''}<dt>Vitesse maxi</dt><dd>${Math.round(me.topSpeed * (me.car.kmh || 4.6))} km/h</dd></dl>
+      <div class="plate scroll"><dl><dt>Prime de ${me.pos === 1 ? 'victoire' : ordinal(me.pos) + ' place'}</dt><dd>${money(out.prize)}</dd><dt>Primes en caisse</dt><dd>${money(this.app.pro.cash)}</dd>${race.endu ? `<dt>Arrêts aux stands</dt><dd>${me.pits}</dd>` : ''}<dt>Vitesse maxi</dt><dd>${Math.round(me.topSpeed * kmhDe(me.car, race.track.big))} km/h</dd></dl>
       <div class="acts" style="margin-top:14px">${o.kind === 'champ' ? '<button class="btn go" data-f data-a="champ-hub">Classement du championnat</button>' : '<button class="btn go" data-f data-a="redo">Revanche</button><button class="btn" data-a="setup">Changer</button><button class="btn alt" data-a="title" data-back>Menu</button>'}</div></div></div>`);
   }
   pause() { const k = this.app.offer?.kind; if (!k || k === 'career') { super.pause(); return; } this.set('pause', `<div class="modal dim"><div class="plate pz" style="width:min(420px,100%)"><h2>Pause</h2><button class="btn go" data-f data-back data-a="resume">Reprendre</button>${k === 'champ' ? '' : '<button class="btn" data-a="redo">Recommencer</button>'}${this.camBtn()}<button class="btn" data-a="options">Options</button><button class="btn" data-a="help">Commandes</button><button class="btn alt" data-a="quit">${k === 'champ' ? 'Abandonner la course' : 'Quitter'}</button></div></div>`); }

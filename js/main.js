@@ -18,7 +18,7 @@ import { Parties } from './parties.js';
 import { CAMS } from './ui.js';
 import { Ghost, Recorder } from './ghost.js';
 import * as M from './modes.js';
-import { racerById, raceStats } from './data/race.js';
+import { racerById, raceStats, kmhDe } from './data/race.js';
 import { TYRES } from './endurance.js';
 import { makeProfile } from './ai.js';
 import { Input } from './input.js';
@@ -210,7 +210,7 @@ class App {
   updateHud() {
     const r = this.race, p = r.player, c = this.hudCache; this.tick = (this.tick || 0) + 1; this.setText('#h-pos', p.pos); if (c.first !== (p.pos === 1)) { c.first = p.pos === 1; $('.pos').classList.toggle('first', c.first); }
     const lt = this.lapText(); if (lt) this.setText('#h-lap', lt); else if (r.derby) this.setText('#h-lap', `${r.racers.filter((q) => !q.dead).length} en vie`); else this.setText('#h-lap', `Tour ${clamp(p.lap + 1, 1, r.laps)}/${r.laps}`); this.setText('#h-time', fmtTime(r.time)); if (r.mode === 'chrono') this.setText('#h-cur', r.countdown > 0 ? '0:00.00' : fmtTime(p.finished ? p.lastLap : r.time - p.lapStart)); if (c.cash !== p.cash) { const e = $('#h-cash'); e.textContent = money(p.cash); if (c.cash !== undefined) { e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } c.cash = p.cash; }
-    const hp = p.hp / p.hpMax; this.setW('#b-hp', hp); this.setText('#h-hp', `${p.hp > 0 ? Math.max(1, Math.round(hp * 100)) : 0}\u00a0%`); this.setW('#b-ni', p.nitro / 100); this.setW('#b-am', p.ammo / 100); const lv = hp < 0.27 ? 'low' : hp < 0.55 ? 'mid' : ''; if (c.lv !== lv) { c.lv = lv; $('.bar.hp').className = 'bar hp ' + lv; } if (this.tick % 5 === 0) this.setText('#h-spd', Math.round(Math.abs(p.vf) * (p.car.kmh || 4.6))); if (c.mines !== p.mines) { c.mines = p.mines; $('#h-mines').innerHTML = (this.armName !== 'Mine' ? `<em>${this.armName}</em>` : '') + '<i></i>'.repeat(p.mines); $('#touch .mine').style.opacity = p.mines ? 1 : 0.35; }
+    const hp = p.hp / p.hpMax; this.setW('#b-hp', hp); this.setText('#h-hp', `${p.hp > 0 ? Math.max(1, Math.round(hp * 100)) : 0}\u00a0%`); this.setW('#b-ni', p.nitro / 100); this.setW('#b-am', p.ammo / 100); const lv = hp < 0.27 ? 'low' : hp < 0.55 ? 'mid' : ''; if (c.lv !== lv) { c.lv = lv; $('.bar.hp').className = 'bar hp ' + lv; } if (this.tick % 5 === 0) this.setText('#h-spd', Math.round(Math.abs(p.vf) * kmhDe(p.car, r.track.big))); if (c.mines !== p.mines) { c.mines = p.mines; $('#h-mines').innerHTML = (this.armName !== 'Mine' ? `<em>${this.armName}</em>` : '') + '<i></i>'.repeat(p.mines); $('#touch .mine').style.opacity = p.mines ? 1 : 0.35; }
     if (r.rules && this.tick % 6 === 0) this.setHtml('#h-rules', this.chips()); if (this.tick % 3 === 0) this.copStep();
     if (p.wrong > 1 && !p.dead && !r.derby && !r.jeu && !r.track.arena) { if (!c.wr) { c.wr = true; this.msg('Demi-tour !', 'bad', 900); setTimeout(() => (c.wr = false), 1100); } }
     if (this.tick % 10 === 0 && (r.pure || this.tt)) this.setHtml('#h-gaps', this.gaps());
