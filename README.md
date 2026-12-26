@@ -186,7 +186,9 @@ L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-too
 
 ## Idées pour la suite
 
-`docs/dossier-jeux-de-voitures.html` : 815 jeux de voitures comparés au nôtre, un index de 4 463 titres, 112 idées à trier et le projet de mode poursuite. La page s'ouvre dans un navigateur, sans serveur.
+`docs/dossier-jeux-de-voitures.html` : 815 jeux de voitures comparés au nôtre, un index de 4 463 titres, 112 idées à trier et le projet de mode poursuite.
+
+`docs/idees-le-point.html` : les mêmes idées et 20 autres après la version 4.0, avec en vert les 44 déjà faites. Les deux pages s'ouvrent dans un navigateur, sans serveur.
 
 ## Crédits
 
