@@ -1,10 +1,12 @@
 // Chef d'orchestre : états du jeu, boucle, tableau de bord.
 import * as THREE from '../vendor/three.module.js';
 import { clamp, clamp01, fmtTime, money, rng } from './util.js';
-import { TRACKS, trackById } from './data/tracks.js';
+import { TRACKS } from './data/tracks.js';
+import { placeById } from './data/places.js';
 import { CARS, carById, carStats } from './data/cars.js';
 import { DRIVERS } from './data/drivers.js';
 import { buildTrack } from './track.js';
+import { buildBig } from './bigtrack.js';
 import { Race } from './sim.js';
 import * as C from './career.js';
 import { Post } from './render/post.js';
@@ -39,14 +41,14 @@ class App {
     const w = innerWidth, h = innerHeight, max = Math.min(devicePixelRatio || 1, this.q.dpr); this.r.setPixelRatio(max * this.scale); this.r.setSize(w, h, false); this.post.set(this.q.samples, this.q.bloom); if (this.view.world) this.view.resize(); if (this.garage) this.garageShift();
   }
   applyOptions(k) {
-    const o = this.opts; saveOptions(o); this.sound.volumes(); this.view.opts.follow = o.follow; this.view.opts.tags = o.tags; $('#touch').style.setProperty('--k', o.size); $('#touch').classList.toggle('swap', o.swap); if (k === 'quality') { this.q = this.pickQuality(); this.view.q = this.q; this.scale = 1; this.resize(); }
+    const o = this.opts; saveOptions(o); this.sound.volumes(); this.view.opts.camera = o.camera; this.view.opts.camBig = o.camBig; this.view.opts.tags = o.tags; $('#touch').style.setProperty('--k', o.size); $('#touch').classList.toggle('swap', o.swap); if (k === 'quality') { this.q = this.pickQuality(); this.view.q = this.q; this.scale = 1; this.resize(); }
   }
   touchMode(v) { document.body.classList.toggle('touch', v); $('#touch').hidden = !(v && this.mode === 'race' && !this.paused && !this.done); }
   save() { this.career.t = Date.now(); saveCareer(this.career); }
   // reprend une carrière venue d'un autre appareil
   adopt(c) { if (this.mode === 'race' && !this.offer?.free) { this.later = c; return; } this.career = c; localSave(c); const s = this.ui.screen; if (s === 'title') this.ui.title(); else if (s === 'hub') this.toHub(); else if (s === 'profile') this.toTitle(); }
   fullscreen() { if (NATIVE) return; const d = document; try { if (d.fullscreenElement) { d.exitFullscreen(); return; } const p = d.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); p?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch { /* refusé par le navigateur */ } }
-  track(id, rev) { return (this.tracks[id + !!rev] ||= buildTrack(trackById(id), { reverse: rev })); }
+  track(id, rev) { const k = id + !!rev, d = placeById(id); if (!this.tracks[k]) { const L = Object.keys(this.tracks); if (L.length > 5) delete this.tracks[L[0]]; this.tracks[k] = (d.big ? buildBig : buildTrack)(d, { reverse: rev }); } return this.tracks[k]; }
   fade(on) { $('#fade').classList.toggle('on', on); return new Promise((r) => setTimeout(r, on ? 340 : 20)); }
 
   // --- états
@@ -75,7 +77,7 @@ class App {
     const car = carById(f.car); L.push({ isPlayer: true, did: 'me', name: c?.name || 'Pilote', color: c?.color || '#d9280f', color2: c?.color2 || '#f3efe6', pattern: c?.pattern || 'bandes', num: c?.num ?? 9, car, up, stats: carStats(car, up), mines: 4, skill: 0.9, aggr: 0.5, slot: 5 }); this.launch({ free: true, tier: 2, track: f.track, reverse: f.reverse, laps: f.laps }, L, { cashUnit: 100, seed: R.int(1, 1e6) });
   }
   async launch(o, L, ro) {
-    this.offer = o; this.busy = true; this.ui.loading(o); this.sound.music(null); this.sound.prepare(trackById(o.track).theme); if (this.input.isTouch && !document.fullscreenElement) this.fullscreen(); await new Promise((r) => setTimeout(r, 60)); this.view.dispose();
+    this.offer = o; this.busy = true; this.ui.loading(o); this.sound.music(null); this.sound.prepare(placeById(o.track).theme); if (this.input.isTouch && !document.fullscreenElement) this.fullscreen(); await new Promise((r) => setTimeout(r, 60)); this.view.dispose();
     const dk = [0.94, 1, 1.05][this.opts.diff]; if (dk !== 1) L = L.map((e) => (e.isPlayer ? e : { ...e, stats: C.paced(e.stats, dk) }));
     const T = this.track(o.track, o.reverse), race = (this.race = new Race(T, L, { ...ro, laps: o.laps, rubber: [1.5, 1, 0.5][this.opts.diff], assist: [4, 2.5, 1][this.opts.diff] })); race.playerDmg = [0.5, 0.78, 1.05][this.opts.diff] * (0.7 + 0.3 * race.heat); this.view.watch = null; await this.view.load(race, (p, t) => this.ui.progress(p, t)); this.ui.progress(1, 'Moteurs !');
     await new Promise((r) => setTimeout(r, 200)); this.ui.clear(); this.mode = 'race'; this.done = false; this.paused = false; this.acc = 0; this.slow = 1; this.input.enabled = true; this.input.clear(); this.busy = false; this.hud(true); this.drawMapBase(); this.sound.raceMusic(T.def.theme); this.feedN = 0; $('#feed').textContent = ''; this.last = performance.now();
@@ -87,9 +89,11 @@ class App {
   finishRace() { this.takeLater(); this.done = true; this.input.enabled = false; this.touchMode(this.input.isTouch); this.hud(false); const o = this.offer; let r; if (o.free) r = { place: this.race.player.pos, dead: this.race.player.dead, won: this.race.player.pos === 1 && !this.race.player.dead }; else { r = C.applyResult(this.career, o, this.race); this.save(); } this.ui.results(o, r, this.race); }
 
   key(k, e, rep) {
-    if (this.busy) return; if (this.mode === 'race' && !this.paused && !this.done) { if (k === 'Escape' || k === 'KeyP') this.pause(); else if (k === 'KeyR' && !rep) { const p = this.race.player; if (!p.dead && !p.finished && this.race.countdown <= 0 && this.race.time - (p.manT ?? -9) > 3) { p.manT = this.race.time; this.race.reset(p); } } else if (k === 'KeyV') { this.opts.follow = !this.opts.follow; this.applyOptions(); } }
+    if (this.busy) return; if (this.mode === 'race' && !this.paused && !this.done) { if (k === 'Escape' || k === 'KeyP') this.pause(); else if (k === 'KeyR' && !rep) { const p = this.race.player; if (!p.dead && !p.finished && this.race.countdown <= 0 && this.race.time - (p.manT ?? -9) > 3) { p.manT = this.race.time; this.race.reset(p); } } else if (k === 'KeyV') this.nextCam(); }
     else { if (this.paused && k === 'KeyP') { this.resume(); return; } this.ui.key(k, e); } if (k === 'KeyM' && !e.target?.closest?.('input,textarea')) { this.opts.mute = !this.opts.mute; this.applyOptions(); }
   }
+
+  nextCam() { const k = this.race.track.big ? 'camBig' : 'camera'; this.opts[k] = (this.opts[k] + 1) % 3; this.applyOptions(); this.feed('Caméra : ' + ['vue du dessus', 'vue tournante', 'poursuite'][this.opts[k]]); }
 
   // --- tableau de bord
   hud(on) { $('#hud').hidden = !on; this.touchMode(this.input.isTouch); if (on) { this.hudCache = {}; $('#msg').className = ''; $('#count').textContent = ''; $('#h-of').textContent = '/' + this.race.cars.length; } }

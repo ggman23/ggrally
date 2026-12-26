@@ -2,22 +2,25 @@
 import * as THREE from '../../vendor/three.module.js';
 import { clamp, clamp01, lerp, damp, angleLerp, wrapAngle, smooth } from '../util.js';
 import { World } from './world.js';
+import { World2 } from './world2.js';
 import { buildCar } from './carmodel.js';
 import { Fx, beam, glow, pickupGeo, pickupMat, PCOL, PT } from './fx.js';
 import { cv, tex, hex } from './textures.js';
 import { WL } from './lit.js';
 
+// surfaces meubles : poussière, traces continues ; et la couleur de ce qu'elles projettent
+const OFF = [0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1], SPRAY = { 4: [0.2, 0.2, 0.09], 5: [0.5, 0.42, 0.3], 10: [0.8, 0.86, 0.95], 12: [0.14, 0.09, 0.05], 14: [0.85, 0.9, 0.97] };
 export class RaceView {
-  constructor(renderer, post, quality) { this.r = renderer; this.post = post; this.q = quality; this.cam = new THREE.PerspectiveCamera(34, 1.7, 2, 420); this.shake = 0; this.flash = 0; this.hurt = 0; this.aberr = 0; this.yaw = 0; this.cx = this.cz = 0; this.opts = { follow: false, tags: true }; this.dist = 60; this.intro = 0; }
+  constructor(renderer, post, quality) { this.r = renderer; this.post = post; this.q = quality; this.cam = new THREE.PerspectiveCamera(34, 1.7, 2, 420); this.zf = 1; this.mode3 = false; this.shake = 0; this.flash = 0; this.hurt = 0; this.aberr = 0; this.yaw = 0; this.cx = this.cz = 0; this.opts = { camera: 0, camBig: 2, tags: true }; this.dist = 60; this.intro = 0; }
 
   async load(race, progress) {
-    this.dispose(); this.race = race; this.T = race.track; const w = (this.world = new World(this.r, race.track, this.q)); await w.build(progress);
+    this.dispose(); this.race = race; this.T = race.track; const w = (this.world = new (race.track.big ? World2 : World)(this.r, race.track, this.q)); this.big = !!race.track.big; await w.build(progress);
     const night = w.th.night > 0.5; this.night = night; const k = night ? 0.4 : 1.05; this.fx = new Fx(w.scene, this.q.particles, night ? [0.42, 0.42, 0.55] : w.th === undefined ? [1, 1, 1] : [k, k * 0.97, k * 0.92]);
     this.dust = hex(w.th.dustCol).map((v) => (v / 255) ** 1.8);
     this.cars = race.cars.map((c) => this.makeCar(c, night));
     this.pick = race.pickups.map((p) => { const g = (this.pg ||= {})[p.kind + !!p.big] ||= pickupGeo(p.kind, p.big), m = new THREE.Mesh(g, pickupMat()); m.castShadow = true; const G = new THREE.Group(); G.add(m); G.position.set(p.x, 0, p.y); const c = PCOL[p.kind], r = new THREE.Mesh((this.gg ||= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), (this.gm ||= {})[p.kind] ||= new THREE.MeshBasicMaterial({ map: glow(), color: new THREE.Color(...c), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.55 })); r.scale.setScalar(p.big ? 6 : 4.6); r.position.y = 0.07; r.renderOrder = 5; G.add(r); w.scene.add(G); return { G, m, r, s: 1 }; });
     this.mineG = pickupGeo('mine'); this.mines = new Map(); this.mineL = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 0.8, 0.4) }); this.mineLG = new THREE.SphereGeometry(0.11, 8, 6);
-    const p = race.player || race.cars[0]; this.cx = p.x; this.cz = p.y; this.yaw = this.opts.follow ? -(p.a + Math.PI / 2) : 0; this.intro = race.countdown > 0 ? 1 : 0; this.resize();
+    const p = race.player || race.cars[0]; this.cx = p.x; this.cz = p.y; this.mode3 = false; this.cam.fov = 34; this.hh = this.lx = this.lz = undefined; this.zf = 1; this.yaw = this.camMode ? -(p.a + Math.PI / 2) : 0; this.intro = race.countdown > 0 ? 1 : 0; this.resize();
     // précompile les shaders pour éviter les à-coups au départ
     this.update(1 / 60, 1, true); if (this.r.compileAsync) await this.r.compileAsync(w.scene, this.cam);
   }
@@ -68,23 +71,23 @@ export class RaceView {
   update(dt, alpha, still) {
     const { race, fx, world } = this, Tn = this.time = (this.time || 0) + dt; let focus = null;
     for (const v of this.cars) {
-      const { c, g, u } = v; const x = lerp(c.px, c.x, alpha), z = lerp(c.py, c.y, alpha), a = angleLerp(c.pa, c.a, alpha), y = lerp(c.pz, c.z, alpha); v.x = x; v.z = z; v.a = a; v.y = y; const ca = Math.cos(a), sa = Math.sin(a);
+      const { c, g, u } = v; const x = lerp(c.px, c.x, alpha), z = lerp(c.py, c.y, alpha), a = angleLerp(c.pa, c.a, alpha), y = lerp(c.pz, c.z, alpha) + (c.el || 0), off = !!OFF[c.surf], dust = SPRAY[c.surf] || this.dust; v.x = x; v.z = z; v.a = a; v.y = y; const ca = Math.cos(a), sa = Math.sin(a);
       // suspension : tangage à l'accélération, roulis en virage
       const acc = (c.vf - (v.vf0 ?? c.vf)) / Math.max(dt, 1e-3); v.vf0 = c.vf; v.pitch = damp(v.pitch, clamp(-acc * 0.0016, -0.07, 0.07) + (c.air ? clamp(-c.vz * 0.022, -0.2, 0.2) : 0) - (world.T.ramps.length && c.z > 0.02 && !c.air ? 0.2 : 0), 9, dt); v.roll = damp(v.roll, clamp(c.w * c.vf * 0.0011, -0.11, 0.11), 8, dt); v.bob = damp(v.bob, 0, 9, dt);
-      g.position.set(x, y, z); g.rotation.y = -a; const rough = c.surf === 1 || c.surf === 2 ? Math.sin(Tn * 47 + c.id) * 0.02 * clamp01(Math.abs(c.vf) / 14) : 0; u.body.position.y = v.bob + rough + Math.sin(Tn * 60 + c.id * 2) * 0.004; u.body.rotation.set(v.roll, 0, -v.pitch);
+      g.position.set(x, y, z); g.rotation.y = -a; const rough = off ? Math.sin(Tn * 47 + c.id) * 0.02 * clamp01(Math.abs(c.vf) / 14) : 0; u.body.position.y = v.bob + rough + Math.sin(Tn * 60 + c.id * 2) * 0.004; u.body.rotation.set(v.roll, 0, -v.pitch);
       v.wheelA -= (c.vf / u.wr) * dt; v.steer = damp(v.steer, c.ctl.steer * 0.42, 14, dt); for (const w of u.wheels) { if (w.front) w.p.rotation.y = -v.steer; w.m.rotation.z = v.wheelA; }
       const f = clamp01(c.hp / c.hpMax); if (!c.dead) u.uD.value = damp(u.uD.value, clamp(1.05 - f * 1.1, 0, 0.94), 6, dt); const br = c.ctl.brake > 0 && !c.dead; u.uTail.value = c.dead ? 0 : br ? 1.7 : 0.4; v.brake.visible = br && !c.dead; u.uHead.value = c.dead ? 0 : this.night ? 1.6 : 0.5;
-      if (still) continue; const vis = Math.abs(x - this.cx) < this.V * this.cam.aspect * 0.62 + 6 && Math.abs(z - this.cz) < this.V * 0.75 + 8;
+      if (still) continue; const vis = this.mode3 ? Math.hypot(x - this.cx, z - this.cz) < 85 : Math.abs(x - this.cx) < this.V * this.zf * this.cam.aspect * 0.62 + 6 && Math.abs(z - this.cz) < this.V * this.zf * 0.75 + 8;
       // traces et fumée des pneus arrière
-      const slip = c.air || c.dead ? 0 : Math.max(c.slip, br && c.vf > 9 ? 0.5 : 0, c.ctl.gas && c.vf < 9 && c.vf > 0.5 && race.countdown <= 0 ? 0.55 : 0), off = c.surf === 1 || c.surf === 2; const pts = [2, 3, 0, 1].slice(off ? 0 : 2).map((i) => { const p = u.wheels[i].p.position; return [x + ca * p.x - sa * p.z, z + sa * p.x + ca * p.z]; });
-      const str = off ? clamp01(Math.abs(c.vf) / 10) * 0.42 : slip > 0.12 ? slip * 0.62 : 0; if (v.last && v.last.length === pts.length && (str > 0 || v.ls > 0)) { const m = Math.hypot(pts[0][0] - v.last[0][0], pts[0][1] - v.last[0][1]); if (m > 0.45) { if (m < 4) pts.forEach((p, i) => fx.skid(v.last[i], p, 0.15, v.ls, str, off ? [this.dust[0] * 0.3, this.dust[1] * 0.3, this.dust[2] * 0.3] : [0.012, 0.011, 0.012])); v.last = pts; v.ls = str; } } else { v.last = pts; v.ls = str; }
+      const slip = c.air || c.dead ? 0 : Math.max(c.slip, br && c.vf > 9 ? 0.5 : 0, c.ctl.gas && c.vf < 9 && c.vf > 0.5 && race.countdown <= 0 ? 0.55 : 0);  const pts = [2, 3, 0, 1].slice(off ? 0 : 2).map((i) => { const p = u.wheels[i].p.position; return [x + ca * p.x - sa * p.z, z + sa * p.x + ca * p.z]; });
+      const str = off ? clamp01(Math.abs(c.vf) / 10) * 0.42 : slip > 0.12 ? slip * 0.62 : 0; if (v.last && v.last.length === pts.length && (str > 0 || v.ls > 0)) { const m = Math.hypot(pts[0][0] - v.last[0][0], pts[0][1] - v.last[0][1]); if (m > 0.45) { if (m < 4) pts.forEach((p, i) => fx.skid(v.last[i], p, 0.15, v.ls, str, off ? [dust[0] * 0.3, dust[1] * 0.3, dust[2] * 0.3] : [0.012, 0.011, 0.012])); v.last = pts; v.ls = str; } } else { v.last = pts; v.ls = str; }
       if (vis) {
-        v.smokeT -= dt; if (v.smokeT <= 0) { v.smokeT = 0.035; const b = pts[pts.length - 2 + (Math.random() * 2 | 0)]; if (off && Math.abs(c.vf) > 5 && !c.air) fx.tire(b[0], b[1], c.vx, c.vy, this.dust, 0.42 * clamp01(Math.abs(c.vf) / 18)); else if (slip > 0.25) fx.tire(b[0], b[1], c.vx, c.vy, world.th.wet ? [0.55, 0.62, 0.75] : [0.72, 0.72, 0.74], 0.36 * slip); else if (world.th.wet && Math.abs(c.vf) > 10) fx.tire(b[0], b[1], c.vx, c.vy, [0.5, 0.58, 0.72], 0.17);
+        v.smokeT -= dt; if (v.smokeT <= 0) { v.smokeT = 0.035; const b = pts[pts.length - 2 + (Math.random() * 2 | 0)]; if (off && Math.abs(c.vf) > 5 && !c.air) fx.tire(b[0], b[1], c.vx, c.vy, dust, 0.42 * clamp01(Math.abs(c.vf) / 18)); else if (slip > 0.25) fx.tire(b[0], b[1], c.vx, c.vy, world.th.wet ? [0.55, 0.62, 0.75] : [0.72, 0.72, 0.74], 0.36 * slip); else if (world.th.wet && Math.abs(c.vf) > 10) fx.tire(b[0], b[1], c.vx, c.vy, [0.5, 0.58, 0.72], 0.17);
           if (c.dead) { if (Tn % 1 < 0.9) fx.smoke(x + ca * 0.6, 1, z + sa * 0.6, 1.4, 0.07); if (race.time - c.deadT < 9) fx.flame(x + ca * (0.5 + Math.random()), 0.8, z + sa * (0.5 + Math.random()), 0.9); } else if (f < 0.45) { const d = 0.5 - f; fx.smoke(x + ca * c.len * 0.34, 1 + y, z + sa * c.len * 0.34, 0.75 + d, lerp(0.42, 0.07, clamp01(d * 2.6)), c.vx * 0.35, c.vy * 0.35); if (f < 0.2) fx.flame(x + ca * c.len * 0.34, 0.95 + y, z + sa * c.len * 0.34, 0.55); } }
         if (c.boosting) for (const s of [-1, 1]) { const e = u.exhaust; fx.boost(x + ca * e.x - sa * e.z * s, 0.45 + y, z + sa * e.x + ca * e.z * s, c.vx, c.vy, ca, sa); }
       }
-      if (v.tag) { const s = v.tag.s; s.visible = this.opts.tags && vis && !c.dead; if (s.visible) { const h = Math.round(f * 40); if (h !== v.hp) { v.hp = h; this.drawTag(v); } const cw = Math.cos(this.yaw), sw = Math.sin(this.yaw); s.position.set(x - sw * -2.5 * 0 + 0, 2.3 + y, z); s.position.x += -Math.sin(this.yaw) * 2.6; s.position.z += -Math.cos(this.yaw) * 2.6; const q = (this.V / 38) * this.tagK; s.scale.set(5.4 * q, 1.18 * q, 1); } }
-      if (v.arrow) { v.arrow.position.set(x, 3.4 + y + Math.sin(Tn * 5) * 0.18, z); v.arrow.rotation.y = Tn * 2; v.arrow.visible = !c.dead && !c.finished; focus = v; }
+      if (v.tag) { const s = v.tag.s; s.visible = this.opts.tags && vis && !c.dead; if (s.visible) { const h = Math.round(f * 40); if (h !== v.hp) { v.hp = h; this.drawTag(v); } const cw = Math.cos(this.yaw), sw = Math.sin(this.yaw); s.position.set(x - sw * -2.5 * 0 + 0, 2.3 + y, z); if (!this.mode3) { s.position.x += -Math.sin(this.yaw) * 2.6; s.position.z += -Math.cos(this.yaw) * 2.6; } else s.position.y += 0.9; const q = this.mode3 ? 0.62 : (this.V * this.zf / 38) * this.tagK; s.scale.set(5.4 * q, 1.18 * q, 1); } }
+      if (v.arrow) { v.arrow.position.set(x, 3.4 + y + Math.sin(Tn * 5) * 0.18, z); v.arrow.rotation.y = Tn * 2; v.arrow.visible = !c.dead && !c.finished && !this.mode3; focus = v; }
     }
     focus ||= this.cars.find((v) => v.c === (this.watch || race.order[0])) || this.cars[0]; if (focus.c.dead && this.watch) focus = this.cars[this.watch.id];
     if (!still) {
@@ -95,17 +98,29 @@ export class RaceView {
       const c = world.th.weather; if (this.q.weather) fx.ambient(c, this.cx, this.cz, this.V * this.cam.aspect, this.V, dt, this.dust);
     }
     fx.update(dt); for (const b of race.bullets) fx.once(lerp(b.px, b.x, alpha), b.z, lerp(b.py, b.y, alpha), b.vx, b.vy, 0.13, 11, 9, 5.2, 1.7); fx.flush(); fx.flushSkids();
-    this.camera(dt, focus); world.shadowR = clamp(this.V * Math.max(1, this.cam.aspect) * 0.5 + 9, 34, 60); world.update(dt, { x: this.cx, z: this.cz });
+    this.camera(dt, focus); world.shadowR = this.mode3 ? 62 : clamp(this.V * this.zf * Math.max(1, this.cam.aspect) * 0.5 + 9, 34, 72); world.viewR = this.mode3 ? 98 : this.V * this.zf * 0.62 * Math.hypot(1, this.cam.aspect) + 6; world.update(dt, { x: this.cx, z: this.cz });
     this.shake = Math.max(0, this.shake - dt * 2.1); this.flash = Math.max(0, this.flash - dt * 1.6); this.hurt = Math.max(0, this.hurt - dt * 1.5); this.aberr = damp(this.aberr, focus.c.boosting ? 0.02 : 0, 6, dt) ; 
   }
 
+  // 0 : vue du dessus fixe, 1 : vue du dessus tournante, 2 : poursuite
+  get camMode() { return this.big ? this.opts.camBig ?? 2 : this.opts.camera ?? 0; }
   camera(dt, v) {
-    const c = v.c, sp = clamp01(Math.abs(c.vf) / 55), cam = this.cam, follow = this.opts.follow; const want = follow ? -(v.a + Math.PI / 2) : 0; this.yaw = angleLerp(this.yaw, want, 1 - Math.exp(-3.2 * dt));
-    const V = this.V, asp = cam.aspect, look = follow ? 0.2 : 0.36; let lx = c.vx * look, lz = c.vy * look; const mx = V * asp * 0.27, mz = V * 0.27; if (!follow) { lx = clamp(lx, -mx, mx); lz = clamp(lz, -mz, mz); } else { const l = Math.hypot(lx, lz), m = V * 0.26; if (l > m) { lx *= m / l; lz *= m / l; } if (l < 3) { lx += Math.cos(v.a) * 4; lz += Math.sin(v.a) * 4; } }
+    const md = this.camMode; if (md === 2) return this.chase(dt, v); if (this.mode3) { this.mode3 = false; this.cam.fov = 34; this.cam.updateProjectionMatrix(); this.hh = undefined; this.lx = undefined; if (!md) this.yaw = 0; }
+    const c = v.c, sp = clamp01(Math.abs(c.vf) / 55), cam = this.cam, follow = md === 1; const want = follow ? -(v.a + Math.PI / 2) : 0; this.yaw = angleLerp(this.yaw, want, 1 - Math.exp(-3.2 * dt));
+    // sur les grands circuits la vue s'élargit avec la vitesse pour laisser le temps de freiner
+    this.zf = damp(this.zf, this.big ? 1.12 + 0.62 * sp : 1, 1.6, dt); const V = this.V * this.zf, asp = cam.aspect, look = (follow ? 0.2 : 0.36) * (this.big ? 1.5 : 1); let lx = c.vx * look, lz = c.vy * look; const mx = V * asp * 0.29, mz = V * 0.29; if (!follow) { lx = clamp(lx, -mx, mx); lz = clamp(lz, -mz, mz); } else { const l = Math.hypot(lx, lz), m = V * (this.big ? 0.34 : 0.26); if (l > m) { lx *= m / l; lz *= m / l; } if (l < 3) { lx += Math.cos(v.a) * 4; lz += Math.sin(v.a) * 4; } }
     this.lx = damp(this.lx ?? lx, lx, 2.6, dt); this.lz = damp(this.lz ?? lz, lz, 2.6, dt); this.cx = v.x + this.lx; this.cz = v.z + this.lz;
     if (this.intro > 0) this.intro = Math.max(0, this.intro - dt / 3.1); const e = this.intro ** 2 * (3 - 2 * this.intro);
     const h = (V * (1 + 0.16 * sp) * (1 + e * 1.5)) / (2 * Math.tan((cam.fov * Math.PI) / 360)); this.hh = damp(this.hh ?? h, h, e > 0 ? 30 : 2.2, dt); const tilt = 0.36 + e * 0.35, yw = this.yaw + e * 1.1;
     const s = this.shake ** 2 * 1.5, t = this.time, sx = Math.sin(t * 61) * s, sz = Math.sin(t * 53 + 2) * s; const bx = Math.sin(yw) * Math.sin(tilt) * this.hh, bz = Math.cos(yw) * Math.sin(tilt) * this.hh; cam.up.set(-Math.sin(yw), 0, -Math.cos(yw)); cam.position.set(this.cx + bx + sx, Math.cos(tilt) * this.hh, this.cz + bz + sz); cam.lookAt(this.cx + sx, 0, this.cz + sz); const f = this.world.scene.fog; f.near = this.hh * 1.25 + 10; f.far = this.hh * 2.4 + 60;
+  }
+  // caméra de poursuite, haute et reculée : on voit venir les virages à trois cents à l'heure
+  chase(dt, v) {
+    const c = v.c, cam = this.cam, sp = clamp01(Math.abs(c.vf) / 55), want = v.a + clamp(c.w * 0.12, -0.12, 0.12); if (!this.mode3) { this.mode3 = true; cam.fov = cam.aspect < 1 ? 66 : 48; cam.updateProjectionMatrix(); this.yw = want; this.kh = 16; } this.zf = 1;
+    const k = 1 - Math.exp(-(c.pit ? 2 : 4.2) * dt); this.yw = angleLerp(this.yw, want, k); this.yaw = -(this.yw + Math.PI / 2); if (this.intro > 0) this.intro = Math.max(0, this.intro - dt / 3.1); const e = this.intro ** 2 * (3 - 2 * this.intro);
+    const pt = cam.aspect < 1 ? 1.3 : 1; this.kh = damp(this.kh, (14.5 + 4.5 * sp + (c.boosting ? 1 : 0)) * pt, 1.8, dt); const h = this.kh * (1 + e * 1.4), back = h * 0.9, ahead = 5 + 5.2 * sp + e * 6, yw = this.yw + e * 1.3, dx = Math.cos(yw), dz = Math.sin(yw), el = (this.ely = damp(this.ely || 0, c.el || 0, 4, dt));
+    const s = this.shake ** 2 * 0.7 + (sp > 0.8 ? (sp - 0.8) * 0.1 : 0), t = this.time, sx = Math.sin(t * 61) * s, sy = Math.sin(t * 53 + 2) * s; cam.up.set(0, 1, 0); cam.position.set(v.x - dx * back + sx, h + el + sy, v.z - dz * back); cam.lookAt(v.x + dx * ahead, el, v.z + dz * ahead); this.cx = v.x + dx * 42; this.cz = v.z + dz * 42;
+    const f = this.world.scene.fog; f.near = 74 + h * 1.4; f.far = 118 + h * 2.2;
   }
   render(extra = {}) { const w = this.world; return this.post.render(w.scene, this.cam, { exposure: w.th.expo, grade: w.th.grade, hurt: this.hurt, aberr: this.aberr, flash: this.flash, bloom: this.night ? 0.34 : 0.2, threshold: this.night ? 0.85 : 1.15, vignette: 0.42, ...extra }); }
   dispose() { if (!this.world) return; for (const v of this.cars) { v.u.dispose(); if (v.tag) { v.tag.t.dispose(); v.tag.s.material.dispose(); } } this.fx.dispose(); this.world.dispose(); this.world = null; this.mines?.clear(); }

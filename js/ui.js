@@ -3,7 +3,9 @@ import { esc, money, ordinal, fmtTime, clamp } from './util.js';
 import * as C from './career.js';
 import { CARS, UPGRADES, ITEMS, carById, carStats, upgradePrice, itemPrice } from './data/cars.js';
 import { DRIVERS, BOSS, PLAYER_COLORS, HELMET_PATTERNS } from './data/drivers.js';
-import { TRACKS, trackById } from './data/tracks.js';
+import { TRACKS } from './data/tracks.js';
+import { placeById } from './data/places.js';
+import { decode, wander } from './bigtrack.js';
 import { exportCode, importCode, NATIVE } from './save.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -17,8 +19,11 @@ export function helmet([a, b, v, p]) {
 }
 const helmOf = (id, c) => helmet(id === 'me' ? [c.color, c.color2, '#5fc3e8', c.pattern] : id === 'boss' ? BOSS.helmet : DRIVERS.find((d) => d.id === id).helmet);
 const maps = {};
+const spline = (P) => { const n = P.length, o = []; for (let i = 0; i < n; i++) for (let j = 0; j < 8; j++) { const t = j / 8, a = P[(i - 1 + n) % n], b = P[i], c = P[(i + 1) % n], d = P[(i + 2) % n], f = (k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3); o.push([f(0), f(1)]); } return o; };
+// contour d'un tracé, ramené à une taille constante pour les grands circuits
+export function outline(id) { const d = placeById(id); if (!d.big) return spline(d.pts); const P = d.enc ? decode(d.enc) : wander(d.gen), st = Math.max(1, Math.floor(P.length / 260)), Q = P.filter((_, i) => i % st === 0), xs = Q.map((p) => p[0]), ys = Q.map((p) => p[1]), k = 190 / Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)); return Q.map((p) => [p[0] * k, p[1] * k]); }
 export function mapSvg(id) {
-  if (!maps[id]) { const P = trackById(id).pts, n = P.length, o = []; for (let i = 0; i < n; i++) for (let j = 0; j < 8; j++) { const t = j / 8, a = P[(i - 1 + n) % n], b = P[i], c = P[(i + 1) % n], d = P[(i + 2) % n], f = (k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3); o.push([f(0), f(1)]); } const xs = o.map((p) => p[0]), ys = o.map((p) => p[1]), x0 = Math.min(...xs) - 14, y0 = Math.min(...ys) - 14; const D = 'M' + o.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L') + 'Z'; maps[id] = `<svg class="map" viewBox="${x0} ${y0} ${Math.max(...xs) + 14 - x0} ${Math.max(...ys) + 14 - y0}" aria-hidden="true"><path d="${D}"/><path d="${D}"/><circle cx="${P[0][0]}" cy="${P[0][1]}" r="9"/></svg>`; }
+  if (!maps[id]) { const o = outline(id), xs = o.map((p) => p[0]), ys = o.map((p) => p[1]), x0 = Math.min(...xs) - 14, y0 = Math.min(...ys) - 14; const D = 'M' + o.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L') + 'Z'; maps[id] = `<svg class="map" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${(Math.max(...xs) + 14 - x0).toFixed(1)} ${(Math.max(...ys) + 14 - y0).toFixed(1)}" aria-hidden="true"><path d="${D}"/><path d="${D}"/><circle cx="${o[0][0].toFixed(1)}" cy="${o[0][1].toFixed(1)}" r="9"/></svg>`; }
   return maps[id];
 }
 const svgGear = '<svg viewBox="0 0 24 24"><path d="m10 2-.5 2.6-1.8.8L5.400 4 3.300 6.200l1.400 2.200-.7 1.800L1.500 11v3l2.600.6.700 1.700-1.500 2.200 2.200 2.200 2.200-1.500 1.700.7L10 22h3l.6-2.600 1.800-.7 2.200 1.500 2.100-2.200-1.400-2.200.7-1.700 2.500-.6v-3l-2.500-.7-.8-1.800 1.500-2.200-2.200-2.100-2.200 1.400-1.700-.7L13 2zm1.500 6.500a4 4 0 1 1 0 8 4 4 0 0 1 0-8z" transform="translate(.5 0)"/></svg>';
@@ -65,7 +70,7 @@ export class UI {
   }
   offerRows(c) {
     const warn = c.health < 0.4 ? `<p class="ko" style="font-weight:700">Voiture très abîmée : passe par l'atelier, sinon le garage la rafistole au minimum (35 %).</p>` : '';
-    return warn + this.app.offers.map((o, i) => { const T = C.TIERS[o.tier], t = trackById(o.track); return `<div class="row offer t${o.tier} ${o.locked ? 'lock' : ''}">${mapSvg(o.track)}<div><span class="tier">${T.name}</span><h3>${esc(t.name)}</h3><div><span class="pay">${money(T.prize[0])} au vainqueur</span>, ${o.laps} tours${o.reverse ? ', sens inverse' : ''}</div><div class="helms">${o.rivals.map((r) => `<span title="${esc(DRIVERS.find((d) => d.id === r).name)}">${helmOf(r)}</span>`).join('')}</div><div class="contract">Contrat : ${esc(o.contract.text)} (+${money(o.contract.pay)})</div></div>${o.locked ? `<div class="price">${o.need} pts requis</div>` : `<button class="btn go" ${i === 0 ? 'data-f' : ''} data-a="go" data-v="${i}">Courir</button>`}</div>`; }).join('');
+    return warn + this.app.offers.map((o, i) => { const T = C.TIERS[o.tier], t = placeById(o.track); return `<div class="row offer t${o.tier} ${o.locked ? 'lock' : ''}">${mapSvg(o.track)}<div><span class="tier">${T.name}</span><h3>${esc(t.name)}</h3><div><span class="pay">${money(T.prize[0])} au vainqueur</span>, ${o.laps} tours${o.reverse ? ', sens inverse' : ''}</div><div class="helms">${o.rivals.map((r) => `<span title="${esc(DRIVERS.find((d) => d.id === r).name)}">${helmOf(r)}</span>`).join('')}</div><div class="contract">Contrat : ${esc(o.contract.text)} (+${money(o.contract.pay)})</div></div>${o.locked ? `<div class="price">${o.need} pts requis</div>` : `<button class="btn go" ${i === 0 ? 'data-f' : ''} data-a="go" data-v="${i}">Courir</button>`}</div>`; }).join('');
   }
   tab_shop(c, car) {
     const h = Math.round(c.health * 100), rc = C.repairCost(c); const st = carStats(car, c.up);
@@ -78,9 +83,9 @@ export class UI {
 
   freeRace() {
     const f = this.free, s = (k, L) => `<select data-f0="${k}">${L.map(([v, n]) => `<option value="${v}" ${String(f[k]) === String(v) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`; const b = this.app.career?.best?.[f.track + (f.reverse ? '-inv' : '')];
-    this.set('free', `<div class="plate side"><h2>Course libre</h2><div class="scroll" style="flex:1;display:grid;gap:12px;align-content:start;padding:4px"><p>Tout est débloqué, rien n'est compté.</p><label class="field"><span>Circuit</span>${s('track', TRACKS.map((t) => [t.id, t.name]))}</label><div style="display:grid;grid-template-columns:130px 1fr;gap:14px;align-items:center"><div>${mapSvg(f.track)}</div><p>${esc(trackById(f.track).blurb)}${b ? `<br>Ton meilleur tour : ${fmtTime(b)}` : ''}</p></div><label class="field"><span>Voiture</span>${s('car', CARS.map((t) => [t.id, t.name]))}</label>${this.statBars(carById(f.car), {})}<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label class="field"><span>Sens</span>${s('reverse', [[false, 'Normal'], [true, 'Inverse']])}</label><label class="field"><span>Tours</span>${s('laps', [2, 3, 4, 5, 8].map((n) => [n, n + ' tours']))}</label></div></div><div class="acts"><button class="btn go" data-f data-a="gofree">Courir</button><button class="btn alt" data-a="title" data-back>Retour</button></div></div>`);
+    this.set('free', `<div class="plate side"><h2>Course libre</h2><div class="scroll" style="flex:1;display:grid;gap:12px;align-content:start;padding:4px"><p>Tout est débloqué, rien n'est compté.</p><label class="field"><span>Circuit</span>${s('track', TRACKS.map((t) => [t.id, t.name]))}</label><div style="display:grid;grid-template-columns:130px 1fr;gap:14px;align-items:center"><div>${mapSvg(f.track)}</div><p>${esc(placeById(f.track).blurb)}${b ? `<br>Ton meilleur tour : ${fmtTime(b)}` : ''}</p></div><label class="field"><span>Voiture</span>${s('car', CARS.map((t) => [t.id, t.name]))}</label>${this.statBars(carById(f.car), {})}<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label class="field"><span>Sens</span>${s('reverse', [[false, 'Normal'], [true, 'Inverse']])}</label><label class="field"><span>Tours</span>${s('laps', [2, 3, 4, 5, 8].map((n) => [n, n + ' tours']))}</label></div></div><div class="acts"><button class="btn go" data-f data-a="gofree">Courir</button><button class="btn alt" data-a="title" data-back>Retour</button></div></div>`);
   }
-  loading(o) { const t = trackById(o.track); this.set('load', `<div class="load"><div><h2>${esc(t.name)}</h2><p>${esc(t.blurb)}</p><p>${o.laps} tours${o.reverse ? ', sens inverse' : ''}${o.contract ? `. Contrat : ${esc(o.contract.text)}.` : '.'}</p></div>${mapSvg(o.track)}<div class="step" id="l-t">Ouverture des grilles</div><div class="bar2"><i id="l-b" style="width:2%"></i></div></div>`); }
+  loading(o) { const t = placeById(o.track); this.set('load', `<div class="load"><div><h2>${esc(t.name)}</h2><p>${esc(t.blurb)}</p><p>${o.laps} tours${o.reverse ? ', sens inverse' : ''}${o.contract ? `. Contrat : ${esc(o.contract.text)}.` : '.'}</p></div>${mapSvg(o.track)}<div class="step" id="l-t">Ouverture des grilles</div><div class="bar2"><i id="l-b" style="width:2%"></i></div></div>`); }
   progress(p, t) { const b = $('#l-b'); if (b) { b.style.width = p * 100 + '%'; $('#l-t').textContent = t; } }
 
   results(o, r, race) {

@@ -98,6 +98,11 @@ const GROUND = {
     for (let i = 0; i < 3; i++) { const x = R() * 512, y = R() * 512, w = R.range(50, 130), h = R.range(40, 90); wrap(g, 512, x, y, 140, (q) => { q.fillStyle = 'rgba(28,28,32,.42)'; q.fillRect(-w / 2, -h / 2, w, h); q.strokeStyle = 'rgba(12,12,14,.7)'; q.lineWidth = 2.5; q.strokeRect(-w / 2, -h / 2, w, h); }); }
     cracks(g, 512, R, 9, 'rgba(14,14,17,.85)'); return c;
   },
+  tarmac: () => { // enrobé de circuit : grain serré, joints discrets
+    const [c, g, R] = base(512, '#444549', '#525356', { grain: 20, seed: 31 });
+    for (let i = 0; i < 7600; i++) { g.fillStyle = R.chance(0.5) ? rgb(158, 156, 150, R() * 0.28) : rgb(8, 8, 12, R() * 0.34); g.fillRect(R() * 512, R() * 512, R.range(0.8, 2), R.range(0.8, 2)); }
+    cracks(g, 512, R, 2, 'rgba(22,22,25,.5)', 34); return c;
+  },
   concrete: () => {
     const [c, g, R] = base(512, '#77746c', '#96938a', { grain: 16, seed: 9 });
     cracks(g, 512, R, 8, 'rgba(50,48,44,.75)');

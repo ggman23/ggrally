@@ -5,6 +5,7 @@ import { clamp, lerp, smooth, rng } from '../util.js';
 import { cv, tex, shade, hex, rgb } from './textures.js';
 import { Mesher, mat, boxGeo, cylGeo } from './geom.js';
 import { lit } from './lit.js';
+import { buildFormula } from './formula.js';
 
 // interpolation lisse d'une liste [u, valeur]
 const curve = (pts) => (u) => {
@@ -20,6 +21,24 @@ const BODY = {
   muscle: { n: 7, sill: 0.25, sh: [[0, 0.8], [0.14, 0.88], [0.5, 0.8], [0.9, 0.74], [1, 0.52]], crown: [[0, 0.03], [0.55, 0.03], [0.75, 0.1], [1, 0.06]], ax: [0.18, 0.8], wr: 0.37, ww: 0.34, waist: 0.92, flare: 0.05, cab: { b: [0.13, 0.57], r: [0.25, 0.4], h: 1.24, wb: 0.8, wr: 0.62 }, tail: 'lip', blower: 1 },
   super: { n: 4.4, sill: 0.18, sh: [[0, 0.78], [0.2, 0.84], [0.5, 0.68], [0.82, 0.6], [1, 0.28]], crown: [[0, 0.04], [0.5, 0.06], [0.8, 0.0], [1, 0.05]], fender: 0.13, ax: [0.19, 0.8], wr: 0.36, ww: 0.36, waist: 0.88, flare: 0.05, cab: { b: [0.2, 0.74], r: [0.38, 0.52], h: 1.12, wb: 0.74, wr: 0.5 }, tail: 'wing2', louvers: 1 },
   proto: { n: 4.8, sill: 0.2, sh: [[0, 0.74], [0.2, 0.86], [0.5, 0.62], [0.82, 0.68], [1, 0.26]], crown: [[0, 0.1], [0.5, 0.18], [0.8, 0.06], [1, 0.08]], fender: 0.24, ax: [0.18, 0.79], wr: 0.42, ww: 0.42, waist: 0.8, flare: 0.05, cab: { b: [0.28, 0.72], r: [0.42, 0.55], h: 1.22, wb: 0.5, wr: 0.34 }, tail: 'wing3', louvers: 1 },
+  // --- disciplines sans armes
+  city: { n: 6.5, sill: 0.24, sh: [[0, 0.74], [0.07, 0.92], [0.62, 0.92], [0.9, 0.79], [1, 0.56]], crown: [[0, 0.03], [0.6, 0.05], [1, 0.05]], ax: [0.16, 0.82], wr: 0.32, ww: 0.22, waist: 0.96, flare: 0.04, cab: { b: [0.02, 0.77], r: [0.09, 0.52], h: 1.47, wb: 0.87, wr: 0.73 }, tail: 'hatchlip' },
+  suv: { n: 7, sill: 0.36, sh: [[0, 0.82], [0.06, 1.08], [0.62, 1.08], [0.9, 0.99], [1, 0.7]], crown: [[0, 0.02], [0.6, 0.05], [1, 0.05]], ax: [0.17, 0.82], wr: 0.4, ww: 0.27, waist: 0.96, flare: 0.05, cab: { b: [0.02, 0.76], r: [0.07, 0.55], h: 1.74, wb: 0.88, wr: 0.77 }, tail: 'rails', clad: 1 },
+  sedan: { n: 7.5, sill: 0.24, sh: [[0, 0.76], [0.06, 0.9], [0.6, 0.88], [0.9, 0.76], [1, 0.52]], crown: [[0, 0.03], [0.6, 0.05], [1, 0.05]], ax: [0.18, 0.81], wr: 0.34, ww: 0.25, waist: 0.96, flare: 0.03, cab: { b: [0.14, 0.7], r: [0.27, 0.53], h: 1.38, wb: 0.84, wr: 0.68 }, tail: 'none' },
+  deuche: { n: 5, sill: 0.34, sh: [[0, 0.5], [0.08, 0.84], [0.5, 0.9], [0.8, 0.92], [0.95, 0.8], [1, 0.52]], crown: [[0, 0.05], [0.6, 0.06], [0.85, 0.14], [1, 0.08]], fender: 0.05, ax: [0.15, 0.85], wr: 0.32, ww: 0.16, waist: 0.86, flare: 0.13, cab: { b: [0.03, 0.72], r: [0.22, 0.56], h: 1.56, wb: 0.8, wr: 0.66 }, tail: 'none', round: 1 },
+  van: { n: 9, sill: 0.32, sh: [[0, 1.16], [0.7, 1.16], [0.9, 1.0], [1, 0.72]], crown: [[0, 0.01], [0.7, 0.03], [1, 0.05]], ax: [0.17, 0.82], wr: 0.36, ww: 0.25, waist: 0.98, flare: 0.03, cab: { b: [0.004, 0.86], r: [0.01, 0.68], h: 2.3, wb: 0.96, wr: 0.88 }, tail: 'none', blank: [[0, 0.33], [0.67, 1]] },
+  truck: { n: 11, sill: 0.5, sh: [[0, 0.98], [0.44, 0.98], [0.5, 1.42], [0.94, 1.42], [1, 1.1]], crown: [[0, 0], [0.5, 0], [0.9, 0.02], [1, 0.02]], ax: [0.18, 0.8], wr: 0.53, ww: 0.5, waist: 0.98, flare: 0.03, cab: { b: [0.5, 0.985], r: [0.53, 0.93], h: 2.62, wb: 0.96, wr: 0.88 }, bed: [0.02, 0.44], tail: 'truck', blank: [[0, 0.2], [0.8, 1]] },
+  fire: { n: 11, sill: 0.5, sh: [[0, 1.1], [0.6, 1.1], [0.66, 1.42], [0.95, 1.42], [1, 1.1]], crown: [[0, 0], [1, 0.02]], ax: [0.2, 0.83], wr: 0.52, ww: 0.42, waist: 0.98, flare: 0.02, cab: { b: [0.64, 0.988], r: [0.66, 0.94], h: 2.5, wb: 0.96, wr: 0.9 }, tail: 'fire', blank: [[0, 0.2], [0.8, 1]] },
+  rtruck: { n: 11, sill: 0.72, sh: [[0, 1.3], [0.55, 1.3], [0.6, 1.66], [0.95, 1.66], [1, 1.3]], crown: [[0, 0], [1, 0.02]], ax: [0.19, 0.82], wr: 0.66, ww: 0.42, waist: 0.96, flare: 0.05, cab: { b: [0.6, 0.985], r: [0.62, 0.93], h: 2.9, wb: 0.95, wr: 0.88 }, tail: 'rtruck', blank: [[0, 0.2], [0.8, 1]] },
+  gt: { n: 5.5, sill: 0.16, sh: [[0, 0.72], [0.12, 0.88], [0.48, 0.78], [0.86, 0.68], [1, 0.36]], crown: [[0, 0.03], [0.5, 0.04], [0.76, 0.09], [1, 0.04]], fender: 0.05, ax: [0.18, 0.8], wr: 0.35, ww: 0.34, waist: 0.9, flare: 0.07, cab: { b: [0.12, 0.6], r: [0.25, 0.43], h: 1.17, wb: 0.79, wr: 0.6 }, tail: 'gtwing' },
+  gt9: { n: 5, sill: 0.17, sh: [[0, 0.58], [0.14, 0.82], [0.5, 0.76], [0.82, 0.72], [1, 0.36]], crown: [[0, 0.05], [0.4, 0.06], [0.8, 0.02], [1, 0.05]], fender: 0.09, ax: [0.17, 0.81], wr: 0.35, ww: 0.34, waist: 0.88, flare: 0.08, cab: { b: [0.05, 0.73], r: [0.32, 0.54], h: 1.22, wb: 0.76, wr: 0.57 }, tail: 'gtwing', louvers: 1, round: 1 },
+  lmp: { n: 5, sill: 0.13, sh: [[0, 0.52], [0.14, 0.64], [0.5, 0.48], [0.8, 0.54], [1, 0.18]], crown: [[0, 0.1], [0.5, 0.2], [0.8, 0.04], [1, 0.05]], fender: 0.24, ax: [0.18, 0.8], wr: 0.36, ww: 0.34, waist: 0.84, flare: 0.04, cab: { b: [0.32, 0.72], r: [0.45, 0.57], h: 1.06, wb: 0.48, wr: 0.32 }, tail: 'lmp', louvers: 1 },
+  groupc: { n: 5.5, sill: 0.13, sh: [[0, 0.62], [0.24, 0.66], [0.55, 0.52], [0.8, 0.56], [1, 0.16]], crown: [[0, 0.04], [0.4, 0.12], [0.8, 0.03], [1, 0.05]], fender: 0.14, ax: [0.23, 0.79], wr: 0.35, ww: 0.34, waist: 0.92, flare: 0.02, cab: { b: [0.3, 0.72], r: [0.42, 0.56], h: 1.04, wb: 0.62, wr: 0.44 }, tail: 'groupc', louvers: 1 },
+  wrc: { n: 6.5, sill: 0.25, sh: [[0, 0.8], [0.08, 0.92], [0.62, 0.9], [0.88, 0.74], [1, 0.48]], crown: [[0, 0.02], [0.7, 0.06], [1, 0.05]], fender: 0.05, ax: [0.17, 0.82], wr: 0.36, ww: 0.29, waist: 0.88, flare: 0.13, cab: { b: [0.05, 0.74], r: [0.14, 0.5], h: 1.4, wb: 0.82, wr: 0.66 }, tail: 'wrc', scoop: 1 },
+  groupb: { n: 9, sill: 0.26, sh: [[0, 0.82], [0.06, 0.94], [0.6, 0.9], [0.92, 0.78], [1, 0.54]], crown: [[0, 0.02], [0.7, 0.05], [1, 0.03]], ax: [0.18, 0.8], wr: 0.36, ww: 0.32, waist: 0.86, flare: 0.15, cab: { b: [0.07, 0.7], r: [0.17, 0.5], h: 1.34, wb: 0.82, wr: 0.66 }, tail: 'groupb', louvers: 1 },
+  berlinette: { n: 4.2, sill: 0.2, sh: [[0, 0.5], [0.16, 0.74], [0.5, 0.68], [0.84, 0.6], [1, 0.3]], crown: [[0, 0.06], [0.5, 0.05], [0.8, 0.06], [1, 0.06]], fender: 0.09, ax: [0.18, 0.81], wr: 0.32, ww: 0.24, waist: 0.88, flare: 0.07, cab: { b: [0.12, 0.66], r: [0.3, 0.47], h: 1.12, wb: 0.76, wr: 0.56 }, tail: 'fogs', round: 1 },
+  buggy: { n: 5, sill: 0.56, sh: [[0, 0.86], [0.2, 1.02], [0.55, 1.0], [0.86, 0.94], [1, 0.62]], crown: [[0, 0.04], [0.8, 0.08], [1, 0.05]], ax: [0.15, 0.84], wr: 0.52, ww: 0.42, waist: 0.66, flare: 0, cab: { b: [0.24, 0.68], r: [0.32, 0.54], h: 1.72, wb: 0.6, wr: 0.5 }, tail: 'buggy', arms: 1 },
+  raid: { n: 8, sill: 0.54, sh: [[0, 1.08], [0.5, 1.14], [0.9, 1.08], [1, 0.82]], crown: [[0, 0.02], [0.8, 0.06], [1, 0.04]], ax: [0.17, 0.83], wr: 0.5, ww: 0.36, waist: 0.88, flare: 0.1, cab: { b: [0.2, 0.74], r: [0.26, 0.58], h: 1.88, wb: 0.84, wr: 0.7 }, tail: 'raid', scoop: 1 },
   tow: { n: 10, sill: 0.46, sh: [[0, 0.98], [0.5, 0.98], [0.75, 1.22], [0.95, 1.14], [1, 0.8]], crown: [[0, 0], [0.55, 0], [0.8, 0.08], [1, 0.05]], ax: [0.17, 0.81], wr: 0.5, ww: 0.5, waist: 0.98, flare: 0.04, cab: { b: [0.47, 0.77], r: [0.5, 0.68], h: 2.02, wb: 0.9, wr: 0.8 }, bed: [0.03, 0.44], tail: 'tow' },
 };
 
@@ -69,13 +88,13 @@ function paintAtlas(B, col, c2, pat, num) {
   let k = g.createLinearGradient(0, sy, 0, sy + shh); k.addColorStop(0, 'rgba(255,255,255,.14)'); k.addColorStop(0.4, 'rgba(0,0,0,0)'); k.addColorStop(1, 'rgba(20,14,8,.72)'); g.fillStyle = k; g.fillRect(0, sy, AT, shh);
   for (const u of [mid - 0.03, cb1 - 0.03]) { g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(X(u), sy + 6, 5, shh * 0.8); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(X(u) + 5, sy + 6, 2, shh * 0.8); }
   g.fillStyle = '#15161a'; g.fillRect(X(mid), sy + 36, 46, 9);
-  g.fillStyle = '#f4efe4'; g.beginPath(); g.arc(X((mid + cb1) / 2 - 0.03), sy + shh * 0.42, 48, 0, 7); g.fill(); g.fillStyle = '#16171a'; g.font = '900 72px "FR Titre", Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(num, X((mid + cb1) / 2 - 0.03), sy + shh * 0.45);
   g.restore();
   // habitacle : vitrage et montants (périmètre 0 = arrière centre, 0,5 = avant centre)
   const [cy, ch] = CAB; g.fillStyle = '#10161b'; g.fillRect(0, cy, AT, ch);
   k = g.createLinearGradient(0, cy, 0, cy + ch); k.addColorStop(0, 'rgba(150,190,210,.42)'); k.addColorStop(0.55, 'rgba(40,60,75,.2)'); k.addColorStop(1, 'rgba(0,0,0,.5)'); g.fillStyle = k; g.fillRect(0, cy, AT, ch);
   g.fillStyle = col; g.fillRect(0, cy, AT, 9); g.fillRect(0, cy + ch - 12, AT, 12);
   for (const u of [0.115, 0.245, 0.375, 0.625, 0.755, 0.885]) g.fillRect(u * AT - 11, cy, 22, ch);
+  for (const [a, b] of B.blank || []) g.fillRect(a * AT, cy, (b - a) * AT, ch);
   // faces avant et arrière
   const [ey, eh] = ENDS; const face = (x0, front) => {
     g.save(); g.translate(x0, ey); k = g.createLinearGradient(0, 0, 0, eh); k.addColorStop(0, 'rgba(255,255,255,.1)'); k.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = k; g.fillRect(0, 0, 512, eh);
@@ -155,53 +174,76 @@ function cabin(B, L, W, topAt) {
   const roof = new THREE.BufferGeometry(); roof.setAttribute('position', new THREE.Float32BufferAttribute(p2, 3)); roof.setAttribute('uv', new THREE.Float32BufferAttribute(u2, 2)); roof.setIndex(i2); roof.computeVertexNormals();
   return { glass, roof };
 }
-function wheelGeo(r, w, lvl) {
-  const M = new Mesher(), pr = [[r * 0.6, -w / 2], [r * 0.9, -w / 2], [r * 0.985, -w * 0.4], [r, -w * 0.28], [r, w * 0.28], [r * 0.985, w * 0.4], [r * 0.9, w / 2], [r * 0.6, w / 2]].map((p) => new THREE.Vector2(p[0], p[1]));
+const WG = new Map(); // jantes partagées entre toutes les voitures ; `band` : couleur du flanc du pneu
+export function wheelGeo(r, w, lvl, band = null, slick = false) {
+  const key = `${r}|${w}|${lvl}|${band}|${slick}`; if (WG.has(key)) return WG.get(key); const M = new Mesher(), pr = [[r * 0.6, -w / 2], [r * 0.9, -w / 2], [r * 0.985, -w * 0.4], [r, -w * 0.28], [r, w * 0.28], [r * 0.985, w * 0.4], [r * 0.9, w / 2], [r * 0.6, w / 2]].map((p) => new THREE.Vector2(p[0], p[1])); if (band) for (const s of [-1, 1]) M.add(new THREE.TorusGeometry(r * 0.8, r * 0.045, 5, 26), band, mat(0, 0, s * (w / 2 + 0.004), 0, 0, 0, 1, 1, 0.3));
   M.add(new THREE.LatheGeometry(pr, 22), '#17171a', mat(0, 0, 0, Math.PI / 2, 0, 0));
-  for (let i = 0; i < 22; i++) { const a = (i / 22) * 6.283; for (const s of [-1, 1]) M.box(0.035, 0.05, w * 0.42, '#0d0d0f', Math.cos(a) * r, Math.sin(a) * r, s * w * 0.24, 0, 0, a + Math.PI / 2 + s * 0.35); }
+  if (!slick) for (let i = 0; i < 22; i++) { const a = (i / 22) * 6.283; for (const s of [-1, 1]) M.box(0.035, 0.05, w * 0.42, '#0d0d0f', Math.cos(a) * r, Math.sin(a) * r, s * w * 0.24, 0, 0, a + Math.PI / 2 + s * 0.35); }
   const rim = ['#8a8d92', '#b9bcc2', '#d8b24a', '#3b3f46', '#c8341c'][lvl];
   M.cyl(r * 0.62, r * 0.62, w * 0.5, '#26272b', 0, 0, 0, Math.PI / 2, 0, 0, 18);
   for (const s of [-1, 1]) { M.add(new THREE.TorusGeometry(r * 0.6, r * 0.07, 6, 20), rim, mat(0, 0, s * w * 0.44)); for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.283; M.box(r * 0.56, r * 0.15, 0.05, rim, Math.cos(a) * r * 0.32, Math.sin(a) * r * 0.32, s * w * 0.4, 0, 0, a); } M.cyl(r * 0.16, r * 0.16, 0.06, '#d9dadd', 0, 0, s * w * 0.44, Math.PI / 2, 0, 0, 8); }
-  return M.build();
+  const g = M.build(); WG.set(key, g); return g;
 }
 
+// Pastilles de numéro : la peinture du toit, reposée à l'endroit sur chaque flanc.
+function badges(B, L, W, sh, roof) {
+  const H = W / 2, [cb0, cb1] = B.cab.b, mid = (cb0 + cb1) / 2 - 0.02, u0 = (mid + cb1) / 2 - 0.03, uc = Math.abs(u0 - B.ax[1]) * L < B.wr + 0.4 ? (B.ax[0] + B.ax[1]) / 2 : u0, lo = B.sill + 0.05, hi = sh.sh(uc) - 0.06, r = Math.min(0.34, (hi - lo) * 0.46), yc = (lo + hi) / 2 + 0.02, tu = (B.cab.r[0] + B.cab.r[1]) / 2, tr = Math.min(94, (B.cab.r[1] - B.cab.r[0]) * AT * 0.46) / AT * 1.02;
+  const wAt = (x) => { const S = sh.S; let i = 1; while (i < S.length - 1 && S[i].x < x) i++; const a = S[i - 1], b = S[i], t = (x - a.x) / (b.x - a.x || 1); return lerp(a.w, b.w, t); };
+  const P = [], U = [], I = [], M = 24, K = 3; for (const s of [-1, 1]) { const o = P.length / 3; for (let k = 0; k <= K; k++) for (let i = 0; i <= M; i++) { const a = (i / M) * 6.28319, f = k / K, dx = Math.cos(a) * f, dy = Math.sin(a) * f, x = (uc - 0.5) * L + dx * r, y = yc + dy * r, t = clamp((y - B.sill) / (sh.sh(uc) - B.sill), 0, 1); P.push(x, y, s * (wAt(x) * (1 - 0.075 * (1 - t) ** 2 - 0.01 * t ** 4) + 0.014)); U.push(tu + dy * tr, 0.75 - s * dx * tr); } for (let k = 0; k < K; k++) for (let i = 0; i < M; i++) { const a = o + k * (M + 1) + i, b = a + M + 1; if (s > 0) I.push(a, b, a + 1, a + 1, b, b + 1); else I.push(a, a + 1, b, a + 1, b + 1, b); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+  const out = new THREE.BufferGeometry(), n0 = roof.attributes.position.count; for (const [k, d] of [['position', 3], ['normal', 3], ['uv', 2]]) { const a = roof.attributes[k].array, b = g.attributes[k].array, c = new Float32Array(a.length + b.length); c.set(a); c.set(b, a.length); out.setAttribute(k, new THREE.Float32BufferAttribute(c, d)); } out.setIndex([...roof.index.array, ...I.map((i) => i + n0)]); return out;
+}
 const MATS = {};
 const trimMat = () => (MATS.trim ||= lit(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.42 }), { grunge: 0.16, ao: 0 }));
 const wheelMat = () => (MATS.wheel ||= lit(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.2, roughness: 0.72 }), { ao: 0 }));
 
-export function buildCar(car, o = {}) {
-  const B = BODY[car.body], L = car.len, W = car.wid, up = o.up || {}, col = o.color || '#d9280f', c2 = o.color2 || '#f3efe6';
-  const G = new THREE.Group(), body = new THREE.Group(); G.add(body);
-  const [map, emap] = paintAtlas(B, col, c2, o.pattern || 'bandes', o.num ?? 1);
-  const uD = { value: 0 }, uTail = { value: 0.55 }, uHead = { value: 1 };
-  const paintOpts = { map, emissiveMap: emap, emissive: 0xffffff, emissiveIntensity: 1, metalness: 0.35, roughness: 0.34, envMapIntensity: 1.05 };
-  const paint = lit(o.showroom ? new THREE.MeshPhysicalMaterial({ ...paintOpts, clearcoat: 1, clearcoatRoughness: 0.08 }) : new THREE.MeshStandardMaterial(paintOpts), {
+// peinture vernie, usure et feux : partagée par les coques et les monoplaces
+export function paintMat(map, emap, showroom) {
+  const uD = { value: 0 }, uTail = { value: 0.55 }, uHead = { value: 1 }, po = { map, emissiveMap: emap, emissive: 0xffffff, emissiveIntensity: 1, metalness: 0.35, roughness: 0.34, envMapIntensity: 1.05 };
+  const paint = lit(showroom ? new THREE.MeshPhysicalMaterial({ ...po, clearcoat: 1, clearcoatRoughness: 0.08 }) : new THREE.MeshStandardMaterial(po), {
     ao: 0, key: 'paint', uniforms: { uDmg: uD, uDmgT: { value: damageTex() }, uTail, uHead },
     pars: 'uniform float uDmg, uTail, uHead; uniform sampler2D uDmgT;',
     color: `{ float m = texture2D(uDmgT, vMapUv).r, k = smoothstep(1.02 - uDmg, 1.12 - uDmg * .75, m); vec3 bare = mix(vec3(.30,.27,.25), vec3(.05,.045,.04), smoothstep(.35,.95,m*uDmg)); diffuseColor.rgb = mix(diffuseColor.rgb, bare, k); diffuseColor.rgb *= 1. - .55*smoothstep(.55, 1., uDmg); }`,
     emissive: 'totalEmissiveRadiance *= (totalEmissiveRadiance.g < totalEmissiveRadiance.r*.4 ? uTail*4. : uHead*2.2) * step(uDmg, .995);',
-  });
+  }); return { paint, uD, uTail, uHead };
+}
+export { trimMat, wheelMat };
+// Fantôme : silhouette translucide, sans ombre.
+export function ghostify(G, color) {
+  const c = new THREE.Color(color), m = new THREE.MeshStandardMaterial({ color: c, emissive: c.clone().multiplyScalar(0.5), transparent: true, opacity: 0.36, roughness: 0.5, metalness: 0.1 }); G.traverse((o) => { if (o.isMesh) { o.material = m; o.castShadow = o.receiveShadow = false; o.renderOrder = 8; } }); G.userData.ghostM = m; return G;
+}
+export function buildCar(car, o = {}) {
+  if (car.body.startsWith('formula')) return buildFormula(car, o);
+  const B = BODY[car.body] || BODY.super, L = car.len, W = car.wid, up = o.up || {}, col = o.color || '#d9280f', c2 = o.color2 || '#f3efe6';
+  const G = new THREE.Group(), body = new THREE.Group(); G.add(body);
+  const [map, emap] = paintAtlas(B, col, c2, o.pattern || 'bandes', o.num ?? 1);
+  const { paint, uD, uTail, uHead } = paintMat(map, emap, o.showroom), pure = !!car.race && (!car.plain || o.pure);
   const glassM = lit(new THREE.MeshStandardMaterial({ map, metalness: 0.7, roughness: 0.12, envMapIntensity: 1.6 }), { ao: 0 });
   const sh = shell(B, L, W), topAt = (x, z) => { const u = x / L + 0.5; return sh.sh(u) + curve(B.crown)(u) * (1 - Math.min(1, Math.abs(z) / sh.H) ** 2.4); };
   const cab = cabin(B, L, W, topAt);
   const add = (g, m, sd = true) => { const q = new THREE.Mesh(g, m); q.castShadow = sd; q.receiveShadow = true; body.add(q); return q; };
-  add(sh.g, paint); add(cab.roof, paint); add(cab.glass, glassM);
+  add(sh.g, paint); add(badges(B, L, W, sh, cab.roof), paint); add(cab.glass, glassM);
 
   // accessoires
-  const T = new Mesher(), H = W / 2, X = (u) => (u - 0.5) * L, dark = '#1c1d20', steel = '#8b8f95', gun = '#2c2e33';
+  const cls = car.cls || 'ferraille', slick = cls === 'gt' || cls === 'endu' || cls === 'route', road = slick || cls === 'rallye', T = new Mesher(), H = W / 2, X = (u) => (u - 0.5) * L, dark = '#1c1d20', steel = '#8b8f95', gun = '#2c2e33';
   T.box(L * 0.92, 0.1, W * 0.82, '#101113', 0, B.sill + 0.02, 0); // plancher
   for (const a of B.ax) { const top = Math.min(B.wr * 1.9, sh.sh(a) - 0.12), h = top - B.sill; T.box(B.wr * 2.2, h, W * 0.7, '#0b0b0c', X(a), B.sill + h / 2, 0); }
-  T.box(0.16, 0.17, W * 0.8, dark, L / 2 + 0.01, B.sill + 0.14, 0); T.box(0.16, 0.17, W * 0.82, dark, -L / 2 - 0.01, B.sill + 0.16, 0);
-  for (const s of [-1, 1]) { T.box(L * 0.42, 0.09, 0.12, dark, 0, B.sill + 0.03, s * H * B.waist * 0.95); T.box(0.13, 0.11, 0.2, col, X(B.cab.b[1] - 0.07), B.sh.length ? sh.sh(B.cab.b[1]) + 0.18 : 1, s * H * 0.95); }
+  if (road) { T.box(0.14, 0.08, W * 0.6, dark, L / 2 - 0.03, B.sill + 0.1, 0); T.box(0.14, 0.1, W * 0.66, dark, -L / 2 + 0.02, B.sill + 0.14, 0); } else { T.box(0.16, 0.17, W * 0.8, dark, L / 2 + 0.01, B.sill + 0.14, 0); T.box(0.16, 0.17, W * 0.82, dark, -L / 2 - 0.01, B.sill + 0.16, 0); }
+  for (const s of [-1, 1]) { T.box(L * 0.42, 0.09, 0.12, dark, 0, B.sill + 0.03, s * H * B.waist * 0.95); const mz = H * Math.min(0.95, B.cab.wb + 0.1), my = sh.sh(B.cab.b[1]) + 0.18, mx = X(B.cab.b[1] - 0.07); T.box(0.13, 0.11, 0.2, col, mx, my, s * mz); T.box(0.05, 0.04, 0.2, dark, mx, my - 0.05, s * (mz - 0.12), s * 0.5); }
   const ex = B.bed ? 0.5 : 0.36; for (const s of [-1, 1]) if (s > 0 || car.price > 3000) T.cyl(0.07, 0.08, 0.34, '#a7a9ad', -L / 2 - 0.08, B.sill + 0.06, s * H * ex, 0, 0, Math.PI / 2, 10);
+  const wg0 = (x, y, z, r = B.wr * 0.94, w = B.ww * 0.8, rx = 0) => { T.cyl(r, r, w, '#17171a', x, y, z, rx, 0, 0, 18); T.cyl(r * 0.55, r * 0.55, w * 1.04, '#b9bcc2', x, y, z, rx, 0, 0, 12); };
+  if (B.clad) for (const s of [-1, 1]) { T.box(L * 0.94, 0.16, 0.08, '#26272a', 0, B.sill + 0.08, s * H * 0.985); T.box((B.cab.r[1] - B.cab.r[0]) * L * 0.86, 0.05, 0.06, '#aeb2b7', X((B.cab.r[0] + B.cab.r[1]) / 2), B.cab.h + 0.01, s * H * B.cab.wr * 0.86); }
+  if (B.round) for (const s of [-1, 1]) T.cyl(0.15, 0.17, 0.12, '#fff6df', X(0.955), sh.sh(0.95) + 0.03, s * H * 0.72, 0, 0, Math.PI / 2 - 0.5, 14);
+  if (B.arms) for (const a of B.ax) for (const s of [-1, 1]) { T.box(0.16, 0.08, H * 0.5, '#2a2c30', X(a), B.wr + 0.1, s * H * 0.62, 0, s * 0.12); T.cyl(0.06, 0.06, 0.6, '#ffb814', X(a) - 0.16, B.wr + 0.28, s * H * 0.66, s * -0.5, 0, 0, 8); }
+  if (car.cls === 'gt' || car.cls === 'endu') { T.box(0.34, 0.04, W * 0.74, '#15161a', L / 2 - 0.1, B.sill - 0.01, 0); T.box(0.7, 0.04, W * 0.88, '#15161a', L / 2 - 0.42, B.sill - 0.012, 0); T.box(0.5, 0.06, W * 0.72, '#15161a', -L / 2 + 0.05, B.sill + 0.02, 0, 0, 0, -0.22); for (let i = 0; i < 5; i++) T.box(0.4, 0.18, 0.04, '#0f1012', -L / 2 + 0.05, B.sill + 0.05, (i - 2) * W * 0.15); }
   // mitrailleuse
   const lv = up.gun || 0, gy = topAt(X(0.86), 0) + 0.1, gx = X(0.86);
   const barrel = (z, r, l) => { T.box(0.46, 0.17, 0.2, gun, gx - 0.18, gy, z); T.cyl(r, r, l, '#45484f', gx + l / 2, gy + 0.02, z, 0, 0, Math.PI / 2, 8); T.cyl(r * 1.6, r * 1.6, 0.14, '#17181b', gx + l, gy + 0.02, z, 0, 0, Math.PI / 2, 8); T.box(0.22, 0.12, 0.28, '#6b5a30', gx - 0.26, gy + 0.05, z); };
-  if (lv === 0) barrel(0, 0.04, 0.6); else if (lv === 1) { barrel(-0.42, 0.042, 0.66); barrel(0.42, 0.042, 0.66); } else if (lv === 2) { barrel(-0.44, 0.065, 0.8); barrel(0.44, 0.065, 0.8); }
+  if (pure); else if (lv === 0) barrel(0, 0.04, 0.6); else if (lv === 1) { barrel(-0.42, 0.042, 0.66); barrel(0.42, 0.042, 0.66); } else if (lv === 2) { barrel(-0.44, 0.065, 0.8); barrel(0.44, 0.065, 0.8); }
   else { T.box(0.6, 0.26, 0.42, gun, gx - 0.24, gy + 0.03, 0); for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283; T.cyl(0.036, 0.036, 0.86, '#555962', gx + 0.44, gy + 0.08 + Math.sin(a) * 0.09, Math.cos(a) * 0.09, 0, 0, Math.PI / 2, 6); } T.cyl(0.15, 0.15, 0.08, '#191a1d', gx + 0.82, gy + 0.08, 0, 0, 0, Math.PI / 2, 12); T.cyl(0.19, 0.19, 0.24, '#6b5a30', gx - 0.3, gy + 0.18, 0.3, Math.PI / 2, 0, 0, 10); }
   // moteur apparent
   const el = up.engine || 0;
-  if (B.blower || el >= 3) { const bx = X(B.bed || B.blower ? 0.72 : 0.76), by = topAt(bx, 0); if (B.blower || !B.louvers) { T.box(0.62, 0.24, 0.5, '#33363c', bx, by + 0.06, 0); T.box(0.5, 0.14, 0.4, steel, bx, by + 0.23, 0); for (const s of [-1, 1]) T.box(0.2, 0.12, 0.16, '#c43a1e', bx, by + 0.35, s * 0.1); for (let i = 0; i < 4; i++) for (const s of [-1, 1]) T.cyl(0.035, 0.035, 0.22, '#c9ccd1', bx - 0.2 + i * 0.13, by + 0.1, s * 0.33, s * 0.9, 0, 0, 6); } }
+  if (!pure && (B.blower || el >= 3)) { const bx = X(B.bed || B.blower ? 0.72 : 0.76), by = topAt(bx, 0); if (B.blower || !B.louvers) { T.box(0.62, 0.24, 0.5, '#33363c', bx, by + 0.06, 0); T.box(0.5, 0.14, 0.4, steel, bx, by + 0.23, 0); for (const s of [-1, 1]) T.box(0.2, 0.12, 0.16, '#c43a1e', bx, by + 0.35, s * 0.1); for (let i = 0; i < 4; i++) for (const s of [-1, 1]) T.cyl(0.035, 0.035, 0.22, '#c9ccd1', bx - 0.2 + i * 0.13, by + 0.1, s * 0.33, s * 0.9, 0, 0, 6); } }
   if (el >= 2 && B.louvers) for (const s of [-1, 1]) T.cyl(0.11, 0.13, 0.4, '#c9ccd1', X(0.1), topAt(X(0.1), 0.3) + 0.12, s * 0.3, 0, 0, 1.1, 10);
   // blindage boulonné
   const al = up.armor || 0, plate = '#6d7278', rivet = '#b9bdc2';
@@ -217,13 +259,27 @@ export function buildCar(car, o = {}) {
   if (B.tail === 'wing2') wing(X(0.04), 1.16, W * 0.94, '#1b1c20', 0.42); if (B.tail === 'wing3') { wing(X(0.03), 1.3, W * 0.96, col, 0.52); T.box(1.3, 0.5, 0.06, col, X(0.22), 1.06, 0, 0, 0, 0); }
   if (B.tail === 'bar') { for (const s of [-1, 1]) { T.cyl(0.05, 0.05, 0.72, dark, X(0.4), 1.38, s * H * 0.72, 0, 0, 0, 8); T.cyl(0.05, 0.05, 1.05, dark, X(0.31), 1.36, s * H * 0.72, 0, 0, -0.95, 8); } T.cyl(0.05, 0.05, W * 0.74, dark, X(0.4), 1.76, 0, Math.PI / 2, 0, 0, 8); for (const z of [-0.5, -0.17, 0.17, 0.5]) T.cyl(0.1, 0.1, 0.09, '#fff3cf', X(0.42), 1.82, z, 0, 0, Math.PI / 2, 10); T.box(0.55, 0.32, 0.5, '#7b6a45', X(0.16), 0.8, -0.35, 0.2); T.cyl(0.36, 0.36, 0.24, '#151517', X(0.26), 0.78, 0.4, 0, 0, 0, 16); T.cyl(0.17, 0.17, 0.26, '#8a8d92', X(0.26), 0.79, 0.4, 0, 0, 0, 12); }
   if (B.tail === 'tow') { const y = '#ffb000'; T.box(0.8, 0.5, 1.0, '#2a2c30', X(0.38), 0.95, 0); T.box(2.7, 0.24, 0.26, y, X(0.2), 1.72, 0, 0, 0, -0.42); T.box(1.5, 0.18, 0.2, '#2a2c30', X(0.1), 2.05, 0, 0, 0, -0.42); T.cyl(0.16, 0.16, 0.3, steel, X(-0.03), 2.42, 0, Math.PI / 2, 0, 0, 12); T.cyl(0.02, 0.02, 1.1, '#cfd2d6', X(-0.04), 1.86, 0, 0, 0, 0, 5); T.add(new THREE.TorusGeometry(0.14, 0.05, 6, 12, 4.4), '#d8dbe0', mat(X(-0.04), 1.24, 0, 0, 0, 2.4)); T.box(0.28, 0.16, W * 0.62, dark, X(0.6), B.cab.h + 0.05, 0); for (const s of [-1, 1]) T.box(0.24, 0.15, W * 0.24, s > 0 ? '#ff8a00' : '#ff3010', X(0.6), B.cab.h + 0.1, s * W * 0.16); for (let i = 0; i < 9; i++) T.box(0.08, 0.36, W * 0.105, i % 2 ? '#16171a' : y, L / 2 + 0.2, B.sill + 0.22, (i - 4) * W * 0.112); }
-  if (car.body !== 'proto' && car.body !== 'super' && car.body !== 'tow') T.cyl(0.012, 0.012, 0.8, '#222', X(B.cab.b[0] + 0.02), sh.sh(0.1) + 0.4, H * 0.62, 0, 0, 0.25, 4);
+  const lamps = (x, y, n, w, c = '#fff3cf') => { for (let i = 0; i < n; i++) T.cyl(0.12, 0.12, 0.12, c, x, y, (i - (n - 1) / 2) * w, 0, 0, Math.PI / 2, 12); };
+  if (B.tail === 'hatchlip') T.box(0.24, 0.05, W * 0.62, col, X(0.075), B.cab.h - 0.03, 0, 0, 0, 0.12);
+  if (B.tail === 'gtwing') { const y = B.cab.h + 0.04; T.box(0.42, 0.05, W * 0.97, '#17181b', X(0.02), y, 0, 0, 0, 0.14); T.box(0.14, 0.04, W * 0.95, c2, X(-0.02), y + 0.08, 0, 0, 0, 0.5); for (const s of [-1, 1]) { T.box(0.55, 0.26, 0.04, col, X(0.02), y, s * W * 0.485); T.box(0.42, 0.05, 0.05, '#17181b', X(0.05), y + 0.12, s * W * 0.2, 0, 0, 0.5); T.box(0.07, y - sh.sh(0.1) + 0.1, 0.05, '#17181b', X(0.085), (y + sh.sh(0.1)) / 2 + 0.05, s * W * 0.2); } }
+  if (B.tail === 'lmp') { const y = 1.06; T.box(1.5, 0.42, 0.05, col, X(0.2), 0.86, 0, 0, 0, 0.03); T.box(0.44, 0.05, W * 0.96, '#17181b', X(0.015), y, 0, 0, 0, 0.12); for (const s of [-1, 1]) T.box(0.6, 0.4, 0.04, col, X(0.02), y - 0.12, s * W * 0.48); T.box(0.5, 0.2, 0.3, '#101114', X(0.44), B.cab.h - 0.02, 0); lamps(X(0.965), sh.sh(0.93) + 0.1, 2, W * 0.74); }
+  if (B.tail === 'groupc') { const y = 0.86; T.box(0.4, 0.05, W * 0.98, c2, X(-0.005), y, 0, 0, 0, 0.1); for (const s of [-1, 1]) T.box(0.9, 0.36, 0.05, col, X(0.04), y - 0.14, s * W * 0.485); lamps(X(0.955), sh.sh(0.92) + 0.03, 2, W * 0.7, '#ffe98a'); }
+  if (B.tail === 'wrc') { const y = B.cab.h + 0.16; T.box(0.44, 0.05, W * 0.9, col, X(0.015), y, 0, 0, 0, 0.1); T.box(0.3, 0.04, W * 0.88, '#17181b', X(0.02), y - 0.2, 0, 0, 0, 0.1); for (const s of [-1, 1]) T.box(0.62, 0.42, 0.04, c2, X(0.025), y - 0.12, s * W * 0.45); T.box(0.5, 0.14, 0.44, '#17181b', X(0.44), B.cab.h + 0.03, 0); for (const a of B.ax) for (const s of [-1, 1]) T.box(0.03, 0.34, 0.32, '#c8281a', X(a) - B.wr - 0.1, 0.24, s * H * 0.9); }
+  if (B.tail === 'groupb') { const y = B.cab.h + 0.02; T.box(0.5, 0.08, W * 0.9, col, X(0.02), y, 0, 0, 0, 0.12); for (const s of [-1, 1]) T.box(0.5, 0.4, 0.06, col, X(0.03), y - 0.2, s * W * 0.44); T.box(0.3, 0.3, W * 0.62, '#17181b', X(0.95), sh.sh(0.93) + 0.1, 0); lamps(X(0.985), sh.sh(0.93) + 0.12, 4, 0.31, '#ffe98a'); }
+  if (B.tail === 'fogs') { lamps(X(0.985), 0.44, 4, 0.36, '#ffe27a'); T.box(0.1, 0.05, W * 0.7, steel, X(0.0), 0.5, 0); }
+  if (B.tail === 'buggy') { for (const s of [-1, 1]) { T.cyl(0.045, 0.045, 1.5, '#26272b', X(0.24), 1.42, s * 0.52, 0, 0, -0.95, 8); wg0(X(0.06), 1.26, s * 0.36, 0.44, 0.3, 0.3 * s); } T.box(0.9, 0.36, 0.7, '#33363c', X(0.16), 1.05, 0); T.cyl(0.08, 0.1, 0.5, '#c9ccd1', X(0.0), 1.0, 0.25, 0, 0, 1.3, 10); T.box(0.12, 0.12, W * 0.42, dark, X(0.5), B.cab.h + 0.06, 0); lamps(X(0.51), B.cab.h + 0.1, 4, 0.24); }
+  if (B.tail === 'raid') { wg0(X(0.09), 1.36, -0.42, 0.46, 0.3); wg0(X(0.09), 1.36, 0.42, 0.46, 0.3); T.box(0.5, 0.2, 0.5, '#17181b', X(0.42), B.cab.h + 0.05, 0); T.box(0.14, 0.12, W * 0.56, dark, X(0.57), B.cab.h + 0.05, 0); lamps(X(0.58), B.cab.h + 0.1, 4, 0.3); T.box(0.2, 0.12, W * 0.7, dark, L / 2 + 0.1, B.sill + 0.5, 0); lamps(L / 2 + 0.14, B.sill + 0.62, 2, 0.9); T.cyl(0.014, 0.014, 1.8, '#222', X(0.24), 2.3, H * 0.6, 0, 0, 0.2, 4); for (const a of B.ax) for (const s of [-1, 1]) T.box(0.03, 0.5, 0.36, dark, X(a) - B.wr - 0.12, 0.4, s * H * 0.86); }
+  if (B.tail === 'truck') { T.box(1.7, 0.7, 1.5, '#2a2c30', X(0.3), 1.2, 0); for (const s of [-1, 1]) { T.cyl(0.11, 0.11, 1.7, '#c9ccd1', X(0.46), 2.2, s * H * 0.78, 0, 0, 0, 10); T.box(1.5, 0.12, 0.5, col, X(0.18), 1.18, s * H * 0.74); } T.cyl(0.5, 0.5, 0.16, '#3a3d42', X(0.16), 1.12, 0, 0, 0, 0, 16); T.box(1.1, 0.3, W * 0.74, col, X(0.69), 2.68, 0, 0, 0, 0.16); T.box(0.16, 0.14, W * 0.7, dark, X(0.95), 2.68, 0); lamps(X(0.965), 2.7, 4, 0.46); T.box(0.2, 0.34, W * 0.96, dark, L / 2 + 0.06, 0.62, 0); }
+  if (B.tail === 'fire') { const x = X(0.3), l = L * 0.62; T.box(l, 1.7, W * 0.95, col, x, 1.95, 0); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) T.box(l * 0.29, 1.1, 0.06, '#c4c9ce', x + (i - 1) * l * 0.32, 1.9, s * W * 0.485); T.box(l, 0.14, W * 0.97, '#f3efe6', x, 1.24, 0); for (const s of [-0.34, 0.34]) T.box(L * 0.78, 0.1, 0.1, '#d5d8dc', X(0.42), 3.04, s); for (let i = 0; i < 13; i++) T.box(0.07, 0.07, 0.68, '#d5d8dc', X(0.05) + i * 0.38, 3.04, 0); for (const s of [-1, 1]) T.box(0.36, 0.2, 0.6, '#1f6fff', X(0.86), 2.62, s * W * 0.24); T.box(0.2, 0.34, W * 0.96, '#f3efe6', L / 2 + 0.06, 0.62, 0); }
+  if (B.tail === 'rtruck') { const x = X(0.27), l = L * 0.56; T.box(l, 1.5, W * 0.92, col, x, 2.05, 0); T.box(l * 1.01, 0.3, W * 0.925, c2, x, 1.75, 0); T.box(l, 0.1, W * 0.9, '#d8d4c8', x, 2.84, 0); wg0(X(0.56), 1.7, -H * 0.3, 0.6, 0.36, Math.PI / 2 * 0); T.box(0.16, 0.14, W * 0.7, dark, X(0.95), 3.0, 0); lamps(X(0.965), 3.02, 5, 0.4); T.box(0.24, 0.4, W * 0.9, dark, L / 2 + 0.08, 0.9, 0); for (const a of B.ax) for (const s of [-1, 1]) T.box(0.04, 0.6, 0.44, dark, X(a) - B.wr - 0.12, 0.6, s * H * 0.84); }
+  if (car.body !== 'proto' && car.body !== 'super' && !pure && car.body !== 'tow') T.cyl(0.012, 0.012, 0.8, '#222', X(B.cab.b[0] + 0.02), sh.sh(0.1) + 0.4, H * 0.62, 0, 0, 0.25, 4);
   add(T.build(), trimMat());
 
   // roues
-  const wg = wheelGeo(B.wr, B.ww, up.tires || 0), wheels = [];
+  const band = car.cls === 'endu' || car.cls === 'gt' ? '#ffc814' : null, wg = wheelGeo(B.wr, B.ww, pure ? (car.cls === 'route' ? 1 : 3) : up.tires || 0, band, slick), wheels = [];
   for (const [ai, a] of B.ax.entries()) for (const s of [-1, 1]) { const p = new THREE.Group(), m = new THREE.Mesh(wg, wheelMat()); m.castShadow = true; p.add(m); p.position.set(X(a), B.wr, s * (H - B.ww * 0.5 + 0.035)); G.add(p); wheels.push({ p, m, front: ai === 1 }); }
-  G.userData = { body, wheels, uD, uTail, uHead, wr: B.wr, muzzle: new THREE.Vector3(gx + 0.9, gy, 0), exhaust: new THREE.Vector3(-L / 2 - 0.2, B.sill + 0.06, H * ex), dispose() { map.dispose(); emap.dispose(); paint.dispose(); glassM.dispose(); body.children.forEach((m) => m.geometry.dispose()); wg.dispose(); } };
+  G.userData = { body, wheels, uD, uTail, uHead, wr: B.wr, muzzle: new THREE.Vector3(gx + 0.9, gy, 0), exhaust: new THREE.Vector3(-L / 2 - 0.2, B.sill + 0.06, H * ex), dispose() { map.dispose(); emap.dispose(); paint.dispose(); glassM.dispose(); G.userData.ghostM?.dispose(); body.children.forEach((m) => m.geometry.dispose()); },
+    setTyre(c) { const q = wheelGeo(B.wr, B.ww, 3, c, slick); for (const w of wheels) w.m.geometry = q; } };
   return G;
 }
 export { hex, shade };
