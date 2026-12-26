@@ -7,6 +7,7 @@ import { Endurance } from './endurance.js';
 import { special, stepArms, wantsSpecial } from './arms.js';
 import { stepThings } from './things.js';
 import { Rules } from './rules.js';
+import { Vie, heurter, dist } from './vie.js';
 
 const G = 32;
 const CIRC = [-1, 0, 1];               // trois cercles par voiture
@@ -31,7 +32,7 @@ export const HK = 10;                  // un repère de chronométrage tous les 
 
 export class Race {
   constructor(track, entrants, opts = {}) {
-    this.track = track;
+    this.track = track; this.line = track.line; // trajectoire : une piste vivante en suit sa propre copie
     this.laps = opts.laps || track.def.laps;
     this.R = rng(opts.seed || 1);
     this.time = 0;
@@ -62,6 +63,7 @@ export class Race {
     this.lastBeep = 99;
     if (opts.endurance) this.endu = new Endurance(this, opts.endurance);
     if (opts.rules) this.rules = new Rules(this, opts.rules);
+    if (opts.vie) this.vie = new Vie(this, { seed: opts.seed || 1, ...opts.vie });
     this.rank();
   }
 
@@ -87,7 +89,7 @@ export class Race {
   bigPickups() { const T = this.track, R = rng(T.seed * 31 + 5), K = ['nitro', 'fix', 'ammo'], n = Math.max(8, Math.round(T.len / 150)); return Array.from({ length: n }, (_, i) => { const s = (0.04 + (0.94 * (i + 0.4 * R())) / n) * T.len, j = Math.floor(s / T.ds) % T.n, m = T.hw[j] - 1.6, p = T.at(s, R.range(-m, m)); return { kind: K[i % 3], x: p.x, y: p.y, s, on: true, t: 0, i: j }; }); }
   friends(a, b) { return !!a.team && a.team === b.team; }
   smoked(x, y) { return this.smokes.some((q) => (q.x - x) ** 2 + (q.y - y) ** 2 < q.r * q.r); }
-  emit(type, o = {}) { o.type = type; this.events.push(o); if (this.rules) { if (type === 'chute') this.rules.fell(o.q, o.car); else if (type === 'impact') this.rules.impact(o.x, o.y); else if (type === 'bump' || type === 'crash' || type === 'scrape' || type === 'land') this.rules.choc(type, o); } }
+  emit(type, o = {}) { o.type = type; this.events.push(o); if (type === 'impact' && this.vie && !this.rules) this.vie.impact(o.x, o.y); if (this.rules) { if (type === 'chute') this.rules.fell(o.q, o.car); else if (type === 'impact') this.rules.impact(o.x, o.y); else if (type === 'bump' || type === 'crash' || type === 'scrape' || type === 'land') this.rules.choc(type, o); } }
 
   step(dt) {
     for (const c of this.cars) { c.px = c.x; c.py = c.y; c.pa = c.a; c.pz = c.z; }
@@ -101,13 +103,14 @@ export class Race {
       if (c.out) continue;
       if (!live) { c.ctl.gas = c.isPlayer ? c.ctl.gas : 1; continue; }
       if (c.pit) { this.endu.stepPit(c, dt); continue; }
+      if (c.trou > 0) { this.vie.sortir(c, dt); continue; }
       if (c.dead) { c.ctl.steer = 0; c.ctl.gas = 0; c.ctl.brake = 0; c.ctl.fire = c.ctl.turbo = c.ctl.mine = false; }
       else if (this.halt) { c.ctl.gas = c.ctl.steer = 0; c.ctl.brake = c.vf > 0.5 ? 1 : 0; c.ctl.fire = c.ctl.turbo = c.ctl.mine = false; }
       else if (!c.isPlayer || c.finished || c.auto) (c.brain || (this.derby ? hunt : drive))(this, c, dt);
       this.stepCar(c, dt);
     }
     if (live) {
-      if (this.endu) this.endu.step(dt);
+      if (this.endu) this.endu.step(dt); if (this.vie) this.vie.step(dt);
       if (this.time > this.heatAt) this.overheat(dt);
       this.collideCars();
       this.stepBullets(dt);
@@ -133,8 +136,8 @@ export class Race {
     let vf = c.vx * ca + c.vy * sa, vl = -c.vx * sa + c.vy * ca;
     const surf = T.surfaceAt(c.x, c.y, c.i); c.surf = surf;
     let S = SURFACE[surf]; if (S.off && c.aff) S = { v: S.v + (1 - S.v) * 0.78 * c.aff, g: S.g + (1 - S.g) * 0.47 * c.aff };
-    const hurt = c.hp < c.hpMax * 0.25 ? 0.93 : 1, gm = c.gm * (1 - 0.16 * this.wet);
-    let vmax = st.vmax * S.v * hurt * (c.band || 1), acc = st.acc, grip = st.grip * S.g * gm * this.glace; const mb = T.rs && surf > 7 ? meuble(surf, c.aff) : null; if (mb) { vmax *= mb[0]; grip *= mb[1]; acc *= mb[2]; }
+    const hurt = c.hp < c.hpMax * 0.25 ? 0.93 : 1, gm = c.gm * (1 - 0.16 * (c.eau ?? this.wet)) * (c.adh ?? 1);
+    let vmax = st.vmax * S.v * hurt * (c.band || 1) * (c.vsol ?? 1), acc = st.acc, grip = st.grip * S.g * gm * this.glace; const mb = T.rs && surf > 7 ? meuble(surf, c.aff) : null; if (mb) { vmax *= mb[0]; grip *= mb[1]; acc *= mb[2]; }
     if (c.flat > 0) { vmax *= 0.72; grip *= 0.7; } if (c.oil > 0) grip *= 0.3; if (c.ram > 0) { vmax *= 1.18; acc *= 1.9; }
     if (st.df) grip *= 1 + st.df * Math.min(1.2, Math.max(0, vf) / st.vmax) ** 2;
     if (this.mode === 'course') { // aspiration derrière une voiture
@@ -251,6 +254,7 @@ export class Race {
         if (vn > hit) { hit = vn; hx = x + n.x * c.r; hy = y + n.y * c.r; }
       }
     }
+    if (this.blocs?.length) heurter(this, c);
     if (hit > 1.5) {
       this.emit('scrape', { x: hx, y: hy, v: hit, car: c });
       if (hit > 9 && c.hitCd <= 0 && !c.dead) { c.hitCd = 0.25; this.damage(c, (hit - 9) * 0.55, null, 'mur'); this.emit('crash', { x: hx, y: hy, v: hit, car: c }); }
@@ -261,7 +265,7 @@ export class Race {
     const C = this.cars;
     for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) {
       const A = C[i], B = C[j];
-      if (A.out || B.out || Math.abs(A.z + A.el - B.z - B.el) > 1.2 || A.pit || B.pit) continue;
+      if (A.out || B.out || A.trou > 0 || B.trou > 0 || Math.abs(A.z + A.el - B.z - B.el) > 1.2 || A.pit || B.pit) continue;
       const dx = B.x - A.x, dy = B.y - A.y;
       if (dx * dx + dy * dy > 40) continue;
       const ca = Math.cos(A.a), sa = Math.sin(A.a), cb = Math.cos(B.a), sb = Math.sin(B.a), rr = A.r + B.r;
@@ -351,7 +355,7 @@ export class Race {
       const sub = 3, h = dt / sub;
       for (let s = 0; s < sub && !gone; s++) {
         b.x += b.vx * h; b.y += b.vy * h;
-        if (T.wallAt(b.x, b.y) > 0.4) { this.emit('ricochet', { x: b.x, y: b.y }); gone = true; break; }
+        if (T.wallAt(b.x, b.y) > 0.4 || (this.blocs?.length && this.blocs.some((q) => q.on && dist(q, b.x, b.y) < q.r))) { this.emit('ricochet', { x: b.x, y: b.y }); gone = true; break; }
         for (const c of this.cars) {
           if (c === b.by || c.out || c.z > 1.6 || this.friends(c, b.by)) continue;
           const ca = Math.cos(c.a), sa = Math.sin(c.a);
@@ -394,6 +398,7 @@ export class Race {
         else if (p.kind === 'fix') { val = c.hpMax * 0.22; c.hp = Math.min(c.hpMax, c.hp + val); }
         else if (p.kind === 'ammo') c.ammo = Math.min(100, c.ammo + 40);
         else if (p.kind === 'nitro') c.nitro = Math.min(100, c.nitro + 50);
+        else if (p.kind === 'deton') { p.t = 24; this.vie.pieger(c); }
         else if (this.rules) val = this.rules.take(p, c);
         this.emit('pickup', { x: p.x, y: p.y, kind: p.kind, car: c, val, big: p.big });
         break;
@@ -423,7 +428,7 @@ export class Race {
   // Remet une voiture au milieu de la piste (touche « replacer » ou IA bloquée).
   reset(c) {
     if (c.dead) return;
-    const p = c.home ? { ...c.home, i: c.i } : this.track.at(c.i * this.track.ds, 0); if (this.track.arena && !this.track.arena.loop && !c.home) { let g = 0; while (this.derby && g++ < 9 && this.cars.some((o) => o !== c && Math.hypot(o.x - p.x, o.y - p.y) < 5)) Object.assign(p, this.track.at(p.i * this.track.ds + 12, 0)); p.a = Math.atan2(-p.y, -p.x); }
+    const [ri, ro] = this.vie ? this.vie.abri(c.i) : [c.i, 0], p = c.home ? { ...c.home, i: c.i } : this.track.at(ri * this.track.ds, ro); if (this.track.arena && !this.track.arena.loop && !c.home) { let g = 0; while (this.derby && g++ < 9 && this.cars.some((o) => o !== c && Math.hypot(o.x - p.x, o.y - p.y) < 5)) Object.assign(p, this.track.at(p.i * this.track.ds + 12, 0)); p.a = Math.atan2(-p.y, -p.x); }
     c.x = c.px = p.x; c.y = c.py = p.y; c.a = c.pa = p.a; c.vx = c.vy = c.w = c.spin = 0; c.z = c.vz = 0; c.air = false;
     this.emit('reset', { car: c, x: p.x, y: p.y });
   }

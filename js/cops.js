@@ -36,6 +36,8 @@ export function steerTo(race, c, dt, gx, gy, vt, { turbo = false, tol = 0.5, slo
 const place = (c, x, y, a, v = 0) => { c.x = c.px = x; c.y = c.py = y; c.a = c.pa = a; c.vx = Math.cos(a) * v; c.vy = Math.sin(a) * v; c.vf = v; c.vl = c.w = c.spin = 0; c.z = c.pz = c.vz = 0; c.air = false; };
 const wake = (r, c, x, y, a, v) => { const T = r.track; place(c, x, y, a, v); c.i = T.nearestIdx(x, y); c.base = c.i * T.ds; c.prog = c.base; c.out = false; c.dead = false; c.hp = c.hpMax; c.elim = null; c.lost = 0; c.flat = c.oil = 0; c.nitro = 70; Object.assign(c.ai, { stuck: 0, rev: 0, jam: 0, wp: -1e9, wt: 0 }); c.ctl.brake = c.ctl.gas = c.ctl.steer = 0; c.ctl.fire = c.ctl.turbo = c.ctl.mine = false; r.emit('arrive', { car: c }); };
 const gone = (r, c) => { c.out = true; c.vx = c.vy = 0; };
+// écart à l'axe ramené dans ce qui reste de libre sur la piste
+const voie = (r, j, o, m) => { const h = r.track.hw[j] - m; return clamp(o, r.lo ? Math.max(-h, Math.min(h, r.lo[j])) : -h, r.hi ? Math.min(h, Math.max(-h, r.hi[j])) : h); };
 const bas = (r, s, off, dir) => { const p = r.track.at(s, off); if (dir < 0) p.a = wrapAngle(p.a + Math.PI); return p; };
 // aucune voiture à moins de d mètres
 const vacant = (r, x, y, d = 7) => !r.cars.some((o) => !o.out && Math.hypot(o.x - x, o.y - y) < d);
@@ -87,7 +89,7 @@ export class Police {
     const r = this.r, T = r.track, P = this.prey, ctl = c.ctl; ctl.fire = false; ctl.mine = false; if (c.role === 'barrage' || P.dead || P.finished) { ctl.gas = 0; ctl.brake = c.vf > 0.5 ? 1 : 0; ctl.steer = 0; ctl.turbo = false; return; }
     const dx = P.x - c.x, dy = P.y - c.y, d = Math.hypot(dx, dy), pv = Math.hypot(P.vx, P.vy), blind = r.smoked(P.x, P.y) && d > 9; let gx, gy, vt = c.st.vmax * 1.2, direct = d < 14;
     if (this.st) { if (direct || (d < 70 && this.seen && clear(T, c.x, c.y, P.x, P.y))) direct = true; else { [gx, gy] = this.st.next(this.f, c.x, c.y, Math.abs(c.vf) > 18 ? 5 : 3); vt = 27; } }
-    else { const di = wrapS((P.i - c.i) * T.ds, T.len) / T.ds; if (!direct && Math.abs(di) * T.ds > 15) { const s = Math.sign(di), k = Math.round((6 + Math.abs(c.vf) * 0.34) / T.ds), j = (c.i + s * k + T.n) % T.n, o = clamp(T.line[j], -T.hw[j] + 2, T.hw[j] - 2); gx = T.px[j] - T.ty[j] * o; gy = T.py[j] + T.tx[j] * o; const prof = s > 0 ? c.ai.prof : (c.back ||= backProfile(T, c.ai.prof)); for (let q = 0; q <= 3; q++) vt = Math.min(vt, prof[(c.i + s * q + T.n) % T.n] * 1.04); } else direct = true; }
+    else { const di = wrapS((P.i - c.i) * T.ds, T.len) / T.ds; if (!direct && Math.abs(di) * T.ds > 15) { const s = Math.sign(di), k = Math.round((6 + Math.abs(c.vf) * 0.34) / T.ds), j = (c.i + s * k + T.n) % T.n, o = voie(r, j, r.line[j], 2); gx = T.px[j] - T.ty[j] * o; gy = T.py[j] + T.tx[j] * o; const prof = s > 0 ? c.ai.prof : (c.back ||= backProfile(T, c.ai.prof)); for (let q = 0; q <= 3; q++) vt = Math.min(vt, prof[(c.i + s * q + T.n) % T.n] * 1.04); } else direct = true; }
     if (blind) { const w = Math.sin(r.time * 2 + c.id) * 9; if (gx === undefined) { gx = c.x + Math.cos(c.a) * 12 - Math.sin(c.a) * w; gy = c.y + Math.sin(c.a) * 12 + Math.cos(c.a) * w; } vt = 14; }
     else if (direct) { // au contact : pousser, serrer de flanc ou se placer devant
       const lead = clamp(d / (Math.abs(c.vf) + 18), 0, 0.7), ux = pv > 3 ? P.vx / pv : Math.cos(P.a), uy = pv > 3 ? P.vy / pv : Math.sin(P.a), sd = c.id % 2 ? 1 : -1; let ox = 0, oy = 0; if (c.style === 'bloque' && this.lvl > 1 && pv > 8) { ox = ux * 9; oy = uy * 9; } else if (c.style === 'flanc' && d > 7) { ox = -uy * 3.2 * sd - ux * 1.2; oy = ux * 3.2 * sd - uy * 1.2; }
@@ -106,7 +108,7 @@ export class Traffic {
       const d = wrapS((c.i - P.i) * T.ds, T.len), far = Math.min(T.len * 0.45, 230); if (c.out || d < -75 || d > far + 40 || (c.dead && r.time - c.deadT > 7 && Math.abs(d) > 60)) { const back = P.vf < -3 || P.wrong > 2, s = P.i * T.ds + (back ? -1 : 1) * (Math.min(far - 20, 115) + r.R() * Math.max(10, far - 130)); this.put(c, s); } }
   }
   drive(c, dt) {
-    const r = this.r, T = r.track, vf = Math.max(0, c.vf), k = Math.max(2, Math.round((4.5 + vf * 0.36) / T.ds)), j = (c.i + c.dir * k + T.n) % T.n, l = Math.min(c.lane, T.hw[j] - 1.6) * c.dir, gx = T.px[j] - T.ty[j] * l, gy = T.py[j] + T.tx[j] * l; let vt = Math.min(c.v0, c.ai.prof[j] * 0.8); if (c.stun > 0) vt = 0;
+    const r = this.r, T = r.track, vf = Math.max(0, c.vf), k = Math.max(2, Math.round((4.5 + vf * 0.36) / T.ds)), j = (c.i + c.dir * k + T.n) % T.n, l = voie(r, j, Math.min(c.lane, T.hw[j] - 1.6) * c.dir, 1.6), gx = T.px[j] - T.ty[j] * l, gy = T.py[j] + T.tx[j] * l; let vt = Math.min(c.v0, c.ai.prof[j] * 0.8); if (c.stun > 0) vt = 0;
     for (const o of r.cars) { if (o === c || o.out) continue; const dx = o.x - c.x, dy = o.y - c.y, u = dx * Math.cos(c.a) + dy * Math.sin(c.a); if (u < 2 || u > 6 + vf * 0.9 || Math.abs(-dx * Math.sin(c.a) + dy * Math.cos(c.a)) > 2.4) continue; const ov = o.vx * Math.cos(c.a) + o.vy * Math.sin(c.a); if (ov < vf) { vt = Math.min(vt, Math.max(0, ov + (u - 6.5) * 0.8)); if (o.isPlayer && ov < 4 && !(c.horn > r.time)) { c.horn = r.time + 3; r.emit('klaxon', { car: c, x: c.x, y: c.y }); } } }
     steerTo(r, c, dt, gx, gy, vt, { slow: 7, rec: 2 }); if (vt < 0.5) c.ai.stuck = 0;
   }
@@ -121,6 +123,6 @@ export class Runner {
   drive(c, dt) {
     const r = this.r, T = r.track, P = r.player, d = Math.hypot(P.x - c.x, P.y - c.y), k = clamp(0.945 - d * 0.0014, 0.78, 0.92) + (this.lvl || 0) * 0.018, go = d < 13 && Math.sin(r.time * 0.8 + c.id) > 0.35; c.ctl.fire = c.ctl.mine = false;
     if (this.st) { if (Math.hypot(c.gx - c.x, c.gy - c.y) < 16 || r.time > c.gt) this.goal(c); const [x, y] = this.st.next(c.f, c.x, c.y, Math.abs(c.vf) > 16 ? 5 : 3); steerTo(r, c, dt, x, y, 29 * k, { turbo: go }); return; }
-    const s = c.dir || 1, q0 = Math.max(3, Math.round((5.5 + Math.abs(c.vf) * 0.36) / T.ds)), j = (c.i + s * q0 + T.n) % T.n, w = Math.sin(r.time * 0.9 + c.id) * 2, o = clamp(T.line[j] + w, -T.hw[j] + 1.8, T.hw[j] - 1.8), prof = s > 0 ? c.ai.prof : (c.back ||= backProfile(T, c.ai.prof)); let vt = 1e9; for (let q = 0; q <= 3; q++) vt = Math.min(vt, prof[(c.i + s * q + T.n) % T.n]); steerTo(r, c, dt, T.px[j] - T.ty[j] * o, T.py[j] + T.tx[j] * o, vt * k, { turbo: go });
+    const s = c.dir || 1, q0 = Math.max(3, Math.round((5.5 + Math.abs(c.vf) * 0.36) / T.ds)), j = (c.i + s * q0 + T.n) % T.n, w = Math.sin(r.time * 0.9 + c.id) * 2, o = voie(r, j, r.line[j] + w, 1.8), prof = s > 0 ? c.ai.prof : (c.back ||= backProfile(T, c.ai.prof)); let vt = 1e9; for (let q = 0; q <= 3; q++) vt = Math.min(vt, prof[(c.i + s * q + T.n) % T.n]); steerTo(r, c, dt, T.px[j] - T.ty[j] * o, T.py[j] + T.tx[j] * o, vt * k, { turbo: go });
   }
 }

@@ -10,6 +10,13 @@ export const WL = {
 };
 export function setWorldLight(texture, x0, y0, w, h, intensity) { WL.uLM.value = texture || black; WL.uLMo.value.set(x0, y0, 1 / w, 1 / h); WL.uLMi.value = texture ? intensity : 0; }
 
+// Ce que la piste a vécu : gomme et ornières (r), eau (g), couche de sable, neige ou boue (b), creux où l'eau reste (a).
+export const VIVRE = `uniform sampler2D uVi; uniform float uVk; uniform vec3 uVc; uniform vec4 uVg; float gE = 0.;
+void vivre(vec4 V, inout vec4 k, float dur, vec3 a2, vec3 a3){
+  float u = smoothstep(.04,.8, V.r + (a3.g-.5)*.12*step(.02,V.r)); k.rgb *= mix(1., mix(.5+.2*a3.r, .62, dur), u); k.a -= (1.-dur)*u*.35;
+  float c = smoothstep(.14,.6, V.b*1.1 + ((a3.g-.5)*.4 + (a2.r-.5)*.36)*step(.01,V.b)); k = mix(k, vec4(uVc*(.72+.42*a2.g+.2*a3.r), .35+.6*a3.b), c);
+  gE = V.g*(1.-c*.85); gWet = smoothstep(.68,.8, V.a*.62 + gE*.42 + (a3.g-.5)*.05)*smoothstep(.1,.35,gE); }`;
+
 export function lit(m, { grunge = 0.1, ao = 1, uniforms = {}, pars = '', color = '', emissive = '', rough = '', vpars = '', vert = '', key = '' } = {}) {
   WL.uNz.value ||= noiseTexture();
   m.onBeforeCompile = (s) => {

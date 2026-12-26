@@ -26,7 +26,7 @@ export function lapTime(T, st, skill = 0.95) {
 }
 
 export function drive(race, c, dt) {
-  const T = race.track, A = c.ai, ctl = c.ctl, n = T.n, i = c.i;
+  const T = race.track, V = race.vie, LN = race.line, A = c.ai, ctl = c.ctl, n = T.n, i = c.i;
   const vf = c.vf, skill = c.skill ?? 0.9;
   A.think -= dt; A.fireT -= dt;
   const P = race.player;
@@ -38,7 +38,7 @@ export function drive(race, c, dt) {
       const gap = c.prog - P.prog;
       c.band = 1 + clamp(-gap / race.bandLen, -0.11, race.pure ? 0.045 : 0.07) * race.rubber;
     }
-    const lim = T.hw[i] - 1.7, base = T.line[(i + 8) % n];
+    const lim = T.hw[i] - 1.7, i8 = (i + 8) % n, base = LN[i8], lo = race.lo ? Math.max(-lim, race.lo[i8]) : -lim, hi = race.hi ? Math.min(lim, race.hi[i8]) : lim;
     let lane = 0;
     // bonus à portée
     if (!c.finished) {
@@ -48,9 +48,9 @@ export function drive(race, c, dt) {
         const dx = p.x - c.x, dy = p.y - c.y, ahead = dx * Math.cos(c.a) + dy * Math.sin(c.a);
         if (ahead < 5 || ahead > 34) continue;
         const want = p.kind === 'fix' ? 1.6 - (c.hp / c.hpMax) * 1.4 : p.kind === 'ammo' ? 1 - c.ammo / 100 : p.kind === 'nitro' ? 0.7 - c.nitro / 160 : 0.45;
-        const pi = Math.round(p.s / T.ds) % n, o = T.offsetAt(pi, p.x, p.y), cost = Math.abs(o - T.line[pi]) / 9;
+        const pi = Math.round(p.s / T.ds) % n, o = T.offsetAt(pi, p.x, p.y), cost = Math.abs(o - LN[pi]) / 9;
         const sc = want - cost;
-        if (sc > bs) { bs = sc; lane = o - T.line[pi]; }
+        if (sc > bs) { bs = sc; lane = o - LN[pi]; }
       }
     }
     // obstacles : voitures plus lentes, épaves, mines
@@ -61,7 +61,7 @@ export function drive(race, c, dt) {
       const oi = T.track(i, x, y), oo = T.offsetAt(oi, x, y);
       if (Math.abs(oo - (base + lane)) > w + 1.6) return;
       const left = oo - w - 1.5, right = oo + w + 1.5;
-      const pick = right > lim ? left : left < -lim ? right : Math.abs(left - my) < Math.abs(right - my) ? left : right;
+      const pick = right > hi ? left : left < lo ? right : Math.abs(left - my) < Math.abs(right - my) ? left : right;
       lane = pick - base;
     };
     for (const o of race.cars) {
@@ -72,7 +72,8 @@ export function drive(race, c, dt) {
     if (skill > 0.76) for (const m of race.mines) avoid(m.x, m.y, 1.2, vf);
     for (const q of race.things) if (!q.gone && q.kind !== 'cone') avoid(q.x, q.y, q.r, vf); for (const q of race.slicks) avoid(q.x, q.y, q.r * 0.6, vf);
     if (T.iceSpots && skill > 0.8) for (const q of T.iceSpots) avoid(q.x, q.y, q.r * 0.6, vf);
-    A.laneT = clamp(base + lane, -lim, lim) - base;
+    if (V) { const q = V.parOu(c); if (q !== null) lane = q - base; }
+    A.laneT = clamp(base + lane, lo, hi) - base;
 
     // armes
     if (!c.finished) {
@@ -93,17 +94,20 @@ export function drive(race, c, dt) {
 
   const look = 5.5 + Math.max(0, vf) * 0.36;
   const f = i + look / T.ds, j = Math.floor(f) % n;
-  const lim = T.hw[j] - 1.5, o = clamp(T.line[j] + A.lane, -lim, lim);
+  const lim = T.hw[j] - 1.5, o = clamp(LN[j] + A.lane, race.lo ? race.lo[j] : -lim, race.hi ? race.hi[j] : lim);
   const gx = T.px[j] - T.ty[j] * o, gy = T.py[j] + T.tx[j] * o;
   const want = Math.atan2(gy - c.y, gx - c.x), err = wrapAngle(want - c.a);
   // vitesse visée, un peu plus loin devant
   let vt = 1e9;
   const h = Math.max(1, Math.round(vf * 0.1 / T.ds));
   for (let q = 0; q <= h + 1; q++) vt = Math.min(vt, A.prof[(i + q) % n]);
-  const gm = c.gm * (1 - 0.16 * race.wet); if (gm < 0.995 || gm > 1.005) vt *= Math.sqrt(gm);
+  if (race.frein) vt *= race.frein[(i + 3) % n];
+  const gm = c.gm * (1 - 0.16 * (c.eau ?? race.wet)) * (c.adh ?? 1); if (gm < 0.995 || gm > 1.005) vt *= Math.sqrt(gm);
   if (c.band < 1) vt *= c.band; // un meneur isolé lève un peu le pied
   if (c.finished) vt = Math.min(vt, c.st.vmax * 0.6);
   if (Math.abs(err) > 0.5) vt = Math.min(vt, 13);
+  // passage à niveau : on attend que le train soit passé
+  const hl = V ? V.halte(c) : null; if (hl !== null) { vt = Math.min(vt, hl < 0.6 ? 0 : Math.sqrt(2 * 20 * hl)); if (hl < 9) { A.stuck = 0; A.wt = 0; } }
 
   if (A.rev > 0) {
     A.rev -= dt; ctl.gas = 0; ctl.brake = 1; ctl.turbo = false; ctl.steer = clamp(-err * 2, -1, 1);
@@ -111,13 +115,13 @@ export function drive(race, c, dt) {
   }
   ctl.steer = clamp(err * 3.4, -1, 1);
   ctl.brake = vf > vt + 1.5 ? clamp((vf - vt) / 5, 0.25, 1) : 0;
-  ctl.gas = vf < vt ? 1 : 0;
+  ctl.gas = vf < vt && (hl === null || vt > 1) ? 1 : 0;
   // nitro en ligne droite
   let straight = true;
   for (let q = 2; q < 26 && straight; q += 3) if (A.prof[(i + q) % n] < c.st.vmax * 1.08) straight = false;
   if (straight && c.nitro > 45 && Math.abs(err) < 0.12 && !c.finished) A.boost = true;
   if (!straight || c.nitro < 6) A.boost = false;
-  ctl.turbo = !!A.boost;
+  ctl.turbo = !!A.boost && hl === null;
 
   // bloqué : marche arrière, puis remise en piste
   if (Math.abs(vf) < 2.2 && race.time > 1.5) A.stuck += dt; else A.stuck = Math.max(0, A.stuck - dt * 2);

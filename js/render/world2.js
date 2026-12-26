@@ -6,27 +6,27 @@ import * as TX from './textures.js';
 import { World } from './world.js';
 import { PROPS } from './props.js';
 import { PROPS2 } from './props2.js';
-import { BIG, NUIT } from './themes2.js';
+import { BIG, NUIT, JOUR } from './themes2.js';
 import { mat } from './geom.js';
-import { lit } from './lit.js';
+import { lit, VIVRE } from './lit.js';
 import { makeEnv } from './env.js';
 
 const tick = () => new Promise((r) => setTimeout(r)), CELL = 32, TILE = 48, CH = 56;
 const ROAD = { asphalt: 0.86, dirt: 0.97, sand: 0.98, snow: 0.75, ice: 0.16, mud: 0.5 };
 const NORMAL = '{ vec2 d = vec2(dFdx(gH), dFdy(gH)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); float bs = .11*(1.-gWet); vec3 gr = sign(dt)*(d.x*r1 + d.y*r2)*bs; normal = normalize(abs(dt)*normal - gr); }';
 // sol commun au terrain et aux abords de la piste : le raccord est invisible
-const BASE = `uniform sampler2D uA,uB,uC; uniform vec3 uRk; uniform float uWet; float gH = .5, gWet = 0.;
+const BASE = `uniform sampler2D uA,uB,uC; uniform vec3 uRk; uniform float uWet; float gH = .5, gWet = 0.; ${VIVRE}
 vec4 sol(vec2 p, float sl, out vec3 n1, out vec3 n2, out vec3 n3){ n1 = texture2D(uNz, p*.0123).rgb; n2 = texture2D(uNz, p*.083).rgb; n3 = texture2D(uNz, p*.37).rgb;
   vec4 a = mix(texture2D(uA, p/8.6), texture2D(uA, p.yx/23.+.3), .35), b = texture2D(uB, p/7.3); vec4 g = mix(a, b, smoothstep(.5,.72, n1.r*.75 + n2.g*.35 + (b.a-a.a)*.35));
   vec3 rock = uRk*(.55 + .9*n3.r*n2.r + .5*n3.g); g = mix(g, vec4(rock*rock*1.15, n3.r), smoothstep(.2,.42, sl + (n3.r-.5)*.16)); g.rgb *= .78 + .5*n1.g; return g; }`;
 
 export class World2 extends World {
-  constructor(r, track, q, nuit = false) { super(r, track, q); this.th = { ...(BIG[track.def.theme] || BIG.plaine) }; if (nuit && !(this.th.night > 0.5)) this.th = { ...this.th, ...NUIT }; this.wet = { value: this.th.wet || 0 }; this.cells = new Map(); this.fixed = new Map(); this.pools = new Map(); this.tiles = new Map(); this.fx0 = this.fz0 = 1e9; this.fr = 0; }
+  constructor(r, track, q, nuit = false, vif = null) { super(r, track, q); this.th = { ...(BIG[track.def.theme] || BIG.plaine) }; if (nuit && !(this.th.night > 0.5)) this.th = { ...this.th, ...NUIT }; this.vivre(vif, JOUR, NUIT); this.cells = new Map(); this.fixed = new Map(); this.pools = new Map(); this.tiles = new Map(); this.fx0 = this.fz0 = 1e9; this.fr = 0; }
   ao() {} aoBox() {}
 
   async build(progress = () => {}) {
     const { th, scene } = this; progress(0.05, 'Reconnaissance du tracé'); await tick();
-    scene.background = new THREE.Color(th.bg); this.envRT = makeEnv(this.r, th.env); scene.environment = this.envRT.texture; scene.environmentIntensity = th.night > 0.5 ? 0.75 : 0.62; scene.fog = new THREE.Fog(th.bg, 95, 190);
+    scene.background = new THREE.Color(th.bg); if (!this.cles) { this.envRT = makeEnv(this.r, th.env); scene.environment = this.envRT.texture; } this.ouvrirCiel(); scene.environmentIntensity = th.night > 0.5 ? 0.75 : 0.62; scene.fog = new THREE.Fog(th.bg, 95, 190);
     const [sc, si, sd] = th.sun; this.sunDir = new THREE.Vector3(...sd).normalize(); const sun = (this.sun = new THREE.DirectionalLight(sc, si)); sun.castShadow = true; sun.shadow.mapSize.set(this.q.shadow, this.q.shadow); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; sun.shadow.radius = 2.2; scene.add(sun, sun.target); this.sunI = si;
     scene.add((this.hemi = new THREE.HemisphereLight(...th.hemi)));
     this.blasts = [0, 1].map(() => { const l = new THREE.PointLight('#ff9a3c', 0, 34, 1.6); l.position.set(0, -50, 0); scene.add(l); return { l, t: 0, k: 1 }; });
@@ -51,8 +51,8 @@ export class World2 extends World {
 
   moreMaterials() {
     const { th, M, T } = this, std = (o, l) => this.keep(lit(new THREE.MeshStandardMaterial(o), l)), tx = (k) => TX.ground(k === 'ice' ? 'snow' : k === 'mud' ? 'dirt' : k === 'asphalt' ? 'tarmac' : k), [A, B, C] = th.ground.map(tx), S = this.wet;
-    const nm = (m) => { const o = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { o(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', NORMAL); }; return m; }, U = { uA: { value: A }, uB: { value: B }, uC: { value: C }, uRk: { value: new THREE.Color(th.rock) }, uWet: S };
-    const WETC = 'gWet = uWet*smoothstep(.5,.66, n1.g*.5+n2.r*.45+uWet*.12); k.rgb *= mix(1., .5, gWet)*mix(1., .7, uWet); gH = k.a; diffuseColor.rgb = k.rgb;', WETR = 'roughnessFactor = mix(mix(gRo, .42, uWet*.8), .045, gWet); roughnessFactor = clamp(roughnessFactor - (gH-.5)*.12, .04, 1.);';
+    const nm = (m) => { const o = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { o(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', NORMAL); }; return m; }, U = { uA: { value: A }, uB: { value: B }, uC: { value: C }, uRk: { value: new THREE.Color(th.rock) }, uWet: S, ...this.vieU };
+    const WET0 = 'gE = uWet; gWet = uWet*smoothstep(.5,.66, n1.g*.5+n2.r*.45+uWet*.12);', WET1 = 'k.rgb *= mix(1., .5, gWet)*mix(1., .7, gE); gH = k.a; diffuseColor.rgb = k.rgb;', WETC = WET0 + WET1, WETR = 'roughnessFactor = mix(mix(gRo, .42, gE*.8), .045, gWet); roughnessFactor = clamp(roughnessFactor - (gH-.5)*.12, .04, 1.);';
     M.terrain = nm(std({ roughness: 0.95 }, { grunge: 0, ao: 0, key: 'ter2', uniforms: U, pars: BASE + 'float gRo = .96;', color: `{ vec3 n1,n2,n3; vec4 k = sol(vWP.xz, 1.-clamp(vWN.y,0.,1.), n1, n2, n3); k.rgb *= mix(1., .55, smoothstep(-.3,-1.8,vWP.y)); ${WETC} }`, rough: WETR }));
     const r1 = th.road || ['asphalt', null], r2 = th.road2 || (T.def.mix ? T.rs.some((v) => v === 0) && th.road ? ['asphalt', null] : ['dirt', '#e8b98a'] : r1), tint = ([k, c]) => (k === 'asphalt' ? new THREE.Color(th.asph).multiplyScalar(4.4) : k === 'mud' ? new THREE.Color(c).multiplyScalar(3) : new THREE.Color(c).multiplyScalar(k === 'dirt' ? 2.1 : 1.05));
     const soft = r1[0] === 'asphalt' ? 0 : 1, rally = T.rally ? 1 : 0, run = T.def.run === 'raies' ? 3 : T.def.run === 'bitume' ? 2 : T.def.run === 'gravier' ? 1 : 0, city = T.def.style === 'ville' ? 1 : 0;
@@ -75,7 +75,7 @@ export class World2 extends World {
         ${rally ? '' : `float lw = (1.-smoothstep(.1,.16,abs(e+.34)))*(.72+.5*n3.r); k.rgb = mix(k.rgb, vec3(.74,.73,.68), clamp(lw,0.,1.)*(1.-so));
         float kb = smoothstep(.3,.5,vB.y)*step(-.12,e)*step(e,1.02); vec3 kc = fract(s/2.6) < .5 ? uK1 : uK2; kc *= .8+.35*n3.g; kc *= 1.-.35*smoothstep(.9,1.02,e); k = mix(k, vec4(kc*.92, .5), kb); gRo = mix(gRo, .6, kb);`}
         k.rgb *= 1. - .42*smoothstep(1.5,0.,wl)*step(-.6,wl); gGd = uGuide*rm*smoothstep(.42,.3,abs(d))*step(.35, fract(s/3.6));
-        ${WETC} }`,
+        ${WET0} if (uVk > .5) { vec4 V = texture2D(uVi, vec2(s*uVg.x, (o+uVg.y)*uVg.z)); float w0 = gWet, inn = smoothstep(1.4, .5, e); vivre(mix(vec4(0.,uWet,V.b,0.), V, inn), k, 1.-so, n2, n3); gWet = mix(w0, gWet, inn); gRo = mix(gRo, .97, smoothstep(.2,.6,V.b)*inn); } ${WET1} }`,
       emissive: 'if (gGd > 0.) totalEmissiveRadiance += gGd*mix(vec3(.05,.55,.12), vec3(.75,.05,.02), clamp(vGd,0.,1.));', rough: WETR }));
     { const m = M.road, o = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { o(s, r); s.vertexShader = s.vertexShader.replace('attribute vec4 aA, aB;', 'attribute vec4 aA, aB; attribute float aG; varying float vGd;').replace('vA = aA;', 'vA = aA; vGd = aG;'); s.fragmentShader = s.fragmentShader.replace('varying vec4 vA, vB;', 'varying vec4 vA, vB; varying float vGd;'); }; }
     M.bar = std({ vertexColors: true, roughness: 0.74, metalness: 0.08 }, { grunge: 0.3, ao: 0.75, key: 'bar2', uniforms: { uK1: this.roadU.uK1, uK2: this.roadU.uK2 }, vpars: 'attribute vec2 aS; varying vec2 vS;', vert: 'vS = aS;', pars: 'varying vec2 vS; uniform vec3 uK1,uK2;', color: `if (vS.y > .5 && vS.y < 1.5) { float j = fract(vS.x/3.); diffuseColor.rgb *= 1.-.55*step(.965,j); if (fract(vS.x/21.) < .143) diffuseColor.rgb = mix(diffuseColor.rgb, uK1, .8); } else if (vS.y > 1.5) { diffuseColor.rgb *= mix(vec3(1.), fract(vS.x/4.) < .5 ? uK1*1.4 : vec3(.85), .92); diffuseColor.rgb *= 1.-.5*step(.93,fract(vS.x/2.)); }` });
@@ -83,7 +83,7 @@ export class World2 extends World {
     M.crowd2 = std({ vertexColors: true, roughness: 0.9 }, { grunge: 0, key: 'crowd2', vert: 'float ph = floor(position.x/.62)*1.73 + floor(position.z/.8)*2.9 + instanceMatrix[3].x; transformed.y += max(0., sin(uTime*(4.+fract(ph*.37)*4.)+ph))*.2;' });
     for (let i = 0; i < 8; i++) M['spon' + i] = std({ map: this.keep(TX.sponsorTex(i)), roughness: 0.6 }, { grunge: 0.08, ao: 0 });
     { const c = TX.cv(64), g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(10,9,8,.62)'); q.addColorStop(0.5, 'rgba(10,9,8,.36)'); q.addColorStop(1, 'rgba(10,9,8,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); M.blob = this.keep(new THREE.MeshBasicMaterial({ map: this.keep(TX.tex(c, { repeat: false })), transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); }
-    if (th.city) { M.bld = std({ vertexColors: true, roughness: 0.8 }, { grunge: 0.22, ao: 0.6, key: 'bld2', uniforms: { uRf: { value: new THREE.Color(th.city.roof) }, uNi: { value: th.night > 0.05 ? 1 : 0 } }, vpars: 'varying vec3 vL, vNl; varying float vSd;', vert: 'vL = position*vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vNl = normal; vSd = fract(instanceMatrix[3].x*.137+instanceMatrix[3].z*.291);',
+    if (th.city) { M.bld = std({ vertexColors: true, roughness: 0.8 }, { grunge: 0.22, ao: 0.6, key: 'bld2', uniforms: { uRf: { value: new THREE.Color(th.city.roof) }, uNi: (this.uNi = { value: th.night > 0.05 ? 1 : 0 }) }, vpars: 'varying vec3 vL, vNl; varying float vSd;', vert: 'vL = position*vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vNl = normal; vSd = fract(instanceMatrix[3].x*.137+instanceMatrix[3].z*.291);',
       pars: 'varying vec3 vL, vNl; varying float vSd; uniform vec3 uRf; uniform float uNi; float gW, gR; vec2 gC; float h21(vec2 p) { return fract(sin(dot(p, vec2(12.71, 78.23)))*4375.85); }',
       color: `float top = step(.5, vNl.y); vec2 p = vec2((abs(vNl.x) > .5 ? vL.z : vL.x) + vSd*7., vL.y); vec2 sz = vec2(1.45+.5*fract(vSd*7.3), 1.75); gC = floor(p/sz); vec2 f = fract(p/sz), w = fwidth(p/sz)*.75 + .012; float sh = step(gC.y, .5), wx = .2 - .1*sh; gW = smoothstep(wx-w.x, wx+w.x, f.x)*smoothstep(1.-wx+w.x, 1.-wx-w.x, f.x)*smoothstep(.24-w.y, .24+w.y, f.y)*smoothstep(.84+w.y, .84-w.y, f.y); gW = mix(gW, .34, smoothstep(.35, .9, max(w.x, w.y)))*(1.-top); gR = h21(gC+floor(vSd*91.));
         if (top > .5) diffuseColor.rgb = uRf*(${th.city.tile ? '.8+.3*sin(vL.z*9.)' : '1.'})*(.85+.3*texture2D(uNz, vL.xz*.13).g);

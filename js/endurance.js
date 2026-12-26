@@ -30,7 +30,7 @@ export class Endurance {
   rainAt(t) { for (const [a, b, k] of this.sky) if (t >= a && t < b) return k * smooth(a - 1, a + 6, t) * (1 - smooth(b - 6, b + 1, t)); return 0; }
   // prochain changement : [secondes, 'pluie' | 'sec', intensité]
   forecast() { const t = this.r.time; for (const [a, b, k] of this.sky) { if (t < a) return [a - t, 'pluie', k]; if (t < b) return [b - t, 'sec', k]; } return null; }
-  grips() { for (const c of this.r.cars) c.gm = tyreGrip(c.tyre, this.water, c.wear) / (1 - 0.16 * this.r.wet); }
+  grips() { for (const c of this.r.cars) { const w = c.eau ?? this.water; c.gm = tyreGrip(c.tyre, w, c.wear) / (1 - 0.16 * w); } }
   step(dt) {
     const r = this.r, dry = this.span / 9; this.rain = this.rainAt(r.time); this.water = clamp01(this.water + (this.rain > 0.02 ? Math.max(0, this.rain - this.water) * dt / 14 + (this.rain < this.water ? -dt / dry / 2 : 0) : -dt / dry)); r.wet = this.water;
     for (const c of r.cars) {
