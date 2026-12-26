@@ -1,6 +1,6 @@
 # Ferraille Royale
 
-Jeu de course vu de dessus, en 3D, dans l'esprit des jeux d'arcade armés des années 90 : une carrière de combat, des poursuites avec la police, des Grands Prix, du rallye, du contre-la-montre, de l'endurance, de la démolition, du football et des quilles en voiture, et un atelier pour inventer ses règles et ses circuits. Jouable au clavier sur PC et avec des touches tactiles sur téléphone. Jeu original : univers, pilotes, voitures, musiques et images sont propres au projet et générés par le code.
+Jeu de course vu de dessus, en 3D, dans l'esprit des jeux d'arcade armés des années 90 : une carrière de combat, des poursuites avec la police, des Grands Prix, du rallye, du contre-la-montre, de l'endurance, de la démolition, du football et des quilles en voiture, un garage où l'on monte sa voiture pièce par pièce, et un atelier pour inventer ses règles et ses circuits. Jouable au clavier sur PC et avec des touches tactiles sur téléphone. Jeu original : univers, pilotes, voitures, musiques et images sont propres au projet et générés par le code.
 
 ![Course à Port-Rouille](docs/course.jpg)
 
@@ -45,6 +45,20 @@ L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent d
 ![Football](docs/foot.jpg)
 ![Un bus scolaire à Monza](docs/bus-monza.jpg)
 
+## Garage
+
+« Mon garage », sur l'écran d'accueil, sert à tous les modes. Il se paie avec les primes gagnées en course, en démolition, en poursuite ou à l'adresse. Les 39 engins restent prêtés partout : le garage sert à avoir le sien.
+
+- **Occasions** : six annonces par semaine et un arrivage par jour. Le prix se marchande, six caractères de vendeurs, et l'annonce peut mentir. Un contrôle payant montre l'état réel
+- **Ferrailleur** : trois épaves à retaper et dix pièces en vrac, renouvelées le lundi
+- **Neuf** : l'engin complet, ou un châssis nu à garnir
+- **Atelier** : moteur, roues, freins, aileron, blindage, nitro et tôlerie. Chaque pièce a son poids, son usure et un effet chiffré avant l'achat. Tous les moteurs vont sur tous les châssis
+- **Peinture** : 13 motifs, numéro, jantes, néon, plaque à ton nom, six autocollants à placer. Gratuit, sans effet sur la conduite, et ouvert à la voiture de carrière
+- **Carrière** : sa voiture roule dans les autres modes, et sa caisse peut être versée au garage. Rien ne va du garage vers la carrière, dont la difficulté ne change pas
+
+![Mon garage](docs/mon-garage.jpg)
+![Occasions](docs/occasions.jpg)
+
 ## Circuits et voitures
 
 - 16 circuits courts et 6 arènes de démolition, inventés
@@ -76,7 +90,7 @@ Une manette fonctionne aussi. Les options règlent la difficulté, la taille des
 
 ## Sauvegarde
 
-La partie est enregistrée sur l'appareil. Pour passer du téléphone au PC, ou l'inverse : « Ma partie », puis « Enregistrer dans un fichier ». Le fichier JSON contient la carrière, les primes, les améliorations, les championnats, les records et leurs fantômes, les formules gardées et les circuits dessinés. Sur l'autre appareil, « Charger un fichier ».
+La partie est enregistrée sur l'appareil. Pour passer du téléphone au PC, ou l'inverse : « Ma partie », puis « Enregistrer dans un fichier ». Le fichier JSON contient la carrière, les primes, le garage, les améliorations, les championnats, les records et leurs fantômes, les formules gardées et les circuits dessinés. Sur l'autre appareil, « Charger un fichier ».
 
 ## Développement
 
@@ -90,7 +104,7 @@ npm run build
 
 L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-tools 35.0.1). La clé de signature n'est pas dans le dépôt : une mise à jour doit être signée avec la même clé, sinon Android oblige à désinstaller l'ancienne version.
 
-`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js` et `js/copilote.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js` et `js/uiparties.js`, le son synthétisé dans `js/audio.js`.
+`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js` et `js/atelier.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js` et `js/uigarage.js`, le son synthétisé dans `js/audio.js`.
 
 ## Idées pour la suite
 

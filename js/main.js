@@ -74,7 +74,7 @@ class App {
     this.hud(false); this.sound.music('menu'); this.ui.title(); if (this.mode === 'demo' && this.view.world) return; this.busy = true; await this.fade(true); this.view.watch = null; await this.demo(); this.busy = false; this.fade(false);
   }
   ensureGarage() { this.garage ||= new Garage(this.r, this.post, this.q); if (this.mode !== 'garage') { this.view.dispose(); this.race = null; } this.mode = 'garage'; this.garageShift(); this.sound.music('menu'); this.hud(false); this.done = false; }
-  garageShift(large = false) { const p = innerWidth < innerHeight; this.garage.shift = p ? [0, -0.27] : [-0.25, 0.02]; this.garage.zoom = p ? (large ? 1.22 : 1) : innerHeight < 480 ? 1.1 : 1.16; }
+  garageShift(large = false) { const p = innerWidth < innerHeight; this.garage.shift = p ? [0, large ? -0.245 : -0.27] : [-0.25, 0.02]; this.garage.zoom = p ? (large ? 1.22 : 1) : innerHeight < 480 ? 1.1 : 1.16; }
   async toHub() { this.offers = C.offers(this.career); if (this.career.health < 0.7) this.ui.tab = 'shop'; else if (!this.ui.tab) this.ui.tab = 'race'; await this.swap(() => { this.ensureGarage(); this.refreshGarage(); this.ui.hub(); }); }
   async swap(fn) { if (this.mode === 'garage') { fn(); return; } this.busy = true; await this.fade(true); fn(); this.busy = false; this.fade(false); }
   refreshGarage(doux = false) { const c = this.career; this.garage.show(carById(c.car), { color: c.color, color2: c.color2, pattern: c.pattern, num: c.num, name: c.name, look: c.look, up: { ...c.up }, spikes: c.items.spikes, damage: clamp(1.02 - c.health * 1.05, 0, 0.9) }, doux); }
