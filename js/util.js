@@ -70,3 +70,5 @@ export function fmtTime(t) {
   return `${m}:${String(s).padStart(2, '0')}.${String(c).padStart(2, '0')}`;
 }
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// le réglage de caméra qui vaut pour cette piste
+export const camCle = (T) => (T.arena?.goal ? 'camFoot' : T.arena?.lane ? 'camQuil' : T.big ? 'camBig' : 'camera');

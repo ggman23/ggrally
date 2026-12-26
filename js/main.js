@@ -1,6 +1,6 @@
 // Chef d'orchestre : états du jeu, boucle, tableau de bord.
 import * as THREE from '../vendor/three.module.js';
-import { clamp, clamp01, esc, fmtTime, money, rng } from './util.js';
+import { clamp, clamp01, esc, fmtTime, money, rng, camCle } from './util.js';
 import { TRACKS } from './data/tracks.js';
 import { placeById, setCustom } from './data/places.js';
 import { CARS, carById, carStats } from './data/cars.js';
@@ -16,7 +16,7 @@ import { gapTxt } from './uimodes.js';
 import { ChronoUI } from './uichrono.js';
 import { Parties } from './parties.js';
 import { Chrono } from './chrono.js';
-import { CAMS } from './ui.js';
+import { camsDe } from './ui.js';
 import { Ghost, Recorder } from './ghost.js';
 import * as M from './modes.js';
 import { racerById, raceStats, kmhDe } from './data/race.js';
@@ -57,7 +57,7 @@ class App {
     const w = innerWidth, h = innerHeight, max = Math.min(devicePixelRatio || 1, this.q.dpr); this.r.setPixelRatio(max * this.scale); this.r.setSize(w, h, false); this.post.set(this.q.samples, this.q.bloom); if (this.view.world) this.view.resize(); if (this.garage) this.garageShift();
   }
   applyOptions(k) {
-    const o = this.opts; saveOptions(o); this.sound.volumes(); this.view.opts.camera = o.camera; this.view.opts.camBig = o.camBig; this.view.opts.tags = o.tags; this.view.opts.ghosts = o.ghosts; if (this.mode === 'race') { this.camClass(); this.guide(); } $('#touch').style.setProperty('--k', o.size); $('#hud').style.setProperty('--ho', o.hud); $('#touch').classList.toggle('swap', o.swap); if (k === 'quality') { this.q = this.pickQuality(); this.view.q = this.q; this.scale = 1; this.resize(); }
+    const o = this.opts; saveOptions(o); this.sound.volumes(); for (const q of ['camera', 'camBig', 'camFoot', 'camQuil', 'tags', 'ghosts']) this.view.opts[q] = o[q]; if (this.mode === 'race') { this.camClass(); this.guide(); } $('#touch').style.setProperty('--k', o.size); $('#hud').style.setProperty('--ho', o.hud); $('#touch').classList.toggle('swap', o.swap); if (k === 'quality') { this.q = this.pickQuality(); this.view.q = this.q; this.scale = 1; this.resize(); }
   }
   touchMode(v) { document.body.classList.toggle('touch', v); if (this.view) this.view.touch = v; $('#touch').hidden = !(v && this.mode === 'race' && !this.paused && !this.done); }
   save() { this.career.t = Date.now(); saveCareer(this.career); this.autos(); }
@@ -110,8 +110,9 @@ class App {
     else { if (this.paused && k === 'KeyP') { this.resume(); return; } this.ui.key(k, e); } if (k === 'KeyM' && !e.target?.closest?.('input,textarea')) { this.opts.mute = !this.opts.mute; this.applyOptions(); }
   }
 
-  nextCam() { const k = this.camKey(); this.opts[k] = (this.opts[k] + 1) % 3; this.applyOptions(); if (this.paused) this.view.update(1 / 60, this.acc / H); this.feed('Caméra : ' + CAMS[this.opts[k]][1].toLowerCase()); }
-  camKey(big = this.race?.track.big) { return big ? 'camBig' : 'camera'; }
+  nextCam() { const k = this.camKey(), L = camsDe(k), n = L[(L.findIndex((q) => q[0] === this.opts[k]) + 1) % L.length]; this.opts[k] = n[0]; this.applyOptions(); if (this.paused) this.view.update(1 / 60, this.acc / H); this.feed('Caméra : ' + n[1].toLowerCase()); }
+  // chaque genre de terrain garde sa caméra : circuits courts, grands circuits, football, quilles
+  camKey() { const T = this.race?.track; return T ? camCle(T) : 'camera'; }
 
   // --- courses sans armes, chronos, démolition --------------------------------
   savePro() { this.pro.t = Date.now(); savePro(this.pro); this.autos(); }
@@ -192,7 +193,7 @@ class App {
 
   // --- tableau de bord
   bindHud() { $('#h-cam').addEventListener('click', () => { if (this.mode === 'race' && !this.paused && !this.done && !this.busy) this.nextCam(); }); $('#h-stand').addEventListener('click', () => this.pitToggle()); $('#h-redo').addEventListener('click', () => this.redo()); $('#pit').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) this.pitCycle(b.dataset.p); }); }
-  camClass() { document.body.classList.toggle('chase', this.view.camMode === 2); }
+  camClass() { const m = this.view.camMode, L = document.body.classList; L.toggle('chase', m === 2); L.toggle('ensemble', m === 3); }
   hud(on) {
     $('#hud').hidden = !on; this.touchMode(this.input.isTouch); if (!on) return; const r = this.race, B = document.body.classList; this.hudCache = {}; $('#msg').className = ''; $('#count').textContent = ''; $('#lapbox').className = ''; $('#h-gaps').innerHTML = ''; $('#h-wx').textContent = ''; this.camClass();
     B.toggle('pure', r.pure || r.soft); B.toggle('chrono', r.mode === 'chrono'); B.toggle('endu', !!r.endu); B.toggle('derby', r.derby); B.toggle('ciel', !r.endu && !!r.vie && (r.vie.heure !== null || !!r.vie.genre)); $('#h-stand').hidden = !r.endu; $('#h-redo').hidden = r.mode !== 'chrono' && this.offer.kind !== 'jeu'; $('#l-ni').textContent = r.pure ? 'Boost' : 'Nitro'; $('#touch .turbo').textContent = r.pure ? 'Boost' : 'Nitro'; if (r.endu) this.pitUi(); else $('#pit').hidden = true; this.hudParty();

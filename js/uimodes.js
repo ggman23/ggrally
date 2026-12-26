@@ -1,6 +1,6 @@
 // Écrans des modes de course : choix du circuit et de la voiture, préparation,
 // contre-la-montre, championnats, démolition, résultats, sauvegarde.
-import { UI, mapSvg, helmet, CAMS } from './ui.js';
+import { UI, mapSvg, helmet, camsDe } from './ui.js';
 import { esc, money, ordinal, fmtTime, clamp } from './util.js';
 import * as C from './career.js';
 import * as M from './modes.js';
@@ -34,7 +34,7 @@ export class ModesUI extends UI {
   solRow(v, max = 2) { return this.fieldRow('La piste', this.chips('piste', PISTES.slice(0, max + 1).map((q, i) => [i, q[0]]), v), PISTES[v]?.[1] || ''); }
   // le même circuit avec tous les engins déjà essayés, du plus rapide au plus lent
   engins(s) { const L = Object.entries(this.app.pro.rec).map(([k, r]) => [k.split('|'), r]).filter(([k, r]) => k[0] === s.track && k[1] === (s.reverse ? 'i' : 'n') && k[3] === (s.tuned ? 'a' : 'o') && r.lap).sort((a, b) => a[1].lap.t - b[1].lap.t).slice(0, 12); return L.length < 2 ? '' : `<h3 class="sub">Tes engins ici</h3><table class="eng">${L.map(([k, r], i) => `<tr class="${k[2] === s.car ? 'me' : ''}"><td>${i + 1}</td><td colspan="2">${esc(racerById(k[2]).name)}</td><td>${fmtTime(r.lap.t)}${i ? `<small>${gapTxt(r.lap.t - L[0][1].lap.t)}</small>` : ''}</td></tr>`).join('')}</table>`; }
-  camRow(big) { return this.fieldRow('Caméra', this.chips('cam', CAMS, this.app.opts[this.app.camKey(big)]), 'se change aussi en course'); }
+  camRow(big) { const k = this.camK = typeof big === 'string' ? big : big ? 'camBig' : 'camera'; return this.fieldRow('Caméra', this.chips('cam', camsDe(k), this.app.opts[k]), 'se change aussi en course'); }
   fieldRow(t, html, note = '') { return `<div class="field"><span>${t}${note ? ` <small>${note}</small>` : ''}</span>${html}</div>`; }
   placeBtn(id, a = 'pick-place') { const p = placeById(id); return `<button class="pickb" data-a="${a}">${mapSvg(id)}<span><b>${esc(p.name)}</b><small>${esc(p.pays ? `${p.pays}, ` : '')}${kmTxt(p)}</small></span><em>Changer</em></button>`; }
   carBtn(id) { const c = racerById(id); return `<button class="pickb car" data-a="pick-car"><span><b>${esc(c.name)}</b><small>${esc(CLASSES[c.cls].name)}, ${this.kmh(c)} km/h</small></span>${this.pureBars(c, this.s[this.m] ? M.tuneOf(this.app.pro, id) : {})}<em>Changer</em></button>`; }
@@ -129,7 +129,7 @@ export class ModesUI extends UI {
       case 'm-gp': case 'm-tt': case 'm-endu': snd(); this.carBack = null; A.toModes(a.slice(2)); return;
       case 'm-champ': snd(); this.carBack = null; A.toModes('champ', !!p.champ); return;
       case 'setup': snd(); this.carBack = null; if (A.mode === 'garage') this.setup(); else A.toModes(this.m); return;
-      case 'set': { snd('move'); const [k, x] = v.split(':'); if (k === 'cam') { A.opts[A.camKey(this.m === 'champ' ? s.cal !== 'court' : this.m === 'endu' || placeById(s.track).big)] = +x; A.applyOptions(); this.setup(); return; } s[k] = x === 'true' ? true : x === 'false' ? false : x !== '' && !isNaN(x) ? +x : x; if (k === 'laps' && x === '24min' && s.heure === 'lieu') s.heure = 'cycle'; this.keep(); this.setup(); return; }
+      case 'set': { snd('move'); const [k, x] = v.split(':'); if (k === 'cam') { A.opts[this.camK] = +x; A.applyOptions(); this.setup(); return; } s[k] = x === 'true' ? true : x === 'false' ? false : x !== '' && !isNaN(x) ? +x : x; if (k === 'laps' && x === '24min' && s.heure === 'lieu') s.heure = 'cycle'; this.keep(); this.setup(); return; }
       case 'pick-place': snd(); this.s.cat = placeById(this.lieu).cat; this.pickPlace(); return; case 'pick-multi': snd(); this.pickPlace(v); return; case 'cat': snd('move'); this.s.cat = v; this.pickPlace(this.multi); { const g = $('.grid', this.el); if (g) g.scrollTop = 0; } return;
       case 'place': snd(); if ('place' in s) s.place = v; else s.track = v; this.keep(); this.setup(); return;
       case 'toggle-place': { snd('move'); const L = this.s[this.multi].places, i = L.indexOf(v); if (i < 0) L.push(v); else L.splice(i, 1); this.keep(); this.pickPlace(this.multi); return; } case 'clear-places': snd(); this.s[this.multi].places = []; this.keep(); this.pickPlace(this.multi); return;

@@ -60,3 +60,9 @@ test('les seize circuits courts et les lieux sont complets', () => {
   for (const t of TRACKS.slice(8)) { const T = buildTrack(t), L = DRIVERS.slice(0, 6).map((d, i) => { const up = { engine: 2, tires: 2 }; return { did: d.id, name: d.name, color: d.color, car: CARS[3], up, stats: carStats(CARS[3], up), skill: d.skill, aggr: 0.2, slot: i }; }), r = new Race(T, L, { mode: 'course', laps: 2, countdown: 0, seed: 3 }); let n = 0; while (!r.over && r.time < 300) { r.step(H); for (const e of r.events) if (e.type === 'reset') n++; r.events.length = 0; } assert.ok(r.cars.every((c) => c.finished), t.id); assert.ok(n < 4, `${t.id} : ${n} remises en piste`); }
   assert.ok(ALL.length >= 22);
 });
+
+test('chaque genre de terrain a sa caméra, et football et quilles montrent tout par défaut', async () => {
+  const { camCle } = await import('../js/util.js'), { DEFAULTS } = await import('../js/save.js'), { camsDe, CAMS } = await import('../js/ui.js'), { placeById } = await import('../js/data/places.js');
+  assert.equal(camCle(placeById('stade')), 'camFoot'); assert.equal(camCle(placeById('bowling')), 'camQuil'); assert.equal(camCle(placeById('tarmac')), 'camera'); assert.equal(camCle({ big: true }), 'camBig');
+  for (const k of ['camFoot', 'camQuil']) { assert.equal(DEFAULTS[k], 3); assert.equal(camsDe(k).length, CAMS.length + 1); assert.ok(camsDe(k).some((q) => q[0] === 3)); } for (const k of ['camera', 'camBig']) assert.ok(camsDe(k).every((q) => q[0] !== 3) && camsDe(k).some((q) => q[0] === DEFAULTS[k]));
+});
