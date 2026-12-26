@@ -17,7 +17,7 @@ export const PIT_SPEED = 14;
 
 export class Endurance {
   constructor(race, o) {
-    this.r = race; this.o = o; const T = race.track; this.total = race.laps * T.len; this.tankLen = this.total * (o.tank || 0.44); this.R = rng((o.seed || 1) * 31 + 5);
+    this.r = race; this.o = o; const T = race.track; this.total = race.laps * T.len; this.tankLen = this.total * (o.tank || 0.56); this.R = rng((o.seed || 1) * 31 + 5);
     const v = race.cars.reduce((s, c) => s + c.st.vmax, 0) / race.cars.length; this.span = Math.max(60, this.total / (v * 0.72)); this.makeWeather(o.weather || 'variable'); this.rain = this.rainAt(0); this.water = this.rain > 0 ? clamp01(this.rain) : 0;
     for (const c of race.cars) { c.tyre = c.isPlayer && o.tyre ? o.tyre : this.pick(c, this.water, 1); c.wear = 0; c.tank = c.isPlayer && o.fuel ? o.fuel : 1; c.pits = 0; c.pitReq = false; c.plan = { tyre: c.tyre, fuel: 1, fix: true }; c.margin = this.R() * 0.12; }
     this.grips();

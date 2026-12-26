@@ -73,12 +73,12 @@ export const TRACKS = [
     pts: [[-32, -67], [13, -73], [62, -65], [110, -74], [113, -40], [58, -26], [21, -31], [22, 13], [59, 21], [101, 20], [118, 57], [68, 55], [33, 54], [-15, 54], [-26, 11], [-32, -25], [-70, -14], [-64, 32], [-51, 78], [-97, 106], [-104, 65], [-115, 26], [-110, -25], [-67, -57]],
   },
   {
-    id: 'jetee', name: 'La Jetée', theme: 'neon', look: 'soir', laps: 4, tier: 2, seed: 784,
+    id: 'jetee', name: 'La Jetée', theme: 'neon', look: 'soir', tone: { expo: 1.22 }, laps: 4, tier: 2, seed: 784,
     blurb: 'Avant que les enseignes s\'allument, la plage appartient aux moteurs.',
     pts: [[-98, -1], [-158, -2], [-172, 29], [-138, 41], [-84, 52], [-47, 44], [4, 56], [35, 71], [82, 89], [121, 85], [140, 50], [170, 14], [166, -25], [122, -29], [102, 46], [62, 26], [80, -4], [73, -51], [39, -60], [4, -68], [-39, -67], [-48, -34], [4, -32], [28, -14], [7, 20], [-28, 3], [-70, 0]],
   },
   {
-    id: 'refuge', name: 'Refuge des Treize', theme: 'snow', look: 'nuit', laps: 4, tier: 2, seed: 119,
+    id: 'refuge', name: 'Refuge des Treize', theme: 'snow', look: 'nuit', tone: { lamps: 0.45 }, laps: 4, tier: 2, seed: 119,
     blurb: 'La dameuse passe à minuit. Vous aussi.',
     pts: [[53, 41], [15, 66], [-12, 99], [-60, 111], [-69, 72], [-127, 3], [-99, -12], [-67, 23], [-32, 62], [-5, 31], [-36, -5], [-57, -22], [-28, -74], [29, -14], [78, -31], [7, -86], [55, -104], [98, -62], [116, -43], [122, -6], [95, 16]],
   },
@@ -96,8 +96,8 @@ export const TRACKS = [
 // Arènes de démolition : une enceinte (w, h : demi-dimensions), des obstacles, pas de piste.
 export const ARENAS = [
   { id: 'cuve', name: 'La Cuve', theme: 'refinery', seed: 211, blurb: 'Le fond d\'un réservoir vidé la veille. Un pilier, aucune cachette.', arena: { w: 52, h: 52, ring: 0.6, pad: 38, obst: [{ x: 0, y: 0, r: 8 }], stands: 0 } },
-  { id: 'colisee', name: 'Le Colisée', theme: 'arena', seed: 223, blurb: 'Des tribunes tout autour. Ils ne sont pas venus voir une course.', arena: { w: 68, h: 50, ring: 0.68, obst: [{ x: -26, y: 0, r: 6.5 }, { x: 26, y: 0, r: 6.5 }], roads: [[-46, 0, 46, 0, 5], [0, -34, 0, 34, 5]], stands: 22 } },
-  { id: 'patinoire', name: 'La Patinoire', theme: 'snow', look: 'nuit', seed: 227, blurb: 'De la glace vive d\'un bord à l\'autre. Freiner est une opinion.', arena: { w: 58, h: 44, shape: 'carre', c: 26, ring: 0.62, pad: 99, ice: true, obst: [{ x: 0, y: 0, r: 6 }], stands: 16 } },
+  { id: 'colisee', name: 'Le Colisée', theme: 'arena', tone: { expo: 1.38 }, seed: 223, blurb: 'Des tribunes tout autour. Ils ne sont pas venus voir une course.', arena: { w: 68, h: 50, ring: 0.68, obst: [{ x: -26, y: 0, r: 6.5 }, { x: 26, y: 0, r: 6.5 }], roads: [[-46, 0, 46, 0, 5], [0, -34, 0, 34, 5]], stands: 22 } },
+  { id: 'patinoire', name: 'La Patinoire', theme: 'snow', look: 'nuit', tone: { asph: '#d3e6f5', wet: 0.6, lamps: 0.5 }, seed: 227, blurb: 'De la glace vive d\'un bord à l\'autre. Freiner est une opinion.', arena: { w: 58, h: 44, shape: 'carre', c: 26, ring: 0.62, pad: 99, ice: true, obst: [{ x: 0, y: 0, r: 6 }], stands: 16 } },
   { id: 'quai13', name: 'Quai 13', theme: 'port', look: 'gris', seed: 229, blurb: 'Des piles de conteneurs, des angles morts et la mer pour seule issue.', arena: { w: 66, h: 50, shape: 'carre', c: 10, ring: 0.74, pad: 99, obst: [{ x: -26, y: -14, w: 12, h: 7 }, { x: 26, y: 14, w: 12, h: 7 }, { x: 24, y: -20, w: 7, h: 6 }, { x: -24, y: 20, w: 7, h: 6 }], stands: 5 } },
   { id: 'fosse', name: 'La Fosse', theme: 'quarry', look: 'soir', seed: 233, blurb: 'Un trou dans la craie. On y descend à plusieurs, on en remonte seul.', arena: { w: 50, h: 42, ring: 0.64, bare: true, obst: [{ x: -8, y: 6, r: 6 }, { x: 14, y: -10, r: 5.5 }], stands: 0 } },
   { id: 'champ', name: 'Le Champ de Foire', theme: 'neon', seed: 239, blurb: 'Quatre manèges, seize épaves et la pluie qui fait briller le tout.', arena: { w: 72, h: 60, shape: 'carre', c: 22, ring: 0.8, pad: 24, roads: [[-60, -46, 60, 46, 5], [-60, 46, 60, -46, 5]], obst: [{ x: 0, y: 0, r: 9 }, { x: -36, y: 0, r: 7 }, { x: 36, y: 0, r: 7 }, { x: 0, y: 34, r: 6 }, { x: 0, y: -34, r: 6 }], stands: 12 } },

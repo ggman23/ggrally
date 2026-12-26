@@ -5,6 +5,7 @@ import * as TX from './textures.js';
 import { Mesher, mat, sweep, boxGeo, cylGeo, torusGeo } from './geom.js';
 import { PROPS } from './props.js';
 import { THEMES, LOOKS } from './themes.js';
+import { edge } from '../track.js';
 import { lit, setWorldLight, WL } from './lit.js';
 import { makeEnv } from './env.js';
 
@@ -13,7 +14,7 @@ const tick = () => new Promise((r) => setTimeout(r));
 
 export class World {
   constructor(renderer, track, quality) {
-    this.r = renderer; this.T = track; this.q = quality; this.th = { ...THEMES[track.def.theme], ...(track.def.look ? LOOKS[track.def.look] : {}) }; this.snowy = track.def.theme === 'snow'; this.R = rng(track.seed * 131 + 7);
+    this.r = renderer; this.T = track; this.q = quality; this.th = { ...THEMES[track.def.theme], ...(track.def.look ? LOOKS[track.def.look] : {}), ...(track.def.tone || {}) }; this.snowy = track.def.theme === 'snow'; this.R = rng(track.seed * 131 + 7);
     this.scene = new THREE.Scene(); this.junk = []; this.inst = new Map(); this.occ = []; this.lights = []; this.flames = []; this.spinners = []; this.time = 0;
   }
   keep(x) { this.junk.push(x); return x; }

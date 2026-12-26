@@ -164,7 +164,7 @@ class App {
   pitCycle(k) { const r = this.race, p = r?.player; if (!r?.endu || (!p.pitReq && !p.pit)) return; const q = p.plan; if (k === 'tyre') { const L = [...Object.keys(TYRES), null]; q.tyre = L[(L.indexOf(q.tyre) + 1) % L.length]; } else if (k === 'fuel') { const need = r.endu.suggest(p).fuel, L = [0, 0.25, 0.5, 0.75, 1, need].filter((f, i, a) => f >= p.tank - 0.02 || f === 0).sort((a, b) => a - b), i = L.findIndex((f) => f > q.fuel + 0.005); q.fuel = i < 0 ? L[0] : L[i]; } else q.fix = !q.fix; this.pitUi(); this.sound.ui('move'); }
   pitUi() {
     const r = this.race, p = r.player, e = r.endu, on = !!e && (p.pitReq || (p.pit && p.pit.ph < 2)); $('#pit').hidden = !on; $('#h-stand').classList.toggle('on', !!p.pitReq); if (!on) return; const q = p.plan, laps = Math.max(q.fuel, p.tank) * e.tankLen / r.track.len;
-    $('#pit').innerHTML = `<b>${p.pit ? 'Arrêt en cours' : 'Stand à la fin du tour'}</b><button data-tap data-p="tyre">Pneus <i style="background:${q.tyre ? TYRES[q.tyre].color : '#777'}"></i>${q.tyre ? TYRES[q.tyre].name : 'On garde'}</button><button data-tap data-p="fuel">Essence ${q.fuel <= p.tank ? 'rien' : Math.round(q.fuel * 100) + ' %'}<small>${laps.toFixed(1).replace('.', ',')} tours</small></button><button data-tap data-p="fix">Carrosserie ${q.fix && p.hp < p.hpMax ? 'réparer' : 'laisser'}</button><em>${e.serviceTime(p).toFixed(1).replace('.', ',')} s d'arrêt</em>`;
+    $('#pit').innerHTML = `<button data-tap data-p="tyre">Pneus <i style="background:${q.tyre ? TYRES[q.tyre].color : '#777'}"></i>${q.tyre ? TYRES[q.tyre].name : 'On garde'}</button><button data-tap data-p="fuel">Essence ${q.fuel <= p.tank ? 'rien' : Math.round(q.fuel * 100) + ' %'}<small>${laps.toFixed(1).replace('.', ',')} tours</small></button><button data-tap data-p="fix">Carrosserie ${q.fix && p.hp < p.hpMax ? 'réparer' : 'laisser'}</button><em>${p.pit ? 'Arrêt en cours' : 'Stand à la fin du tour'}, ${e.serviceTime(p).toFixed(1).replace('.', ',')} s immobile</em>`;
   }
 
   // --- fichier de sauvegarde
@@ -192,7 +192,7 @@ class App {
   setText(id, v) { if (this.hudCache[id] !== v) { this.hudCache[id] = v; $(id).textContent = v; } }
   setW(id, f) { const v = Math.round(clamp01(f) * 100); if (this.hudCache[id] !== v) { this.hudCache[id] = v; $(id).style.width = v + '%'; } }
   setHtml(id, v) { if (this.hudCache[id] !== v) { this.hudCache[id] = v; $(id).innerHTML = v; } }
-  msg(t, k = '', d = 1700) { const m = $('#msg'); m.textContent = t; m.className = 'on ' + k; clearTimeout(this.mt); this.mt = setTimeout(() => m.classList.remove('on'), d); }
+  msg(t, k = '', d = 1700) { const m = $('#msg'); m.textContent = t; m.className = `on ${k}${t.length > 17 ? ' long' : ''}`; clearTimeout(this.mt); this.mt = setTimeout(() => m.classList.remove('on'), d); }
   feed(t) { const f = $('#feed'), d = document.createElement('div'); d.textContent = t; f.append(d); while (f.children.length > 4) f.firstChild.remove(); setTimeout(() => d.remove(), 4000); }
   // écart avec une voiture : en secondes, ou en tours si elle en a un d'avance ou de retard
   gapOf(o, ahead) { const r = this.race, p = r.player, L = r.track.len, d = Math.abs(o.prog - p.prog); if (d >= L) { const n = Math.floor(d / L); return `${ahead ? '+' : '−'}${n} tour${n > 1 ? 's' : ''}`; } const g = ahead ? r.gap(o, p) : r.gap(p, o); return g === null ? '' : gapTxt(ahead ? g : -g, 1); }

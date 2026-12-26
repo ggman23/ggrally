@@ -38,7 +38,7 @@ export class RaceView {
   }
   updateGhosts(dt) {
     const p = this.race.player, tm = this.race.time, T = this.T; if (!p) return; for (const q of this.ghosts) {
-      const o = q.ghost.at(q.lap ? tm - p.lapStart : tm), near = Math.hypot(o.x - p.x, o.y - p.y), on = o.on && this.opts.ghosts !== false && !(q.lap && p.finished) && Math.hypot(o.x - this.cx, o.y - this.cz) < 130; q.g.visible = q.s.visible = on; if (!on) continue;
+      if (!q.ghost) { q.g.visible = q.s.visible = false; continue; } const o = q.ghost.at(q.lap ? tm - p.lapStart : tm), near = Math.hypot(o.x - p.x, o.y - p.y), on = o.on && this.opts.ghosts !== false && !(q.lap && p.finished) && Math.hypot(o.x - this.cx, o.y - this.cz) < 130; q.g.visible = q.s.visible = on; if (!on) continue;
       const y = T.elAt ? T.elAt(o.i, o.x, o.y) : 0; q.g.position.set(o.x, y, o.y); q.g.rotation.y = -o.a; q.wa -= (o.v / q.u.wr) * dt; for (const w of q.u.wheels) w.m.rotation.z = q.wa; q.u.ghostM.opacity = 0.16 + 0.26 * clamp01((near - 1.5) / 6); const k = this.mode3 ? 0.55 : (this.V * this.zf / 38) * this.tagK * 0.9; q.s.position.set(o.x, 2.5 + y, o.y); q.s.scale.set(5.4 * k, 0.84 * k, 1); q.s.material.opacity = clamp01((near - 3) / 5);
     }
   }
