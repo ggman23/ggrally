@@ -32,6 +32,8 @@ export class RaceView {
     this.update(1 / 60, 1, true); if (this.r.compileAsync) await this.r.compileAsync(w.scene, this.cam);
   }
 
+  // la voiture vient d'être posée ailleurs : la caméra ne traverse pas le pays pour la rejoindre
+  recaler() { const p = this.race.player; this.cx = p.x; this.cz = p.y; this.hh = this.lx = this.lz = this.lx0 = this.ely = undefined; this.mode3 = this.large = false; }
   makePicks() { const { race, world: w } = this; for (const q of this.pick) w.scene.remove(q.G); this.pickSrc = race.pickups; this.pickN = race.pickups.length; this.pick = race.pickups.map((p) => { const g = (this.pg ||= {})[p.kind + !!p.big] ||= pickupGeo(p.kind, p.big), m = new THREE.Mesh(g, pickupMat()); m.castShadow = true; const G = new THREE.Group(); G.add(m); G.position.set(p.x, 0, p.y); const c = PCOL[p.kind], r = new THREE.Mesh((this.gg ||= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), (this.gm ||= {})[p.kind] ||= new THREE.MeshBasicMaterial({ map: glow(), color: new THREE.Color(...c), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.55 })); r.scale.setScalar(p.big ? 6 : 4.6); r.position.y = 0.07; r.renderOrder = 5; G.add(r); w.scene.add(G); return { G, m, r, s: 1 }; }); }
   // même piste, nouvelle course : on garde le décor et les traces de gomme
   restart(race) {

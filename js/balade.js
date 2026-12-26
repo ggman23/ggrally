@@ -110,7 +110,7 @@ export class Balade {
   }
 
   // --- gendarmes ---------------------------------------------------------------------
-  alerter(n, q) { this.police = { lvl: n, t: 0, perdu: 0, arret: 0, next: 0.4, n: 0 }; this.stars = n; this.emit('sirene', { n }); if (q) { const c = this.flics.find((k) => k.out); if (c) { const { P, T } = this, o = T.surArete(q.a, clamp(q.t, 0.02, 0.98), -1, 5), v = Math.max(12, Math.hypot(P.vx, P.vy) * 0.7); pose(c, T, o.x, o.y, P.a, v); this.police.n = 1; } } }
+  alerter(n, q) { this.police = { lvl: n, t: 0, perdu: 0, arret: 0, next: 0.4, n: 0 }; this.stars = n; this.emit('sirene', { n }); if (q) { const c = this.flics.find((k) => k.out); if (c) { const { P, T } = this, d = q.w + 5, o = { x: q.x + Math.sin(q.a) * d, y: q.y - Math.cos(q.a) * d }, v = Math.max(12, Math.hypot(P.vx, P.vy) * 0.7); pose(c, T, o.x, o.y, P.a, v); this.police.n = 1; } } }
   stepPolice(dt) {
     const { r, T, P, m } = this, p = this.police; p.t += dt; let pres = 1e9, n = 0, colle = 0; for (const c of this.flics) { if (c.out) continue; const d = Math.hypot(c.x - P.x, c.y - P.y); if (c.dead || d > 185) { if (d > 90 || c.dead && r.time - c.deadT > 5) range(c); continue; } n++; pres = Math.min(pres, d); if (d < 4.4 + (c.len + P.len) * 0.4) colle++; }
     if (p.fin) { p.fin -= dt; if (p.fin <= 0) { for (const c of this.flics) range(c); this.police = null; this.stars = 0; } return; }

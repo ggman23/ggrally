@@ -32,7 +32,7 @@ export const Voyage = {
   descendre() { this.poserMonde(); this.enRoute = true; this.paused = false; this.hush(); },
 
   mondeHud() {
-    const r = this.race, p = r.player; p.cash = this.pro.cash; this.icones = {}; $('#h-porte').className = ''; this.porteL = null; this.hudCache.reg = null; this.tSauve = r.time;
+    const r = this.race, p = r.player; p.cash = this.pro.cash; this.icones = {}; $('#h-porte').className = ''; this.porteL = null; this.hudCache.reg = null; this.tSauve = r.time; this.heureMonde();
     if (!this.fondMonde) { // la carte complète, une fois pour toutes
       const T = r.track, W = 1000 * ECH * MC, Ht = 600 * ECH * MC, b = document.createElement('canvas'); b.width = W; b.height = Ht; const g = b.getContext('2d'), S = 8, im = g.createImageData(W / S, Ht / S), hx = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)), F = Object.fromEntries(Object.entries(FOND).map(([k, v]) => [k, hx(v)])), e = [120, 154, 158];
       for (let j = 0, k = 0; j < Ht / S; j++) for (let i = 0; i < W / S; i++, k += 4) { const x = ((i + 0.5) * S) / MC, y = ((j + 0.5) * S) / MC, t = T.terre(x, y), c = t > 0 ? F[T.region(x, y)] || F.plaine : e; im.data[k] = c[0]; im.data[k + 1] = c[1]; im.data[k + 2] = c[2]; im.data[k + 3] = 255; }
@@ -56,8 +56,9 @@ export const Voyage = {
   },
   // à chaque image, en plus du tableau de bord commun
   mondeTick() {
-    const r = this.race, R = r.rules, m = this.pro.monde; if (R.gain) this.caisse(); if (R.sale && r.time - this.tSauve > 12) { R.sale = false; this.tSauve = r.time; this.poserMonde(); } const h = r.vie?.heure; if (this.tick % 20 === 0 && h != null) this.setText('#h-time', `${Math.floor(h)} h ${String(Math.floor((h - Math.floor(h)) * 12) * 5).padStart(2, '0')}`); m.h = h ?? m.h;
+    const r = this.race, R = r.rules; if (R.gain) this.caisse(); if (R.sale && r.time - this.tSauve > 12) { R.sale = false; this.tSauve = r.time; this.poserMonde(); } if (this.tick % 20 === 0) this.heureMonde();
   },
+  heureMonde() { const h = this.race.vie?.heure; if (h == null) return; this.pro.monde.h = h; this.setText('#h-time', `${Math.floor(h)} h ${String(Math.floor((h % 1) * 12) * 5).padStart(2, '0')}`); },
   porte(l) { const b = $('#h-porte'); this.porteL = l; if (!l) { b.className = ''; return; } b.style.setProperty('--t', TEINTES_LIEU[l.k]); b.innerHTML = `<b></b><span></span>${this.input.isTouch ? '' : '<kbd>E</kbd>'}`; b.children[0].textContent = nomLieu(l); b.children[1].textContent = { mission: 'Voir la mission', circuit: 'Entrer au circuit', service: 'Entrer', defi: 'Relever le défi' }[l.k]; b.className = 'on'; },
   entrer() { const l = this.porteL; if (!l || !this.enMonde || this.paused || this.busy || this.done) return; this.figer(); this.ui.lieu(l); },
   figer() { this.paused = true; this.input.enabled = false; this.input.clear(); this.touchMode(this.input.isTouch); this.poserMonde(); },
@@ -69,7 +70,7 @@ export const Voyage = {
       case 'glisse': this.feed(`Zone de glisse : ${e.z.nom}`); break; case 'glissade': this.msg(`${e.p} pts ${ETOILES(e.n)}`, e.prix ? 'gold' : '', 2200); this.feed(`${e.z.nom} : ${e.p} points${e.rec && e.old ? ', record' : ''}${PLUS(e.prix)}`, e.prix ? 'good' : ''); break;
       case 'nain': this.feed(`Nain ${e.nb}/60 : +${money(e.prix)}`, 'good'); if (e.bonus) this.msg(`${e.nb} nains ! +${money(e.bonus)}`, 'gold', 3000); buzz(30); break; case 'arrive': this.msg('Tu y es', 'gold', 1600); break;
       case 'sirene': this.msg('Gendarmes !', 'bad', 1900); buzz(120); break; case 'niveau': this.feed('Ils envoient du renfort', 'bad'); break; case 'seme': this.msg('Semés !', 'gold', 2200); this.feed(`Personne derrière${PLUS(e.prix)}`, 'good'); break; case 'amende': this.caisse(-e.prix); this.msg('Contrôle des papiers', 'bad', 2800); this.feed(`Amende : ${money(e.prix)}`, 'bad'); buzz(200); break;
-      case 'depart': this.porte(null); this.msg(e.f.nom, 'gold', 2600); break; case 'verdict': this.verdictT = setTimeout(() => { if (this.enMonde && !this.paused && !this.done && !this.busy) { this.figer(); this.ui.verdictDefi(e); } }, 1500); this.msg(e.win ? 'Gagné !' : `${e.pos}e`, e.win ? 'gold' : '', 2400); if (e.win) this.sound.crowd?.(); this.suivre({ mode: 'mix', but: 'course', lieu: 'monde', car: m.car, pos: e.pos, gagne: e.win, fini: true }); break;
+      case 'reset': if (Math.hypot(e.x - this.view.cx, e.y - this.view.cz) > 90) this.view.recaler(); break; case 'depart': this.porte(null); this.view.recaler(); this.msg(e.f.nom, 'gold', 2600); break; case 'verdict': this.verdictT = setTimeout(() => { if (this.enMonde && !this.paused && !this.done && !this.busy) { this.figer(); this.ui.verdictDefi(e); } }, 1500); this.msg(e.win ? 'Gagné !' : `${e.pos}e`, e.win ? 'gold' : '', 2400); this.suivre({ mode: 'mix', but: 'course', lieu: 'monde', car: m.car, pos: e.pos, gagne: e.win, fini: true }); break;
       case 'depanne': this.caisse(-e.prix); this.feed(`Dépanneuse : ${money(e.prix)}`, 'bad'); break; case 'plouf': this.msg('Plouf !', 'bad', 1500); buzz(200); break; case 'panne': this.msg('En panne', 'bad', 2000); buzz(300); break;
       case 'grange': { const d = offrir(this.pro, { car: e.g.car }, this.look()); this.savePro(); this.msg('Trésor de grange !', 'gold', 2400); this.sound.ui('buy'); setTimeout(() => { if (this.enMonde && !this.paused && !this.done && !this.busy) { this.figer(); this.ui.grange(e.g, d); } }, 1100); break; }
     }
