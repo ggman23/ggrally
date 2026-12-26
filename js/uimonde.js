@@ -41,7 +41,7 @@ export class MondeUI extends ChronoUI {
   // la vue : un centre (en unités de carte) et une échelle
   placer(doux) {
     const b = $('#w-carte', this.el), f = b && $('.feuille', b); if (!b) return; const W = b.clientWidth, H = b.clientHeight, k0 = Math.min(W / 1010, H / 640), v = (this.w.vue ||= { x: 500, y: 300, k: 1 }); v.k = Math.min(7, Math.max(1, v.k)); const k = k0 * v.k, mx = Math.max(0, 505 - W / 2 / k), my = Math.max(0, 320 - H / 2 / k); v.x = Math.min(505 + mx, Math.max(505 - mx, v.x)); v.y = Math.min(300 + my, Math.max(300 - my, v.y));
-    f.classList.toggle('libre', !doux); f.style.transform = `translate(${(W / 2 - v.x * k).toFixed(1)}px,${(H / 2 - (v.y + 20) * k).toFixed(1)}px) scale(${k.toFixed(4)})`; f.style.setProperty('--ik', (Math.min(1.15, 0.62 + 0.13 * v.k) / k).toFixed(3)); b.classList.toggle('pres', k > 1.75);
+    f.classList.toggle('libre', !doux); f.style.transform = `translate(${(W / 2 - v.x * k).toFixed(1)}px,${(H / 2 - (v.y + 20) * k).toFixed(1)}px) scale(${k.toFixed(4)})`; const q = Math.min(1.15, 0.62 + 0.13 * v.k); f.style.setProperty('--ik', (q / k).toFixed(3)); f.style.setProperty('--rk', (Math.min(q, 0.3 + (W * v.k) / 1400) / k).toFixed(3)); b.classList.toggle('pres', k > 1.75);
   }
   tenir() { // glisser, pincer, molette
     const b = $('#w-carte', this.el); if (!b) return; this.placer(); const D = new Map(); let bouge = 0; const k0 = () => Math.min(b.clientWidth / 1010, b.clientHeight / 640), zoom = (q, x, y) => { const v = this.w.vue, r = b.getBoundingClientRect(), k = k0() * v.k, ux = v.x + (x - r.left - r.width / 2) / k, uy = v.y + (y - r.top - r.height / 2) / k, n = Math.min(7, Math.max(1, v.k * q)); v.x = ux - ((ux - v.x) * v.k) / n; v.y = uy - ((uy - v.y) * v.k) / n; v.k = n; this.placer(); };
@@ -78,10 +78,10 @@ export class MondeUI extends ChronoUI {
 
   // --- en balade ----------------------------------------------------------------------
   pause() {
-    const A = this.app; if (!A.enMonde) { super.pause(); return; } const course = !!A.race.rules.course, p = A.race.player; if (this.screen !== 'pause' && this.screen !== 'options' && this.screen !== 'help') { this.w.sel = null; this.w.vue = null; this.viserVue(p.x, p.y, 2.2); }
+    const A = this.app; if (!A.enMonde) { super.pause(); if (A.enRoute) $('.pz [data-a=quit]', this.el)?.insertAdjacentHTML('beforebegin', '<button class="btn" data-a="w-route">Reprendre la route</button>'); return; } const course = !!A.race.rules.course, p = A.race.player; if (this.screen !== 'pause' && this.screen !== 'options' && this.screen !== 'help') { this.w.sel = null; this.w.vue = null; this.viserVue(p.x, p.y, 2.2); }
     this.set('pause', `<div class="wpause"><div class="top"><button class="icon" data-a="resume" data-back aria-label="Reprendre"><svg viewBox="0 0 24 24"><path d="M14.500 4 6.500 12l8 8 2.200-2.200L10.900 12l5.800-5.800z"/></svg></button><div class="who"><span>La Côte de Fer</span></div><div class="money">${money(A.pro.cash)}</div></div>${this.carteMonde()}<div class="hub g mi"><div class="plate"><div class="scroll">${this.ficheCarte2()}</div><div class="acts bas deux"><button class="btn go" data-f data-a="resume">Reprendre</button>${course ? '<button class="btn" data-a="w-abandon">Abandonner la course</button>' : ''}${this.camBtn()}<button class="btn" data-a="options">Options</button><button class="btn" data-a="help">Commandes</button><button class="btn alt" data-a="quit">Garer la voiture</button></div></div></div></div>`); this.tenir();
   }
-  lieu(l) {
+  arret(l) {
     this.wl = l; const A = this.app, p = A.pro, cadre = (corps, acts, cls = '') => this.set('lieu', `<div class="modal dim"><div class="plate wlieu ${cls}"><div class="scroll">${corps}</div><div class="acts">${acts}<button class="btn alt" data-a="resume" data-back>Continuer à rouler</button></div></div></div>`), tete = (t, s) => `<div class="donneur"><img class="wic" src="${icone(l, { fait: A.faits.has(cleLieu(l)) })}" alt=""><div><h2>${esc(t)}</h2><small>${esc(s)}</small></div></div>`;
     if (l.k === 'mission') { const m = S.missionById(l.id), ok = S.dispo(p, m); this.mi.m = m.id; this.mi.reg = m.r; cadre(this.ficheMission(m), ok ? '<button class="btn go" data-f data-a="w-mission">Partir</button>' : ''); return; }
     if (l.k === 'defi') { const f = defiById(l.id); cadre(tete(f.nom, GENRE_LIEU.defi) + this.ficheDefi(f), '<button class="btn go" data-f data-a="w-defi">Relever le défi</button>'); return; }
@@ -106,8 +106,8 @@ export class MondeUI extends ChronoUI {
       case 'w-gps': { const l = lieu(v); snd(); A.race.rules.viser({ x: l.x, y: l.y, r: l.r, nom: A.pro.monde.lieux.includes(v) ? nomLieu(l) : GENRE_LIEU[l.k] }); A.resume(); return; } case 'w-stop': snd('no'); A.race.rules.viser(null); this.pause(); return;
       case 'w-depose': { const l = lieu(v); snd('buy'); A.race.rules.viser(null); A.race.rules.deposer(l.x, l.y); A.caisse(-TAXI); A.view.recaler?.(); A.resume(); return; } case 'w-dici': { const l = lieu(v), m = A.pro.monde; m.x = l.x; m.y = l.y; m.a = l.a; A.savePro(); snd(); A.startMonde(); return; }
       case 'w-abandon': snd('no'); A.race.rules.abandonner(); A.resume(); return; case 'w-defi': { const id = this.wl.id; snd(); A.resume(); A.race.rules.lancerDefi(id); A.view.recaler?.(); return; } case 'w-mission': snd(); { const m = S.missionById(this.mi.m), c = this.voitureDe(m); A.descendre(); A.startMission(m.id, c); } return;
-      case 'w-courir': snd(); this.courirIci(); return; case 'w-mode': { A.descendre(); return super.act('ici', `${v}:${this.wl.id}`, b); } case 'mi-car': if (this.screen === 'lieu') { snd('move'); this.mi.car[this.mi.m] = v; const s = $('.scroll', this.el).scrollTop; this.lieu(this.wl); $('.scroll', this.el).scrollTop = s; return; } break;
+      case 'w-courir': snd(); this.courirIci(); return; case 'w-mode': { A.descendre(); return super.act('ici', `${v}:${this.wl.id}`, b); } case 'mi-car': if (this.screen === 'lieu') { snd('move'); this.mi.car[this.mi.m] = v; const s = $('.scroll', this.el).scrollTop; this.arret(this.wl); $('.scroll', this.el).scrollTop = s; return; } break;
     } return super.act(a, v, b);
   }
 }
-const TAXI = 300, ZONE = { foret: [190, 130], cimes: [618, 118], plaine: [545, 330], desert: [872, 330], usines: [600, 545], port: [190, 520], ile: [642, 12] };
+const TAXI = 300, ZONE = { foret: [190, 130], cimes: [618, 118], plaine: [545, 330], desert: [850, 330], usines: [600, 545], port: [190, 520], ile: [642, 12] };

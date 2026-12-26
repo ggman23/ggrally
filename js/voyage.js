@@ -1,11 +1,11 @@
 // La balade dans l'application : départ, événements, caisse, carte du tableau de bord, retour.
 // Ces méthodes s'ajoutent à l'application (voir main.js).
-import { clamp, money, rng } from './util.js';
+import { money, rng } from './util.js';
 import { racerById, fightStats } from './data/race.js';
 import { ECH } from './data/monde.js';
 import { NPC, civil, copStats, rivalsFor } from './mix.js';
 import { offrir } from './ecole.js';
-import { nomLieu, cleLieu, distTxt } from './balade.js';
+import { nomLieu, cleLieu } from './balade.js';
 import { bits } from './missions.js';
 import { TEINTES_LIEU, pastille } from './icones.js';
 
@@ -16,11 +16,12 @@ const FOND = { foret: '#5d7a4b', cimes: '#dfe7ee', plaine: '#a3a65f', desert: '#
 export const Voyage = {
   // x : { car, but (destination), defi (course à lancer) }
   startMonde(x = {}) {
+    if (this.paused) { this.paused = false; this.hush(); }
     const m = this.pro.monde, s = hasard(), R = rng(s), c = racerById(x.car || m.car) || racerById('mistral'), up = {}; m.car = c.id; const st = fightStats(c, up, true), at = { x: m.x ?? 0, y: m.y ?? 0, a: m.a || 0 };
     const E = [{ isPlayer: true, did: 'me', ...this.me(c.id), car: c, up, stats: st, skill: 0.92, aggr: 0.4, arme: null, mines: 0, slot: 0, life: 1.4, at }], npc = (k, o) => E.push({ did: k + E.length, num: 0, color2: '#f3efe6', pattern: 'uni', skill: 0.95, aggr: 0.8, ...o, npc: k, mines: 0, arme: null, slot: 0, at: { x: 0, y: 0, a: 0 } });
     for (let i = 0; i < 9; i++) npc('trafic', civil(i, R, true)); for (let i = 0; i < 3; i++) npc('police', { name: `Patrouille ${i + 1}`, color: '#f1f2f4', color2: '#17202e', team: 'police', car: NPC.police, stats: copStats(st, 1), up: {} });
     for (const e of rivalsFor({ car: c.id, opp: 'cat', n: 4, lvl: 1, arms: false, arme: 'aucune' }, true, R, st)) npc('rival', e); this.busy = true; this.enRoute = false;
-    return this.launch({ kind: 'monde', track: 'monde', reverse: false, laps: 1, car: c.id, nuit: false, x }, E, { mode: 'jeu', unarmed: true, special: false, countdown: 0, seed: s, rubber: 1, balade: { monde: m, but: x.but }, vie: { heure: 'cycle', dur: 1440, depart: m.h, seed: s } }).then(() => { if (x.defi && this.race?.rules?.goal === 'balade') this.race.rules.lancerDefi(x.defi); });
+    return this.launch({ kind: 'monde', track: 'monde', reverse: false, laps: 1, car: c.id, nuit: false, x }, E, { mode: 'jeu', unarmed: true, special: false, countdown: 0, seed: s, rubber: 1, balade: { monde: m, but: x.but, faits: { has: (c) => this.faits.has(c) } }, vie: { heure: 'cycle', dur: 1440, depart: m.h, seed: s } }).then(() => { if (x.defi && this.race?.rules?.goal === 'balade') this.race.rules.lancerDefi(x.defi); });
   },
   get enMonde() { return this.offer?.kind === 'monde' && this.race?.rules?.goal === 'balade'; },
   // position et heure retenues : c'est là qu'on reprendra
@@ -60,7 +61,7 @@ export const Voyage = {
   },
   heureMonde() { const h = this.race.vie?.heure; if (h == null) return; this.pro.monde.h = h; this.setText('#h-time', `${Math.floor(h)} h ${String(Math.floor((h % 1) * 12) * 5).padStart(2, '0')}`); },
   porte(l) { const b = $('#h-porte'); this.porteL = l; if (!l) { b.className = ''; return; } b.style.setProperty('--t', TEINTES_LIEU[l.k]); b.innerHTML = `<b></b><span></span>${this.input.isTouch ? '' : '<kbd>E</kbd>'}`; b.children[0].textContent = nomLieu(l); b.children[1].textContent = { mission: 'Voir la mission', circuit: 'Entrer au circuit', service: 'Entrer', defi: 'Relever le défi' }[l.k]; b.className = 'on'; },
-  entrer() { const l = this.porteL; if (!l || !this.enMonde || this.paused || this.busy || this.done) return; this.figer(); this.ui.lieu(l); },
+  entrer() { const l = this.porteL; if (!l || !this.enMonde || this.paused || this.busy || this.done) return; this.figer(); this.ui.arret(l); },
   figer() { this.paused = true; this.input.enabled = false; this.input.clear(); this.touchMode(this.input.isTouch); this.poserMonde(); },
   mondeEvent(e) {
     const m = this.pro.monde, buzz = (n) => this.input.buzz(n); switch (e.type) {
@@ -76,4 +77,3 @@ export const Voyage = {
     }
   },
 };
-export { distTxt, clamp, H };

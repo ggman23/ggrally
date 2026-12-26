@@ -1,13 +1,13 @@
 // Décor du pays : sept sols fondus l'un dans l'autre, un réseau de routes, des villes et des repères.
 // Tout est fabriqué autour de la caméra, comme pour les grands circuits.
 import * as THREE from '../../vendor/three.module.js';
-import { clamp, clamp01, lerp, smooth, rng } from '../util.js';
+import { clamp, clamp01, lerp, smooth } from '../util.js';
 import * as TX from './textures.js';
 import { World2 } from './world2.js';
 import { PROPS } from './props.js';
 import { PROPS2 } from './props2.js';
 import { PROPS3, grandeRoue, nacelle, pales } from './props3.js';
-import { mat, Mesher } from './geom.js';
+import { mat } from './geom.js';
 import { lit } from './lit.js';
 import { SERVICES } from '../data/monde.js';
 

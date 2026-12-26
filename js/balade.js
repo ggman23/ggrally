@@ -1,6 +1,6 @@
 // La balade : tout ce qui se passe quand on roule librement dans le pays.
 // Même place que les règles d'une partie (voir rules.js) ; aucun rendu ici.
-import { clamp, clamp01, lerp, rng, wrapAngle, money } from './util.js';
+import { clamp, clamp01, lerp, wrapAngle, money } from './util.js';
 import { steerTo } from './cops.js';
 import { ARETES, NOEUDS, LIEUX, RADARS, SAUTS, GLISSES, GRANGES, DEFIS, SERVICES, NB_NAINS, PRIME_NAIN, PALIERS_NAINS } from './data/monde.js';
 import { MISSIONS, REGIONS, missionById } from './data/missions.js';
