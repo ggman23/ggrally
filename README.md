@@ -1,6 +1,6 @@
 # Ferraille Royale
 
-Jeu de course vu de dessus, en 3D, dans l'esprit des jeux d'arcade armés des années 90 : une carrière de combat, des poursuites avec la police, des Grands Prix, du rallye, du contre-la-montre, de l'endurance, de la démolition, du football et des quilles en voiture, un garage où l'on monte sa voiture pièce par pièce, une carte de missions, une école de pilotage, et un atelier pour inventer ses règles et ses circuits. Jouable au clavier sur PC et avec des touches tactiles sur téléphone. Jeu original : univers, pilotes, voitures, musiques et images sont propres au projet et générés par le code.
+Jeu de course vu de dessus, en 3D, dans l'esprit des jeux d'arcade armés des années 90 : une carrière de combat, des poursuites avec la police, des Grands Prix, du rallye, du contre-la-montre, de l'endurance, de la démolition, du football et des quilles en voiture, un garage où l'on monte sa voiture pièce par pièce, une carte de missions, une école de pilotage, un pays entier à parcourir librement, et un atelier pour inventer ses règles et ses circuits. Jouable au clavier sur PC et avec des touches tactiles sur téléphone. Jeu original : univers, pilotes, voitures, musiques et images sont propres au projet et générés par le code.
 
 ![Course à Port-Rouille](docs/course.jpg)
 
@@ -23,6 +23,7 @@ L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent d
 | Mode | Principe |
 |---|---|
 | Carrière | Combat de rue armé, billets, garage, 15 rivaux et un duel final |
+| La Côte de Fer | Tout le pays en roue libre : 35 km de routes, sept régions, et les missions, les circuits et les bonnes adresses au bord de la route |
 | Missions et permis | Une carte illustrée, 48 missions à trois étoiles, sept permis à passer et treize contrats qui relient tous les modes |
 | Poursuite | Tenir le temps demandé, semer la police, livrer un butin, ou jouer la police. Cinq niveaux de recherche, sur circuit ou dans un quartier ouvert |
 | Élimination | Le dernier sort, à chaque tour ou toutes les quelques secondes |
@@ -34,8 +35,8 @@ L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent d
 | Endurance | Météo changeante, pneus, essence et arrêts aux stands |
 | Démolition | Aucun sens de circulation : le dernier qui roule a gagné |
 | Adresse | Dix parcours au chronomètre, médailles calculées pour chaque engin |
-| Football | De 1 contre 1 à 3 contre 3, avec un ballon de 3,50 m |
-| Quilles | Un bowling où l'on pousse la boule au pare-chocs, 1 à 4 joueurs |
+| Football | De 1 contre 1 à 3 contre 3, avec un ballon de 3,50 m. Vue de tout le terrain, ou caméra qui suit la voiture |
+| Quilles | Un bowling où l'on pousse la boule au pare-chocs, 1 à 4 joueurs. La vue montre la voiture, la boule et les quilles, puis se rapproche quand la boule arrive |
 | Défi du jour | Une partie tirée au sort, la même toute la journée |
 | Surprends-moi | Le hasard choisit tout. Si la partie plaît, on la garde et on la rejoue |
 | Fabrique | But, lieu, engin, armes, police, trafic, météo et règles spéciales, au choix |
@@ -44,8 +45,26 @@ L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent d
 ![Monaco](docs/monaco.jpg)
 ![Raid dans les dunes](docs/dunes.jpg)
 ![Poursuite de nuit](docs/poursuite.jpg)
-![Football](docs/foot.jpg)
+![Football, tout le terrain](docs/foot.jpg)
+![Quilles, de la voiture au triangle](docs/quilles.jpg)
 ![Un bus scolaire à Monza](docs/bus-monza.jpg)
+
+## La Côte de Fer
+
+La carte des missions est devenue un vrai pays : une ville, des bois, des montagnes enneigées, des usines, un désert, une plaine et l'île du phare, d'un seul tenant, sans barrière ni chargement.
+
+- **Au bord de la route** : les 48 missions, 41 circuits et 10 adresses (garage, occasions, ferrailleur, école, stade, bowling…). On s'arrête dans le cercle et on entre, puis « Reprendre la route » ramène au même endroit
+- **14 courses de route** : d'un point à l'autre, par le chemin qu'on veut, contre deux à quatre adversaires
+- **À trouver** : 60 nains de jardin, 6 voitures oubliées dans des granges, qui rejoignent le garage, 20 radars, 14 tremplins et 8 virages à prendre en glisse, à trois étoiles chacun
+- **Guidage** : toucher la petite carte ouvre la grande. Y toucher un lieu trace la route au sol et sur la petite carte. Une dépanneuse y emmène aussi, contre 300 ₣
+- **Circulation et gendarmes** : certains radars en cachent. Les semer rapporte, se faire contrôler coûte. Pas de casse : en panne ou à l'eau, la dépanneuse passe
+- **Le jour tourne** en 24 minutes, avec la nuit, les fenêtres allumées, la neige sur les Cimes et la poussière du désert
+
+![En ville, avec le guidage](docs/pays-ville.jpg)
+![Les Cimes](docs/pays-cimes.jpg)
+![Le Port, la nuit](docs/pays-nuit.jpg)
+![Une course dans les bois](docs/pays-course.jpg)
+![La carte du pays](docs/pays-carte.jpg)
 
 ## Chrono
 
@@ -141,6 +160,7 @@ Rien de ce qui était ouvert avant n'est fermé, et la difficulté de la carriè
 | Recommencer un essai chrono | Retour arrière | bouton ↺ |
 | Se replacer | R | |
 | Changer de caméra | V | icône caméra sous Pause |
+| Entrer dans un lieu (La Côte de Fer) | E ou Entrée | toucher le panneau |
 | Couper le son | M | Options |
 | Pause | P ou Échap | bouton Pause |
 
@@ -148,7 +168,7 @@ Une manette fonctionne aussi. Les options règlent la difficulté, la taille des
 
 ## Sauvegarde
 
-La partie est enregistrée sur l'appareil. Pour passer du téléphone au PC, ou l'inverse : « Ma partie », puis « Enregistrer dans un fichier ». Le fichier JSON contient la carrière, les primes, le garage, les améliorations, les championnats, les records et leurs fantômes, les formules gardées et les circuits dessinés. Sur l'autre appareil, « Charger un fichier ».
+La partie est enregistrée sur l'appareil. Pour passer du téléphone au PC, ou l'inverse : « Ma partie », puis « Enregistrer dans un fichier ». Le fichier JSON contient la carrière, les primes, le garage, les améliorations, les championnats, les records et leurs fantômes, les formules gardées, les circuits dessinés et tout ce qui a été trouvé dans le pays. Sur l'autre appareil, « Charger un fichier ».
 
 ## Développement
 
@@ -162,7 +182,7 @@ npm run build
 
 L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-tools 35.0.1). La clé de signature n'est pas dans le dépôt : une mise à jour doit être signée avec la même clé, sinon Android oblige à désinstaller l'ancienne version.
 
-`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/doubles.js` et `js/atelier.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js` et `js/uichrono.js`, le son synthétisé dans `js/audio.js`.
+`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js` et `js/balade.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js` et `js/uimonde.js`, le son synthétisé dans `js/audio.js`.
 
 ## Idées pour la suite
 
