@@ -7,6 +7,7 @@ import { buildCar, ghostify } from './carmodel.js';
 import { Fx, beam, glow, pickupGeo, pickupMat, PCOL, PT } from './fx.js';
 import { cv, tex, hex } from './textures.js';
 import { WL } from './lit.js';
+import { Extras } from './extras.js';
 
 // surfaces meubles : poussière, traces continues ; et la couleur de ce qu'elles projettent
 const OFF = [0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1], SPRAY = { 4: [0.2, 0.2, 0.09], 5: [0.5, 0.42, 0.3], 10: [0.8, 0.86, 0.95], 12: [0.14, 0.09, 0.05], 14: [0.85, 0.9, 0.97] };
@@ -19,16 +20,18 @@ export class RaceView {
     if (w.wet) w.wet.value = Math.max(race.wet, race.endu ? 0 : w.th.wet || 0); this.oc = undefined; this.wetLoaded = race.wet || 0;
     this.dust = hex(w.th.dustCol).map((v) => (v / 255) ** 1.8);
     this.cars = race.cars.map((c) => this.makeCar(c, night));
-    this.pick = race.pickups.map((p) => { const g = (this.pg ||= {})[p.kind + !!p.big] ||= pickupGeo(p.kind, p.big), m = new THREE.Mesh(g, pickupMat()); m.castShadow = true; const G = new THREE.Group(); G.add(m); G.position.set(p.x, 0, p.y); const c = PCOL[p.kind], r = new THREE.Mesh((this.gg ||= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), (this.gm ||= {})[p.kind] ||= new THREE.MeshBasicMaterial({ map: glow(), color: new THREE.Color(...c), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.55 })); r.scale.setScalar(p.big ? 6 : 4.6); r.position.y = 0.07; r.renderOrder = 5; G.add(r); w.scene.add(G); return { G, m, r, s: 1 }; });
-    this.mineG = pickupGeo('mine'); this.mines = new Map(); this.mineL = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 0.8, 0.4) }); this.mineLG = new THREE.SphereGeometry(0.11, 8, 6);
+    this.pick = []; this.makePicks();
+    this.mineG = pickupGeo('mine'); this.mines = new Map(); this.mineL = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 0.8, 0.4) }); this.mineLG = new THREE.SphereGeometry(0.11, 8, 6); this.ex = new Extras(this);
     const p = race.player || race.cars[0]; this.cx = p.x; this.cz = p.y; this.mode3 = false; this.cam.fov = 34; this.hh = this.lx = this.lz = undefined; this.zf = 1; this.yaw = this.camMode ? -(p.a + Math.PI / 2) : 0; this.intro = race.countdown > 0 ? 1 : 0; this.resize();
     // précompile les shaders pour éviter les à-coups au départ
     this.update(1 / 60, 1, true); if (this.r.compileAsync) await this.r.compileAsync(w.scene, this.cam);
   }
 
+  makePicks() { const { race, world: w } = this; for (const q of this.pick) w.scene.remove(q.G); this.pickSrc = race.pickups; this.pickN = race.pickups.length; this.pick = race.pickups.map((p) => { const g = (this.pg ||= {})[p.kind + !!p.big] ||= pickupGeo(p.kind, p.big), m = new THREE.Mesh(g, pickupMat()); m.castShadow = true; const G = new THREE.Group(); G.add(m); G.position.set(p.x, 0, p.y); const c = PCOL[p.kind], r = new THREE.Mesh((this.gg ||= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), (this.gm ||= {})[p.kind] ||= new THREE.MeshBasicMaterial({ map: glow(), color: new THREE.Color(...c), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.55 })); r.scale.setScalar(p.big ? 6 : 4.6); r.position.y = 0.07; r.renderOrder = 5; G.add(r); w.scene.add(G); return { G, m, r, s: 1 }; }); }
   // même piste, nouvelle course : on garde le décor et les traces de gomme
   restart(race) {
     const S = this.world.scene; for (const v of this.cars) { S.remove(v.g); if (v.tag) { S.remove(v.tag.s); v.tag.t.dispose(); v.tag.s.material.dispose(); } if (v.arrow) S.remove(v.arrow); v.u.dispose(); } for (const [G] of this.mines.values()) S.remove(G); this.mines.clear(); this.setGhosts([]);
+    this.race = race; this.makePicks(); this.ex.reset(race);
     if (this.world.wet) this.world.wet.value = Math.max(race.wet, race.endu ? 0 : this.world.th.wet || 0); this.oc = undefined;
     this.race = race; this.cars = race.cars.map((c) => this.makeCar(c, this.night)); const p = race.player || race.cars[0]; this.cx = p.x; this.cz = p.y; this.mode3 = false; this.hh = this.lx = this.lz = undefined; this.zf = 1; this.yaw = this.camMode ? -(p.a + Math.PI / 2) : 0; this.intro = 0; this.shake = this.hurt = this.flash = 0; this.world.setStart(1); this.update(1 / 60, 1, true);
   }
@@ -64,7 +67,7 @@ export class RaceView {
   events(ev) {
     const { fx, world } = this, P = this.race.player, near = (x, y) => clamp01(1 - Math.hypot(x - this.cx, y - this.cz) / 55), me = (c) => c && c === P;
     for (const e of ev) switch (e.type) {
-      case 'shot': { const dx = Math.cos(e.car.a), dz = Math.sin(e.car.a); fx.muzzle(e.x, 0.95 + e.car.z, e.y, dx, dz); if (near(e.x, e.y) > 0.3 && this.night) world.flash(e.x, e.y, 1.6, 26, '#ffb35c', 0.06); break; }
+      case 'shot': { const dx = Math.cos(e.car.a), dz = Math.sin(e.car.a); if (e.back) { fx.muzzle(e.x, 1.5 + e.car.z, e.y, Math.cos(e.a), Math.sin(e.a)); break; } fx.muzzle(e.x, 0.95 + e.car.z, e.y, dx, dz); if (near(e.x, e.y) > 0.3 && this.night) world.flash(e.x, e.y, 1.6, 26, '#ffb35c', 0.06); break; }
       case 'bullethit': fx.sparks(e.x, 0.8, e.y, 5, 9, 0, 0, [7, 4.4, 1.8]); if (Math.random() < 0.4) fx.shards(e.x, 0.8, e.y, 1, hex(e.car.color || '#888').map((v) => v / 400), 5); if (me(e.car)) { this.shake = Math.max(this.shake, 0.14); this.hurt = Math.max(this.hurt, 0.25); } break;
       case 'ricochet': fx.sparks(e.x, 0.6, e.y, 3, 7); break;
       case 'bump': fx.sparks(e.x, 0.6, e.y, Math.min(16, 3 + e.v), 5 + e.v * 0.5, e.a.vx * 0.4, e.a.vy * 0.4); if (e.v > 7) fx.shards(e.x, 0.6, e.y, 4, [0.3, 0.3, 0.32], 6); if (me(e.a) || me(e.b)) this.shake = Math.max(this.shake, clamp(e.v / 26, 0.08, 0.6)); break;
@@ -81,6 +84,19 @@ export class RaceView {
       case 'kit': fx.burst(e.car.x, e.car.y, PCOL.fix, PT.WRENCH, 14); break;
       case 'minedrop': fx.sparks(e.x, 0.3, e.y, 5, 4); break;
       case 'reset': for (let i = 0; i < 8; i++) fx.tire(e.x, e.y, 0, 0, this.dust, 0.4); break;
+      case 'missile': fx.muzzle(e.x, 1, e.y, Math.cos(e.car.a), Math.sin(e.car.a)); if (me(e.car)) this.shake = Math.max(this.shake, 0.25); break;
+      case 'onde': fx.add({ x: e.x, y: 0.4, z: e.y, life: 0.5, s0: 1, s1: 15, cell: PT.RING, r: 0.6, g: 1.8, b: 3.6, a: 0.95, add: 1 }); fx.add({ x: e.x, y: 0.7, z: e.y, life: 0.3, s0: 1, s1: 9, cell: PT.RING, r: 2, g: 2.6, b: 3.4, a: 0.8, add: 1 }); for (let i = 0; i < 22; i++) { const a = i * 0.2856; fx.tire(e.x + Math.cos(a) * 3, e.y + Math.sin(a) * 3, Math.cos(a) * 60, Math.sin(a) * 60, this.dust, 0.4); } world.flash(e.x, e.y, 2, 160, '#8fd0ff', 0.2); this.shake = Math.max(this.shake, 0.5 * near(e.x, e.y)); break;
+      case 'huile': for (let i = 0; i < 6; i++) fx.tire(e.x, e.y, 0, 0, [0.05, 0.05, 0.06], 0.5); break;
+      case 'harpon': fx.sparks(e.x, 0.8, e.y, 14, 9, 0, 0, [4, 5, 7]); break;
+      case 'chute': if (e.q.kind === 'quille') fx.shards(e.x, 1, e.y, 3, [0.95, 0.93, 0.88], 5); else fx.shards(e.x, 0.4, e.y, 3, [1, 0.35, 0.08], 5); break;
+      case 'pousse': if (e.v > 8 && e.q.ball) { fx.add({ x: e.x, y: 0.5, z: e.y, life: 0.25, s0: 0.6, s1: 3.4, cell: PT.RING, r: 1.2, g: 1.2, b: 1.1, a: 0.6, add: 1 }); if (me(e.car)) this.shake = Math.max(this.shake, clamp(e.v / 60, 0.1, 0.45)); } break;
+      case 'impact': for (let i = 0; i < 14; i++) { const a = i * 0.449; fx.tire(e.x + Math.cos(a), e.y + Math.sin(a), Math.cos(a) * 40, Math.sin(a) * 40, this.dust, 0.6); } fx.shards(e.x, 0.5, e.y, 10, [0.4, 0.37, 0.33], 10); this.shake = Math.max(this.shake, 0.7 * near(e.x, e.y)); break;
+      case 'but': for (let k = 0; k < 5; k++) fx.burst(e.x + (Math.random() - 0.5) * 6, e.y + (Math.random() - 0.5) * 14, k % 2 ? [2.6, 1.9, 0.3] : e.k ? [3, 0.6, 0.3] : [0.4, 1.2, 3], PT.DOT, 14); world.flash(e.x, e.y, 4, 300, e.k ? '#ff6a3c' : '#6cb8ff', 0.5); this.shake = Math.max(this.shake, 0.5); break;
+      case 'quilles': if (e.strike) for (let k = 0; k < 6; k++) fx.burst(this.T.arena.lane.pins + Math.random() * 10, (Math.random() - 0.5) * 10, [[3, 0.6, 0.3], [2.6, 1.9, 0.3], [0.4, 1.4, 3]][k % 3], PT.DOT, 14); break;
+      case 'elimine': fx.explosion(e.car.x, e.car.y, 0.9); world.flash(e.car.x, e.car.y, 3, 420, '#ff9540', 0.4); this.shake = Math.max(this.shake, (me(e.car) ? 1 : 0.6) * near(e.car.x, e.car.y)); break;
+      case 'porte': case 'passage': case 'livre': { const c = P || e.car; if (c) fx.burst(c.x, c.y, [2.6, 1.9, 0.3], PT.DOT, 10); break; }
+      case 'passe': fx.sparks(e.car.x, 2.4, e.car.y, 16, 7); break;
+      case 'crevaison': fx.shards(e.car.x, 0.3, e.car.y, 8, [0.06, 0.06, 0.07], 8); if (me(e.car)) this.shake = Math.max(this.shake, 0.5); break;
       case 'beep': world.setStart(e.n); break;
       case 'go': world.setStart(0); break;
     }
@@ -89,11 +105,11 @@ export class RaceView {
   update(dt, alpha, still) {
     const { race, fx, world } = this, Tn = this.time = (this.time || 0) + dt; let focus = null;
     for (const v of this.cars) {
-      const { c, g, u } = v; const x = lerp(c.px, c.x, alpha), z = lerp(c.py, c.y, alpha), a = angleLerp(c.pa, c.a, alpha), y = lerp(c.pz, c.z, alpha) + (c.el || 0), off = !!OFF[c.surf], dust = SPRAY[c.surf] || this.dust; v.x = x; v.z = z; v.a = a; v.y = y; const ca = Math.cos(a), sa = Math.sin(a);
+      const { c, g, u } = v; if (c.out) { if (!v.gone) { v.gone = true; g.visible = false; if (v.tag) v.tag.s.visible = false; if (v.arrow) v.arrow.visible = false; } continue; } if (v.gone) { v.gone = false; g.visible = true; v.last = null; } const x = lerp(c.px, c.x, alpha), z = lerp(c.py, c.y, alpha), a = angleLerp(c.pa, c.a, alpha), y = lerp(c.pz, c.z, alpha) + (c.el || 0), off = !!OFF[c.surf], dust = SPRAY[c.surf] || this.dust; v.x = x; v.z = z; v.a = a; v.y = y; const ca = Math.cos(a), sa = Math.sin(a);
       // suspension : tangage à l'accélération, roulis en virage
       const acc = (c.vf - (v.vf0 ?? c.vf)) / Math.max(dt, 1e-3); v.vf0 = c.vf; v.pitch = damp(v.pitch, clamp(-acc * 0.0016, -0.07, 0.07) + (c.air ? clamp(-c.vz * 0.022, -0.2, 0.2) : 0) - (world.T.ramps.length && c.z > 0.02 && !c.air ? 0.2 : 0), 9, dt); v.roll = damp(v.roll, clamp(c.w * c.vf * 0.0011, -0.11, 0.11), 8, dt); v.bob = damp(v.bob, 0, 9, dt);
-      g.position.set(x, y, z); g.rotation.y = -a; const rough = off ? Math.sin(Tn * 47 + c.id) * 0.02 * clamp01(Math.abs(c.vf) / 14) : 0; u.body.position.y = v.bob + rough + Math.sin(Tn * 60 + c.id * 2) * 0.004; u.body.rotation.set(v.roll, 0, -v.pitch);
-      v.wheelA -= (c.vf / u.wr) * dt; v.steer = damp(v.steer, c.ctl.steer * 0.42, 14, dt); for (const w of u.wheels) { if (w.front) w.p.rotation.y = -v.steer; w.m.rotation.z = v.wheelA; }
+      g.position.set(x, y, z); g.rotation.y = -a; const rough = off ? Math.sin(Tn * 47 + c.id) * 0.02 * clamp01(Math.abs(c.vf) / 14) : 0; u.body.position.y = v.bob + rough + Math.sin(Tn * 60 + c.id * 2) * 0.004; u.body.rotation.set(v.roll, 0, -v.pitch); if (u.lean) { v.lean = damp(v.lean || 0, clamp(c.w * c.vf * -0.022, -0.82, 0.82), 7, dt); u.body.rotation.x = v.lean; } if (u.singe) u.singe.position.z = clamp(damp(u.singe.position.z, c.w * c.vf * -0.008, 6, dt), -0.4, 0.34); if (u.reel) u.reel.rotation.z -= (2.4 + Math.abs(c.vf) * 0.3) * dt; if (u.trail) { const k = clamp(Math.sin(a - v.ta || 0), -1, 1); v.ta ??= a; v.ta += clamp(c.vf, -8, 60) * k / 3.4 * dt; const e = clamp(wrapAngle(v.ta - a), -1.15, 1.15); v.ta = a + e; u.trail.rotation.y = -e; u.trail.rotation.x = v.roll * -1.4; }
+      v.wheelA -= (c.vf / u.wr) * dt; v.steer = damp(v.steer, c.ctl.steer * 0.42, 14, dt); for (const w of u.wheels) { if (w.front) w.p.rotation.y = w.rev ? v.steer : -v.steer; w.m.rotation.z = v.wheelA * (w.k || 1); }
       const f = clamp01(c.hp / c.hpMax); if (!c.dead) u.uD.value = damp(u.uD.value, clamp(1.05 - f * 1.1, 0, 0.94), 6, dt); const br = c.ctl.brake > 0 && !c.dead; u.uTail.value = c.dead ? 0 : br ? 1.7 : 0.4; v.brake.visible = br && !c.dead; u.uHead.value = c.dead ? 0 : this.night ? 1.6 : 0.5;
       if (still) continue; const vis = this.mode3 ? Math.hypot(x - this.cx, z - this.cz) < 85 : Math.abs(x - this.cx) < this.V * this.zf * this.cam.aspect * 0.62 + 6 && Math.abs(z - this.cz) < this.V * this.zf * 0.75 + 8;
       // traces et fumée des pneus arrière
@@ -104,18 +120,20 @@ export class RaceView {
           if (c.dead) { if (Tn % 1 < 0.9) fx.smoke(x + ca * 0.6, 1, z + sa * 0.6, 1.4, 0.07); if (race.time - c.deadT < 9) fx.flame(x + ca * (0.5 + Math.random()), 0.8, z + sa * (0.5 + Math.random()), 0.9); } else if (f < 0.45) { const d = 0.5 - f; fx.smoke(x + ca * c.len * 0.34, 1 + y, z + sa * c.len * 0.34, 0.75 + d, lerp(0.42, 0.07, clamp01(d * 2.6)), c.vx * 0.35, c.vy * 0.35); if (f < 0.2) fx.flame(x + ca * c.len * 0.34, 0.95 + y, z + sa * c.len * 0.34, 0.55); } }
         if (c.boosting) for (const s of [-1, 1]) { const e = u.exhaust; fx.boost(x + ca * e.x - sa * e.z * s, 0.45 + y, z + sa * e.x + ca * e.z * s, c.vx, c.vy, ca, sa); }
       }
-      if (v.tag) { const s = v.tag.s; s.visible = this.opts.tags && vis && !c.dead; if (s.visible) { const h = Math.round(f * 40); if (h !== v.hp) { v.hp = h; this.drawTag(v); } const cw = Math.cos(this.yaw), sw = Math.sin(this.yaw); s.position.set(x - sw * -2.5 * 0 + 0, 2.3 + y, z); if (!this.mode3) { s.position.x += -Math.sin(this.yaw) * 2.6; s.position.z += -Math.cos(this.yaw) * 2.6; } else s.position.y += 0.9; const q = this.mode3 ? (this.race.pure ? 0.5 : 0.62) : (this.V * this.zf / 38) * this.tagK; s.scale.set(5.4 * q, 1.18 * q, 1); } }
+      if (v.tag) { const s = v.tag.s; s.visible = this.opts.tags && vis && !c.dead && c.npc !== 'police' && c.npc !== 'trafic'; if (s.visible) { const h = Math.round(f * 40); if (h !== v.hp) { v.hp = h; this.drawTag(v); } const cw = Math.cos(this.yaw), sw = Math.sin(this.yaw); s.position.set(x - sw * -2.5 * 0 + 0, 2.3 + y, z); if (!this.mode3) { s.position.x += -Math.sin(this.yaw) * 2.6; s.position.z += -Math.cos(this.yaw) * 2.6; } else s.position.y += 0.9; const q = this.mode3 ? (this.race.pure ? 0.5 : 0.62) : (this.V * this.zf / 38) * this.tagK; s.scale.set(5.4 * q, 1.18 * q, 1); } }
       if (v.arrow) { v.arrow.position.set(x, 3.4 + y + Math.sin(Tn * 5) * 0.18, z); v.arrow.rotation.y = Tn * 2; v.arrow.visible = !c.dead && !c.finished && !this.mode3; focus = v; }
     }
     if (this.ghosts?.length) this.updateGhosts(dt);
     focus ||= this.cars.find((v) => v.c === (this.watch || race.order[0])) || this.cars[0]; if (focus.c.dead && this.watch) focus = this.cars[this.watch.id];
     if (!still) {
       for (const f of world.flames) if (Math.abs(f.x - this.cx) < 60 && Math.abs(f.y - this.cz) < 45) fx.flame(f.x, f.z, f.y, 1.7);
-      race.pickups.forEach((p, i) => { const q = this.pick[i]; q.s = damp(q.s, p.on ? 1 : 0, 12, dt); q.G.visible = q.s > 0.02; if (q.G.visible) { q.m.rotation.y = Tn * 1.6 + i; q.m.position.y = 0.32 + Math.sin(Tn * 2.6 + i) * 0.14; q.m.scale.setScalar(q.s * 1.12); q.r.scale.setScalar((p.big ? 6 : 4.6) * q.s * (1 + 0.1 * Math.sin(Tn * 4 + i))); } });
+      if (race.pickups !== this.pickSrc || race.pickups.length !== this.pickN) this.makePicks();
+      race.pickups.forEach((p, i) => { const q = this.pick[i]; if (p.on) q.G.position.set(p.x, 0, p.y); q.s = damp(q.s, p.on ? 1 : 0, 12, dt); q.G.visible = q.s > 0.02; if (q.G.visible) { q.m.rotation.y = Tn * 1.6 + i; q.m.position.y = 0.32 + (this.T.elAt && p.i !== undefined ? this.T.elAt(p.i, p.x, p.y) : 0) + Math.sin(Tn * 2.6 + i) * 0.14; q.m.scale.setScalar(q.s * 1.12); q.r.scale.setScalar((p.big ? 6 : 4.6) * q.s * (1 + 0.1 * Math.sin(Tn * 4 + i))); } });
       for (const m of race.mines) if (!this.mines.has(m)) { const G = new THREE.Group(), b = new THREE.Mesh(this.mineG, pickupMat()), l = new THREE.Mesh(this.mineLG, this.mineL); b.castShadow = true; l.position.y = 0.36; G.add(b, l); G.position.set(m.x, 0, m.y); world.scene.add(G); this.mines.set(m, [G, l]); }
       for (const [m, [G, l]] of this.mines) { if (!race.mines.includes(m)) { world.scene.remove(G); this.mines.delete(m); } else l.visible = (Tn * (m.t < 0.45 ? 12 : 2.4)) % 1 < 0.5; }
       const c = race.endu ? (race.endu.rain > 0.04 ? 'rain' : null) : race.wet > 0.3 ? 'rain' : world.th.weather, oc = race.endu ? Math.max(clamp01(race.endu.rain * 1.6), race.wet * 0.5) : race.wet > 0.3 ? 1 : 0; this.oc = this.oc === undefined || Math.abs(oc - this.oc) < 0.01 ? oc : damp(this.oc, oc, 0.8, dt); world.overcast(this.oc); if (race.endu && world.wet) world.wet.value = race.wet; if (this.q.weather) fx.ambient(c, this.cx, this.cz, this.V * this.cam.aspect, this.V, dt, this.dust);
     }
+    this.ex.update(dt, alpha, still);
     fx.update(dt); for (const b of race.bullets) fx.once(lerp(b.px, b.x, alpha), b.z, lerp(b.py, b.y, alpha), b.vx, b.vy, 0.13, 11, 9, 5.2, 1.7); fx.flush(); fx.flushSkids();
     this.camera(dt, focus); world.shadowR = this.mode3 ? 62 : clamp(this.V * this.zf * Math.max(1, this.cam.aspect) * 0.5 + 9, 34, 72); world.viewR = this.mode3 ? 98 : this.V * this.zf * 0.62 * Math.hypot(1, this.cam.aspect) + 6; world.update(dt, { x: this.cx, z: this.cz });
     this.shake = Math.max(0, this.shake - dt * 2.1); this.flash = Math.max(0, this.flash - dt * 1.6); this.hurt = Math.max(0, this.hurt - dt * 1.5); this.aberr = damp(this.aberr, focus.c.boosting ? 0.02 : 0, 6, dt) ; 
@@ -143,6 +161,6 @@ export class RaceView {
     const f = this.world.scene.fog; f.near = 74 + h * 1.4; f.far = 118 + h * 2.2;
   }
   render(extra = {}) { const w = this.world; return this.post.render(w.scene, this.cam, { exposure: w.th.expo, grade: w.th.grade, hurt: this.hurt, aberr: this.aberr, flash: this.flash, bloom: this.night ? 0.34 : 0.2, threshold: this.night ? 0.85 : 1.15, vignette: 0.42, ...extra }); }
-  dispose() { if (!this.world) return; this.setGhosts([]); for (const v of this.cars) { v.u.dispose(); if (v.tag) { v.tag.t.dispose(); v.tag.s.material.dispose(); } } this.fx.dispose(); this.world.dispose(); this.world = null; this.mines?.clear(); }
+  dispose() { if (!this.world) return; this.setGhosts([]); for (const v of this.cars) { v.u.dispose(); if (v.tag) { v.tag.t.dispose(); v.tag.s.material.dispose(); } } this.ex?.dispose(); this.ex = null; this.fx.dispose(); this.world.dispose(); this.world = null; this.mines?.clear(); }
 }
 export { WL, wrapAngle, smooth };

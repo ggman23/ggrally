@@ -6,17 +6,17 @@ import { pattern, paintMat, trimMat, wheelMat, wheelGeo } from './carmodel.js';
 
 const W0 = 1024, H0 = 512;
 // fuseau : sections [x, demi-largeur, bas, haut, z] ; couleurs lues dans la vue de dessus
-function loft(st, L, W, n = 2.6, seg = 20) {
+export function loft(st, L, W, n = 2.6, seg = 20) {
   const P = [], U = [], I = []; for (const [x, w, y0, y1, z = 0] of st) for (let i = 0; i <= seg; i++) { const t = (i / seg) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), cy = (y0 + y1) / 2, a = Math.sign(c) * Math.abs(c) ** (2 / n) * w, y = cy + Math.sign(s) * Math.abs(s) ** (2 / n) * (y1 - y0) / 2, side = z ? Math.sign(z) : Math.sign(a) || 1; P.push(x, y, z + a); U.push(x / L + 0.5, 0.5 - ((z + a + side * (y1 - y) * 0.55) / W) * 0.92); }
-  const m = seg + 1; for (let k = 0; k < st.length - 1; k++) for (let i = 0; i < seg; i++) { const a = k * m + i, b = a + m; I.push(a, b, a + 1, a + 1, b, b + 1); }
+  const m = seg + 1; for (let k = 0; k < st.length - 1; k++) for (let i = 0; i < seg; i++) { const a = k * m + i, b = a + m; I.push(a, a + 1, b, a + 1, b + 1, b); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
 function plate(g, L, W) { const p = g.attributes.position, u = []; for (let i = 0; i < p.count; i++) u.push(p.getX(i) / L + 0.5, 0.5 - (p.getZ(i) / W) * 0.92); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); return g; }
-function join(L) { // réunit des géométries indexées en gardant leurs coordonnées de peinture
+export function join(L) { // réunit des géométries indexées en gardant leurs coordonnées de peinture
   const P = [], N = [], U = [], I = []; for (const g of L) { const o = P.length / 3, p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); U.push(u.getX(i), u.getY(i)); } const x = g.index; for (let i = 0; i < (x ? x.count : p.count); i++) I.push(o + (x ? x.getX(i) : i)); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
 }
-function livery(col, c2, pat, num, old) {
+export function livery(col, c2, pat, num, old) {
   const c = cv(W0, H0), e = cv(64, 32), g = c.getContext('2d'), E = e.getContext('2d'); g.fillStyle = col; g.fillRect(0, 0, W0, H0); pattern(g, pat, c2, W0, H0); g.fillStyle = 'rgba(12,12,15,.9)'; if (!old) { g.fillRect(0, 0, W0 * 0.5, H0 * 0.1); g.fillRect(0, H0 * 0.9, W0 * 0.5, H0 * 0.1); }
   const [s] = SPONSORS[num % SPONSORS.length], tx = (t, x, y, h, w, f) => { g.font = `900 ${h}px "FR Titre", Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = h * 0.18; g.strokeStyle = 'rgba(14,14,17,.85)'; g.strokeText(t, x, y, w); g.fillStyle = f; g.fillText(t, x, y, w); };
   tx(s, W0 * 0.4, H0 * 0.73, 46, 250, '#f6f1e6'); g.save(); g.translate(W0 * 0.4, H0 * 0.27); g.rotate(Math.PI); tx(s, 0, 0, 46, 250, '#f6f1e6'); g.restore();

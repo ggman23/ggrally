@@ -8,6 +8,7 @@ import { THEMES, LOOKS } from './themes.js';
 import { edge } from '../track.js';
 import { lit, setWorldLight, WL } from './lit.js';
 import { makeEnv } from './env.js';
+import { isBlock, inBlock, city, pitch, lane } from './city.js';
 
 const PAD = 60;
 const tick = () => new Promise((r) => setTimeout(r));
@@ -142,8 +143,9 @@ export class World {
       log: [[0.05, 0.1], [0, 0.34], [0.12, 0.58], [0.34, 0.68], [0.56, 0.58], [0.68, 0.34], [0.6, 0.1]],
       rail: [[0.1, 0.36], [0.02, 0.44], [0.1, 0.56], [0.02, 0.68], [0.1, 0.78], [0.18, 0.78], [0.16, 0.36]],
     };
-    const g = this.sg; this.wallPts = [];
+    const g = this.sg; this.wallPts = []; this.town = !!T.arena?.obst.some((q) => q.bloc || q.rond || q.but);
     for (const L of this.contours) {
+      if (this.town) { const q = isBlock(T, L); if (q) { add(sweep(L, [[-0.02, 0], [0.02, 0.15], [0.09, 0.18], [1.1, 0.18]], { closed: true, color: (i, j, d) => (q.but ? '#e8e8e2' : d % 1.4 < 0.07 ? '#5d5953' : ['#a39d92', '#99938a', '#aca69a'][Math.floor(d / 1.4) % 3]), crisp: true }), this.M.vc); for (const [w, a] of [[2.6, 0.16], [1.2, 0.26]]) { g.strokeStyle = `rgba(12,10,12,${a})`; g.lineWidth = w; g.beginPath(); L.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.closePath(); g.stroke(); } continue; } }
       const info = L.map(([x, y], i) => { const id = T.nearestIdx(x, y), n = L.length, a = L[(i + n - 1) % n], b = L[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; const nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, side = Math.sign(T.offsetAt(id, x, y)); let kk = 0; for (let q = -4; q <= 4; q++) kk += T.k[(id + q + T.n) % T.n]; kk /= 9; return { x, y, nx, ny, id, corner: -kk * side, k: Math.abs(kk), near: T.roadAt(x, y) < 9 }; });
       this.wallPts.push(info);
       const corner = info.map((p, i) => { let v = 0; for (let q = -3; q <= 3; q++) v = Math.max(v, info[(i + q + info.length) % info.length].corner); return v > 0.02; });
@@ -162,7 +164,7 @@ export class World {
       for (const run of runs(use2)) { if (!run) continue; const line = run.map((i) => L[i]); add(sweep(line, PROF.rail, { closed: false, color: (i, j) => (j === 1 || j === 3 ? '#d5d8da' : '#a7abae') }), this.M.metal); run.forEach((i, c) => { if (c % 3 === 0) { const p = info[i]; posts.box(0.12, 0.86, 0.14, '#6f7478', p.x + p.nx * 0.26, 0.43, p.y + p.ny * 0.26, -Math.atan2(p.ny, p.nx)); if (c % 9 === 0) posts.box(0.05, 0.12, 0.12, '#ff7a1a', p.x + p.nx * 0.05, 0.66, p.y + p.ny * 0.05, -Math.atan2(p.ny, p.nx)); } }); }
       if (!posts.empty) add(posts.build(), this.M.metal);
       // piles de pneus à l'extérieur des virages serrés
-      info.forEach((p, i) => { if (p.corner > 0.034 && p.near && i % 1 === 0) this.put(Math.floor(i / 3) % 2 ? 'tyres' : 'tyresR', p.x - p.nx * 0.2, p.y - p.ny * 0.2, R() * 6, 0.92, { ao: 0 }); });
+      info.forEach((p, i) => { if (!this.town && !T.arena?.lane && p.corner > 0.034 && p.near && i % 1 === 0) this.put(Math.floor(i / 3) % 2 ? 'tyres' : 'tyresR', p.x - p.nx * 0.2, p.y - p.ny * 0.2, R() * 6, 0.92, { ao: 0 }); });
       // ombre de contact de la barrière
       for (const [w, a] of [[3.4, 0.14], [2.2, 0.2], [1.3, 0.3]]) { g.strokeStyle = `rgba(12,10,12,${a})`; g.lineWidth = w; g.beginPath(); L.forEach((p, i) => { const q = info[i]; const x = p[0] + q.nx * 0.4, y = p[1] + q.ny * 0.4; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.stroke(); }
     }
@@ -174,7 +176,7 @@ export class World {
     this.inst.get(cell).items.push({ m: mat(x, h ?? this.H(x, y), y, 0, -a, 0, s, s * sy, s), color });
     if (ao) this.ao(x, y, ao * s * 1.5, 0.5);
   }
-  free(x, y, r, gap = 1.6) { if (this.T.wallAt(x, y) < r + gap || this.sea(x, y) > -r - 1) return false; for (const o of this.occ) if ((o[0] - x) ** 2 + (o[1] - y) ** 2 < (o[2] + r) ** 2) return false; return true; }
+  free(x, y, r, gap = 1.6) { if (this.town && inBlock(this.T, x, y, r)) return false; if (this.T.wallAt(x, y) < r + gap || this.sea(x, y) > -r - 1) return false; for (const o of this.occ) if ((o[0] - x) ** 2 + (o[1] - y) ** 2 < (o[2] + r) ** 2) return false; return true; }
   take(x, y, r) { this.occ.push([x, y, r]); }
   // cherche des emplacements : [distance au mur min, max], rayon
   scatter(n, r, dmin, dmax, fn, { gap = 1.6, tries = 40, dens = null } = {}) {
@@ -217,7 +219,7 @@ export class World {
     const st = T.at(10, 0), up = Math.sign(-(T.tx[0]) || 1);
     this.crowdCols = ['#d9280f', '#1f5fd6', '#ffc814', '#f3efe6', '#3aa655', '#e84393', '#2b2f36', '#ff7a00', '#19c3b2'];
     const stand = (s, side) => { const p = T.at(s, 0); const o = T.hw[p.i] + 7.2, x = p.x - Math.sin(p.a) * o * side, y = p.y + Math.cos(p.a) * o * side; const tx = x - Math.sin(p.a) * 3 * side, ty = y + Math.cos(p.a) * 3 * side; if (!this.free(tx, ty, 6, 0)) return false; this.take(tx, ty, 8); const a = p.a + (side > 0 ? Math.PI : 0); this.put('stand', x, y, a, 1, { ao: 0 }); this.aoBox(tx, ty, 15, 7, a, 0.6); const ca = Math.cos(a), sa = Math.sin(a); for (let r = 0; r < 6; r++) for (let i = 0; i < 17; i++) if (R.chance(0.82)) { const lx = (i - 8) * 0.8 + R.range(-0.15, 0.15), lz = -r * 1.02 + 0.05; this.put('person', x + ca * lx - sa * lz, y + sa * lx + ca * lz, a + R.range(-0.3, 0.3), R.range(0.9, 1.1), { v: R.int(0, 2), color: R.pick(this.crowdCols), ao: 0, h: 0.72 + r * 0.62 }); } return true; };
-    if (T.arena) this.bowl(); else for (const s of [2, 20, 38, -16]) for (const side of [1, -1]) if ((side > 0) === (Math.cos(T.at(s).a) > 0) || name === 'arena') stand(s, side * -1);
+    if (T.arena) { this.bowl(); if (this.town) this.pockets = []; } else for (const s of [2, 20, 38, -16]) for (const side of [1, -1]) if ((side > 0) === (Math.cos(T.at(s).a) > 0) || name === 'arena') stand(s, side * -1);
     if (name === 'arena' && !T.arena) for (let s = 60; s < T.len - 30; s += 34) for (const side of [1, -1]) if (R.chance(0.75)) stand(s, side);
     // panneaux des commanditaires, lisibles depuis la caméra
     const boards = []; let bi = R.int(0, 7);
@@ -225,7 +227,7 @@ export class World {
     for (let k = 0; k < 8; k++) { const L = boards.filter((b) => b[3] % 8 === k); if (!L.length) continue; const t = this.keep(TX.sponsorTex(k)), m = this.keep(lit(new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: th.night * 0.35 }), { grunge: 0.1, ao: 0 })), g = this.keep(new THREE.PlaneGeometry(6.6, 2.05)), q = new THREE.InstancedMesh(g, m, L.length); L.forEach(([x, y, a], i) => { q.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, 1.6, y).multiply(new THREE.Matrix4().makeRotationY(-a + Math.PI / 2)).multiply(new THREE.Matrix4().makeRotationX(-0.55))); this.take(x, y, 3); }); q.castShadow = true; this.scene.add(q); }
     // lampadaires
     if (th.lamps) this.along(Math.round(24 / th.lamps ** 0.5), 1.35, (x, y, a, p) => { if (!this.free(x, y, 0.4, 0.3)) return; this.take(x, y, 0.6); this.put('lamp', x, y, a, 1, { ao: 0.4 }); this.lights.push([x + Math.cos(a) * 5, y + Math.sin(a) * 5, 17, th.lampCol || '#ffdca8', 0.95 * Math.min(1, th.night + 0.1)]); }, (p) => p.near);
-    this[name](P);
+    if (T.arena?.obst.some((q) => q.bloc)) city(this); if (T.arena?.goal) pitch(this); if (T.arena?.lane) { lane(this); this.pockets.length = 0; } this[name](this.town || T.arena?.lane ? [] : P);
     // petits objets au bord de la piste
     const junk = { port: ['barrel', 'crate', 'cone'], quarry: ['barrel', 'cone', 'rocks'], forest: ['stump', 'crate', 'barrel'], neon: ['cone', 'crate', 'bush'], desert: ['barrel', 'crate', 'rocks'], snow: ['crate', 'barrel', 'rocks'], refinery: ['barrel', 'barrel', 'cone'], arena: ['barrel', 'crate', 'tent'] }[name];
     this.scatter(70, 0.8, 0.6, 7, (x, y) => { const k = R.pick(junk), v = R.int(0, 2); this.put(k, x, y, R() * 6, 1, { v }); if (k === 'barrel') for (let i = 0; i < R.int(0, 3); i++) this.put(k, x + R.range(-1, 1), y + R.range(-1, 1), 0, 1, { v }); }, { gap: 0.8 });
