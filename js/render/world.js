@@ -1,5 +1,7 @@
 // Construit la scène 3D d'un circuit : sol, route, barrières, décors, lumières.
 import * as THREE from '../../vendor/three.module.js';
+import { feter } from './fete.js';
+import { saisonner, NEIGE, nappe } from './saison.js';
 import { clamp, lerp, smooth, rng, fbm, vnoise, TAU } from '../util.js';
 import * as TX from './textures.js';
 import { Mesher, mat, sweep, boxGeo, cylGeo, torusGeo } from './geom.js';
@@ -24,7 +26,7 @@ const HEURES = { soir: [16.5, 22.6], aube: [4.2, 10.5], cycle: [15, 39] };
 export class World {
   // vif : { heure: 'soir' | 'aube' | 'cycle', voie: chemin de fer } ; ce qu'une piste vivante demande au décor
   constructor(renderer, track, quality, nuit = false, vif = null) {
-    this.r = renderer; this.T = track; this.q = quality; this.th = { ...THEMES[track.def.theme], ...(track.def.look ? LOOKS[track.def.look] : {}), ...(track.def.tone || {}) }; if (nuit && !(this.th.night > 0.5)) this.th = { ...this.th, ...LOOKS.nuit, wet: this.th.wet }; this.noircir(nuit); this.vivre(vif, LOOKS.jour, LOOKS.nuit); if (vif?.voie) this.voie = voieFerree(track); this.snowy = track.def.theme === 'snow'; this.R = rng(track.seed * 131 + 7);
+    this.r = renderer; this.T = track; this.q = quality; this.th = { ...THEMES[track.def.theme], ...(track.def.look ? LOOKS[track.def.look] : {}), ...(track.def.tone || {}) }; this.th = saisonner(this.th, track.def); if (nuit && !(this.th.night > 0.5)) this.th = { ...this.th, ...LOOKS.nuit, wet: this.th.wet }; this.noircir(nuit); this.vivre(vif, LOOKS.jour, LOOKS.nuit); if (vif?.voie) this.voie = voieFerree(track); this.snowy = track.def.theme === 'snow'; this.R = rng(track.seed * 131 + 7);
     this.scene = new THREE.Scene(); this.junk = []; this.inst = new Map(); this.occ = []; this.lights = []; this.flames = []; this.spinners = []; this.time = 0;
   }
   keep(x) { this.junk.push(x); return x; }
@@ -65,7 +67,7 @@ export class World {
     this.buildGround();
     if (th.water) this.buildWater();
     progress(0.82, 'Branchement des lumières'); await tick();
-    this.finishLights();
+    feter(this); this.finishLights();
     progress(0.95, 'Chauffe des moteurs'); await tick();
   }
 
@@ -115,17 +117,17 @@ export class World {
   glow(x, y, r, col, a = 1) { const g = this.lg, c = TX.hex(col).join(','), k = g.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, `rgba(${c},${a})`); k.addColorStop(0.35, `rgba(${c},${a * 0.5})`); k.addColorStop(0.7, `rgba(${c},${a * 0.13})`); k.addColorStop(1, `rgba(${c},0)`); g.fillStyle = k; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
 
   materials() {
-    const th = this.th, M = (this.M = {}), std = (o, l) => this.keep(lit(new THREE.MeshStandardMaterial(o), l));
+    const th = this.th, M = (this.M = {}), neige = (this.neige = th.neige ? NEIGE : ''), std = (o, l) => this.keep(lit(new THREE.MeshStandardMaterial(o), { neige, ...l }));
     M.vc = std({ vertexColors: true, roughness: 0.82, metalness: 0 }, { grunge: 0.28 });
     M.metal = std({ vertexColors: true, roughness: 0.52, metalness: 0.32 }, { grunge: 0.42, color: 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.24,.11,.05), smoothstep(.62,.8, texture2D(uNz, vWP.xz*.09 + vWP.y*.13).r)*.55);', key: 'metal' });
     M.rock = std({ vertexColors: true, color: th.rock || '#7f7b74', roughness: 0.95 }, { grunge: 0.55, key: 'rock', color: this.snowy ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86,.91,.97), smoothstep(.45,.75,vWN.y));' : '' });
-    M.crowd = std({ vertexColors: true, roughness: 0.9 }, { grunge: 0, key: 'crowd', vert: 'transformed.y += max(0., sin(uTime*(5.+fract(instanceMatrix[3].x*3.7)*4.) + instanceMatrix[3].x*9.1 + instanceMatrix[3].z*5.3))*.26;' });
-    M.cloth = std({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }, { grunge: 0.1, ao: 0, key: 'cloth', vert: 'transformed.z += sin(uTime*7. - position.x*3.2 + instanceMatrix[3].x)*.2*position.x;' });
+    M.crowd = std({ vertexColors: true, roughness: 0.9 }, { grunge: 0, neige: '', key: 'crowd', vert: 'transformed.y += max(0., sin(uTime*(5.+fract(instanceMatrix[3].x*3.7)*4.) + instanceMatrix[3].x*9.1 + instanceMatrix[3].z*5.3))*.26;' });
+    M.cloth = std({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }, { grunge: 0.1, ao: 0, neige: '', key: 'cloth', vert: 'transformed.z += sin(uTime*7. - position.x*3.2 + instanceMatrix[3].x)*.2*position.x;' });
     const lc = new THREE.Color(th.lampCol || '#ffe2b0');
     M.lampglow = this.keep(new THREE.MeshBasicMaterial({ color: lc.clone().multiplyScalar(th.night > 0.2 ? 5 : 1) })); this.lampC = lc;
     M.winglow = this.keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffbe62').multiplyScalar(1.8) }));
     const leafs = th.leaf || [['#4d6b2f', '#67853d', '#3b5424'], ['#6d7a35', '#8a9444', '#525c28'], ['#45643a', '#5a7f48', '#33502b']];
-    for (let i = 0; i < 3; i++) { const t = this.keep(TX.leafTex(leafs[i % leafs.length])); M['leaf' + i] = std({ map: t, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.88 }, { grunge: 0.2, ao: 0.4, key: 'leaf', vert: 'transformed.xz += sin(uTime*1.4 + position.y*1.3 + position.x*2.)*.05;' }); }
+    for (let i = 0; i < 3; i++) { const t = this.keep(TX.leafTex(leafs[i % leafs.length], th.nu ? 'nu' : 'leaf')); M['leaf' + i] = std({ map: t, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.88 }, { grunge: 0.2, ao: 0.4, key: 'leaf', vert: 'transformed.xz += sin(uTime*1.4 + position.y*1.3 + position.x*2.)*.05;' }); }
     M.palm = std({ map: this.keep(TX.leafTex(['#3f7a45', '#56945a', '#2f5e38'], 'palm')), vertexColors: true, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.8 }, { grunge: 0.1, ao: 0, key: 'palm', vert: 'transformed.y += sin(uTime*1.7 + position.x*1.1 + position.z)*.12*length(position.xz)*.4;' });
     [['#b5432a', 'ZINC'], ['#1f5e86', 'ÉCUME'], ['#c98a1b', 'ROTONDE'], ['#3f6b4f', 'CALE 7'], ['#8d8f92', 'NORD-FER']].forEach(([c, l], i) => { M['cont' + i] = std({ map: this.keep(TX.containerTex(c, l)), roughness: 0.6, metalness: 0.25 }, { grunge: 0.3 }); }); if (this.T.table) matieres(this);
   }
@@ -223,9 +225,9 @@ export class World {
   finishBuildings(night) {
     if (!this.bld) return; const pal = this.facades || { a: '#a5917a', b: '#8c97a0', c: '#b06a4a' }, B = this.bld;
     const mk = (m, mt) => { const q = new THREE.Mesh(this.keep(m.build()), mt); q.castShadow = q.receiveShadow = true; this.scene.add(q); };
-    let s = 1; for (const k of ['a', 'b', 'c']) if (B[k]) { const [t, e] = TX.facadeTex(pal[k], { night, seed: s++ }); this.keep(t); this.keep(e); const fm = this.keep(lit(new THREE.MeshStandardMaterial({ map: t, emissiveMap: e, emissive: '#ffffff', emissiveIntensity: night > 0.05 ? 1.7 : 0, vertexColors: true, roughness: 0.75 }), { grunge: 0.2, ao: 0.6 })); this.nuitM.push([fm, 1.7]); mk(B[k], fm); }
+    let s = 1; for (const k of ['a', 'b', 'c']) if (B[k]) { const [t, e] = TX.facadeTex(pal[k], { night, seed: s++ }); this.keep(t); this.keep(e); const fm = this.keep(lit(new THREE.MeshStandardMaterial({ map: t, emissiveMap: e, emissive: '#ffffff', emissiveIntensity: night > 0.05 ? 1.7 : 0, vertexColors: true, roughness: 0.75 }), { grunge: 0.2, ao: 0.6, neige: this.neige })); this.nuitM.push([fm, 1.7]); mk(B[k], fm); }
     const roofs = { rflat: ['#6e6b67', 'flat'], rsheet: ['#7d868a', 'sheet'], rtile: ['#a34d2c', 'tile'], rsnow: ['#eef4fa', 'flat'] };
-    for (const k in roofs) if (B[k]) { const t = this.keep(TX.roofTex(...roofs[k], 3)); mk(B[k], this.keep(lit(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.8, metalness: k === 'rsheet' ? 0.25 : 0 }), { grunge: 0.25, ao: 0 }))); }
+    for (const k in roofs) if (B[k]) { const t = this.keep(TX.roofTex(...roofs[k], 3)); mk(B[k], this.keep(lit(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.8, metalness: k === 'rsheet' ? 0.25 : 0 }), { grunge: 0.25, ao: 0, neige: this.neige }))); }
     if (B.det) mk(B.det, this.M.vc);
   }
   sign(x, y, txt, col, w, h, z) { // enseigne inclinée vers la caméra
@@ -324,7 +326,7 @@ export class World {
   flushInstances() {
     const parts = {}, c = new THREE.Color();
     for (const { type, v, items } of this.inst.values()) {
-      const pk = type + v; parts[pk] ||= PROPS[type](v).map(([g, m]) => [this.keep(g), m]);
+      const pk = type + v; parts[pk] ||= PROPS[type](this.th.neige && type === 'pine' ? 1 : v).map(([g, m]) => [this.keep(g), m]);
       for (const [g, mk] of parts[pk]) { const q = new THREE.InstancedMesh(g, this.M[mk], items.length); items.forEach((it, i) => { q.setMatrixAt(i, it.m); if (it.color) q.setColorAt(i, c.set(it.color)); }); q.castShadow = !(mk === 'lampglow' || mk === 'winglow' || mk === 'crowd'); q.receiveShadow = true; q.computeBoundingSphere(); this.scene.add(q); this.keep(q); }
     } this.inst.clear();
   }
@@ -339,7 +341,7 @@ export class World {
     const hs = new Float32Array((nx + 1) * (ny + 1)); for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) hs[j * (nx + 1) + i] = H(X0 + i * st, Y0 + j * st);
     const h = (i, j) => hs[clamp(j, 0, ny) * (nx + 1) + clamp(i, 0, nx)];
     const m = this.keep(lit(new THREE.MeshStandardMaterial({ roughness: 0.93, metalness: 0 }), {
-      grunge: 0, ao: 0, key: 'ground' + (th.wet ? 'w' : '') + (th.hills || '') + (T.table ? 'table' : ''),
+      grunge: 0, ao: 0, key: 'ground' + (th.wet ? 'w' : '') + (th.hills || '') + (T.table ? 'table' : '') + (th.neige ? 'neige' : ''),
       uniforms: { uF: { value: f }, uSh: { value: this.shadeT }, uA: { value: A }, uB: { value: B }, uC: { value: C }, uAs: { value: TX.ground(th.route || 'asphalt') }, uFo: { value: new THREE.Vector4(T.x0 - 0.5, T.y0 - 0.5, 1 / T.gw, 1 / T.gh) }, uSo: { value: new THREE.Vector4(T.x0, T.y0, 1 / (T.x1 - T.x0), 1 / (T.y1 - T.y0)) }, uAc: { value: new THREE.Color(th.asph).multiplyScalar(th.route ? 1.25 : 4.4) }, uRk: { value: new THREE.Color(th.rock || '#77736b') }, uWet: this.wet, ...this.vieU },
       pars: 'uniform sampler2D uF,uSh,uA,uB,uC,uAs; uniform vec4 uFo,uSo; uniform vec3 uAc,uRk; uniform float uWet; float gH; float gWet=0.; vec3 gShd;' + VIVRE,
       color: `{ vec2 p = vWP.xz; vec4 F = texture2D(uF, (p-uFo.xy)*uFo.zw); vec3 n1 = texture2D(uNz, p*.0123).rgb, n2 = texture2D(uNz, p*.083).rgb, n3 = texture2D(uNz, p*.37).rgb;
@@ -348,10 +350,11 @@ export class World {
         a = mix(a, a2, .35); float mb = smoothstep(.5,.72, n1.r*.75 + n2.g*.35 + (b.a-a.a)*.35); vec4 g = mix(a, b, mb);
         float sl = 1. - clamp(vWN.y, 0., 1.); vec3 rock = uRk*(.55 + .9*n3.r*n2.r + .5*n3.g) ; float rk = smoothstep(.16, .36, sl + (n3.r-.5)*.16); g = mix(g, vec4(rock*rock*1.15, n3.r), rk);
         g.rgb *= .78 + .5*n1.g;
+        ${th.neige ? nappe('g', '1.-.8*rk') : ''}
         float sh = smoothstep(1.6, -.8, wl) ; vec4 k = mix(g, vec4(c.rgb*(.75+.45*n1.b), c.a), sh*.85);
         float dm = smoothstep(.9, -.9, dd + (c.a-.5)*1.5); k = mix(k, vec4(c.rgb*.72*(.8+.5*n2.r), c.a), dm);
         float rm = ${T.table ? 'smoothstep(.12, -.12, mix((F.r-.502)*31.9, rd, .22))' : 'smoothstep(.22, -.22, rd + (s.a-.5)*.9)'}; vec3 as = mix(s.rgb, s2.rgb, .3)*uAc*(.72+.5*n1.r)*(.9+.22*n2.b); k = mix(k, vec4(as, s.a), rm);
-        float dust = smoothstep(-2.6, .2, rd + (n3.g-.5)*2.4)*rm; k.rgb = mix(k.rgb, c.rgb*.8, dust*.42);
+        float dust = smoothstep(-2.6, .2, rd + (n3.g-.5)*2.4)*rm; k.rgb = mix(k.rgb, c.rgb*.8, dust*.42);${th.neige ? ' k.rgb = mix(k.rgb, vec3(.55,.62,.72), smoothstep(-1.1, .5, rd + (n2.r-.5)*3.4 + (n3.g-.5)*1.6)*rm*.62);' : ''}
         gShd = texture2D(uSh, (p-uSo.xy)*uSo.zw).rgb; k.rgb *= gShd; gH = k.a*(1.-.45*rm);
         gE = uWet; gWet = uWet*smoothstep(.47,.62, n1.g*.55+n2.r*.5 - (1.-rm)*.05)*(1.-rk); float cw = .85; if (uVk > .5) { vec4 V = texture2D(uVi, (p-uVg.xy)*uVg.zw); float inn = smoothstep(1.6, -.6, wl); V = mix(vec4(0., uWet, V.b, 0.), vec4(V.r, max(V.g, uVb), V.ba), inn); vivre(V, k, rm, n2, n3); gH = k.a*(1.-.45*rm); gWet *= 1.-rk; cw = .62; } k.rgb *= mix(1., .5, gWet) * mix(1., cw, smoothstep(0., .7, gE)); diffuseColor.rgb = k.rgb; }`,
       rough: 'roughnessFactor = mix(mix(.97, .62, gE), .045, gWet); roughnessFactor = clamp(roughnessFactor - (gH-.5)*.12, .04, 1.);',

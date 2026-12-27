@@ -201,6 +201,10 @@ export function leafTex(cols, kind = 'leaf') {
     g.translate(0, 128); g.lineCap = 'round';
     for (let x = 6; x < 250; x += 3.4) { const l = Math.sin(Math.min(1, x / 90) * 1.57) * 88 * (1 - (x / 262) ** 3); for (const s of [-1, 1]) { g.strokeStyle = shade(R.pick(cols), R.range(0.7, 1.15)); g.lineWidth = 3.2; g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + 14, s * l * 0.5, x + 30, s * l); g.stroke(); } }
     g.strokeStyle = shade(cols[0], 1.3); g.lineWidth = 4; g.beginPath(); g.moveTo(0, 0); g.lineTo(250, 0); g.stroke();
+  } else if (kind === 'nu') {
+    // une fourche de branches, vue de partout : les feuilles sont tombées
+    g.lineCap = 'round'; const br = (x, y, a, l, w) => { const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l; g.strokeStyle = shade(R.pick(cols), R.range(0.8, 1.25)); g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + x2) / 2 + R.range(-6, 6), (y + y2) / 2 + R.range(-6, 6), x2, y2); g.stroke(); if (w > 2.6) for (let k = 0; k < 3; k++) br(x + (x2 - x) * R.range(0.4, 1), y + (y2 - y) * R.range(0.4, 1), a + R.range(-0.95, 0.95), l * R.range(0.55, 0.8), w * 0.62); };
+    for (let k = 0; k < 7; k++) br(128, 128, (k / 7) * 6.28 + R.range(-0.3, 0.3), R.range(44, 62), 8);
   } else for (let i = 0; i < 260; i++) {
     const a = R() * 6.28, r = Math.sqrt(R()) * 104, x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r, l = R.range(9, 19);
     g.save(); g.translate(x, y); g.rotate(R() * 6.28); g.fillStyle = shade(R.pick(cols), 0.55 + 0.6 * (i / 260)); g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(0, -l * 0.62, l, 0); g.quadraticCurveTo(0, l * 0.62, -l, 0); g.fill(); g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-l, 0); g.lineTo(l, 0); g.stroke(); g.restore();

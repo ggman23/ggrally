@@ -1,5 +1,6 @@
 // Relie une course (sim) à sa représentation : voitures, effets, caméra.
 import * as THREE from '../../vendor/three.module.js';
+import { FeteVue, coiffer } from './fete.js';
 import { clamp, clamp01, lerp, damp, angleLerp, wrapAngle, smooth, camCle } from '../util.js';
 import { World } from './world.js';
 import { World2 } from './world2.js';
@@ -32,7 +33,7 @@ export class RaceView {
     this.cars = race.cars.map((c) => this.makeCar(c, night));
     for (const m of [this.bm, this.tm]) if (m) { m.polygonOffset = !!(this.T.haut || this.T.libre || this.T.mont); m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -14000; } // la route monte devant les phares
     this.pick = []; this.makePicks();
-    this.mineG = pickupGeo('mine'); this.mines = new Map(); this.mineL = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 0.8, 0.4) }); this.mineLG = new THREE.SphereGeometry(0.11, 8, 6); this.ex = new Extras(this); this.vi = new VieVue(this); this.pays = this.T.libre ? new PaysVue(this) : null;
+    this.mineG = pickupGeo('mine'); this.mines = new Map(); this.mineL = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 0.8, 0.4) }); this.mineLG = new THREE.SphereGeometry(0.11, 8, 6); this.ex = new Extras(this); this.vi = new VieVue(this); this.fete = new FeteVue(this); this.pays = this.T.libre ? new PaysVue(this) : null;
     const p = race.player || race.cars[0]; this.cx = p.x; this.cz = p.y; this.mode3 = this.capot = false; this.cam.near = 2; this.cam.fov = 34; this.hh = this.lx = this.lz = this.lx0 = undefined; this.large = this.haut = false; this.zf = 1; this.yaw = this.camMode ? -(p.a + Math.PI / 2) : 0; this.intro = race.countdown > 0 ? 1 : 0; this.partage?.poser(this.intro); this.resize();
     // précompile les shaders pour éviter les à-coups au départ
     this.update(1 / 60, 1, true); if (this.r.compileAsync) await this.r.compileAsync(w.scene, this.cam);
@@ -60,7 +61,7 @@ export class RaceView {
     }
   }
   makeCar(c, night) {
-    const g = c.boss ? buildMonstre(c.car, { color: c.color, color2: c.color2 }) : buildCar(c.car, { color: c.color, color2: c.color2, pattern: c.pattern, num: c.num, look: c.look, name: c.name, up: c.up, spikes: c.spikes }), u = g.userData, ech = c.ech || 1; if (ech !== 1) g.scale.setScalar(ech); this.world.scene.add(g); const v = { c, g, u, roll: 0, pitch: 0, wheelA: 0, steer: 0, last: null, smokeT: 0, bob: 0, x: c.x, z: c.y, a: c.a, y: 0, hp: -1 }; if (this.T.table) { g.updateMatrixWorld(true); v.cle = remontoir(this.world, g, c.len / ech); }
+    const g = c.boss ? buildMonstre(c.car, { color: c.color, color2: c.color2 }) : buildCar(c.car, { color: c.color, color2: c.color2, pattern: c.pattern, num: c.num, look: c.look, name: c.name, up: c.up, spikes: c.spikes }), u = g.userData, ech = c.ech || 1; coiffer(g, c); if (ech !== 1) g.scale.setScalar(ech); this.world.scene.add(g); const v = { c, g, u, roll: 0, pitch: 0, wheelA: 0, steer: 0, last: null, smokeT: 0, bob: 0, x: c.x, z: c.y, a: c.a, y: 0, hp: -1 }; if (this.T.table) { g.updateMatrixWorld(true); v.cle = remontoir(this.world, g, c.len / ech); }
     if (night) { const b = new THREE.Mesh((this.bg ||= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), (this.bm ||= new THREE.MeshBasicMaterial({ map: beam(), color: new THREE.Color(1, 0.92, 0.72), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.6 }))); b.scale.set(21 / ech, 1, 13 / ech); b.position.set((c.len * 0.5 + 10.3) / ech, 0.09 / ech, 0); b.renderOrder = 5; if (this.T.haut) { b.geometry = this.world.keep(new THREE.PlaneGeometry(1, 1, 10, 1).rotateX(-Math.PI / 2)); b.frustumCulled = false; } g.add(b); v.beam = b; }
     { const t = new THREE.Mesh((this.tg ||= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), (this.tm ||= new THREE.MeshBasicMaterial({ map: glow(), color: new THREE.Color(2.2, 0.12, 0.05), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.6 }))); t.scale.set(4.4 / ech, 1, 4.4 / ech); t.position.set((-c.len * 0.5 - 0.9) / ech, 0.08 / ech, 0); t.renderOrder = 5; g.add(t); v.brake = t; }
     if (!c.isPlayer || this.partage) { const k = cv(256, 56), t = tex(k, { repeat: false, mip: false }), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })); s.renderOrder = 30; this.world.scene.add(s); v.tag = { k, t, s }; }
@@ -146,7 +147,7 @@ export class RaceView {
     if (still || !this.q.weather || this.T.abri?.[(race.player || race.cars[0]).i]) return; const kv = V && c === 'rain' && V.genre ? Math.min(1, pl * 1.3) : V ? V.force || 1 : 1; for (const q of this.partage?.L || [this]) fx.ambient(c, q.cx, q.cz, q.V * q.cam.aspect, q.V, dt, this.dust, V ? { x: V.vx, y: V.vy, k: kv } : null);
   }
   update(dt, alpha, still) {
-    const { race, fx, world, T } = this, Tn = this.time = (this.time || 0) + dt; let focus = null;
+    const { race, fx, world, T } = this, Tn = this.time = (this.time || 0) + dt; this.fete?.update(dt); let focus = null;
     for (const v of this.cars) {
       const { c, g, u } = v; if (c.out) { if (!v.gone) { v.gone = true; g.visible = false; if (v.tag) v.tag.s.visible = false; if (v.arrow) v.arrow.visible = false; } continue; } if (v.gone) { v.gone = false; g.visible = true; v.last = null; } const x = lerp(c.px, c.x, alpha), z = lerp(c.py, c.y, alpha), a = angleLerp(c.pa, c.a, alpha), y = lerp(c.pz, c.z, alpha) + (c.el || 0), off = !!OFF[c.surf], dust = SPRAY[c.surf] || this.dust; v.x = x; v.z = z; v.a = a; v.y = y; const ca = Math.cos(a), sa = Math.sin(a);
       // suspension : tangage à l'accélération, roulis en virage

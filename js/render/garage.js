@@ -1,4 +1,5 @@
 // Atelier : la voiture du joueur sur plateau tournant, sous les néons.
+import { coiffer } from './fete.js';
 import { buildMonstre } from './monstres.js';
 import * as THREE from '../../vendor/three.module.js';
 import { damp, rng } from '../util.js';
@@ -34,7 +35,7 @@ export class Garage {
   }
   // présente un côté de la voiture ; un geste du joueur reprend la main
   face(a) { this.goal = a; }
-  show(car, o, doux = false) { const k = JSON.stringify([car.id, car.pieces, car.tole, o]); if (k === this.key2) return; const first = !this.key2; this.key2 = k; if (this.car) { this.table.remove(this.car); this.car.userData.dispose(); } const boss = car.id.startsWith('boss-'); this.car = boss ? buildMonstre(car, { color: o.color, color2: o.color2 }) : buildCar(car, { ...o, showroom: true }); if (this.car.userData.uD) this.car.userData.uD.value = Math.max(o.damage || 0, this.car.userData.usure || 0); if (this.car.userData.uHead) this.car.userData.uHead.value = 0.7; this.car.scale.setScalar(boss ? 0.62 : 1); this.car.position.y = 0.23; this.table.add(this.car); if (!first && !doux) { this.drop = 1; this.fx.sparks(0, 0.8, 0, 24, 9); } }
+  show(car, o, doux = false) { const k = JSON.stringify([car.id, car.pieces, car.tole, o]); if (k === this.key2) return; const first = !this.key2; this.key2 = k; if (this.car) { this.table.remove(this.car); this.car.userData.dispose(); } const boss = car.id.startsWith('boss-'); this.car = boss ? buildMonstre(car, { color: o.color, color2: o.color2 }) : buildCar(car, { ...o, showroom: true }); if (o.chapeau && !boss) coiffer(this.car, { car, len: car.len, wid: car.wid, isPlayer: true }, o.chapeau); if (this.car.userData.uD) this.car.userData.uD.value = Math.max(o.damage || 0, this.car.userData.usure || 0); if (this.car.userData.uHead) this.car.userData.uHead.value = 0.7; this.car.scale.setScalar(boss ? 0.62 : 1); this.car.position.y = 0.23; this.table.add(this.car); if (!first && !doux) { this.drop = 1; this.fx.sparks(0, 0.8, 0, 24, 9); } }
   drag(dx) { this.goal = null; this.vel = dx * 0.9; this.spin += dx * 0.012; }
   // `shift` décale le sujet pour laisser la place aux panneaux (fractions d'écran)
   update(dt) {

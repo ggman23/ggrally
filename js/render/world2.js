@@ -1,6 +1,8 @@
 // Décor des grands circuits : ruban de piste découpé en tronçons, terrain et végétation
 // fabriqués autour de la caméra. Même interface que World pour RaceView.
 import * as THREE from '../../vendor/three.module.js';
+import { feter } from './fete.js';
+import { saisonner, nappe } from './saison.js';
 import { clamp01, smooth, rng, fbm, vnoise } from '../util.js';
 import * as TX from './textures.js';
 import { World } from './world.js';
@@ -18,13 +20,13 @@ const tick = () => new Promise((r) => setTimeout(r)), CELL = 32, TILE = 48, CH =
 const ROAD = { asphalt: 0.86, dirt: 0.97, sand: 0.98, snow: 0.75, ice: 0.16, mud: 0.5 };
 const NORMAL = '{ vec2 d = vec2(dFdx(gH), dFdy(gH)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); float bs = .11*(1.-gWet); vec3 gr = sign(dt)*(d.x*r1 + d.y*r2)*bs; normal = normalize(abs(dt)*normal - gr); }';
 // sol commun au terrain et aux abords de la piste : le raccord est invisible
-const BASE = `uniform sampler2D uA,uB,uC; uniform vec3 uRk, uNg; uniform float uWet; float gH = .5, gWet = 0.; ${VIVRE}
+const base = (neige) => `uniform sampler2D uA,uB,uC; uniform vec3 uRk, uNg; uniform float uWet; float gH = .5, gWet = 0.; ${VIVRE}
 vec4 sol(vec2 p, float sl, out vec3 n1, out vec3 n2, out vec3 n3){ n1 = texture2D(uNz, p*.0123).rgb; n2 = texture2D(uNz, p*.083).rgb; n3 = texture2D(uNz, p*.37).rgb;
   vec4 a = mix(texture2D(uA, p/8.6), texture2D(uA, p.yx/23.+.3), .35), b = texture2D(uB, p/7.3); vec4 g = mix(a, b, smoothstep(.5,.72, n1.r*.75 + n2.g*.35 + (b.a-a.a)*.35));
-  float hNg = smoothstep(uNg.x, uNg.y, vWP.y + (n2.r-.5)*20. + (n3.g-.5)*7.); vec3 rock = uRk*(.55 + .9*n3.r*n2.r + .5*n3.g); g = mix(g, vec4(rock*rock*1.15, n3.r), smoothstep(uNg.z,uNg.z*2.1, sl + (n3.r-.5)*.8*uNg.z)); g = mix(g, vec4(vec3(.70,.77,.88)*(.8+.4*n3.r), .7), hNg*(1.-.82*smoothstep(uNg.z*1.2,uNg.z*2.4,sl))); g.rgb *= .78 + .5*n1.g; return g; }`;
+  float hNg = smoothstep(uNg.x, uNg.y, vWP.y + (n2.r-.5)*20. + (n3.g-.5)*7.); vec3 rock = uRk*(.55 + .9*n3.r*n2.r + .5*n3.g); g = mix(g, vec4(rock*rock*1.15, n3.r), smoothstep(uNg.z,uNg.z*2.1, sl + (n3.r-.5)*.8*uNg.z)); g = mix(g, vec4(vec3(.70,.77,.88)*(.8+.4*n3.r), .7), hNg*(1.-.82*smoothstep(uNg.z*1.2,uNg.z*2.4,sl))); g.rgb *= .78 + .5*n1.g; ${neige ? nappe('g', '1.-.85*smoothstep(.3,.6,sl)') : ''} return g; }`;
 
 export class World2 extends World {
-  constructor(r, track, q, nuit = false, vif = null) { super(r, track, q); this.th = { ...(BIG[track.def.theme] || BIG.plaine) }; if (track.def.epoque && track.def.epoque < 2000) this.th = vieillir(this.th, track.def.epoque); if (nuit && !(this.th.night > 0.5)) this.th = { ...this.th, ...NUIT }; this.noircir(nuit); this.vivre(vif, JOUR, NUIT); this.cells = new Map(); this.fixed = new Map(); this.pools = new Map(); this.tiles = new Map(); this.fx0 = this.fz0 = 1e9; this.fr = 0; }
+  constructor(r, track, q, nuit = false, vif = null) { super(r, track, q); this.th = { ...(BIG[track.def.theme] || BIG.plaine) }; if (track.def.epoque && track.def.epoque < 2000) this.th = vieillir(this.th, track.def.epoque); this.th = saisonner(this.th, track.def); if (nuit && !(this.th.night > 0.5)) this.th = { ...this.th, ...NUIT }; this.noircir(nuit); this.vivre(vif, JOUR, NUIT); this.cells = new Map(); this.fixed = new Map(); this.pools = new Map(); this.tiles = new Map(); this.fx0 = this.fz0 = 1e9; this.fr = 0; }
   ao() {} aoBox() {}
 
   ambiance() {
@@ -41,7 +43,7 @@ export class World2 extends World {
     this.materials(); this.moreMaterials(); for (const t of T.ouv?.tunnels || []) for (let q = -2; q <= t.m + 2; q += 2) for (const s of [0, 1]) { const [x, y] = this.side((t.a + q + T.n) % T.n, s, 2.4); this.occ.push([x, y, 3.2]); } this.trackside(); progress(0.4, 'Pose des barrières'); await tick();
     this.ribbon(); progress(0.6, 'Plantations'); await tick(); this.decalMat = (o) => this.keep(lit(new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...o }), { grunge: 0.2, ao: 0 }));
     this.buildStart(); this.spots(); if (T.ouv) this.ouv = new Ouvrages(this).batir(); if (th.water) this.sea2(); this.makePools(); progress(0.8, 'Branchement des lumières'); await tick();
-    this.finishLights(); progress(0.95, 'Chauffe des moteurs'); await tick();
+    feter(this); this.finishLights(); progress(0.95, 'Chauffe des moteurs'); await tick();
   }
 
   // --- relief et eau -----------------------------------------------------------
@@ -61,14 +63,14 @@ export class World2 extends World {
   }
 
   moreMaterials() {
-    const { th, M, T } = this, std = (o, l) => this.keep(lit(new THREE.MeshStandardMaterial(o), l)), tx = (k) => TX.ground(k === 'ice' ? 'snow' : k === 'mud' ? 'dirt' : k === 'asphalt' ? 'tarmac' : k), [A, B, C] = th.ground.map(tx), S = this.wet;
+    const { th, M, T } = this, BASE = base(th.neige), blanc = th.neige ? 'n' : '', std = (o, l) => this.keep(lit(new THREE.MeshStandardMaterial(o), { neige: this.neige, ...l })), tx = (k) => TX.ground(k === 'ice' ? 'snow' : k === 'mud' ? 'dirt' : k === 'asphalt' ? 'tarmac' : k), [A, B, C] = th.ground.map(tx), S = this.wet;
     const nm = (m) => { const o = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { o(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', NORMAL); }; return m; }, U = { uA: { value: A }, uB: { value: B }, uC: { value: C }, uRk: { value: new THREE.Color(th.rock) }, uNg: { value: T.mont ? new THREE.Vector3(T.mont.neige - 12, T.mont.neige + 14, 0.045) : new THREE.Vector3(1e5, 1e5 + 1, 0.2) }, uWet: S, ...this.vieU };
     const WET0 = 'gE = uWet; gWet = uWet*smoothstep(.5,.66, n1.g*.5+n2.r*.45+uWet*.12);', WET1 = 'k.rgb *= mix(1., .5, gWet)*mix(1., .7, gE); gH = k.a; diffuseColor.rgb = k.rgb;', WETC = WET0 + WET1, WETR = 'roughnessFactor = mix(mix(gRo, .42, gE*.8), .045, gWet); roughnessFactor = clamp(roughnessFactor - (gH-.5)*.12, .04, 1.);';
-    M.terrain = nm(std({ roughness: 0.95 }, { grunge: 0, ao: 0, key: 'ter2', uniforms: U, pars: BASE + 'float gRo = .96;', color: `{ vec3 n1,n2,n3; vec4 k = sol(vWP.xz, 1.-clamp(vWN.y,0.,1.), n1, n2, n3); k.rgb *= mix(1., .55, smoothstep(-.3,-1.8,vWP.y)); ${WETC} }`, rough: WETR }));
+    M.terrain = nm(std({ roughness: 0.95 }, { grunge: 0, ao: 0, neige: '', key: 'ter2' + blanc, uniforms: U, pars: BASE + 'float gRo = .96;', color: `{ vec3 n1,n2,n3; vec4 k = sol(vWP.xz, 1.-clamp(vWN.y,0.,1.), n1, n2, n3); k.rgb *= mix(1., .55, smoothstep(-.3,-1.8,vWP.y)); ${WETC} }`, rough: WETR }));
     const r1 = th.road || ['asphalt', null], r2 = th.road2 || (T.def.mix ? T.rs.some((v) => v === 0) && th.road ? ['asphalt', null] : ['dirt', '#e8b98a'] : r1), tint = ([k, c]) => (k === 'asphalt' ? new THREE.Color(th.asph).multiplyScalar(4.4) : k === 'mud' ? new THREE.Color(c).multiplyScalar(3) : new THREE.Color(c).multiplyScalar(k === 'dirt' ? 2.1 : 1.05));
     const soft = r1[0] === 'asphalt' ? 0 : 1, rally = T.rally ? 1 : 0, run = T.def.run === 'raies' ? 3 : T.def.run === 'bitume' ? 2 : T.def.run === 'gravier' ? 1 : 0, city = T.def.style === 'ville' ? 1 : 0;
     this.roadU = { ...U, uR: { value: tx(r1[0]) }, uRt: { value: tint(r1) }, uR2: { value: tx(r2[0]) }, uR2t: { value: tint(r2) }, uRo: { value: new THREE.Vector4(ROAD[r1[0]], ROAD[r2[0]], soft, r2[0] === 'asphalt' ? 0 : 1) }, uAs: { value: TX.ground('tarmac') }, uGv: { value: TX.ground('gravel') }, uAc: { value: new THREE.Color(th.asph).multiplyScalar(4.4) }, uK1: { value: new THREE.Color(th.kerb[0]) }, uK2: { value: new THREE.Color(th.kerb[1]) }, uGuide: { value: 0 }, uGa: { value: new THREE.Color(...TON.FONCE) }, uGb: { value: new THREE.Color(...TON.LEVE) } };
-    this.ribU = this.roadU; M.road = nm(std({ roughness: 0.9 }, { grunge: 0, ao: 0, key: `rib${rally}${run}${city}${th.mow ? 1 : 0}`, uniforms: this.roadU,
+    this.ribU = this.roadU; M.road = nm(std({ roughness: 0.9 }, { grunge: 0, ao: 0, neige: '', key: `rib${rally}${run}${city}${th.mow ? 1 : 0}${blanc}`, uniforms: this.roadU,
       vpars: 'attribute vec4 aA, aB; attribute vec3 aP; varying vec4 vA, vB; varying vec3 vP;', vert: 'vA = aA; vB = aB; vP = aP;',
       pars: BASE + `varying vec4 vA, vB; varying vec3 vP; uniform sampler2D uR,uR2,uAs,uGv; uniform vec3 uRt,uR2t,uAc,uK1,uK2; uniform vec4 uRo; uniform float uGuide; uniform vec3 uGa, uGb; float gRo = .96; float gGd = 0.;`,
       color: `{ vec2 p = vWP.xz; vec3 n1,n2,n3; vec4 k = sol(p, 0., n1, n2, n3); float s = vA.x, o = vA.y, hw = vA.z, e = abs(o)-hw, wl = vB.w-abs(o), d = o-vA.w; vec4 c = texture2D(uC, p/6.1), as = texture2D(uAs, p/9.2), as2 = texture2D(uAs, p.yx/27.); vec3 asp = mix(as.rgb, as2.rgb, .3)*uAc*(.76+.42*n1.r)*(.9+.22*n2.b);
@@ -91,7 +93,7 @@ export class World2 extends World {
     { const m = M.road, o = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { o(s, r); s.vertexShader = s.vertexShader.replace('attribute vec4 aA, aB;', 'attribute vec4 aA, aB; attribute float aG; varying float vGd;').replace('vA = aA;', 'vA = aA; vGd = aG;'); s.fragmentShader = s.fragmentShader.replace('varying vec4 vA, vB;', 'varying vec4 vA, vB; varying float vGd;'); }; }
     M.bar = std({ vertexColors: true, roughness: 0.74, metalness: 0.08 }, { grunge: 0.3, ao: 0.75, key: 'bar2', uniforms: { uK1: this.roadU.uK1, uK2: this.roadU.uK2 }, vpars: 'attribute vec2 aS; varying vec2 vS;', vert: 'vS = aS;', pars: 'varying vec2 vS; uniform vec3 uK1,uK2;', color: `if (vS.y > .5 && vS.y < 1.5) { float j = fract(vS.x/3.); diffuseColor.rgb *= 1.-.55*step(.965,j); if (fract(vS.x/21.) < .143) diffuseColor.rgb = mix(diffuseColor.rgb, uK1, .8); } else if (vS.y > 1.5) { diffuseColor.rgb *= mix(vec3(1.), fract(vS.x/4.) < .5 ? uK1*1.4 : vec3(.85), .92); diffuseColor.rgb *= 1.-.5*step(.93,fract(vS.x/2.)); }` });
     M.fence = this.keep(new THREE.MeshStandardMaterial({ color: '#aeb6bd', transparent: true, opacity: 0.17, side: THREE.DoubleSide, depthWrite: false, roughness: 0.6 }));
-    M.crowd2 = std({ vertexColors: true, roughness: 0.9 }, { grunge: 0, key: 'crowd2', vert: 'float ph = floor(position.x/.62)*1.73 + floor(position.z/.8)*2.9 + instanceMatrix[3].x; transformed.y += max(0., sin(uTime*(4.+fract(ph*.37)*4.)+ph))*.2;' });
+    M.crowd2 = std({ vertexColors: true, roughness: 0.9 }, { grunge: 0, neige: '', key: 'crowd2', vert: 'float ph = floor(position.x/.62)*1.73 + floor(position.z/.8)*2.9 + instanceMatrix[3].x; transformed.y += max(0., sin(uTime*(4.+fract(ph*.37)*4.)+ph))*.2;' });
     for (let i = 0; i < 8; i++) M['spon' + i] = std({ map: this.keep(TX.sponsorTex(i)), roughness: 0.6 }, { grunge: 0.08, ao: 0 });
     { const c = TX.cv(64), g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(10,9,8,.62)'); q.addColorStop(0.5, 'rgba(10,9,8,.36)'); q.addColorStop(1, 'rgba(10,9,8,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); M.blob = this.keep(new THREE.MeshBasicMaterial({ map: this.keep(TX.tex(c, { repeat: false })), transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); }
     if (th.city) { M.bld = std({ vertexColors: true, roughness: 0.8 }, { grunge: 0.22, ao: 0.6, key: 'bld2', uniforms: { uRf: { value: new THREE.Color(th.city.roof) }, uNi: (this.uNi = { value: th.night > 0.05 ? 1 : 0 }) }, vpars: 'varying vec3 vL, vNl; varying float vSd;', vert: 'vL = position*vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vNl = normal; vSd = fract(instanceMatrix[3].x*.137+instanceMatrix[3].z*.291);',
@@ -196,7 +198,7 @@ export class World2 extends World {
   }
   modele(type) { return PROPS2[type] || PROPS[type]; }
   pool(t, cap) {
-    const old = this.pools.get(t); if (old && old.cap >= cap) return old; const [type, v] = t.split('|'), parts = old ? old.parts.map((p) => [p.geometry, p.material]) : this.modele(type)(+v).map(([g, k]) => [this.keep(g), this.M[k]]); if (old) for (const p of old.parts) { this.scene.remove(p); p.dispose(); }
+    const old = this.pools.get(t); if (old && old.cap >= cap) return old; const [type, v] = t.split('|'), parts = old ? old.parts.map((p) => [p.geometry, p.material]) : this.modele(type)(this.th.neige && type === 'pine' ? 1 : +v).map(([g, k]) => [this.keep(g), this.M[k]]); if (old) for (const p of old.parts) { this.scene.remove(p); p.dispose(); }
     const p = { cap, n: 0, parts: parts.map(([g, m]) => { const q = new THREE.InstancedMesh(g, m, cap); q.count = 0; q.frustumCulled = false; q.castShadow = type !== 'shadow' && type !== 'board'; q.receiveShadow = type !== 'shadow'; if (type === 'shadow') q.renderOrder = 1; if (type === 'bldg' || type === 'hangar') q.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); this.scene.add(q); return q; }) }; this.pools.set(t, p); return p;
   }
   // `P` : plusieurs regards à la fois sur le même pays (écran partagé)

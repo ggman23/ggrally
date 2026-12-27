@@ -1,5 +1,6 @@
 // Parties à règles et jeux : lancement, tableau de bord, fin, qualifications.
 // Ces méthodes s'ajoutent à l'application (voir main.js).
+import { courseFete, chapeauGagne } from './data/fetes.js';
 import { clamp01, esc, hashStr } from './util.js';
 import { placeById } from './data/places.js';
 import { racerById } from './data/race.js';
@@ -30,7 +31,7 @@ export const Parties = {
   // --- parties à règles : { mix, x: { from, id, defi, hasard } }
   startMix(mix, x = {}) {
     const m = cleanMix({ ...mix, merite: mix.merite || (this.opts.nitro === 'merite' && !x.mission && !x.lecon && !x.defi) }), big = !!placeById(m.place).big, seed = x.defi ? hashStr('grille/' + x.defi) >>> 1 : hasard(), B = buildMix(m, big, this.me(m.car), seed, !!x.defi && x.defi < ENGINS_NEUFS), mi = x.mission && S.missionById(x.mission); if (mi && ['temps', 'survie'].includes(m.goal)) { B.opts.rules.plafond = mi.e[2]; if (B.opts.vie) B.opts.vie.dur = (mi.e[2].n || 20) * 6; } this.busy = true;
-    return this.launch({ kind: 'mix', track: m.place, reverse: m.rev, laps: B.opts.laps, mix: m, x, nuit: B.nuit, inverse: B.inverse }, B.E, B.opts);
+    return this.launch({ kind: 'mix', track: m.place, reverse: m.rev, laps: B.opts.laps, mix: m, x, nuit: B.nuit, inverse: B.inverse, air: x.air || null }, B.E, B.opts);
   },
   startDefi() { const k = dayKey(); return this.startMix(dailyMix(k), { from: 'defi', defi: k }); },
   endMix(o) {
@@ -40,6 +41,7 @@ export const Parties = {
     if (placeById(m.place).cat === 'mini' && m.goal === 'course' && m.n > 2 && !p.gone && !p.dead) pro.tables[m.place] = Math.min(pro.tables[m.place] || 99, p.pos);
     const q = M.findMix(pro, m); if (q && !p.gone) { q.n++; const b = M.putBest(q.best, score, win); if (b) q.best = b; }
     if (o.x.defi && !p.gone) { const z = pro.defi, hier = dayKey(new Date(Date.now() - 864e5)); if (z?.key === o.x.defi) { z.n++; const b = M.putBest(z.best, score, win); if (b) z.best = b; } else pro.defi = { key: o.x.defi, best: M.putBest(null, score, win), n: 1, suite: z && z.key === hier ? z.suite + 1 : 1 }; }
+    if (o.x.fete && win) { const f = courseFete(o.x.fete), avant = chapeauGagne(pro.fetes, f.fete); pro.fetes[f.id] = 1; if (!avant && chapeauGagne(pro.fetes, f.fete)) { out.chapeau = f.fete; pro.chapeau = f.fete; } }
     this.savePro(); this.ui.mixResults(o, r, out); this.suivre({ mode: 'mix', but: m.goal, lieu: m.place, car: m.car, pos: this.rangDe(m.goal, win), gagne: win, fini: !p.gone, meteo: m.meteo, heure: m.heure, vif: +(m.piste > 1), colis: m.colis });
   },
   // le temps est tenu : encaisser, ou remettre la mise en jeu

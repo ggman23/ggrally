@@ -17,7 +17,7 @@ void vivre(vec4 V, inout vec4 k, float dur, vec3 a2, vec3 a3){
   if (V.b > .01) { vec2 q = vWP.xz; float g1 = texture2D(uNz, vec2(q.x*.8+q.y*.6, q.y*.8-q.x*.6)*.157).g, g2 = texture2D(uNz, vec2(q.x*.28-q.y*.96, q.y*.28+q.x*.96)*.262+.37).b, g3 = texture2D(uNz, q*.041+.7).r; float c = smoothstep(.2,.56, V.b*1.1 + (g1-.5)*.42 + (g2-.5)*.3 + (g3-.5)*.34); k = mix(k, vec4(uVc*(.7+.34*g1+.26*g2), .35+.6*g2), c); gE = V.g*(1.-c*.85); } else gE = V.g;
   gWet = max(smoothstep(.68,.8, V.a*.62 + gE*.42 + (a3.g-.5)*.05)*smoothstep(.1,.35,gE), .62*smoothstep(.25,.75,gE)*smoothstep(.4,.62, a2.r*.55+a3.g*.45)); }`;
 
-export function lit(m, { grunge = 0.1, ao = 1, uniforms = {}, pars = '', color = '', emissive = '', rough = '', vpars = '', vert = '', key = '' } = {}) {
+export function lit(m, { grunge = 0.1, ao = 1, uniforms = {}, pars = '', color = '', emissive = '', rough = '', vpars = '', vert = '', key = '', neige = '' } = {}) {
   WL.uNz.value ||= noiseTexture();
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, WL, uniforms);
@@ -34,11 +34,11 @@ export function lit(m, { grunge = 0.1, ao = 1, uniforms = {}, pars = '', color =
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${grunge ? `{ vec2 gp = abs(vWN.y) > .6 ? vWP.xz : vec2(vWP.x + vWP.z, vWP.y); vec3 gn = texture2D(uNz, gp*.17).rgb; float g2 = texture2D(uNz, gp*.61).g; diffuseColor.rgb *= 1. + (${grunge.toFixed(3)})*((gn.r - .5)*1.6 + (g2 - .5)*1.4); gRough = (g2-.5)*.25; }` : ''}
         ${ao ? `diffuseColor.rgb *= mix(${(1 - 0.5 * ao).toFixed(3)}, 1., smoothstep(-.1, 1.3, vWP.y));` : ''}
-        ${color}`)
+        ${color}${neige}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + gRough, .04, 1.);\n${rough}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${emissive}
         { vec3 L = texture2D(uLM, (vWP.xz - uLMo.xy)*uLMo.zw).rgb; float fa = exp(-max(vWP.y,0.)*.16); totalEmissiveRadiance += diffuseColor.rgb * L * uLMi * fa * (.55 + .45*clamp(1. - vWN.y*.35, 0., 1.)); }`);
   };
-  m.customProgramCacheKey = () => `lit|${key}|${grunge}|${ao}|${color.length}|${emissive.length}|${rough.length}|${vert.length}|${pars.length}`;
+  m.customProgramCacheKey = () => `lit|${key}|${grunge}|${ao}|${color.length}|${emissive.length}|${rough.length}|${vert.length}|${pars.length}|${neige.length}`;
   return m;
 }

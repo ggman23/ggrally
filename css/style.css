@@ -495,6 +495,7 @@ body[data-vision=rv] #msg.bad{color:#ffb057}body[data-vision=rv] #h-feux.vert i:
 .ve{width:min(620px,100%)!important}.ve .scroll{max-height:66vh}.ve .post small{font-size:14px}
 @media (min-aspect-ratio:1/1){.ve{width:min(960px,100%)!important}.ve .scroll{display:grid;grid-template-columns:1.2fr 1fr;gap:0 26px;align-items:start}.ve .scroll .mot{grid-column:1/-1;margin:8px 0 0}}
 @media (max-width:560px){.vr{grid-template-columns:1fr}.vt{font-size:15px}.va .acts{flex-wrap:wrap}}
+.fete{margin:0 0 10px;padding:8px 10px 10px;border-left:7px solid var(--fc);background:color-mix(in srgb,var(--fc) 13%,transparent)}.fete h3{margin:0 0 6px;display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;justify-content:space-between}.fete h3 small{font-size:15px;font-weight:600;opacity:.8}.fete .exos{margin:0;grid-template-columns:1fr 1fr}.fete .map{height:52px}.f-halloween{--fc:#e9701a}.f-noel{--fc:#1f8f46}.f-avril{--fc:#38b0e0}.f-artifice{--fc:#8a3fb4}
 @media (max-height:480px){.vh h2{font-size:23px}.vr b,.vr em{font-size:17px}.vr small{font-size:14px}.renc>b{font-size:18px}.voys .map{height:54px}}
 
 /* --- aide : sommaire à gauche, chapitre à droite ; un seul des deux sur un écran étroit --- */

@@ -1,6 +1,8 @@
 // Décor du pays : sept sols fondus l'un dans l'autre, un réseau de routes, des villes et des repères.
 // Tout est fabriqué autour de la caméra, comme pour les grands circuits.
 import * as THREE from '../../vendor/three.module.js';
+import { feter } from './fete.js';
+import { nappe } from './saison.js';
 import { clamp, clamp01, lerp, smooth } from '../util.js';
 import * as TX from './textures.js';
 import { World2 } from './world2.js';
@@ -31,7 +33,7 @@ export class World3 extends World2 {
     this.startMat = this.keep(new THREE.MeshBasicMaterial()); progress(0.56, 'Pose des panneaux'); await tick();
     this.mobilier(); this.sea2(); this.seaM.renderOrder = 0; this.makePools(); progress(0.8, 'Allumage des villes'); await tick();
     for (const [x, y] of T.lampes) this.glow(x, y, 13, this.th.lampCol, 0.8); for (const l of T.lieux) { this.glow(l.x, l.y, 13, TEINTE[l.k], 0.5); if (l.k !== 'mission' && l.k !== 'defi') this.glow(l.x + Math.cos(l.a) * 4, l.y + Math.sin(l.a) * 4, 15, '#ffe2b0', 0.7); }
-    this.finishLights(); progress(0.95, 'Chauffe des moteurs'); await tick();
+    feter(this); this.finishLights(); progress(0.95, 'Chauffe des moteurs'); await tick();
   }
   heights() { const T = this.T; this.sea = () => -99; this.H = (x, y) => { const b = T.bord(x, y); return T.alt(x, y) - (b < 1.4 ? 0.13 * smooth(1.4, 0, b) : 0); }; }
   lightCanvas() { const T = this.T, W = T.x1 - T.x0, H = T.y1 - T.y0, k = 2048 / W; this.lightC = TX.cv(2048, Math.round(H * k)); const l = (this.lg = this.lightC.getContext('2d')); l.fillStyle = '#000'; l.fillRect(0, 0, 4096, 4096); l.scale(k, k); l.translate(-T.x0, -T.y0); l.globalCompositeOperation = 'lighter'; }
@@ -39,9 +41,9 @@ export class World3 extends World2 {
 
   // --- matières ------------------------------------------------------------------
   sols() {
-    const { M } = this, std = (o, l) => this.keep(lit(new THREE.MeshStandardMaterial(o), l)), tx = TX.ground, relief = (m) => { const o = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { o(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', RELIEF); }; return m; };
+    const { M } = this, blanc = this.th.neige, std = (o, l) => this.keep(lit(new THREE.MeshStandardMaterial(o), { neige: this.neige, ...l })), tx = TX.ground, relief = (m) => { const o = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { o(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', RELIEF); }; return m; };
     const U = { uWet: this.wet, tA: { value: tx('grass') }, tB: { value: tx('dirt') }, tC: { value: tx('snow') }, tD: { value: tx('sand') }, tE: { value: tx('gravel') }, tF: { value: tx('concrete') }, tG: { value: tx('drygrass') }, uRk: { value: new THREE.Color(this.th.rock) } };
-    M.terrain = relief(std({ roughness: 0.95 }, { grunge: 0, ao: 0, key: 'pays', uniforms: U, vpars: 'attribute vec4 aW1, aW2; varying vec4 vW1, vW2;', vert: 'vW1 = aW1; vW2 = aW2;', rough: RUG,
+    M.terrain = relief(std({ roughness: 0.95 }, { grunge: 0, ao: 0, neige: '', key: 'pays' + (this.th.saison || ''), uniforms: U, vpars: 'attribute vec4 aW1, aW2; varying vec4 vW1, vW2;', vert: 'vW1 = aW1; vW2 = aW2;', rough: RUG,
       pars: 'varying vec4 vW1, vW2; uniform sampler2D tA,tB,tC,tD,tE,tF,tG; uniform vec3 uRk; uniform float uWet; float gH = .5, gWet = 0., gRo = .96; float h11(vec2 p){ return fract(sin(dot(p, vec2(12.71,78.23)))*4375.85); }',
       color: `{ vec2 p = vWP.xz; ${BRUIT} float sl = 1.-clamp(vWN.y,0.,1.), m = n1.r*.75+n2.g*.35;
         vec4 he = mix(texture2D(tA,p/8.6), texture2D(tA,p.yx/23.+.3), .35), te = texture2D(tB,p/7.3), ne = mix(texture2D(tC,p/9.1), texture2D(tC,p.yx/27.), .4), sa = mix(texture2D(tD,p/7.9), texture2D(tD,p.yx/21.), .35), gr = texture2D(tE,p/5.2), be = texture2D(tF,p/9.7), se = mix(texture2D(tG,p/8.1), texture2D(tG,p.yx/19.), .3);
@@ -57,11 +59,11 @@ export class World3 extends World2 {
         vec4 greve = sa*vec4(1.12,1.08,1.,1.); vec4 glace = vec4(mix(vec3(.30,.47,.60), vec3(.62,.76,.86), smoothstep(.35,.7,n2.r*.6+n1.b*.5))*(.8+.3*ne.r), .5); float cr = smoothstep(.02,.0, abs(n2.g-.5)) + smoothstep(.012,0.,abs(n1.g-.5)); glace.rgb = mix(glace.rgb, vec3(.86,.93,.97), clamp(cr,0.,1.)*.55); glace.rgb = mix(glace.rgb, ne.rgb, smoothstep(.58,.7,n1.r*.7+n2.b*.3)*.8);
         float rk = smoothstep(.022,.052, sl+(n3.r-.5)*.02)*(vW1.x*.8+vW1.z+vW1.w*.7); vec3 ro = uRk*(.55+.9*n3.r*n2.r+.5*n3.g);
         vec4 A = max(vW1*(.3+vec4(foret.a,plaine.a,neige.a,sable.a)+(vec4(n2.rgb,n3.r)-.5)*.7), 0.), B = max(vW2*(.3+vec4(usine.a,port.a,greve.a,.6)+(vec4(n2.gbr,n3.g)-.5)*.7), 0.); A *= A*A; B *= B*B; float s = dot(A,vec4(1.))+dot(B,vec4(1.))+1e-5;
-        vec4 k = (foret*A.x+plaine*A.y+neige*A.z+sable*A.w+usine*B.x+port*B.y+greve*B.z+glace*B.w)/s; k = mix(k, vec4(ro*ro*1.15, n3.r), rk); k.rgb *= .78+.5*n1.g; float gl = B.w/s, blanc = A.z/s, sec = 1.-max(gl, blanc)*.9;
+        vec4 k = (foret*A.x+plaine*A.y+neige*A.z+sable*A.w+usine*B.x+port*B.y+greve*B.z+glace*B.w)/s; k = mix(k, vec4(ro*ro*1.15, n3.r), rk); k.rgb *= .78+.5*n1.g; ${blanc ? nappe('k', '(1.-.75*rk)*(1.-clamp((B.w+A.w*.93+B.z*.8)/s,0.,1.))') : ''} float gl = B.w/s, blanc = A.z/s, sec = 1.-max(gl, blanc)*.9;
         k.rgb *= mix(1.,.62, smoothstep(.12,-.45,vWP.y)*(1.-gl))*mix(1.,.5, smoothstep(-.6,-2.,vWP.y)); gRo = mix(.96, .16, gl*(1.-smoothstep(.58,.7,n1.r*.7+n2.b*.3))); ${EAU} diffuseColor.rgb = k.rgb; }` }));
     // routes : même texture en coordonnées du monde, les carrefours se fondent
     const vp = 'attribute vec4 aA; attribute float aT; varying vec4 vA; varying float vT;', vt = 'vA = aA; vT = aT;', V = 'varying vec4 vA; varying float vT; uniform sampler2D uR,uGv,uPv; uniform vec3 uRt; uniform float uWet; float gH = .5, gWet = 0., gRo = .9;', C0 = `{ vec2 p = vWP.xz; ${BRUIT} float s = vA.x, o = vA.y, hw = vA.z, mk = vA.w, e = abs(o)-hw, sec = 1.; `;
-    const f = (key, r, t, color, un = -2400) => relief(std({ roughness: 0.9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: un }, { grunge: 0, ao: 0, key: 'rt' + key, uniforms: { uWet: this.wet, uR: { value: tx(r) }, uGv: { value: tx('gravel') }, uPv: { value: tx('concrete') }, uRt: { value: t } }, vpars: vp, vert: vt, pars: V, rough: RUG, color: C0 + color + ` ${EAU} diffuseColor = vec4(k.rgb, al); if (al < .004) discard; }` }));
+    const f = (key, r, t, color, un = -2400) => relief(std({ roughness: 0.9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: un }, { grunge: 0, ao: 0, neige: '', key: 'rt' + key, uniforms: { uWet: this.wet, uR: { value: tx(r) }, uGv: { value: tx('gravel') }, uPv: { value: tx('concrete') }, uRt: { value: t } }, vpars: vp, vert: vt, pars: V, rough: RUG, color: C0 + color + ` ${EAU} diffuseColor = vec4(k.rgb, al); if (al < .004) discard; }` }));
     const g = 'vec4 a1 = texture2D(uR, p/9.2); a1.rgb = mix(a1.rgb, texture2D(uR, p.yx/27.).rgb, .3)*uRt; vec4 k = a1;', W = (h, m) => new THREE.Color(h).multiplyScalar(m);
     M.accot = f('acc', 'gravel', W('#ffffff', 1), `vec4 gv = texture2D(uGv, p/3.4), pv = texture2D(uPv, p/5.); vec4 k = gv; k.rgb *= vec3(1.25,1.18,1.05)*(.8+.4*n1.b); float al = 1.-smoothstep(.5,1.75, e+(n2.g-.5)*1.3+(n3.b-.5)*.7);
       if (vT < .3) { vec4 tr = vec4(pv.rgb*vec3(1.5,1.46,1.36)*(.85+.3*n2.r), pv.a); float j = max(step(.96,fract(s*.62)), step(.95,fract((abs(o)-hw)*1.25+.02))); tr.rgb *= 1.-.32*j; tr.rgb = mix(tr.rgb, vec3(.62,.6,.55), smoothstep(.2,.14,abs(e-.1))*.8); k = tr; al = smoothstep(1.78,1.7,e); }`, -1500);
@@ -72,7 +74,7 @@ export class World3 extends World2 {
     M.r_sable = f('sab', 'sand', W('#caa070', 1.05), `${g} k.rgb *= (.78+.36*n1.r)*(.9+.2*n2.b); float w = abs(o+(n2.r-.5)*1.4), ru = exp(-pow((w-1.4)/.7,2.))+.6*exp(-pow((w-3.4)/.8,2.)); k.rgb *= 1.-ru*.24*(.5+.9*n3.g); k.a -= ru*.3; float al = .92-.92*smoothstep(-1.5,.7, e+(n3.b-.5)*1.6+(n2.g-.5)*2.); gRo = .98;`);
     M.r_neige = f('nei', 'snow', W('#c6d2e4', 0.92), `${g} k.rgb *= (.82+.3*n1.r)*(.92+.16*n2.b); float w = abs(abs(o)-hw*.48+(n2.r-.5)*.6), ru = exp(-pow((w-.86)/.4,2.)); k.rgb = mix(k.rgb, k.rgb*vec3(.6,.66,.76), ru*.62*(.5+.8*n3.g)); k.a -= ru*.3; k.rgb *= 1.-.2*smoothstep(-.9,-.1,e); float al = .95-.95*smoothstep(-.5,.5, e+(n3.b-.5)*1.1+(n2.g-.5)); gRo = .72; sec = .25;`);
     // aires au bord de la route : une langue d'accès, une place ronde, un anneau de couleur
-    M.aire = relief(std({ roughness: 0.9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1900 }, { grunge: 0, ao: 0, key: 'aire', uniforms: { uWet: this.wet, uGv: { value: tx('gravel') }, uPv: { value: tx('tarmac') } }, vpars: 'attribute vec4 aA; attribute vec3 aC; varying vec4 vA; varying vec3 vC;', vert: 'vA = aA; vC = aC;', rough: RUG,
+    M.aire = relief(std({ roughness: 0.9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1900 }, { grunge: 0, ao: 0, neige: '', key: 'aire', uniforms: { uWet: this.wet, uGv: { value: tx('gravel') }, uPv: { value: tx('tarmac') } }, vpars: 'attribute vec4 aA; attribute vec3 aC; varying vec4 vA; varying vec3 vC;', vert: 'vA = aA; vC = aC;', rough: RUG,
       pars: 'varying vec4 vA; varying vec3 vC; uniform sampler2D uGv, uPv; uniform float uWet; float gH = .5, gWet = 0., gRo = .9, gAn = 0.;',
       color: `{ vec2 p = vWP.xz; ${BRUIT} float u = vA.x, w = vA.y, r = vA.z, sec = 1., l = length(vA.xy), e = min(l-r-1.4, max(abs(w)-r*.62, max(u, -u-abs(vA.w)))); vec4 gv = texture2D(uGv, p/3.8); gv.rgb *= vec3(1.3,1.2,1.05)*(.75+.45*n1.b); vec4 k = gv; float al = 1.-smoothstep(-.6,.55, e+(n3.b-.5)*1.1+(n2.g-.5)*1.1);
         if (vA.w > 0.) { vec4 pv = texture2D(uPv, p/9.2); pv.rgb *= 4.1*vec3(.62,.61,.6)*(.8+.35*n1.r); float t = smoothstep(.2,-.1,e+(n3.b-.5)*.3); k = mix(gv, pv, t); al = max(al, t); }

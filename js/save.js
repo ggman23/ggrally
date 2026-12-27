@@ -1,5 +1,6 @@
 // Sauvegarde locale, code de transfert, et synchronisation entre appareils
 // quand la page tourne sur claude.ai (base privée de l'utilisateur).
+import { cleanSaison, cleanFete } from './saisons.js';
 import { sanitize } from './career.js';
 import { sanitizePro } from './modes.js';
 import { joindreRecV } from './etapes.js';
@@ -22,8 +23,8 @@ const K = 'ferraille-royale', KO = K + '-options', KP = K + '-courses';
 export const NATIVE = globalThis.FRNative || null;
 const get = (k) => { try { return JSON.parse(NATIVE ? NATIVE.lire(k) : localStorage.getItem(k)); } catch { return null; } };
 const put = (k, v) => { try { const s = JSON.stringify(v); if (NATIVE) NATIVE.ecrire(k, s); else localStorage.setItem(k, s); return true; } catch { return false; } };
-export const DEFAULTS = { music: 0.7, sfx: 0.9, mute: false, quality: 'auto', camera: 0, camBig: 2, camFoot: 3, camQuil: 3, camDrag: 2, camSport: 3, camTable: 3, camArene: 3, camElec: 3, recul: 1, tags: true, autoGas: false, autoFire: 'touch', vibrate: 'tout', jour: false, vision: 'normale', touches: {}, size: 1, diff: 1, swap: false, pouce: 'non', guide: true, ghosts: true, hud: 0.6, copilote: 1, voix: true, nitro: 'seule', fin: FIN0, codes: [], recents: [] };
-export const loadOptions = () => { const o = { ...DEFAULTS, ...(get(KO) || {}) }; if (o.follow === true) o.camera = 1; delete o.follow; o.codes = cleanCodes(o.codes); o.recents = Array.isArray(o.recents) ? o.recents.filter((a) => typeof a === 'string').slice(0, 4) : []; if (o.vibrate === true) o.vibrate = 'tout'; else if (o.vibrate === false) o.vibrate = 'non'; o.touches = cleanTouches(o.touches); o.fin = cleanFin(o.fin); return o; };
+export const DEFAULTS = { music: 0.7, sfx: 0.9, mute: false, quality: 'auto', camera: 0, camBig: 2, camFoot: 3, camQuil: 3, camDrag: 2, camSport: 3, camTable: 3, camArene: 3, camElec: 3, recul: 1, tags: true, autoGas: false, autoFire: 'touch', vibrate: 'tout', jour: false, saison: 'date', fete: 'date', vision: 'normale', touches: {}, size: 1, diff: 1, swap: false, pouce: 'non', guide: true, ghosts: true, hud: 0.6, copilote: 1, voix: true, nitro: 'seule', fin: FIN0, codes: [], recents: [] };
+export const loadOptions = () => { const o = { ...DEFAULTS, ...(get(KO) || {}) }; if (o.follow === true) o.camera = 1; delete o.follow; o.codes = cleanCodes(o.codes); o.saison = cleanSaison(o.saison); o.fete = cleanFete(o.fete); o.recents = Array.isArray(o.recents) ? o.recents.filter((a) => typeof a === 'string').slice(0, 4) : []; if (o.vibrate === true) o.vibrate = 'tout'; else if (o.vibrate === false) o.vibrate = 'non'; o.touches = cleanTouches(o.touches); o.fin = cleanFin(o.fin); return o; };
 export const saveOptions = (o) => put(KO, o);
 export const loadCareer = () => sanitize(get(K));
 export const localSave = (c) => put(K, c);
