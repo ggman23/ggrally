@@ -185,7 +185,7 @@ export function buildTrack(def, opts = {}) {
     wall[id] = lerp(b2, a, h) - e * h * (1 - h);
     if (mur !== wall) { mur[id] = wall[id]; wall[id] = Math.min(wall[id], bord); }
     if (ar) { // enceinte moins obstacles ; le reste du sol est en terre
-      let s = arenaSd(ar, x, y) + (vnoise(x * 0.05, y * 0.05, def.seed + 5) - 0.5) * 2.4, o = 1e3; for (const q of ar.obst) o = Math.min(o, obstSd(q, x, y)); wall[id] = Math.max(s, -o);
+      let s = arenaSd(ar, x, y) + (ar.sport ? 0 : (vnoise(x * 0.05, y * 0.05, def.seed + 5) - 0.5) * 2.4), o = 1e3; for (const q of ar.obst) o = Math.min(o, obstSd(q, x, y)); wall[id] = Math.max(s, -o);
       for (const [ax, ay, bx, by, w] of ar.roads || []) { const dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1); road[id] = Math.min(road[id], Math.hypot(x - ax - dx * t, y - ay - dy * t) - w); }
       if (ar.pad) road[id] = Math.min(road[id], Math.hypot(x, y) - ar.pad); if (ar.bare) road[id] = 40; dirt[id] = Math.min(s, 4) - 1;
     }

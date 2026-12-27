@@ -12,7 +12,7 @@ import { SPORTS } from './data/sports.js';
 
 export const JEUX = {
   foot: { name: 'Football', track: 'stade', desc: 'Un ballon de trois mètres cinquante, deux buts, pas d\'arbitre.' },
-  quilles: { name: 'Quilles', track: 'bowling', desc: 'La boule devant ton capot, dix quilles au bout, une ligne à ne pas franchir.' },
+  quilles: { name: 'Bowling', track: 'bowling', desc: 'La boule devant ton capot, dix quilles au bout, une ligne à ne pas franchir.' },
   adresse: { name: 'Parcours d\'adresse', track: 'tarmac', desc: 'Des portes, des cônes, un chrono.' },
   derive: { name: 'Concours de dérapage', track: 'port', desc: 'Des points tant que ça glisse, zéro si ça cogne.' },
   accel: { name: 'Course d\'accélération', track: 'piste', desc: 'Une ligne droite, un feu, des vitesses à passer à la main.' },

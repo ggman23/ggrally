@@ -1,6 +1,6 @@
 // Écrans des affaires : monstres, sponsors, usurière, paddock (paris et sabotage), codes de triche.
 import { MondeUI } from './uimonde.js';
-import { mapSvg, helmet } from './ui.js';
+import { helmet } from './ui.js';
 import { esc, money, fmtTime } from './util.js';
 import * as C from './career.js';
 import * as A from './affaires.js';

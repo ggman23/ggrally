@@ -2,13 +2,11 @@
 // contre-la-montre, championnats, démolition, résultats, sauvegarde.
 import { UI, mapSvg, helmet, camsDe } from './ui.js';
 import { esc, money, ordinal, fmtTime, clamp } from './util.js';
-import * as C from './career.js';
 import * as M from './modes.js';
 import { ALL, CLASSES, TUNE, garageCars, racerById, raceStats, kmhDe, PTS_GP } from './data/race.js';
 import { placeById, placesOf } from './data/places.js';
 import { DRIVERS } from './data/drivers.js';
 import { TYRES } from './endurance.js';
-import { NATIVE } from './save.js';
 import { HEURES, PISTES, ciel, tirage, dire } from './vie.js';
 
 const $ = (s, r = document) => r.querySelector(s);

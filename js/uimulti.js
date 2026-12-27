@@ -14,10 +14,6 @@ export class MultiUI extends PilotageUI {
   poser(o) { const s = cleanMulti(o); Object.defineProperty(s, 'car', { get: () => s.J[this.jm].car, set: (v) => { s.J[this.jm].car = v; }, enumerable: false }); this.x.multi = s; }
   relire() { super.relire(); if (this.s && this.x.multi) this.poser(this.x.multi); }
   cats() { return this.m === 'multi' ? JEUX_M[this.x.multi.jeu].cats || [] : super.cats(); }
-  title() {
-    super.title(); const g = this.el.querySelector('.fam.f3>div, .fam.f3'), p = this.app.soiree, n = p ? Object.values(p).reduce((a, b) => a + b, 0) : 0; const t = document.createElement('button'); t.className = 'tile'; t.dataset.a = 'm-multi'; t.innerHTML = `<b>À plusieurs</b><span>${n ? `${pl(n, 'partie')} ce soir` : '2 à 4, sur le même écran'}</span>`; g.querySelector('.tile').before(t);
-    const d = this.el.querySelector('[data-a="defi"]'), i = this.el.querySelector('.fam.f4'); if (d && i) i.append(d); // sept tuiles d'un côté, quatre de l'autre : le défi du jour passe chez les inventions
-  }
   setup(m = this.m) { if (m !== 'multi') return super.setup(m); this.m = m; this.poser(this.x.multi); this.jm = Math.min(this.jm, this.x.multi.joueurs - 1); this.app.previewPure(this.cur.car, teinte(this.cur, this.jm)[0]); this.prepMulti(this.cur); }
 
   prepMulti(s) {

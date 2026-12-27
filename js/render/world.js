@@ -1,6 +1,6 @@
 // Construit la scène 3D d'un circuit : sol, route, barrières, décors, lumières.
 import * as THREE from '../../vendor/three.module.js';
-import { clamp, clamp01, lerp, smooth, rng, fbm, vnoise, wrapAngle, TAU } from '../util.js';
+import { clamp, lerp, smooth, rng, fbm, vnoise, TAU } from '../util.js';
 import * as TX from './textures.js';
 import { Mesher, mat, sweep, boxGeo, cylGeo, torusGeo } from './geom.js';
 import { PROPS } from './props.js';
@@ -12,6 +12,8 @@ import { Ciel } from './heures.js';
 import { aVoie, voieFerree } from '../vie.js';
 import { makeEnv } from './env.js';
 import { isBlock, inBlock, city, pitch, lane, dragstrip } from './city.js';
+import { terrain } from './sports.js';
+import { QUAI } from '../data/sports.js';
 import { Ouvrages, surPont } from './ouvrages.js';
 
 const PAD = 60;
@@ -79,7 +81,7 @@ export class World {
   setupHeights() {
     const { T, th } = this, sd = T.seed, wp = th.water && th.water[0] === 'pocket' ? (this.lake = this.pockets.shift()) : null;
     if (wp) wp.r = Math.min(wp.w * 0.62, 17);
-    this.sea = T.vide ? T.vide : (x, y) => (th.water && th.water[0] === 'south' ? y - this.seaY - (th.beach ? Math.sin(x * 0.05) * 3 : 0) : wp ? wp.r - Math.hypot(x - wp.x, y - wp.y) - (vnoise(x * 0.16, y * 0.16, 3) - 0.5) * 7 : -99);
+    this.sea = T.vide ? T.vide : (x, y) => (th.water && th.water[0] === 'south' ? y - this.seaY - (th.beach ? Math.sin(x * 0.05) * 3 : 0) : wp ? wp.r - Math.hypot(x - wp.x, y - wp.y) - (vnoise(x * 0.16, y * 0.16, 3) - 0.5) * 7 : -99); if (T.arena?.sport === 'froussard') { const s0 = this.sea; this.sea = (x, y) => Math.max(s0(x, y), x - QUAI.bord); }
     this.H = (x, y) => {
       const w = T.wallAt(x, y) + Math.max(0, T.x0 - x, x - T.x1, T.y0 - y, y - T.y1), s = this.sea(x, y); let h = 0;
       if (w > 1) {
@@ -166,7 +168,7 @@ export class World {
       const info = L.map(([x, y], i) => { const id = T.nearestIdx(x, y), n = L.length, a = L[(i + n - 1) % n], b = L[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; const nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, side = Math.sign(T.offsetAt(id, x, y)); let kk = 0; for (let q = -4; q <= 4; q++) kk += T.k[(id + q + T.n) % T.n]; kk /= 9; return { x, y, nx, ny, id, corner: -kk * side, k: Math.abs(kk), near: T.roadAt(x, y) < 9 }; });
       const hors = this.ouv ? info.map((p) => (p.hors = this.ouv.coupe(p.x, p.y))) : T.vide ? info.map((p) => (p.hors = T.vide(p.x, p.y) > -0.5)) : null; this.wallPts.push(info);
       const corner = info.map((p, i) => { let v = 0; for (let q = -3; q <= 3; q++) v = Math.max(v, info[(i + q + info.length) % info.length].corner); return v > 0.02; });
-      const seed = R() * 50, trou = info.map((p, i) => !!hors?.[i] || !!this.voie && aVoie(this.voie, p.x, p.y) < 2.9), use2 = info.map((p, i) => !trou[i] && th.wall2 !== 'rockwall' && !corner[i] && vnoise(i * 0.03 + seed, 1.5, 9) > 0.56);
+      const seed = R() * 50, trou = info.map((p, i) => !!hors?.[i] || T.arena?.sport === 'froussard' && p.x > QUAI.bord - 0.5 || !!this.voie && aVoie(this.voie, p.x, p.y) < 2.9), use2 = info.map((p, i) => !trou[i] && th.wall2 !== 'rockwall' && !corner[i] && vnoise(i * 0.03 + seed, 1.5, 9) > 0.56);
       const kerbA = th.kerb[0], kerbB = th.kerb[1];
       const colJ = (i, j, s) => { const b = Math.floor(s / 3 + 0.01); if (corner[i]) return b % 2 ? kerbA : kerbB; return b % 7 === 3 ? kerbA : ['#a39d90', '#aaa598', '#9a9487'][b % 3]; };
       const runs = (flag) => { const a = []; const n = L.length; let st = flag.findIndex((f, i) => f && !flag[(i + n - 1) % n]); if (st < 0) return flag[0] ? [null] : []; for (let c = 0; c < n; c++) { const i = (st + c) % n; if (flag[i]) { if (!a.length || !flag[(i + n - 1) % n]) a.push([]); a[a.length - 1].push(i); } } return a.filter((q) => q.length > 5); };
@@ -181,7 +183,7 @@ export class World {
       for (const run of runs(use2)) { if (!run) continue; const line = run.map((i) => L[i]); if (PROFILS[th.wall2]) { add(sweep(line, PROFILS[th.wall2], { closed: false, color: TEINTE[th.wall2], crisp: true }), METAL[th.wall2] ? this.M.chrome : this.M.net); continue; } add(sweep(line, PROF.rail, { closed: false, color: (i, j) => (j === 1 || j === 3 ? '#d5d8da' : '#a7abae') }), this.M.metal); run.forEach((i, c) => { if (c % 3 === 0) { const p = info[i]; posts.box(0.12, 0.86, 0.14, '#6f7478', p.x + p.nx * 0.26, 0.43, p.y + p.ny * 0.26, -Math.atan2(p.ny, p.nx)); if (c % 9 === 0) posts.box(0.05, 0.12, 0.12, '#ff7a1a', p.x + p.nx * 0.05, 0.66, p.y + p.ny * 0.05, -Math.atan2(p.ny, p.nx)); } }); }
       if (!posts.empty) add(posts.build(), this.M.metal);
       // piles de pneus à l'extérieur des virages serrés
-      info.forEach((p, i) => { if (!this.town && !p.hors && !T.arena?.lane && p.corner > 0.034 && p.near && i % 1 === 0) this.put((th.pneu || ['tyres', 'tyresR'])[Math.floor(i / 3) % 2 ? 0 : 1], p.x - p.nx * 0.2, p.y - p.ny * 0.2, R() * 6, 0.92, { ao: 0 }); });
+      info.forEach((p, i) => { if (!this.town && !p.hors && !T.arena?.lane && !T.arena?.sport && p.corner > 0.034 && p.near && i % 1 === 0) this.put((th.pneu || ['tyres', 'tyresR'])[Math.floor(i / 3) % 2 ? 0 : 1], p.x - p.nx * 0.2, p.y - p.ny * 0.2, R() * 6, 0.92, { ao: 0 }); });
       // ombre de contact de la barrière
       if (hors || !trou.some(Boolean)) for (const [w, a] of [[3.4, 0.14], [2.2, 0.2], [1.3, 0.3]]) { g.strokeStyle = `rgba(12,10,12,${a})`; g.lineWidth = w; g.beginPath(); L.forEach((p, i) => { const q = info[i]; const x = p[0] + q.nx * 0.4, y = p[1] + q.ny * 0.4; i && !trou[i] ? g.lineTo(x, y) : g.moveTo(x, y); }); if (!hors) g.closePath(); g.stroke(); }
     }
@@ -244,7 +246,7 @@ export class World {
     for (let k = 0; k < 8; k++) { const L = boards.filter((b) => b[3] % 8 === k); if (!L.length) continue; const t = this.keep(TX.sponsorTex(k)), m = this.keep(lit(new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: th.night * 0.35 }), { grunge: 0.1, ao: 0 })), g = this.keep(new THREE.PlaneGeometry(6.6, 2.05)), q = new THREE.InstancedMesh(g, m, L.length); this.nuitM.push([m, 0.35]); L.forEach(([x, y, a], i) => { q.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, 1.6, y).multiply(new THREE.Matrix4().makeRotationY(-a + Math.PI / 2)).multiply(new THREE.Matrix4().makeRotationX(-0.55))); this.take(x, y, 3); }); q.castShadow = true; this.scene.add(q); }
     // lampadaires
     if (th.lamps) this.along(Math.round(24 / th.lamps ** 0.5), 1.35, (x, y, a, p) => { if (!this.free(x, y, 0.4, 0.3)) return; this.take(x, y, 0.6); this.put('lamp', x, y, a, 1, { ao: 0.4 }); this.lights.push([x + Math.cos(a) * 5, y + Math.sin(a) * 5, 17, th.lampCol || '#ffdca8', 0.95 * Math.min(1, th.night + 0.1)]); }, (p) => p.near);
-    if (T.arena?.obst.some((q) => q.bloc)) city(this); if (T.arena?.goal) pitch(this); if (T.arena?.lane) { lane(this); this.pockets.length = 0; } if (T.arena?.drag) { dragstrip(this); this.pockets.length = 0; } this[name](this.town || T.arena?.lane || T.arena?.drag ? [] : P);
+    if (T.arena?.obst.some((q) => q.bloc)) city(this); if (T.arena?.goal) pitch(this); if (T.arena?.lane) { lane(this); this.pockets.length = 0; } if (T.arena?.drag) { dragstrip(this); this.pockets.length = 0; } if (T.arena?.sport) terrain(this); this[name](this.town || T.arena?.lane || T.arena?.drag || T.arena?.sport ? [] : P);
     // petits objets au bord de la piste
     const junk = { port: ['barrel', 'crate', 'cone'], quarry: ['barrel', 'cone', 'rocks'], forest: ['stump', 'crate', 'barrel'], neon: ['cone', 'crate', 'bush'], desert: ['barrel', 'crate', 'rocks'], snow: ['crate', 'barrel', 'rocks'], refinery: ['barrel', 'barrel', 'cone'], arena: ['barrel', 'crate', 'tent'] }[name];
     this.scatter(70, 0.8, 0.6, 7, (x, y) => { const k = R.pick(junk), v = R.int(0, 2); this.put(k, x, y, R() * 6, 1, { v }); if (k === 'barrel') for (let i = 0; i < R.int(0, 3); i++) this.put(k, x + R.range(-1, 1), y + R.range(-1, 1), 0, 1, { v }); }, { gap: 0.8 });
@@ -367,7 +369,7 @@ export class World {
     const { T, th, scene } = this, lk = this.lake, g = this.keep(lk ? new THREE.PlaneGeometry(lk.r * 3.4, lk.r * 3.4) : new THREE.PlaneGeometry(T.x1 - T.x0 + 2 * PAD, 120)); g.rotateX(-Math.PI / 2);
     const m = this.keep(lit(new THREE.MeshStandardMaterial({ color: th.water[1], roughness: 0.09, metalness: 0.1, transparent: true, opacity: 0.93 }), { grunge: 0, ao: 0, key: 'water', uniforms: { uF: { value: this.waterField() }, uFo: { value: new THREE.Vector4(T.x0 - 0.5, T.y0 - 0.5, 1 / T.gw, 1 / T.gh) } }, pars: 'uniform sampler2D uF; uniform vec4 uFo;', color: '{ vec2 p = vWP.xz; float s = (texture2D(uF, (p-uFo.xy)*uFo.zw).r-.502)*31.9; float w = texture2D(uNz, p*.06 + uTime*vec2(.01,.006)).g, w2 = texture2D(uNz, p*.21 - uTime*vec2(.013,.02)).r; float fo = smoothstep(.62,.7, w2*.5 + .5*sin(s*1.3 - uTime*1.1 + w*7.)*.5 + .25)*smoothstep(7.,-1.5,s); diffuseColor.rgb = mix(diffuseColor.rgb*(.7+.7*w), vec3(.85,.92,.93), fo*.6); diffuseColor.a = mix(.72, .97, smoothstep(-2., 6., s)); }' }));
     const o = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { o(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '{ vec2 p = vWP.xz; float e=.35; vec2 a = uTime*vec2(.021,.013), b = uTime*vec2(-.017,.024); vec3 q = vec3(0.); for(int i=0;i<2;i++){ float sc = i==0 ? .075 : .23; vec2 o2 = i==0 ? a : b; float h0 = texture2D(uNz, p*sc+o2).g, hx = texture2D(uNz, (p+vec2(e,0.))*sc+o2).g, hy = texture2D(uNz, (p+vec2(0.,e))*sc+o2).g; q += vec3(h0-hx, 0., h0-hy)*(i==0?1.3:.8); } normal = normalize((viewMatrix*vec4(normalize(vec3(0.,1.,0.)+q*1.5),0.)).xyz); }'); };
-    const w = new THREE.Mesh(g, m); w.position.set(lk ? lk.x : (T.x0 + T.x1) / 2, th.beach ? -1.05 : lk ? -0.95 : -1.7, lk ? lk.y : this.seaY + 56); w.receiveShadow = true; w.renderOrder = 1; scene.add(w);
+    const w = new THREE.Mesh(g, m); w.position.set(lk ? lk.x : (T.x0 + T.x1) / 2, th.beach ? -1.05 : lk ? -0.95 : -1.7, lk ? lk.y : this.seaY + 56); w.receiveShadow = true; w.renderOrder = 1; scene.add(w); if (T.arena?.sport === 'froussard') { const q = new THREE.Mesh(this.keep(new THREE.PlaneGeometry(420, 520).rotateX(-Math.PI / 2)), m); q.position.set(QUAI.bord + 211, -1.68, 0); q.renderOrder = 1; scene.add(q); }
   }
   waterField() { const T = this.T, d = new Uint8Array(T.gw * T.gh * 4); for (let i = 0; i < T.gw * T.gh; i++) d[i * 4] = clamp(this.sea(T.x0 + (i % T.gw), T.y0 + ((i / T.gw) | 0)) * 8 + 128, 0, 255); const f = this.keep(new THREE.DataTexture(d, T.gw, T.gh, THREE.RGBAFormat)); f.magFilter = f.minFilter = THREE.LinearFilter; f.needsUpdate = true; return f; }
 

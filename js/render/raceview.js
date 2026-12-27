@@ -12,6 +12,7 @@ import { WL } from './lit.js';
 import { Extras } from './extras.js';
 import { VieVue } from './vie.js';
 import { World3 } from './pays.js';
+import { cadrer, fixe } from './sports.js';
 import { loin, anneaux } from './haut.js';
 import { PaysVue } from './paysvue.js';
 import { TON } from '../vision.js';
@@ -68,7 +69,7 @@ export class RaceView {
   // noms et flèches se tournent vers celui qui regarde : `q`, une des vues d'un écran partagé
   etiquettes(q = null) { for (const v of this.cars) if (!v.gone) { if (v.tag) this.nommer(v, q); if (v.arrow) this.flecher(v, q); } }
   nommer(v, q) { const { c, u, x, y, z } = v, s = v.tag.s, P = this.partage, f = clamp01(c.hp / c.hpMax); s.visible = this.opts.tags && (q ? P.vu1(q, x, z) : v.vis) && !this.large && !c.dead && c.npc !== 'police' && c.npc !== 'trafic' && c.npc !== 'boss' && !(q && q.c === c) && !(P?.plat && !q); if (!s.visible) return; const h = this.haut ? `p${c.pos}` : Math.round(f * 40); if (h !== v.hp) { v.hp = h; if (this.haut) this.rang(v); else this.drawTag(v); } s.position.set(x, (u.haut || 2.3 * (c.ech || 1)) + y, z); if (!this.mode3) { const d = this.haut ? Math.max(2.6, this.zf * 1.25) : 2.6; s.position.x += -Math.sin(this.yaw) * d; s.position.z += -Math.cos(this.yaw) * d; } else s.position.y += 0.9; const k = this.mode3 ? (this.race.pure ? 0.5 : 0.62) * (q ? clamp(720 / (innerHeight * q.r[3]), 1.35, 2.2) : 1) : (this.V * this.zf / 38) * this.tagK * (this.haut ? 0.8 : 1); s.scale.set(5.4 * k, 1.18 * k, 1); }
-  flecher(v, q) { const { c, x, y, z } = v, autre = this.partage && (!q || q.c !== c); v.arrow.position.set(x, 3.4 + y + Math.sin(this.time * 5) * 0.18, z); v.arrow.rotation.y = this.time * 2; v.arrow.scale.setScalar(this.haut ? clamp(this.zf * 0.75, 1, 3) : this.large ? clamp(this.zf * 0.62, 1, 2.2) : autre && this.mode3 ? 0.6 : 1); v.arrow.visible = !c.dead && !c.finished && (!this.mode3 || !!autre); }
+  flecher(v, q) { const { c, x, y, z } = v, autre = this.partage && (!q || q.c !== c); v.arrow.position.set(x, 3.4 + y + Math.sin(this.time * 5) * 0.18, z); v.arrow.rotation.y = this.time * 2; v.arrow.scale.setScalar(this.haut ? clamp(this.zf * 0.75, 1, 3) : this.large ? clamp(this.zf * 0.62, 1, 2.2) : autre && this.mode3 ? 0.6 : 1); v.arrow.visible = !c.dead && !c.out && !c.finished && !(this.race.rules?.game?.suivi && (this.race.rules.game.suivi !== c || fixe(this.race.rules.game))) && (!this.mode3 || !!autre); }
   // vu de très haut, la place suffit : un nom par voiture se chevaucherait
   rang(v) { const { k, t } = v.tag, g = k.getContext('2d'); g.clearRect(0, 0, 256, 56); g.font = '700 50px "FR Titre", "FR Texte", Arial Narrow, sans-serif'; g.textAlign = 'center'; g.lineWidth = 11; g.lineJoin = 'round'; g.strokeStyle = 'rgba(16,17,19,.92)'; g.strokeText(v.c.pos, 128, 47); g.fillStyle = '#fbf6ea'; g.fillText(v.c.pos, 128, 47); t.needsUpdate = true; }
   drawTag(v) {
@@ -121,6 +122,7 @@ export class RaceView {
       case 'touche': if (e.bon) { fx.sparks(e.x, 1.7, e.y, 9, 12, 0, 0, [9, 5, 1.2]); if (Math.random() < 0.5) fx.flame(e.x, 1.7, e.y, 0.9); if (Math.random() < 0.3) fx.shards(e.x, 1.7, e.y, 2, [0.4, 0.12, 0.06], 8); } else fx.sparks(e.x, 1.3, e.y, 2, 6, 0, 0, [1.6, 1.8, 2.2]); break;
       case 'jet': for (let i = 0; i < (e.gros ? 7 : 4); i++) fx.tire(e.x, e.y, e.car.vx * 0.5, e.car.vy * 0.5, this.dust, 0.5); this.shake = Math.max(this.shake, (e.gros ? 0.35 : 0.2) * near(e.x, e.y)); break;
       case 'defaut': if (e.k === 'reservoir') this.flash = Math.max(this.flash, 0.16 * near(e.car.x, e.car.y)); break;
+      case 'points': case 'casse': case 'bosse': case 'rentre': case 'cible2': case 'batteur': case 'frappe': this.ex.sv?.effet(e, this, near); break;
       case 'beep': world.setStart(e.n); break;
       case 'go': world.setStart(0); break;
     } } fx.y0 = 0;
@@ -157,7 +159,7 @@ export class RaceView {
     }
     if (!still && !this.partage?.split) this.etiquettes(); if (this.partage && !this.partage.split) focus = this.partage.repere();
     if (this.ghosts?.length) this.updateGhosts(dt);
-    focus ||= this.cars.find((v) => v.c === (this.watch || race.order[0])) || this.cars[0]; if (focus.c.dead && this.watch) focus = this.cars[this.watch.id];
+    { const s = race.rules?.game?.suivi; if (s) focus = this.cars[s.id]; } focus ||= this.cars.find((v) => v.c === (this.watch || race.order[0])) || this.cars[0]; if (focus.c.dead && this.watch) focus = this.cars[this.watch.id];
     if (!still) {
       for (const f of world.flames) if (this.pres(f.x, f.y, 55)) fx.flame(f.x, f.z, f.y, 1.7);
       if (race.pickups !== this.pickSrc || race.pickups.length !== this.pickN) this.makePicks();
@@ -170,7 +172,7 @@ export class RaceView {
     fx.update(dt); for (const b of race.bullets) fx.once(lerp(b.px, b.x, alpha), b.z + (b.el || 0), lerp(b.py, b.y, alpha), b.vx, b.vy, 0.13, 11, 9, 5.2, 1.7); fx.flush(); fx.flushSkids();
     if (this.partage?.split) { this.partage.suivre(dt); return; } world.centres = null;
     world.ouv?.suivre(dt, focus, this.mode3);
-    this.camera(dt, focus); world.shadowR = this.large ? (this.T.arena.goal ? 68 : 74) : this.mode3 ? 62 : clamp(this.V * this.zf * Math.max(1, this.cam.aspect) * 0.5 + 9, 34, this.haut ? 150 : 72); world.viewR = this.mode3 ? 98 : this.V * this.zf * 0.62 * Math.hypot(1, this.cam.aspect) + 6; world.update(dt, { x: this.cx, z: this.cz });
+    this.camera(dt, focus); world.shadowR = this.large ? this.envergure || (this.T.arena.goal ? 68 : 74) : this.mode3 ? 62 : clamp(this.V * this.zf * Math.max(1, this.cam.aspect) * 0.5 + 9, 34, this.haut ? 150 : 72); world.viewR = this.mode3 ? 98 : this.V * this.zf * 0.62 * Math.hypot(1, this.cam.aspect) + 6; world.update(dt, { x: this.cx, z: this.cz });
     this.shake = Math.max(0, this.shake - dt * 2.1); this.flash = Math.max(0, this.flash - dt * 1.6); this.hurt = Math.max(0, this.hurt - dt * 1.5); this.aberr = damp(this.aberr, focus.c.boosting ? (this.haut ? 0.003 : 0.02) : 0, 6, dt) ; 
   }
 
@@ -182,8 +184,8 @@ export class RaceView {
   // assez près pour qu'on y perde du temps : de la caméra, ou d'une des caméras
   pres(x, z, r = 70) { return this.partage?.split ? this.partage.vu(x, z, r) : Math.abs(x - this.cx) < r && Math.abs(z - this.cz) < r; }
   camera(dt, v) {
-    if (this.partage && !this.partage.split && this.partage.camera(dt, v)) return; const G = this.race.rules?.game, b = G?.st === 'roule' && !G.ball.gone ? G.ball : null; if (b) v = { x: b.x, z: b.y, a: 0, c: { vx: b.vx * 0.6, vy: 0, vf: 14, w: 0, el: 0 } }; // au bowling, on suit la boule
-    const md = this.camMode; if (md === 3 && (this.T.arena?.goal || this.T.arena?.lane)) return this.ensemble(dt, v, G); if (md === 4) return loin(this, dt, v); this.large = this.haut = false; if (md === 2) return this.chase(dt, v); if (this.mode3) { this.mode3 = false; this.cam.fov = 34; this.cam.updateProjectionMatrix(); this.hh = undefined; this.lx = undefined; if (!md) this.yaw = 0; }
+    if (this.partage && !this.partage.split && this.partage.camera(dt, v)) return; const G = this.race.rules?.game, b = this.T.arena?.lane && G?.st === 'roule' && !G.ball.gone ? G.ball : null; if (b) v = { x: b.x, z: b.y, a: 0, c: { vx: b.vx * 0.6, vy: 0, vf: 14, w: 0, el: 0 } }; // au bowling, on suit la boule
+    const md = this.camMode; if (G?.cadre && !G.multi && (md === 3 || fixe(G))) return cadrer(this, dt, G); this.envergure = 0; if (md === 3 && (this.T.arena?.goal || this.T.arena?.lane)) return this.ensemble(dt, v, G); if (md === 4) return loin(this, dt, v); this.large = this.haut = false; if (md === 2) return this.chase(dt, v); if (this.mode3) { this.mode3 = false; this.cam.fov = 34; this.cam.updateProjectionMatrix(); this.hh = undefined; this.lx = undefined; if (!md) this.yaw = 0; }
     const c = v.c, sp = clamp01(Math.abs(c.vf) / 55), cam = this.cam, follow = md === 1; const want = follow ? -(v.a + Math.PI / 2) : 0; this.yaw = angleLerp(this.yaw, want, 1 - Math.exp(-3.2 * dt));
     // sur les grands circuits la vue s'élargit avec la vitesse pour laisser le temps de freiner
     this.zf = damp(this.zf, this.big ? 1.2 + 0.68 * sp : this.race.monstre ? 1.24 : 1, 1.6, dt); const V = this.V * this.zf, asp = cam.aspect, look = (follow ? 0.2 : 0.36) * (this.big ? 1.5 : 1); let lx = c.vx * look, lz = c.vy * look; const safe = this.big && this.touch, mx = V * asp * (safe ? 0.2 : 0.29), mz = V * 0.29; if (!follow) { lx = clamp(lx, -mx, mx); lz = clamp(lz, safe ? -V * 0.2 : -mz, mz); } else { const l = Math.hypot(lx, lz), m = V * (this.big ? 0.34 : 0.26); if (l > m) { lx *= m / l; lz *= m / l; } if (l < 3) { lx += Math.cos(v.a) * 4; lz += Math.sin(v.a) * 4; } }
@@ -194,7 +196,7 @@ export class RaceView {
   }
   // vu de haut, chacun a son anneau : couleur de l'équipe, jaune pour toi, blanc pour le ballon
   reperes(t, al) {
-    anneaux(this, t); const G = this.race.rules?.game, on = this.large && G?.ball, S = this.world.scene; if (!on || !this.T.arena.goal) { for (const m of this.ann || []) m.visible = false; return; }
+    anneaux(this, t); const G = this.race.rules?.game, on = this.large && G?.ball && !G.ang, S = this.world.scene; if (!on || !this.T.arena.goal) { for (const m of this.ann || []) m.visible = false; return; }
     if (!this.ann || this.annS !== S || this.ann.length !== this.cars.length + 1) { for (const m of this.ann || []) this.annS.remove(m); this.annS = S; const g = (this.annG ||= new THREE.RingGeometry(0.84, 1, 40).rotateX(-Math.PI / 2)); this.annM ||= Object.fromEntries(Object.entries({ bleu: [0.1, 0.45, 1.5], rouge: [1.6, 0.16, 0.06], moi: [1.9, 1.25, 0.1], balle: [1.7, 1.7, 1.7] }).map(([k, c]) => [k, new THREE.MeshBasicMaterial({ color: new THREE.Color(...c), transparent: true, opacity: k === 'balle' ? 0.7 : 0.85, depthWrite: false })])); this.ann = Array.from({ length: this.cars.length + 1 }, () => { const m = new THREE.Mesh(g, this.annM.balle); m.renderOrder = 5; S.add(m); return m; }); }
     const k = clamp(this.zf * 0.5, 1, 1.7); this.ann.forEach((m, i) => { const v = this.cars[i]; if (i < this.cars.length) { m.visible = !v.c.out; m.material = this.annM[v.c.isPlayer && !this.partage ? 'moi' : v.c.team || 'rouge']; m.position.set(v.x, 0.06, v.z); m.scale.setScalar((v.c.len * 0.5 + 0.9) * Math.sqrt(k) * (v.c.isPlayer ? 1.08 : 1)); } else { const b = G.ball; m.visible = !b.gone; m.material = this.annM.balle; m.position.set(lerp(b.px, b.x, al), 0.07, lerp(b.py, b.y, al)); m.scale.setScalar((b.r + 0.9 + 0.35 * Math.sin(t * 5) ** 2) * k); } });
   }

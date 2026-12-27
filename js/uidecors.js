@@ -27,10 +27,6 @@ export class DecorsUI extends ConfortUI {
   constructor(app) { super(app); const o = app.opts.parties || {}; this.x.mini = cleanMini(o.mini); this.x.voyage = defVoyage(o.voyage); this.v = { tab: 'route', sur: false }; addEventListener('resize', () => { if (this.screen === 'relais') this.placer(); }); }
   relire() { super.relire(); if (this.s) { this.x.mini = cleanMini(this.x.mini); this.x.voyage = defVoyage(this.x.voyage); } }
   cats() { return this.m === 'mini' ? ['mini'] : super.cats(); }
-  title() {
-    super.title(); const g = $('.fam.f3', this.el), k = Object.values(this.app.pro.tables).filter((v) => v === 1).length, t = document.createElement('button'); t.className = 'tile'; t.dataset.a = 'd-mini'; t.innerHTML = `<b>Monde miniature</b><span>${k ? `${k}/${TABLES.length} tables gagnées` : 'Des jouets sur la table'}</span>`; g.querySelector('[data-a="m-derive"]').before(t);
-    const V = this.app.pro.voyage, n = Object.values(this.app.pro.voyages).filter((r) => r.v).length, q = document.createElement('button'); q.className = 'tile'; q.dataset.a = 'd-voyage'; q.innerHTML = `<b>Grand voyage</b><span>${V ? `En route : étape ${Math.min(V.k + 1, E.voyageById(V.id).E.length)} sur ${E.voyageById(V.id).E.length}` : n ? `${n}/${E.VOYAGES.length} voyages gagnés` : 'D\'une ville à l\'autre'}</span>`; $('.fam.f2', this.el).append(q);
-  }
   setup(m = this.m) { if (m === 'voyage') { this.m = m; return this.app.pro.voyage ? this.relais() : this.prepVoyage(this.cur); } if (m !== 'mini') return super.setup(m); this.m = m; this.prepMini(this.cur); }
   prepMini(s) {
     const f = this.fieldRow.bind(this), on = (k, L) => this.chips(k, L, s[k]), T = this.app.pro.tables, b = this.app.pro.best[M.mixKey(s)], q = placeById(s.place); this.app.previewMix(s);

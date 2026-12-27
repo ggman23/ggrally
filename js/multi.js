@@ -1,7 +1,7 @@
 // Le jeu à plusieurs vu de l'application : lancement, panneau et messages de chacun, boutons du téléphone posé à plat, fin de partie.
 import { esc, fmtTime, ordinal, clamp, clamp01, camCle } from './util.js';
 import { kmhDe } from './data/race.js';
-import { cleanMulti, buildMulti, finiMulti, bilanMulti, compter, boutH, decoupe, teinte } from './plusieurs.js';
+import { cleanMulti, buildMulti, bilanMulti, compter, boutH, decoupe, teinte } from './plusieurs.js';
 import { Commandes } from './commandes.js';
 import { cadran } from './cadran.js';
 import { NATIVE } from './save.js';

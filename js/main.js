@@ -17,7 +17,7 @@ import { RaceView } from './render/raceview.js';
 import { Garage } from './render/garage.js';
 import { gapTxt } from './uimodes.js';
 import { cadran } from './cadran.js';
-import { AideUI } from './uiaide.js';
+import { AccueilUI } from './uiaccueil.js';
 import { Confort } from './confort.js';
 import { Multi } from './multi.js';
 import { finiMulti } from './plusieurs.js';
@@ -33,6 +33,7 @@ import { racerById, raceStats, kmhDe } from './data/race.js';
 import { brancher } from './atelier.js';
 import { TYRES } from './endurance.js';
 import { makeProfile } from './ai.js';
+import { estSport } from './matchs.js';
 import { decor, signe, vivant, tirage } from './vie.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
@@ -51,7 +52,7 @@ class App {
     this.opts = loadOptions(); this.career = loadCareer(); this.pro = loadPro(); this.dl = globalThis.claude?.use?.('downloads')?.catch(() => null) ?? null; this.sound = new Sound(this.opts); this.input = new Input(this.opts); this.mode = null; this.busy = false; this.paused = false; this.acc = 0; this.slow = 1; this.tracks = {}; this.ft = 0; this.fn = 0; this.hudCache = {};
     this.input.vibre = this.vibre; this.input.on.key = (k, e, rep) => this.key(k, e, rep); this.input.on.mode = (v) => this.touchMode(v); this.input.bind($('#touch')); this.touchMode(this.input.isTouch);
     this.r = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, powerPreference: 'high-performance', stencil: false }); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.info.autoReset = true;
-    this.post = new Post(this.r); this.scale = 1; this.q = this.pickQuality(); this.view = new RaceView(this.r, this.post, this.q); this.ui = new AideUI(this); this.bindHud(); this.applyOptions(); this.resize();
+    this.post = new Post(this.r); this.scale = 1; this.q = this.pickQuality(); this.view = new RaceView(this.r, this.post, this.q); this.ui = new AccueilUI(this); this.bindHud(); this.applyOptions(); this.resize();
     addEventListener('resize', () => this.resize()); addEventListener('orientationchange', () => setTimeout(() => this.resize(), 250));
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.mode === 'race' && !this.done) this.pause(); this.sound.ctx?.suspend(); } else this.sound.ctx?.resume(); });
     for (const ev of ['pointerup', 'keydown', 'touchend']) addEventListener(ev, () => this.sound.unlock(), { passive: true }); $('#h-pause').addEventListener('click', () => this.pause());
@@ -67,7 +68,7 @@ class App {
     const w = innerWidth, h = innerHeight, max = Math.min(devicePixelRatio || 1, this.q.dpr); this.r.setPixelRatio(max * this.scale); this.r.setSize(w, h, false); this.post.set(this.q.samples, this.q.bloom); if (this.view.world) this.view.resize(); if (this.mj) this.placerMulti(); if (this.garage) this.garageShift(); this.poserTouches();
   }
   applyOptions(k) {
-    const o = this.opts; saveOptions(o); this.sound.volumes(); for (const q of ['camera', 'camBig', 'camFoot', 'camQuil', 'camDrag', 'recul', 'tags', 'ghosts']) this.view.opts[q] = o[q]; if (this.mode === 'race') { this.camClass(); this.guide(); } $('#touch').style.setProperty('--k', o.size); $('#hud').style.setProperty('--ho', o.hud); $('#touch').classList.toggle('swap', o.swap); this.confort(o, k); if (k === 'quality') { this.q = this.pickQuality(); this.view.q = this.q; this.scale = 1; this.resize(); }
+    const o = this.opts; saveOptions(o); this.sound.volumes(); for (const q of ['camera', 'camBig', 'camFoot', 'camQuil', 'camDrag', 'camSport', 'camTable', 'recul', 'tags', 'ghosts']) this.view.opts[q] = o[q]; if (this.mode === 'race') { this.camClass(); this.guide(); } $('#touch').style.setProperty('--k', o.size); $('#hud').style.setProperty('--ho', o.hud); $('#touch').classList.toggle('swap', o.swap); this.confort(o, k); if (k === 'quality') { this.q = this.pickQuality(); this.view.q = this.q; this.scale = 1; this.resize(); }
   }
   touchMode(v) { document.body.classList.toggle('touch', v); if (this.view) this.view.touch = v; $('#touch').hidden = !(v && this.mode === 'race' && !this.paused && !this.done && !(this.multi && this.multi.joueurs > 1)); if (this.post) this.poserTouches(); }
   save() { this.career.t = Date.now(); saveCareer(this.career); this.autos(); }
@@ -108,7 +109,7 @@ class App {
   pause() { if (this.mode !== 'race' || this.paused || this.done || this.busy) return; this.paused = true; this.input.enabled = false; this.input.clear(); this.touchMode(this.input.isTouch); if (this.enMonde) this.poserMonde(); this.ui.pause(); }
   // remet la voiture sur la piste, au plus une fois toutes les trois secondes
   peutReplacer() { const r = this.race, p = r?.player; return this.mode === 'race' && !!p && !this.multi && !r.manuel && !p.dead && !p.finished && r.countdown <= 0 && !(p.trou > 0); }
-  replacer() { const r = this.race, p = r?.player; if (!this.peutReplacer() || r.time - (p.manT ?? -9) <= 3) return false; p.manT = r.time; r.reset(p); return true; }
+  replacer() { const r = this.race, p = r?.player; if (estSport(this.offer?.jeu?.jeu)) { if (this.peutReplacer()) r.rules.game.replacer?.(); return true; } if (!this.peutReplacer() || r.time - (p.manT ?? -9) <= 3) return false; p.manT = r.time; r.reset(p); return true; }
   resume() { this.cm?.lacher(); this.paused = false; this.input.enabled = true; this.ui.clear(); this.last = performance.now(); this.touchMode(this.input.isTouch); }
   takeLater() { if (this.later) { this.career = this.later; this.later = null; } }
   quit() {
@@ -221,7 +222,7 @@ class App {
   camClass() { const m = this.view.camMode, L = document.body.classList; L.toggle('chase', m === 2); L.toggle('ensemble', m === 3); }
   hud(on) {
     $('#hud').hidden = !on; this.touchMode(this.input.isTouch); if (!on) return; if (this.multi) { this.hudCache = {}; this.camClass(); this.poserMulti(true); return; } const r = this.race, B = document.body.classList; this.hudCache = { monde: this.enMonde }; $('#msg').className = ''; $('#count').textContent = ''; $('#lapbox').className = ''; $('#h-gaps').innerHTML = ''; $('#h-wx').textContent = ''; this.camClass();
-    B.toggle('pure', r.pure || r.soft); B.toggle('chrono', r.mode === 'chrono'); B.toggle('endu', !!r.endu); B.toggle('derby', r.derby); B.toggle('noboost', !!r.sansBoost); B.toggle('ciel', !r.endu && !!r.vie && (r.vie.heure !== null || !!r.vie.genre)); $('#h-map').toggleAttribute('data-tap', this.enMonde); $('#h-stand').hidden = !r.endu; $('#h-redo').hidden = r.mode !== 'chrono' && this.offer.kind !== 'jeu' || this.unique(this.offer.jeu); $('#l-ni').textContent = r.pure ? 'Boost' : 'Nitro'; $('#touch .turbo').textContent = r.pure ? 'Boost' : 'Nitro'; $('#touch .fire').textContent = r.manuel ? 'Vitesse' : 'Feu'; B.toggle('accel', !!r.manuel); if (r.endu) this.pitUi(); else $('#pit').hidden = true; this.hudParty(); B.toggle('monde', this.enMonde); $('#h-porte').className = ''; this.porteL = null; if (this.enMonde) this.mondeHud();
+    B.toggle('pure', r.pure || r.soft); B.toggle('chrono', r.mode === 'chrono'); B.toggle('endu', !!r.endu); B.toggle('derby', r.derby); { const j = this.offer.jeu?.jeu, s = estSport(j); B.toggle('noboost', !!r.sansBoost || s); B.toggle('sport', s); B.toggle('table', ['golf', 'billard', 'flipper'].includes(j)); } B.toggle('ciel', !r.endu && !!r.vie && (r.vie.heure !== null || !!r.vie.genre)); $('#h-map').toggleAttribute('data-tap', this.enMonde); $('#h-stand').hidden = !r.endu; $('#h-redo').hidden = r.mode !== 'chrono' && this.offer.kind !== 'jeu' || this.unique(this.offer.jeu); $('#l-ni').textContent = r.pure ? 'Boost' : 'Nitro'; $('#touch .turbo').textContent = r.pure ? 'Boost' : 'Nitro'; $('#touch .fire').textContent = r.manuel ? 'Vitesse' : 'Feu'; B.toggle('accel', !!r.manuel); if (r.endu) this.pitUi(); else $('#pit').hidden = true; this.hudParty(); B.toggle('monde', this.enMonde); $('#h-porte').className = ''; this.porteL = null; if (this.enMonde) this.mondeHud();
   }
   // une course de côte : la montée seule, du départ au drapeau, plus claire vers le sommet
   mapCote(g, T, P) { const f = T.mont.fin; for (const [w, col] of [[11, 'rgba(23,24,26,.85)'], [5, null]]) for (let i = 0; i < f; i += 4) { g.lineWidth = w; g.strokeStyle = col || `hsl(${38 + 160 * (T.el[i] / T.mont.den)} 70% ${64 + 14 * (T.el[i] / T.mont.den)}%)`; g.beginPath(); for (let k = i; k <= Math.min(f, i + 5); k++) g.lineTo(...P(k)); g.stroke(); } g.fillStyle = '#ff5a3c'; const [a, b] = P(0), [x, y] = P(f); g.fillRect(a - 2, b - 7, 4, 14); g.beginPath(); g.arc(x, y, 6, 0, 7); g.fillStyle = '#ffc21a'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#17181a'; g.stroke(); }

@@ -2,7 +2,6 @@
 import { PartiesUI } from './uiparties.js';
 import { esc, money, clamp } from './util.js';
 import * as A from './atelier.js';
-import * as M from './modes.js';
 import * as C from './career.js';
 import { ALL, CLASSES, racerById, raceStats, fightStats, kmhDe } from './data/race.js';
 import { MOTEURS, POSTES, RAYON, TEINTES, MOTIFS, JANTES, NEONS, AUTOCOLLANTS, ZONES } from './data/pieces.js';

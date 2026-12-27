@@ -1,6 +1,6 @@
 // Toutes les textures du jeu sont peintes ici, par code, au chargement.
 import * as THREE from '../../vendor/three.module.js';
-import { rng, fbm, vnoise, clamp, lerp } from '../util.js';
+import { rng, fbm, clamp, lerp } from '../util.js';
 
 export const cv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const rgb = (r, g, b, a = 1) => `rgba(${r | 0},${g | 0},${b | 0},${a})`;

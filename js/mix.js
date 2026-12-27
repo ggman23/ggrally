@@ -1,7 +1,7 @@
 // Fabrique de parties : un « mélange » décrit tout (lieu, véhicule, but, règles).
 // Sert à la poursuite, à l'élimination, à « Surprends-moi », au défi du jour et à la fabrique.
 import { clamp, rng, hashStr } from './util.js';
-import { ALL, RACERS, FERRAILLE, CLASSES, racerById, fightStats } from './data/race.js';
+import { ALL, RACERS, FERRAILLE, racerById, fightStats } from './data/race.js';
 import { PLACES, placeById, placesOf } from './data/places.js';
 import { DRIVERS } from './data/drivers.js';
 import { ARM_IDS, ARMS, powerOf } from './arms.js';

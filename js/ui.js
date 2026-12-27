@@ -4,7 +4,6 @@ import * as C from './career.js';
 import { CARS, UPGRADES, ITEMS, ARMOIRE, carById, carStats, upgradePrice, itemPrice } from './data/cars.js';
 import { ARMS, ARM_IDS } from './arms.js';
 import { DRIVERS, BOSS, PLAYER_COLORS, HELMET_PATTERNS } from './data/drivers.js';
-import { TRACKS } from './data/tracks.js';
 import { placeById } from './data/places.js';
 import { decode, wander } from './bigtrack.js';
 import { montee } from './cote.js';
@@ -40,7 +39,7 @@ export function mapSvg(id) {
   return maps[id];
 }
 export const CAMS = [[0, 'Vue du dessus'], [1, 'Dessus, tournante'], [2, 'Derrière la voiture'], [4, 'Très éloignée']], RECULS = [[0, 'Large'], [1, 'Très large'], [2, 'Tout le circuit']];
-export const camsDe = (k) => (k === 'camFoot' ? [[3, 'Tout le terrain'], ...CAMS.slice(0, 3)] : k === 'camQuil' ? [[3, 'Voiture et quilles'], ...CAMS.slice(0, 3)] : k === 'camDrag' ? CAMS.slice(0, 3) : CAMS);
+export const camsDe = (k) => (k === 'camFoot' ? [[3, 'Tout le terrain'], ...CAMS.slice(0, 3)] : k === 'camQuil' ? [[3, 'Voiture et quilles'], ...CAMS.slice(0, 3)] : k === 'camSport' ? [[3, 'Tout le terrain'], CAMS[2]] : k === 'camTable' ? [[3, 'Toute la table']] : k === 'camDrag' ? CAMS.slice(0, 3) : CAMS);
 const svgGear = '<svg viewBox="0 0 24 24"><path d="m10 2-.5 2.6-1.8.8L5.400 4 3.300 6.200l1.400 2.200-.7 1.800L1.500 11v3l2.600.6.700 1.700-1.500 2.200 2.200 2.200 2.200-1.500 1.700.7L10 22h3l.6-2.600 1.800-.7 2.200 1.500 2.100-2.200-1.400-2.200.7-1.700 2.500-.6v-3l-2.500-.7-.8-1.800 1.500-2.200-2.200-2.100-2.200 1.400-1.700-.7L13 2zm1.500 6.500a4 4 0 1 1 0 8 4 4 0 0 1 0-8z" transform="translate(.5 0)"/></svg>';
 
 const KEYSP = `<div class="keys"><kbd>↑ ou Z</kbd><span>Accélérer</span><kbd>↓ ou S</kbd><span>Freiner, reculer</span><kbd>← → ou Q D</kbd><span>Tourner</span><kbd>Espace</kbd><span>Tirer</span><kbd>Maj ou N</kbd><span>Nitro</span><kbd>X ou C</kbd><span>Arme spéciale : mine, missile, harpon…</span><kbd>R</kbd><span>Se replacer sur la piste</span><kbd>V</kbd><span>Changer de caméra</span><kbd>E</kbd><span>La Côte de Fer : entrer quelque part</span><kbd>B</kbd><span>Endurance : demander l'arrêt</span><kbd>T, G, H</kbd><span>Pneus, essence, réparation</span><kbd>Retour arr.</kbd><span>Chrono : recommencer</span><kbd>M</kbd><span>Couper le son</span><kbd>P ou Échap</kbd><span>Pause</span></div>`, TOUCHP = `<p style="margin:10px 0">Au doigt : flèches à gauche ; accélérateur, frein, feu, nitro et arme spéciale à droite. L'icône caméra, sous le bouton pause, change de vue. Un même pouce peut couvrir deux touches, et feu, nitro ou arme spéciale gardent les gaz ouverts. Une manette branchée fonctionne aussi.</p>`;
@@ -117,7 +116,7 @@ export class UI {
 ${tit('Lire l\'écran')}${ck('jour', 'Affichage plein soleil')}${se('vision', 'Couleurs', VISIONS)}${sl('hud', 'Opacité des infos')}${se('quality', 'Graphismes', [['auto', 'Automatiques'], ['high', 'Élevés'], ['medium', 'Moyens'], ['low', 'Légers']])}${ck('guide', 'Trajectoire conseillée')}${ck('ghosts', 'Afficher les fantômes')}${ck('tags', 'Noms des adversaires')}
 ${tit('Boutons et vibrations')}${se('size', 'Taille des touches', [[0.85, 'Petite'], [1, 'Normale'], [1.18, 'Grande']])}${ck('swap', 'Touches pour gaucher')}<button class="btn full" data-a="touches">Placer les boutons un par un</button>${se('vibrate', 'Vibrations', NIVEAUX)}<div class="sentir"><span>Sentir</span>${Object.entries(DITS).map(([k, [n, d]]) => `<button data-a="vib" data-v="${k}" title="${d}">${n}</button>`).join('')}</div>
 ${tit('Conduire')}${se('diff', 'Difficulté', [[0, 'Détendue'], [1, 'Normale'], [2, 'Coriace']])}${se('nitro', 'Nitro', [['seule', 'Se recharge seule'], ['merite', 'Se gagne en pilotant']])}${se('autoFire', 'Tir automatique', [['touch', 'Au doigt'], ['always', 'Toujours'], ['never', 'Jamais']])}${ck('autoGas', 'Accélération automatique (tactile)')}${se('copilote', 'Copilote', [[0, 'Jamais'], [1, 'En rallye'], [2, 'Partout']])}${ck('voix', 'Le copilote parle')}
-${tit('Caméra')}${se('camera', 'Circuits courts', CAMS)}${se('camBig', 'Grands circuits', CAMS)}${se('camFoot', 'Football', camsDe('camFoot'))}${se('camQuil', 'Quilles', camsDe('camQuil'))}${se('camDrag', 'Accélération', camsDe('camDrag'))}${se('recul', 'Vue très éloignée', RECULS, 'jusqu\'à montrer le circuit entier quand il est court')}
+${tit('Caméra')}${se('camera', 'Circuits courts', CAMS)}${se('camBig', 'Grands circuits', CAMS)}${se('camFoot', 'Football', camsDe('camFoot'))}${se('camQuil', 'Quilles', camsDe('camQuil'))}${se('camDrag', 'Accélération', camsDe('camDrag'))}${se('camSport', 'Boules, froussard', camsDe('camSport'))}${se('recul', 'Vue très éloignée', RECULS, 'jusqu\'à montrer le circuit entier quand il est court')}
 ${tit('Son')}${sl('music', 'Musique')}${sl('sfx', 'Bruitages')}
 </div></div><div class="acts"><button class="btn go" data-f data-back data-a="back">Fermer</button></div></div></div>`);
   }
@@ -125,7 +124,7 @@ ${tit('Son')}${sl('music', 'Musique')}${sl('sfx', 'Bruitages')}
   goBack() { const b = this.back; this.back = null; if (b === 'pause') this.pause(); else if (b === 'hub') this.hub(); else this.title(); }
 
   input(t, done) {
-    const a = this.app; if (t.dataset?.o) { const k = t.dataset.o; let v = t.type === 'checkbox' ? t.checked : t.value; if (t.type === 'range' || ['size', 'diff', 'camera', 'camBig', 'camFoot', 'camQuil', 'camDrag', 'recul', 'copilote'].includes(k)) v = +v; if (v === 'true') v = true; if (v === 'false') v = false; a.opts[k] = v; a.applyOptions(k); if (done && k === 'sfx') a.sound.ui('buy'); }
+    const a = this.app; if (t.dataset?.o) { const k = t.dataset.o; let v = t.type === 'checkbox' ? t.checked : t.value; if (t.type === 'range' || ['size', 'diff', 'camera', 'camBig', 'camFoot', 'camQuil', 'camDrag', 'camSport', 'recul', 'copilote'].includes(k)) v = +v; if (v === 'true') v = true; if (v === 'false') v = false; a.opts[k] = v; a.applyOptions(k); if (done && k === 'sfx') a.sound.ui('buy'); }
     else if (t.id === 'p-name') this.draft.name = t.value; else if (t.id === 'p-num') { this.draft.num = +t.value; t.previousElementSibling.textContent = 'Numéro ' + t.value; if (done) a.previewDraft(); }
   }
   async act(a, v, b) {

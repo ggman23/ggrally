@@ -2,7 +2,7 @@
 // championnats, primes et améliorations. Logique pure, sans affichage.
 import { clamp, rng, hashStr } from './util.js';
 import { ALL, RACERS, TUNE, TUNE0, CLASSES, racerById, raceStats, rivals, field, PTS_GP } from './data/race.js';
-import { PLACES, placeById, placesOf } from './data/places.js';
+import { placeById, placesOf } from './data/places.js';
 import { DRIVERS } from './data/drivers.js';
 import { lapTime } from './ai.js';
 import { GOALS, cleanMix } from './mix.js';

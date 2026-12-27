@@ -2,7 +2,8 @@
 // Une ligne : [secondes depuis 1970, valeur, nom]. Une clé : genre|lieu|engin|détail.
 export const GENRES = {
   t: { nom: 'Meilleur tour', quoi: 'séance' }, c: { nom: 'Essai complet', quoi: 'essai' }, g: { nom: 'Tour en course', quoi: 'course' }, k: { nom: 'Tour en carrière', quoi: 'course' },
-  m: { nom: 'Montée', quoi: 'montée' }, a: { nom: 'Accélération', quoi: 'soirée' }, x: { nom: 'Parcours', quoi: 'essai' }, d: { nom: 'Dérapage', quoi: 'série', haut: true },
+  m: { nom: 'Montée', quoi: 'montée' }, a: { nom: 'Accélération', quoi: 'soirée' }, x: { nom: 'Parcours', quoi: 'essai' }, d: { nom: 'Dérapage', quoi: 'série', haut: true, u: 'pts' },
+  s: { nom: 'Points', quoi: 'partie', haut: true, u: 'pts' }, n: { nom: 'Coups', quoi: 'partie', u: 'coups' },
 };
 export const PAR_CLE = 60, TOTAL = 2400;
 const num = (v) => typeof v === 'number' && Number.isFinite(v), haut = (k) => !!GENRES[k[0]]?.haut;
