@@ -1,11 +1,17 @@
 // L'aide complète : une seule source pour l'écran « Aide » du jeu, la page HTML et le PDF.
 // Trois signes : [[Bouton]], {{Touche}}, ((chapitre|texte du lien)). Le reste est du HTML simple.
 import { CODES } from '../codes.js';
-import { ALL, CLASSES } from './race.js';
+import { ALL, CLASSES, racerById } from './race.js';
 import { ARMS, powerOf } from '../arms.js';
 import { PLACES, CATS } from './places.js';
 import { OBJETS } from './arcade.js';
 import { EXTRA } from '../extra.js';
+import { EPOQUES, ANS } from './epoques.js';
+import { MOMENTS } from './moments.js';
+import { RALLYES, PNEUS, PARCS, TRAVAUX } from '../rallye.js';
+import { TALENTS } from '../carnet.js';
+import { SUCCES, PRIMES } from './trophees.js';
+import { PALIERS as ECHELLE } from '../cent.js';
 
 const dl = (L) => `<dl class="qoi">${L.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
 const ul = (L) => `<ul>${L.map((t) => `<li>${t}</li>`).join('')}</ul>`, ol = (L) => `<ol>${L.map((t) => `<li>${t}</li>`).join('')}</ol>`;
@@ -62,6 +68,23 @@ ${tab(['Bonus', 'Effet'], [['Clé rouge', 'Rend 22 % de la carrosserie.'], ['Bou
 ${ul(['<b>Glisse</b> : tenue, puis reprise en main. Un tête-à-queue ne vaut rien.', '<b>Aspiration</b> : tant que tu restes dans le sillage d\'une voiture rapide.', '<b>Virage propre</b> : sans mur ni herbe, à bonne allure.', '<b>Frôlement</b> : passer tout près d\'une voiture, nettement plus vite ou plus lentement qu\'elle.', '<b>Beau saut</b> : assez long, et retombé droit.'])}
 <p>L'option vaut pour la carrière, le Grand Prix, le championnat et l'endurance, pour tout le monde. Dans la ((fabrique|Fabrique)), c'est une règle à cocher.</p>` },
 
+  { id: 'pousse', g: 'debut', t: 'Pilotage poussé', f: [['Où', 'Grand Prix, Championnat, Endurance, Combat libre'], ['À cocher', 'une, deux, trois ou quatre options'], ['Pour qui', 'toi et tous les adversaires']], i: [['pneu', 'Dégâts précis : le pneu avant droit a crevé, la voiture tire de ce côté.']], h: `
+<p>Quatre options, sur la ligne « Pilotage poussé » des réglages. Rien n'est coché au départ : sans elles, le jeu se conduit comme avant.</p>
+<h3>Départ à doser</h3>
+<p>Accélère au moment du vert, pas avant. L'écran juge ton départ :</p>
+${tab(['Ton pied', 'Ce qui se passe'], [['Pile au vert, à deux dixièmes près', '<b>Départ parfait</b> : la voiture bondit et gagne une ou deux places.'], ['Un peu après', 'Un petit coup de pouce.'], ['Un peu avant', 'Rien, ni bien ni mal.'], ['Bien avant', 'Les roues patinent : plus d\'une seconde perdue.']])}
+<p>Avec l'accélération automatique du téléphone, garde le <b>frein</b> appuyé pendant les feux, et relâche-le au vert.</p>
+<h3>Mettre la pression</h3>
+<p>Reste collé derrière un rival, à moins d'une demi-seconde. Au bout de quelques secondes, « s'énerve » s'affiche. Tiens encore un peu : au freinage suivant, il craque, freine trop tard et s'écarte. Les meilleurs résistent jusqu'à dix secondes. Lâche-le, et il se calme. Toi, personne ne peut t'énerver.</p>
+<h3>Dégâts précis</h3>
+${tab(['Touché', 'Effet'], [['Pneu gauche ou droit', 'La voiture tire de ce côté, roule moins vite et tourne moins bien.'], ['Moteur', 'Moins de reprises, et un peu moins de vitesse.'], ['Aileron', 'Moins de tenue dans les virages rapides.']])}
+<p>L'endroit du choc compte : un mur pris de l'avant gauche abîme l'avant gauche. Un choc léger ne fait rien. En endurance, le stand répare tout avec la carrosserie. En combat, une clé ramassée répare la pièce la plus abîmée.</p>
+<h3>Trois réglages</h3>
+<p>Une fiche s'ouvre avant le départ, avec trois curseurs à cinq crans.</p>
+${dl([['Pneus', 'Souples, ils accrochent. Durs, ils roulent plus vite en ligne droite.'], ['Appui', 'Peu : la voiture file. Beaucoup : elle colle en virage rapide.'], ['Boîte', 'Courte, elle repart fort des épingles. Longue, elle monte plus haut.']])}
+<p>La fiche affiche le temps au tour estimé à chaque changement, et garde tes réglages pour ce circuit et cette voiture. Ils existent aussi au ((chrono|chrono)), seul.</p>
+${note('Un circuit à épingles veut une boîte courte et de l\'appui. Monza et Le Mans veulent l\'inverse.')}` },
+
   { id: 'armes', g: 'debut', t: 'Les armes', h: `
 <p>La <b>mitrailleuse</b> tire droit devant, avec une réserve de balles. En plus, une seule <b>arme spéciale</b> à la fois, avec quelques charges.</p>
 ${tab(['Arme', 'Charges', 'Effet'], [...Object.values(ARMS).map((a) => [a.name, a.n, a.desc]), ['Pouvoir du véhicule', 'se recharge', 'L\'arme propre à l\'engin choisi. Voir ((vehicules|la liste des engins)).'], ['Au hasard', '', 'Tirée au sort au départ.']], 'arm')}
@@ -69,13 +92,13 @@ ${tab(['Arme', 'Charges', 'Effet'], [...Object.values(ARMS).map((a) => [a.name, 
 ${ul(['Mines et huile se posent derrière toi : garde-les pour un passage étroit, ou quand quelqu\'un te colle.', 'Le missile suit la voiture la plus proche devant toi. Il lui faut un peu de place.', 'Les fumigènes cachent aussi à la police : ils aident beaucoup à ((poursuite|semer)).', 'Balles, missiles et explosions restent à leur étage : on ne touche personne sur le pont depuis la route d\'en dessous.'])}
 <h3>Le tir automatique</h3><p>Au doigt, la mitrailleuse tire seule quand une cible est devant. Ça se change dans les options : [[Au doigt]], [[Toujours]] ou [[Jamais]].</p>` },
 
-  { id: 'communs', g: 'debut', t: 'Les réglages avant une partie', i: [['reglages', 'Un écran de réglages. Lieu et voiture en haut, le reste en dessous.'], ['loin', 'La vue très éloignée, sur un circuit de nuit.']], h: `
+  { id: 'communs', g: 'debut', t: 'Les réglages avant une partie', i: [['reglages', 'Un écran de réglages. Lieu et voiture en haut, le reste en dessous.'], ['loin', 'La vue très éloignée, sur un circuit de nuit.'], ['pilote', 'La vue du pilote, à Spa.']], h: `
 <p>Presque tous les modes partagent ces boutons. Le jeu retient tes choix, mode par mode.</p>
 ${dl([['Le lieu', '[[Changer]] ouvre la liste des circuits, par famille. Voir ((lieux|tous les lieux)).'], ['La voiture', '[[Changer]] ouvre la liste des engins. L\'onglet Mon garage contient les tiens.'], ['Tours', 'La longueur de la course.'], ['Boost', '[[Autorisé]] ou [[Interdit]], pour tout le monde. Interdit, le bouton Nitro disparaît et personne n\'en a, robots compris. Les temps faits sans boost ont leurs propres records et leurs propres fantômes.'], ['Adversaires', 'Leur nombre, sans te compter. « Voitures au départ » te compte.'], ['Ils roulent en', '<b>Même véhicule</b> : seul le pilotage compte. <b>Même catégorie</b> : proches du tien. <b>Tout mélangé</b> : un bus contre une monoplace.'], ['Difficulté', 'Tranquille, Normal, Corsé, Féroce : le talent des adversaires. Elle s\'ajoute au réglage général des options.'], ['Mitrailleuse, Arme spéciale', 'Pour tout le monde. Voir ((armes|les armes)).'], ['Circulation', 'Des voitures ordinaires sur la route : aucune, un peu, beaucoup.'], ['Bonus au sol', 'Réparations, nitro et munitions à ramasser, ou rien.'], ['Sens', 'Inverse : le même circuit, à l\'envers.']])}
 <h3>Ciel, heure et piste</h3>
 ${dl([['Ciel', 'Sec, pluie, verglas, averses qui vont et viennent, orage ou brume. L\'orage dépend du lieu : blizzard dans la neige, tempête de sable au désert.'], ['Heure', 'Celle du lieu, la nuit, le jour qui tombe, le jour qui se lève, ou un jour entier pendant la course.'], ['La piste : toujours la même', 'Le dernier tour ressemble au premier.'], ['La piste : qui s\'use', 'La gomme se dépose sur la trajectoire, qui accroche mieux. La terre et la neige se creusent.'], ['La piste : vivante', 'En plus : rochers, trous, fuites d\'huile, raccourcis qui s\'ouvrent et se ferment, train qui traverse. Tout est annoncé, et il reste toujours un passage.']])}
 <h3>La caméra</h3>
-${dl([['Vue du dessus', 'Le nord reste en haut. La plus lisible sur les circuits courts et dans les arènes.'], ['Dessus, tournante', 'De dessus aussi, mais l\'image tourne avec toi : gauche est toujours à gauche.'], ['Derrière la voiture', 'La plus naturelle sur les grands circuits.'], ['Très éloignée', 'De très haut. On voit arriver les virages difficiles et on suit tous les adversaires, chacun avec son anneau de couleur et sa place. Elle se rapproche un peu quand tu ralentis.']])}
+${dl([['Vue du dessus', 'Le nord reste en haut. La plus lisible sur les circuits courts et dans les arènes.'], ['Dessus, tournante', 'De dessus aussi, mais l\'image tourne avec toi : gauche est toujours à gauche.'], ['Derrière la voiture', 'La plus naturelle sur les grands circuits.'], ['Très éloignée', 'De très haut. On voit arriver les virages difficiles et on suit tous les adversaires, chacun avec son anneau de couleur et sa place. Elle se rapproche un peu quand tu ralentis.'], ['Vue du pilote', 'Au ras du capot, face à l\'horizon. On ne voit plus venir les virages : la trajectoire conseillée et le copilote aident bien. Elle se propose sur les circuits, pas dans les arènes ni dans les sports.']])}
 <p>Elle se change à tout moment avec {{V}} ou l'icône caméra. Le football, le bowling et les autres sports ont en plus une vue faite pour eux.</p>` },
 
   { id: 'carriere', g: 'carriere', t: 'Carrière', m: ['new', 'hub', 'career'], f: [['Joueurs', '1'], ['Armes', 'oui'], ['On garde', 'argent, voiture, points']], i: [['carriere', 'Les trois courses proposées, avec la prime et le contrat de chacune.']], h: `
@@ -198,6 +221,10 @@ ${ul(['Même voiture toute la saison. Améliore-la entre deux courses avec tes p
 <p>Seul en piste, contre des temps. Ton meilleur tour et ta meilleure course laissent un <b>fantôme</b> : une voiture transparente qui refait ce que tu avais fait. Elle ne gêne pas.</p>
 <h3>Les boutons</h3>
 ${dl([['Joueurs', 'De seul à huit. Les noms s\'écrivent juste en dessous.'], ['Un circuit', 'Chacun fait un essai. Le plus court temps total gagne.'], ['Championnat', 'Plusieurs circuits à la suite, avec les points du Grand Prix. Seul, tu y affrontes sept pilotes dont les temps sont calculés.'], ['Tours', 'De 1 à 100. Chaque longueur a son record.'], ['D\'origine', 'La voiture sort d\'usine : tout le monde à égalité, et les records restent comparables.'], ['Avec mes améliorations', 'Tes pièces comptent.'], ['Contre mon record', 'Ton fantôme roule avec toi.'], ['Contre le moniteur', 'Un pilote d\'essai, dans la même voiture que toi. Précieux sur un circuit inconnu.'], ['Écarts en piste', '<b>Chaque virage</b> : l\'écart annoncé à la sortie de chacun. <b>Secteurs</b> : trois fois par tour. <b>Aucun</b> : le silence.']])}
+<h3>L'entraîneur</h3>
+<p>Seul sur un circuit, choisis <b>Écrit</b> ou <b>Il parle</b>. Il te regarde pendant un tour. Ensuite, avant chaque virage où tu perds du temps, il donne un conseil court : « Freine 12 m plus tard », « Laisse filer la voiture jusqu'au bord en sortie ». À la ligne, il fait le point. Il ne parle que de ce qui coûte : silence veut dire que c'est bon.</p>
+<h3>Ton tour idéal</h3>
+<p>Le jeu assemble tes meilleurs morceaux de tour, virage par virage, même pris dans des tours différents. Le résultat est un tour que tu sais déjà faire, mais pas encore d'un coup. Il s'affiche à l'arrivée et dans ((analyse|l'analyse)), et son fantôme peut rouler avec toi : choisis « Mon tour idéal ».</p>
 <h3>Médailles</h3><p>Le jeu calcule un temps de référence pour chaque voiture et chaque circuit. Or : 1 % plus vite que lui. Argent : à moins de 3 % derrière. Bronze : à moins de 9 %.</p>
 <h3>Le chrono à plusieurs</h3>
 ${ol(['Choisis le nombre de joueurs, écris les noms, puis [[Lancer le défi]].', 'Le premier fait son essai. À l\'arrivée : [[Rejouer mon essai]] pour retenter, le meilleur est gardé, ou [[Au tour de…]] pour passer la main.', 'Les fantômes de ceux qui sont déjà passés roulent avec toi, chacun à sa couleur.', 'Quand tout le monde est passé, le classement s\'affiche. En championnat, circuit suivant.'])}
@@ -207,6 +234,40 @@ ${note('Mettez-vous d\'accord sur le nombre d\'essais : le jeu n\'en limite pas 
   { id: 'analyse', g: 'simu', t: 'Analyser un tour', m: ['analyse', 'anavir'], f: [['Où', 'après un chrono, ou par Analyser mon record']], i: [['analyse', 'Vert : tu gagnes. Rouge hachuré : tu perds.'], ['virage', 'Un virage de près : les deux trajectoires, les vitesses, le point de freinage.']], h: `
 ${dl([['Ton tour, Comparé à', 'Les deux tours comparés : ton record, ton dernier essai, un autre joueur ou le moniteur.'], ['La carte', 'Touche un virage pour l\'ouvrir.'], ['Retard cumulé', 'Quand la courbe monte, tu perds. Quand elle descend, tu gagnes.'], ['Vitesse', 'La tienne et celle de la référence, au même endroit.'], ['Glisser sur une courbe', 'Un point se déplace sur la carte, avec les chiffres exacts.'], ['Virage par virage', 'L\'écart et un conseil en une phrase pour chacun. Les plus coûteux sont signalés en haut.'], ['Travailler ce virage', 'Le même virage, en boucle, avec l\'élan. L\'écart s\'affiche à chaque passage.']])}
 ${note('Pour progresser vite : ouvre l\'analyse, travaille le virage le plus cher, puis refais un essai complet.')}` },
+
+  { id: 'cent', g: 'simu', t: 'Cent temps à battre', m: ['cent'], f: [['Joueurs', '1'], ['Où', 'tous les circuits du chrono'], ['Se garde', 'ta place, circuit par circuit']], i: [['cent', 'Le prochain à battre roule devant toi, en fantôme.']], h: `
+<p>Cent pilotes ont laissé un temps sur chaque circuit. Le dernier se promène, le premier est plus rapide qu'une médaille d'or. Les temps s'ajustent à ta voiture : une Puce et une monoplace ont chacune leur échelle.</p>
+${ol(['Le pilote juste devant toi roule en fantôme.', 'Boucle un tour plus vite que lui : tu prends sa place, et le suivant sort des stands.', 'Dix tours par séance, et autant de séances que tu veux.'])}
+${tab(['Rang atteint', 'Prime, une fois par circuit'], ECHELLE.map(([q, g]) => [q === 1 ? 'Premier' : `Dans les ${q}`, `${g.toLocaleString('fr-FR').replace(/\s/g, ' ')} ₣`]))}
+<p>« Voitures sorties d'usine », sans exception. L'((chrono|entraîneur)) marche ici aussi.</p>` },
+
+  { id: 'epoques', g: 'simu', t: 'À travers les époques', m: ['epoques'], f: [['Joueurs', '1, contre 7 pilotes'], ['Où', '24 circuits de Formule 1 et 24 légendes'], ['Durée', 'une course, ou les quatre à la suite']], i: [['epoques', '1912 : des talus, de la poussière et une image sépia.']], h: `
+<p>Le même tracé, à quatre âges. Tout le monde a la voiture de l'année.</p>
+${tab(['Année', 'Voiture', 'La piste', 'Ce qu\'il faut savoir'], ANS.map((a) => [a, racerById(EPOQUES[a].car).name, EPOQUES[a].pays, EPOQUES[a].regle]))}
+${dl([['Les quatre à la suite', 'Quatre courses courtes et un classement : 10, 7, 5, 4, 3, 2, 1 points.'], ['Image d\'époque', 'Sépia, noir et blanc, puis cassette vidéo. Se coupe.'], ['Tes tours ici', 'Ton meilleur tour à chaque époque, sur le même circuit. L\'écart entre 1912 et 2026 vaut le détour.']])}` },
+
+  { id: 'moments', g: 'simu', t: 'Moments de légende', m: ['moments'], f: [['Joueurs', '1'], ['Moments', String(MOMENTS.length)], ['Chacun', 'un objectif, et un exploit']], i: [['moments', 'La situation, l\'objectif, et l\'exploit pour les plus gourmands.']], h: `
+<p>Des fins de course inventées, prises là où tout se joue : place, avance, pneus, essence et ciel sont imposés. Il n'y a rien à régler, il faut faire avec.</p>
+<p>${MOMENTS.map((m) => m.titre).join(', ')}.</p>
+${ul(['L\'<b>objectif</b> rapporte 2 500 ₣, l\'<b>exploit</b> autant, une seule fois chacun.', 'On peut recommencer aussitôt, autant de fois qu\'il faut.', 'Lis bien l\'histoire : elle dit toujours où est le piège.'])}` },
+
+  { id: 'rallye', g: 'simu', t: 'Vrai rallye', m: ['rallye'], f: [['Joueurs', '1, contre 9 équipages'], ['Spéciales', '6, dans la même journée'], ['Se reprend', 'oui, entre deux spéciales']], i: [['assistance', 'Neuf minutes, trois pannes : il faut choisir.']], h: `
+<p>Une seule voiture du matin au soir. Les temps des six spéciales s'ajoutent, et le plus court total gagne. On part seul, contre la montre.</p>
+${tab(['Rallye', 'À quoi s\'attendre'], RALLYES.map((r) => [r.nom, r.txt]))}
+<h3>Pendant la spéciale</h3>
+${ul(['Le copilote annonce les virages. C\'est lui qu\'il faut écouter, pas l\'écran.', 'Trois pointages donnent ton écart avec le meilleur équipage déjà passé.', 'Ce que tu casses reste cassé : un pneu crevé, un moteur touché, un aileron plié.'])}
+<h3>L'assistance</h3>
+<p>Entre deux spéciales, le mécano a ${PARCS.map((q) => q[1]).join(', ').replace(/, (\d+)$/, ' puis $1')} minutes. Le train avant prend jusqu'à ${TRAVAUX.pg[1]} minutes de chaque côté, le moteur ${TRAVAUX.mo[1]}, la carrosserie ${TRAVAUX.ai[1]}, moins si c'est peu abîmé. Un quart de temps en plus si la pièce est cassée net.</p>
+<p>Tu peux dépasser : chaque minute de retard coûte dix secondes au classement. Réparer un moteur vaut parfois ce prix.</p>
+<h3>Les pneus</h3>
+${tab(['Monte', 'Pour quoi faire'], Object.values(PNEUS).map((q) => [q[0], q[1]]))}
+<p>Le mécano donne son avis, avec les écarts en secondes pour la spéciale suivante. Changer de pneus lui prend deux minutes. La spéciale d'après compte aussi : à toi de voir.</p>` },
+
+  { id: 'fourche', g: 'simu', t: 'Court ou long ?', m: ['fourche'], f: [['Joueurs', '1, contre 5 à 11 rivaux'], ['Tours', '3, 4, 6 ou 8'], ['Armes', 'non']], i: [['fourche', 'La petite route coupe. Encore faut-il en ressortir.']], h: `
+<p>Deux ou trois fois par tour, la route se sépare. La grande est large et sûre. La petite est plus courte, en terre, étroite, avec un rocher, une flaque ou un tremplin au milieu.</p>
+${ul(['Bien prise, une bonne petite route fait gagner une à deux secondes. Ratée, elle en coûte bien plus. Et certaines ne valent pas le coup, même bien prises : à toi de trouver lesquelles.', 'Un panneau l\'annonce, avec son nom et ce qu\'il y a dessus. Sur la petite carte, elle est en pointillé orange.', 'Les autres choisissent aussi, à chaque passage, selon leur voiture et leur caractère.', 'À l\'arrivée, un tableau compare tes passages : grande route, petite route, temps moyen de chacune.'])}
+<p>Les quatre circuits : ${fam('fourche')}.</p>
+${note('Plus ta voiture est lente, plus la petite route paie. Une monoplace y perd presque toujours.')}` },
 
   { id: 'endurance', g: 'simu', t: 'Endurance et arrêts au stand', m: ['endu'], f: [['Joueurs', '1'], ['Durée', '5 à 50 tours, ou 24 minutes'], ['À gérer', 'pneus, essence, carrosserie, ciel']], i: [['stand', 'L\'arrêt est demandé : le panneau du haut règle ce que feront les mécaniciens.']], h: `
 <p>L'usure et la consommation sont calées sur la durée choisie : il faut s'arrêter une ou deux fois, que la course fasse cinq tours ou cinquante.</p>
@@ -348,6 +409,17 @@ ${ul(['L\'annonce peut mentir. [[Faire contrôler]] coûte 3 % du prix et montre
 ${dl([['Moteur, Roues, Freins, Aileron, Blindage, Nitro', 'Un choix de pièces par poste, avec le poids, le prix et l\'effet chiffré avant d\'acheter. Tous les moteurs vont sur tous les châssis.'], ['Refaire', 'Remet une pièce usée à neuf. [[Tout refaire]] s\'occupe de toutes.'], ['Indice', 'La force globale de la voiture. Les missions s\'en servent pour l\'admettre ou non.'], ['Peinture', 'Motifs, numéro, jantes, néon, plaque à ton nom, autocollants. Gratuit, sans effet sur la conduite.']])}
 <h3>Et la carrière ?</h3><p>Ta voiture de carrière peut rouler dans les autres modes, et sa caisse peut être versée au garage. L'inverse n'existe pas : rien ne doit rendre la carrière plus facile.</p>` },
 
+  { id: 'carnet', g: 'pays', t: 'Le carnet de bord', m: ['carnet'], f: [['Pour', 'les voitures de Mon garage'], ['Niveaux', '10'], ['Talents', '5, à choisir']], i: [['carnet', 'Kilomètres, victoires et talents de Josette.']], h: `
+<p>Une voiture du garage prend de l'expérience en roulant, dans presque tous les modes. Les kilomètres comptent, puis l'arrivée, le podium, la victoire, les médailles, la pluie, la nuit, une course sans une égratignure, et chaque lieu nouveau.</p>
+<p>Aux niveaux 2, 4, 6, 8 et 10, elle gagne un <b>talent</b>. Tu en choisis un sur deux, et c'est définitif :</p>
+${tab(['Niveau', 'L\'un', 'Ou l\'autre'], TALENTS.map((t) => [String(t.n), ...t.c.map((q) => `<b>${q.nom}</b> : ${q.t}`)]))}
+<p>Le carnet garde aussi ses souvenirs : première sortie, premières victoires, niveaux passés. Deux voitures identiques finissent donc différentes. On l'ouvre avec [[Carnet]], sous la voiture, dans ((garage|Mon garage)).</p>
+<p>Vendue, la voiture part avec son carnet. La carrière n'en tient pas compte.</p>` },
+
+  { id: 'trophees', g: 'pays', t: 'Trophées', m: ['trophees'], f: [['Succès', String(SUCCES.length)], ['Défis', '3 par circuit'], ['Avancent', 'tout seuls, dans tous les modes']], i: [['trophees', 'Les succès. La barre montre ce qu\'il reste à faire.']], h: `
+${dl([['Succès', `Bronze, argent ou or : ${PRIMES.map((v) => v.toLocaleString('fr-FR').replace(/\s/g, ' ') + ' ₣').join(', ')}. Certains comptent les kilomètres, d'autres les victoires, les engins essayés ou les bêtises.`], ['Circuits', 'Trois défis sur chaque circuit, du plus facile au plus dur : un podium, une victoire à l\'envers, l\'or au chrono. Trois pastilles les montrent dans la liste des lieux.'], ['Récompenses', 'Six décorations pour la peinture : autocollants, jantes et un néon. Elles ne changent rien à la conduite.']])}
+<p>Une partie jouée avec un ((codes|code)) actif ne compte pas. Tout est enregistré avec ((partie|ta partie)) : deux appareils mis en commun gardent le meilleur des deux.</p>` },
+
   { id: 'surprise', g: 'inventer', t: 'Surprends-moi', m: ['surprise'], f: [['Joueurs', '1']], h: `
 <p>Le jeu tire tout au sort : but, lieu, engin, armes, ciel et règles.</p>
 ${dl([['Jouer', 'On y va.'], ['Une autre', 'Nouveau tirage.'], ['Modifier', 'Ouvre la partie dans la ((fabrique|Fabrique)), pour changer un détail.'], ['Garder', 'La range dans ((formules|Mes formules)), sous le nom que tu veux.']])}` },
@@ -399,7 +471,7 @@ ${tab(['Famille', 'Engins, et leur pouvoir'], Object.keys(CLASSES).filter((k) =>
 ${ul(['<b>Bitume rapide</b> : monoplaces et voitures d\'endurance. Plus elles vont vite, plus elles collent à la route.', '<b>Terre et neige</b> : le rallye.', '<b>Dunes</b> : le rallye-raid.', '<b>Démolition et quilles</b> : les camions, le bus, la Taureau 57.', '<b>Petits passages</b> : la moto, la Puce, la Compacte RS.'])}` },
 
   { id: 'lieux', g: 'annexes', t: 'Tous les lieux', h: `
-${tab(['Famille', 'Circuits'], ['ferraille', 'arene', 'quartier', 'f1', 'legende', 'rallye', 'raid', 'cote', 'mini', 'kart', 'elec', 'piege'].map((k) => [CATS[k], fam(k)]).concat([['Réservés à leur jeu', fam('jeu')]]))}` },
+${tab(['Famille', 'Circuits'], ['ferraille', 'arene', 'quartier', 'f1', 'legende', 'rallye', 'raid', 'cote', 'mini', 'kart', 'fourche', 'elec', 'piege'].map((k) => [CATS[k], fam(k)]).concat([['Réservés à leur jeu', fam('jeu')]]))}` },
 
   { id: 'questions', g: 'annexes', t: 'Une question ?', h: `
 ${dl([['Ça saccade, ou le téléphone chauffe', 'Options, Graphismes, [[Légers]]. Moins de voitures au départ aide aussi.'], ['Je ne vois rien dehors', 'Options, [[Affichage plein soleil]], et la luminosité du téléphone au maximum.'], ['C\'est trop dur', 'Options, Difficulté, [[Détendue]]. Puis « Tranquille » dans les réglages du mode.'], ['C\'est trop facile', 'L\'inverse, et la nitro au mérite.'], ['Je pars toujours en tête-à-queue', 'Lâche les gaz avant de tourner, et le frein dès que la voiture tourne.'], ['Je n\'ai plus d\'argent en carrière', 'La Petite série se gagne avec une voiture à 35 %. Au pire, le code <code>money</code>.'], ['La voiture n\'avance plus en endurance', 'Panne sèche. Appelle le stand, et rentre doucement.'], ['Le stand ne répond pas', 'C\'est le dernier tour : il est fermé. Ou bien l\'entrée est déjà passée, et l\'arrêt se fera au tour suivant.'], ['Un bouton est grisé', 'Il manque de l\'argent, de la place, ou ça n\'a pas de sens avec les autres réglages.'], ['Où sont passées mes améliorations ?', 'En chrono, choisis « Avec mes améliorations ». En carrière, elles restent sur l\'ancienne voiture quand tu en changes.'], ['Le copilote ne parle pas', 'Sur PC, le navigateur doit avoir une voix française. Sur Android, c\'est la synthèse vocale du téléphone.'], ['La manette ne marche pas', 'Appuie sur un de ses boutons, jeu ouvert : le navigateur attend ce geste pour la voir.'], ['Android refuse d\'installer la mise à jour', 'Elle doit venir du même endroit que la première. Enregistre ta partie dans un fichier avant de désinstaller quoi que ce soit.']])}` },

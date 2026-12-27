@@ -41,6 +41,11 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | Grand Prix | Course pure, sans armes, sur 82 circuits, avec ou sans qualifications. Pilotage seul : ni essence ni usure |
 | Championnat | Saison 2026, légendes, rallye, raid ou circuits courts, avec points et améliorations |
 | Contre-la-montre | 1 à 100 tours, fantôme du meilleur tour et de la meilleure course, analyse virage par virage, 1 à 8 joueurs à tour de rôle, championnat chrono |
+| Cent temps à battre | Sur chaque circuit, une échelle de cent temps ajustée à ta voiture. Le prochain à battre roule devant toi |
+| À travers les époques | Le même circuit en 1912, 1936, 1986 et 2026, chacun avec sa piste, sa voiture et son image |
+| Moments de légende | Dix-huit fins de course, prises là où tout se joue. Un objectif, et un exploit |
+| Vrai rallye | Six spéciales dans la journée, une seule voiture, et un mécano qui n'a que quelques minutes |
+| Court ou long ? | Des circuits où la route se sépare : la grande, sûre, ou la petite, plus courte et mal pavée |
 | Contre soi-même | Chaque tour bouclé reste en piste : ta propre voiture, bien solide, refait ton chemin en boucle. Trois vies |
 | Endurance | Météo changeante, pneus, essence et arrêts aux stands |
 | Course de côte | Cinq montagnes, du bas en haut, un seul passage. Neuf temps déjà affichés à battre |
@@ -256,6 +261,30 @@ Une caméra de plus, au choix avant la course, dans les options ou avec V : de t
 
 Avant un chrono, un Grand Prix, une course libre ou une partie à plusieurs, le boost peut être interdit à tout le monde. Les temps faits sans boost ont leurs propres records et fantômes.
 
+## Pilotage poussé et modes à histoire
+
+Quatre options, éteintes au départ, pour le Grand Prix, le championnat, l'endurance et le combat libre. Elles valent pour tout le monde :
+
+- **Départ à doser** : accélère pile au vert et la voiture bondit, trop tôt et les roues patinent
+- **Mettre la pression** : un rival collé quelques secondes finit par rater son freinage
+- **Dégâts précis** : pneu crevé, moteur touché, aileron cassé, selon l'endroit du choc
+- **Trois réglages** : pneus, appui et boîte, avec le temps au tour estimé et l'avis du mécano
+
+Au chrono, un **entraîneur** écrit ou parlé donne un conseil avant chaque virage qui coûte, et le **tour idéal** assemble tes meilleurs morceaux de tour en un fantôme. Une **vue du pilote**, au ras du capot, s'ajoute aux caméras.
+
+![Vue du pilote](docs/aide-pilote.jpg)
+![1912](docs/aide-epoques.jpg)
+![L'assistance du rallye](docs/aide-assistance.jpg)
+![Court ou long ?](docs/aide-fourche.jpg)
+
+## Carnet de bord et trophées
+
+Chaque voiture du garage prend de l'expérience en roulant : dix niveaux, et cinq talents à choisir pour de bon. Son carnet garde ses kilomètres, ses victoires et ses souvenirs.
+
+116 succès et trois défis par circuit avancent tout seuls dans tous les modes. Ils paient des primes et ouvrent six décorations.
+
+![Trophées](docs/aide-trophees.jpg)
+
 ## Confort
 
 - **Vibrations** : un frémissement plus serré quand la voiture part en glisse, deux coups secs pour un tour en avance, une note longue pour un tour en retard, et un cœur qui bat de plus en plus vite quand la police approche. Le téléphone ou la manette. « Sentir », dans les options, les fait essayer
@@ -352,7 +381,7 @@ L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-too
 
 `docs/dossier-jeux-de-voitures.html` : 815 jeux de voitures comparés au nôtre, un index de 4 463 titres, 112 idées à trier et le projet de mode poursuite.
 
-`docs/idees-le-point.html` : les mêmes idées et 20 autres après la version 4.5, avec en vert les 61 déjà faites. Les deux pages s'ouvrent dans un navigateur, sans serveur.
+`docs/idees-le-point.html` : les mêmes idées et 20 autres après la version 4.5, avec en vert celles qui sont déjà faites. Les deux pages s'ouvrent dans un navigateur, sans serveur.
 
 ## Crédits
 

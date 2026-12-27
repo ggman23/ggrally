@@ -6,19 +6,14 @@ import { placeById } from './data/places.js';
 import { adversaires } from './pilotage.js';
 import { lapTime } from './ai.js';
 import { cleanDg } from './finesse.js';
+import { RALLYES } from './data/rallyes.js';
+export { RALLYES };
 
 // ce que donne chaque monte, sol par sol : bitume, terre, neige, glace, boue ; puis le hors-piste et la vitesse de pointe
 export const PNEUS = { route: ['Route', 'Rapides sur le bitume sec, perdus ailleurs.', [1.07, 0.95, 0.85, 0.78, 0.84], -0.15, 1.02], mixte: ['Mixtes', 'Bons partout, parfaits nulle part.', [1, 1, 1, 1, 1], 0, 1], crampons: ['Crampons', 'Pour la terre grasse, la neige et la glace. Lents et bruyants sur la route.', [0.92, 1.015, 1.09, 1.16, 1.08], 0.2, 0.965] };
 const SOLS = { 8: 1, 9: 1, 10: 2, 11: 3, 12: 4 }, memo = new WeakMap();
 // de quoi une spéciale est faite : part de chaque sol
 export function sols(T) { let L = memo.get(T); if (L) return L; L = [0, 0, 0, 0, 0]; for (let i = 0; i < T.n; i++) L[SOLS[T.rs[i]] ?? 0] += 1 / T.n; memo.set(T, L); return L; }
-const R = (id, nom, txt, S, ciels, prime) => ({ id, nom, txt, S: S.map((q) => (q.endsWith('-') ? [q.slice(0, -1), true] : [q, false])), ciels, prime });
-export const RALLYES = [
-  R('bois', 'Rallye des Grands Bois', 'De la terre, des sapins, des bosses qu\'on ne voit pas venir.', ['finlande', 'galles', 'safari', 'galles-', 'finlande-', 'safari-'], ['sec', 'sec', 'pluie', 'averses', 'brume'], 9000),
-  R('cols', 'Rallye des Cols', 'Du goudron en bas, du verglas en haut, et des pneus à choisir pour les deux.', ['vignes', 'mille', 'lacets', 'mille-', 'vignes-', 'lacets-'], ['sec', 'sec', 'pluie', 'brume'], 10000),
-  R('froid', 'Rallye du Grand Froid', 'Neige, glace, et la nuit à quatre heures de l\'après-midi.', ['suede', 'lac', 'lacets', 'lac-', 'suede-', 'lacets-'], ['sec', 'brume', 'sec', 'averses'], 11000),
-  R('tour', 'Le Grand Tour', 'Six pays dans la même journée. On ne demande pas comment.', ['vignes', 'galles', 'safari', 'lacets', 'finlande', 'suede'], ['sec', 'averses', 'pluie', 'brume'], 13000),
-];
 export const rallyeById = (id) => RALLYES.find((r) => r.id === id);
 export const NB = 6, DEPARTS = ['8 h 10', '9 h 35', '11 h 50', '14 h 20', '17 h 45', '20 h 30'];
 // minutes laissées au mécano après chaque spéciale : au bord de la route, ou au parc

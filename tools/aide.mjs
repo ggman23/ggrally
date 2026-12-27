@@ -9,7 +9,7 @@ import { CHAPITRES, GROUPES, mettre } from '../js/data/aide.js';
 import { VERSION } from '../js/version.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright'), R = new URL('..', import.meta.url).pathname, b64 = (f) => readFileSync(R + f).toString('base64');
-const FICHIER = { pont: 'pont-echangeur', soi: 'contre-soi', gp: 'monaco', relais: 'voyage-relais', etape: 'voyage-etape', cuisine: 'miniature-cuisine', ville: 'pays-ville', pays: 'pays-carte', garage: 'mon-garage', editeur: 'editeur-ponts', ...Object.fromEntries(['accueil', 'touches', 'reglages', 'carriere', 'chrono', 'stand', 'combat', 'couverture', 'bandeau'].map((k) => [k, 'aide-' + k])) };
+const FICHIER = { pont: 'pont-echangeur', soi: 'contre-soi', gp: 'monaco', relais: 'voyage-relais', etape: 'voyage-etape', cuisine: 'miniature-cuisine', ville: 'pays-ville', pays: 'pays-carte', garage: 'mon-garage', editeur: 'editeur-ponts', ...Object.fromEntries(['accueil', 'touches', 'reglages', 'carriere', 'chrono', 'stand', 'combat', 'couverture', 'bandeau', 'pilote', 'pneu', 'cent', 'epoques', 'moments', 'assistance', 'fourche', 'carnet', 'trophees'].map((k) => [k, 'aide-' + k])) };
 // repères de l'écran de course : [x %, y %, nom, ce que c'est]
 const REPERES = [
   ['stand', 'Au téléphone, en endurance.', [

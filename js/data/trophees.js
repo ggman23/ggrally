@@ -11,7 +11,7 @@ import { nbPermis } from '../ecole.js';
 import { totalEtoiles } from '../missions.js';
 import { etatMonde } from '../balade.js';
 import { VOYAGES } from '../etapes.js';
-import { RALLYES } from '../rallye.js';
+import { RALLYES } from './rallyes.js';
 import { niveauDe } from '../carnet.js';
 import { rankOf } from '../career.js';
 import { placesOf } from './places.js';
