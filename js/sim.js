@@ -11,7 +11,6 @@ import { Balade } from './balade.js';
 import { Vie, heurter, dist } from './vie.js';
 import { ailleurs, ETAGE } from './ouvrages.js';
 
-const G = 32;
 const CIRC = [-1, 0, 1];               // trois cercles par voiture
 const SURFACE = [
   { v: 1, g: 1 },                      // asphalte
@@ -57,7 +56,7 @@ export class Race {
     if (this.pure || this.soft || (this.derby || opts.rules) && !opts.bonus) this.pickups = [];
     if (this.derby || opts.rules) { let k = 0; for (const p of this.pickups) { if (p.kind === 'cash') p.kind = ['fix', 'nitro', 'ammo'][k++ % 3]; if (this.unarmed && p.kind === 'ammo') p.kind = k++ % 2 ? 'fix' : 'nitro'; } }
     this.heatAt = this.derby ? opts.heatAt ?? 180 : Infinity; this.count = entrants.filter((e) => !e.npc).length;
-    this.rubber = opts.rubber ?? 1;
+    this.rubber = opts.rubber ?? 1; this.g = 32; this.triche = null;
     this.assist = opts.assist ?? 0; this.heat = opts.heat ?? 1; // acharnement sur le joueur
     this.cars = entrants.map((e, i) => this.makeCar(e, i));
     this.player = this.cars.find((c) => c.isPlayer) || null;
@@ -71,13 +70,13 @@ export class Race {
   }
 
   makeCar(e, i) {
-    const st = e.stats, g = e.s0 !== undefined ? this.track.at(((e.s0 % this.track.len) + this.track.len) % this.track.len, e.o0 || 0) : e.at ? { i: this.track.nearestIdx(e.at.x, e.at.y), ...e.at } : this.derby ? this.ring(e.slot ?? i) : this.track.grid(e.slot ?? i), gs = this.track.big ? 8 + (e.slot ?? i) * 6.6 : 7 + (e.slot ?? i) * 5.2;
+    const st = e.stats, ech = e.ech || 1, lg = e.car.len * ech, la = e.car.wid * ech, g = e.s0 !== undefined ? this.track.at(((e.s0 % this.track.len) + this.track.len) % this.track.len, e.o0 || 0) : e.at ? { i: this.track.nearestIdx(e.at.x, e.at.y), ...e.at } : this.derby ? this.ring(e.slot ?? i) : this.track.grid(e.slot ?? i), gs = this.track.big ? 8 + (e.slot ?? i) * 6.6 : 7 + (e.slot ?? i) * 5.2;
     const c = {
       ...e, id: i, st, x: g.x, y: g.y, a: g.a, px: g.x, py: g.y, pa: g.a, vx: 0, vy: 0, w: 0, spin: 0,
       z: 0, vz: 0, air: false, pz: 0, i: g.i, prog: -gs, base: -gs, lap: 0, el: 0, gm: 1, aff: Math.max(e.car.off || 0, e.stats?.off || 0), hist: new Float32Array(512), hk: 0, laps: [], draft: 0, pos: i + 1,
       hpMax: st.hp * (this.derby ? 2.4 + this.count * 0.06 : 1) * (e.life ?? 1), hp: st.hp * (this.derby ? 2.4 + this.count * 0.06 : e.health ?? 1) * (e.life ?? 1), nitro: 60, ammo: 100, mines: e.mines || 0, spikes: !!e.spikes,
       fuel: !!e.fuel, kit: !!e.kit, cd: 0, mineCd: 0, hitCd: 0, dead: false, finished: false, finishTime: 0,
-      len: e.car.len, wid: e.car.wid, r: e.car.wid * 0.5, off: (e.car.len - e.car.wid) * 0.5,
+      ech, len: lg, wid: la, r: la * 0.5, off: (lg - la) * 0.5,
       ctl: { steer: 0, gas: 0, brake: 0, fire: false, turbo: false, mine: false },
       kills: 0, cash: 0, lapStart: 0, bestLap: Infinity, dmgDealt: 0, dmgTaken: 0, lastHitBy: null, lastHitT: -9,
       vf: 0, vl: 0, surf: 0, boosting: false, slip: 0, muzzle: 0, wrong: 0, resetT: 0, topSpeed: 0, barrel: 0,
@@ -117,6 +116,7 @@ export class Race {
       else if (!c.isPlayer || c.finished || c.auto) (c.brain || (this.derby ? hunt : drive))(this, c, dt);
       this.stepCar(c, dt);
     }
+    if (this.triche && this.player) { const P = this.player, t = this.triche; if (t.nitro) P.nitro = 100; if (t.munitions) { P.ammo = 100; if (this.special) P.mines = Math.max(P.mines, 3); } if (t.invincible && !P.dead) P.hp = Math.max(P.hp, 1); }
     if (live) {
       if (this.endu) this.endu.step(dt); if (this.vie) this.vie.step(dt);
       if (this.time > this.heatAt) this.overheat(dt);
@@ -205,7 +205,7 @@ export class Race {
       if (g > 0) c.vzr = Math.max(0, vf * 0.27);
     }
     if (c.air) {
-      c.z += c.vz * dt; c.vz -= G * dt;
+      c.z += c.vz * dt; c.vz -= this.g * dt;
       if (c.z <= g) { this.emit('land', { car: c, x: c.x, y: c.y, v: -c.vz }); c.z = g; c.vz = 0; c.air = false; }
     }
 
@@ -281,7 +281,7 @@ export class Race {
       const A = C[i], B = C[j];
       if (A.out || B.out || A.trou > 0 || B.trou > 0 || Math.abs(A.z - B.z) > 1.2 || ailleurs(A, B) || A.pit || B.pit) continue;
       const dx = B.x - A.x, dy = B.y - A.y;
-      if (dx * dx + dy * dy > 40) continue;
+      if (dx * dx + dy * dy > Math.max(40, ((A.len + B.len) * 0.5 + 0.6) ** 2)) continue;
       const ca = Math.cos(A.a), sa = Math.sin(A.a), cb = Math.cos(B.a), sb = Math.sin(B.a), rr = A.r + B.r;
       let best = 0, nx = 0, ny = 0, cx = 0, cy = 0;
       for (const p of CIRC) for (const q of CIRC) {
@@ -306,13 +306,15 @@ export class Race {
         const fa = ca * nx + sa * ny, fb = -(cb * nx + sb * ny); // qui frappe avec l'avant ?
         const base = (v - 4.5) * (this.derby ? 1.15 : 0.62);
         const give = (X, f) => (f > 0.6 ? (X.spikes ? 2.6 : X.ram > 0 ? 2.4 : 1.25) : 0.8) * Math.sqrt(X.st.mass);
-        if (!B.dead) this.damage(B, base * give(A, fa) * (fb > 0.6 ? 0.8 : 1) * (B.ram > 0 ? 0.25 : 1), A.dead ? null : A, 'choc');
-        if (!A.dead) this.damage(A, base * give(B, fb) * (fa > 0.6 ? 0.55 : 1) * (A.ram > 0 ? 0.25 : 1), B.dead ? null : B, 'choc');
+        if (!B.dead) this.damage(B, base * give(A, fa) * (fb > 0.6 ? 0.8 : 1) * (B.ram > 0 ? 0.25 : 1), A.dead ? null : A, 'choc', cx, cy);
+        if (!A.dead) this.damage(A, base * give(B, fb) * (fa > 0.6 ? 0.55 : 1) * (A.ram > 0 ? 0.25 : 1), B.dead ? null : B, 'choc', cx, cy);
       }
     }
   }
 
-  damage(c, d, by, how) {
+  // x, y : le point touché, quand il compte (monstres blindés)
+  damage(c, d, by, how, x, y) {
+    if (c.blinde && !c.dead && d > 0) d = c.blinde(d, how, x, y, by);
     if (c.dead || c.finished || c.out || d <= 0 || (by && by !== c && this.friends(c, by))) return; if (this.soft) { this.emit('hurt', { car: c, d: d * 0.3, by, how }); return; }
     // en course pure la tôle ne tue pas ; en endurance elle s'abîme et se répare aux stands
     if (this.pure) { if (this.endu) c.hp = Math.max(c.hpMax * 0.12, c.hp - d * 0.5); this.emit('hurt', { car: c, d: d * 0.4, by, how }); return; }
@@ -328,10 +330,10 @@ export class Race {
   overheat(dt) { if (!this.hot) { this.hot = true; this.emit('overheat'); } const f = 0.011 + (this.time - this.heatAt) * 0.0003; for (const c of this.racers) { if (c.dead || c.finished) continue; c.hp -= c.hpMax * f * dt; if (c.hp <= 0) { this.wreck(c); if (this.racers.filter((o) => !o.dead).length < 2) break; } } }
 
   wreck(c) {
-    if (c.dead || this.rules?.sauver?.(c)) return; if (this.derby && !c.npc && !this.racers.some((o) => o !== c && !o.dead)) { c.hp = Math.max(1, c.hp); return; } // il en reste toujours un
+    if (c.dead || this.rules?.sauver?.(c)) return; if (c.isPlayer && this.triche?.invincible) { c.hp = Math.max(1, c.hp); return; } if (this.derby && !c.npc && !this.racers.some((o) => o !== c && !o.dead)) { c.hp = Math.max(1, c.hp); return; } // il en reste toujours un
     c.dead = true; c.hp = 0; c.deadT = this.time;
     const by = c.lastHitBy && this.time - c.lastHitT < 6 ? c.lastHitBy : null;
-    if (by) by.kills++;
+    if (by && c.npc !== 'neveu' && c.npc !== 'boss') by.kills++;
     this.emit('wreck', { car: c, by, x: c.x, y: c.y });
     for (const o of this.cars) if (o !== c && !o.out) this.blast(o, c.x, c.y, 6, 14, null, c.el);
   }
@@ -353,7 +355,7 @@ export class Race {
   fire(c) {
     if (this.unarmed) return;
     if (c.cd > 0 || c.ammo <= 0) { if (c.ammo <= 0 && c.cd <= 0 && c.isPlayer) { c.cd = 0.3; this.emit('empty', { car: c }); } return; }
-    c.cd = 1 / c.st.gunRate; c.ammo = Math.max(0, c.ammo - 1);
+    c.cd = 1 / c.st.gunRate; c.shots = (c.shots || 0) + 1; c.ammo = Math.max(0, c.ammo - 1);
     c.barrel ^= 1; c.muzzle = 1;
     const side = c.st.gun === 0 || c.st.gun === 3 ? 0 : (c.barrel ? 0.45 : -0.45);
     const a = c.a + (this.R() - 0.5) * 0.035, ca = Math.cos(c.a), sa = Math.sin(c.a);
@@ -376,7 +378,7 @@ export class Race {
           const ca = Math.cos(c.a), sa = Math.sin(c.a);
           for (const o of CIRC) if ((b.x - c.x - ca * c.off * o) ** 2 + (b.y - c.y - sa * c.off * o) ** 2 < (c.r + 0.15) ** 2) {
             gone = true; this.emit('bullethit', { x: b.x, y: b.y, el: b.el, car: c, by: b.by });
-            this.damage(c, b.d * (0.85 + this.R() * 0.3), b.by, 'balle'); break;
+            this.damage(c, b.d * (0.85 + this.R() * 0.3), b.by, 'balle', b.x, b.y); break;
           }
           if (gone) break;
         }
@@ -397,7 +399,7 @@ export class Race {
       this.emit('boom', { x: m.x, y: m.y, el: m.el, big: false });
       for (const c of this.cars) {
         if (c.out) continue; const f = this.blast(c, m.x, m.y, 6.5, 17, m.by, m.el);
-        if (f) { this.damage(c, 36 * f, m.by, 'mine'); }
+        if (f) { this.damage(c, 36 * f, m.by, 'mine', m.x, m.y); }
       }
     }
   }
@@ -453,7 +455,7 @@ export class Race {
   targetFor(c, range = 48, tol = 0.075) {
     let best = null, bd = range;
     for (const o of this.cars) {
-      if (o === c || o.dead || o.out || o.npc === 'trafic' || this.friends(o, c) || this.separe(o, c)) continue;
+      if (o === c || o.dead || o.out || o.npc === 'trafic' || (o.npc === 'neveu' && !c.isPlayer) || this.friends(o, c) || this.separe(o, c)) continue;
       const dx = o.x - c.x, dy = o.y - c.y, d = Math.hypot(dx, dy);
       if (d > bd || (this.smokes.length && this.smoked(o.x, o.y, o.el))) continue;
       const e = Math.abs(wrapAngle(Math.atan2(dy, dx) - c.a));

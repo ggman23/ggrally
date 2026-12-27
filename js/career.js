@@ -5,6 +5,7 @@ import { DRIVERS, BOSS } from './data/drivers.js';
 import { TRACKS } from './data/tracks.js';
 import { cleanLook } from './atelier.js';
 import { tirage } from './vie.js';
+import { neuves, cleanAff, engager, solder, MONSTRES } from './affaires.js';
 
 export const TIERS = {
   1: { name: 'Petite série', prize: [900, 560, 360, 180, 90, 0], pts: [5, 3, 2, 1, 0, 0], unit: 45, kill: 250, need: 0 },
@@ -18,7 +19,7 @@ export function newCareer(p = {}) {
     v: 1, t: Date.now(), name: p.name || 'Pilote', color: p.color || '#d9280f', color2: p.color2 || '#f3efe6', pattern: p.pattern || 'bandes', num: p.num ?? 9,
     cash: 350, car: 'puce', up: { engine: 0, tires: 0, armor: 0, gun: 0 }, health: 1, items: { mines: 0, spikes: false, fuel: false, kit: false, arme: 'mine', armes: {} },
     pts: 0, round: 0, seed: (Math.random() * 1e9) | 0, rivals: Object.fromEntries(DRIVERS.map((d) => [d.id, Math.round(d.pts * PTS)])),
-    stats: { races: 0, wins: 0, kills: 0, earned: 0, wrecked: 0 }, best: {}, champion: 0, level: 0, seen: {},
+    stats: { races: 0, wins: 0, kills: 0, earned: 0, wrecked: 0 }, best: {}, champion: 0, level: 0, seen: {}, aff: neuves(),
   };
 }
 // Décoration de la voiture : jante, néon, plaque et autocollants. Couleurs et numéro restent dans la carrière.
@@ -34,7 +35,7 @@ export function sanitize(c) {
   for (const k of ['color', 'color2']) if (!/^#[0-9a-f]{6}$/i.test(o[k])) o[k] = n[k];
   if (o.look && typeof o.look === 'object') o.look = decor(o.look); else delete o.look;
   const I = o.items; I.mines = clamp(I.mines | 0, 0, 8); if (!ARMOIRE[I.arme]) I.arme = 'mine'; I.armes = Object.fromEntries(Object.entries(I.armes && typeof I.armes === 'object' ? I.armes : {}).filter(([k]) => ARMOIRE[k] && k !== 'mine').map(([k, v]) => [k, clamp(v | 0, 0, 8)]));
-  return o;
+  o.aff = cleanAff(o.aff); return o;
 }
 
 export function standings(c) {
@@ -101,27 +102,32 @@ export const chooseArm = (c, k) => { if (!ARMOIRE[k]) return false; c.items.arme
 export function mySetup(c) {
   const car = carById(c.car); return { isPlayer: true, did: 'me', name: c.name, color: c.color, color2: c.color2, pattern: c.pattern, num: c.num, look: c.look, car, up: { ...c.up }, stats: carStats(car, c.up), health: Math.max(0.35, c.health), mines: charges(c), arme: c.items.arme || 'mine', spikes: c.items.spikes, fuel: c.items.fuel, kit: c.items.kit, skill: 0.9, aggr: 0.6 };
 }
-export function entrants(c, offer) {
+// `nu` : la grille telle que les parieurs la voient, sans sabotage ni neveux
+export function entrants(c, offer, nu = false) {
+  if (offer.boss) { const M = MONSTRES[offer.boss], k = 1 + 0.25 * c.level, st = carStats(M.car), v = 1 + 0.03 * c.level; return [{ did: offer.boss, npc: 'boss', boss: offer.boss, name: M.nom, color: M.color, color2: M.color2, pattern: 'uni', num: 0, car: M.car, up: {}, stats: { ...st, vmax: st.vmax * v, acc: st.acc * v, grip: st.grip * v, hp: M.hp * k }, skill: 0.92, aggr: 0.2, mines: 0, slot: 0 }, { ...mySetup(c), slot: 4 }]; }
   const R = rng(c.seed + c.round * 31 + offer.tier * 7), L = offer.duel ? [{ did: 'boss', name: BOSS.name, color: BOSS.color, color2: '#ffb000', pattern: 'rivets', num: 0, car: BOSS_CAR, up: { engine: 2 + c.level, tires: 2 + c.level, armor: Math.min(4, c.level), gun: 3 }, stats: carStats(BOSS_CAR, { engine: c.level, tires: c.level, armor: c.level, gun: 3 }), skill: 1, aggr: 1, mines: 6, spikes: true }] : offer.rivals.map((id, i) => rivalSetup(id, offer.tier, c, i, R));
-  L.push(mySetup(c)); return L.map((e, i) => ({ ...e, slot: i }));
+  L.push(mySetup(c)); const G = L.map((e, i) => ({ ...e, slot: i })); return nu ? G : engager(c, offer, G);
 }
 // Les rivaux ménagent un peu les débutants.
-export const heatOf = (c, o) => (o.duel ? 1 : clamp({ 1: 0.32, 2: 0.6, 3: 0.8 }[o.tier] + c.round * 0.025 + c.level * 0.2, 0, 1));
+export const heatOf = (c, o) => (o.duel ? 1 : clamp({ 1: 0.32, 2: 0.6, 3: 0.8 }[o.tier] + (o.boss ? 0.3 : c.round * 0.025) + c.level * 0.2, 0, 1));
+// Réglages de la course elle-même, monstres compris
+export const reglages = (o) => (o.boss ? { bonus: true, rubber: 0, rules: { goal: 'boss', boss: { tours: o.laps } } } : {});
 // Piste vivante, au choix du joueur : heure, ciel et piste changent, la prime monte. Rien d'autre ne bouge.
 export const VIF = 0.3;
-export const vifDe = (c, o) => (c.vif && !o.duel ? tirage(c.seed + c.round * 31 + o.tier) : null);
+export const vifDe = (c, o) => (c.vif && !o.duel && !o.boss ? tirage(c.seed + c.round * 31 + o.tier) : null);
 export const duelOffer = () => ({ duel: true, tier: 3, track: 'bastion', reverse: false, laps: 5, rivals: ['boss'], contract: null });
 
 // Applique le résultat d'une course ; renvoie le détail des gains.
 export function applyResult(c, offer, race) {
-  const T = TIERS[offer.tier], me = race.player, place = me.pos, won = place === 1 && !me.dead, out = { place, dead: me.dead, lines: [], pts: 0, total: 0, won };
+  const T = TIERS[offer.tier], me = race.player, won = offer.boss ? !!race.rules?.done?.win && !me.dead : me.pos === 1 && !me.dead, place = offer.boss ? (won ? 1 : 2) : me.pos, out = { place, dead: me.dead, lines: [], pts: 0, total: 0, won };
   const add = (label, v) => { if (v) { out.lines.push([label, v]); out.total += v; } };
   if (offer.duel) { if (won) add('Bourse du champion', 60000 + 40000 * c.level); }
-  else { if (!me.dead) { add(`Prime de ${place === 1 ? 'victoire' : place + 'e place'}`, T.prize[place - 1] || 0); if (offer.vif) add('Piste vivante', Math.round(((T.prize[place - 1] || 0) * VIF) / 10) * 10); out.pts = T.pts[place - 1] || 0; } add(`Démolitions (${me.kills})`, me.kills * T.kill); }
+  else if (!offer.boss) { if (!me.dead) { add(`Prime de ${place === 1 ? 'victoire' : place + 'e place'}`, T.prize[place - 1] || 0); if (offer.vif) add('Piste vivante', Math.round(((T.prize[place - 1] || 0) * VIF) / 10) * 10); out.pts = T.pts[place - 1] || 0; } add(`Démolitions (${me.kills})`, me.kills * T.kill); }
   add('Billets ramassés', me.cash);
   if (offer.contract) { out.contract = { ...offer.contract, ok: contractDone(offer.contract, me, race) }; if (out.contract.ok) add('Contrat rempli', offer.contract.pay); }
-  c.cash += out.total; c.pts += out.pts; c.health = me.dead ? 0 : clamp(me.hp / me.hpMax, 0, 1); ranger(c, c.items.arme || 'mine', me.mines); c.items = { ...c.items, spikes: false, fuel: false, kit: false };
-  c.stats.races++; c.stats.kills += me.kills; c.stats.earned += out.total; if (won) c.stats.wins++; if (me.dead) c.stats.wrecked++;
+  solder(c, offer, race, out, add);
+  c.cash = Math.max(0, c.cash + out.total); c.pts += out.pts; c.health = me.dead ? 0 : clamp(me.hp / me.hpMax, 0, 1); ranger(c, c.items.arme || 'mine', race.triche?.munitions ? race.triche.m0 : me.mines); c.items = { ...c.items, spikes: false, fuel: false, kit: false };
+  c.stats.races++; c.stats.kills += me.kills; c.stats.earned += Math.max(0, out.total); if (won) c.stats.wins++; if (me.dead) c.stats.wrecked++;
   const bk = offer.track + (offer.reverse ? '-inv' : ''); if (me.bestLap < Infinity && (!c.best[bk] || me.bestLap < c.best[bk])) { c.best[bk] = me.bestLap; out.record = me.bestLap; }
   // les autres pilotes marquent aussi, sur la piste ou ailleurs
   const R = rng(c.seed + c.round * 101); for (const d of DRIVERS) { const k = race.cars.find((q) => q.did === d.id); if (k) c.rivals[d.id] += k.dead ? 0 : Math.round((T.pts[k.pos - 1] || 0) * 0.7); else if (R() < 0.55) c.rivals[d.id] += R.int(0, Math.round(1 + d.skill * 3)); }

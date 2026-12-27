@@ -6,6 +6,7 @@ import { Police, Traffic, Runner, Streets, clear } from './cops.js';
 import { Foot, Quilles, Adresse } from './games.js';
 import { Lecon } from './lecon.js';
 import { Doubles } from './doubles.js';
+import { Monstre } from './monstres.js';
 
 const mmss = (t) => { t = Math.max(0, t); return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; };
 export const WHY = { arrete: 'Arrêté', bombe: 'Explosé avec la bombe', lent: 'Trop lent, boum', temps: 'Temps écoulé', dernier: 'Éliminé', chasseur: 'Rattrapé par ton fantôme', soi: 'Rattrapé par toi-même', perdu: 'Perdu', casse: 'Colis en miettes' };
@@ -17,7 +18,7 @@ export class Rules {
     if (r.cars.some((c) => c.npc === 'trafic')) this.traffic = new Traffic(r, { contre: o.contre });
     if (r.cars.some((c) => c.npc === 'police')) this.police = new Police(r, { lvl: 1, ...o.police });
     if (r.cars.some((c) => c.npc === 'fuyard')) this.runner = new Runner(r, r.cars.filter((c) => c.npc === 'fuyard'), o.lvl);
-    if (o.foot) this.game = new Foot(this, o.foot); if (o.quilles) this.game = new Quilles(this, o.quilles); if (o.adresse) this.game = new Adresse(this, o.adresse); if (o.lecon) this.game = new Lecon(this, o.lecon); this.heurts = 0;
+    if (o.foot) this.game = new Foot(this, o.foot); if (o.quilles) this.game = new Quilles(this, o.quilles); if (o.adresse) this.game = new Adresse(this, o.adresse); if (o.lecon) this.game = new Lecon(this, o.lecon); if (o.boss) this.monstre = new Monstre(this, o.boss); this.heurts = 0;
     const P = this.P, T = r.track, prof = P.ai.prof; let m = 0; for (let i = 0; i < T.n; i++) m += prof[i]; m /= T.n; this.avg = m;
     if (o.vmin) { this.vmin = Math.min(m * 0.56, P.st.vmax * 0.5); for (const c of r.racers) c.slow = 0; }
     if (this.goal === 'temps') { const n = clamp(Math.round(T.len / (T.big ? 520 : 150)), 2, 40); this.gates = Array.from({ length: n }, (_, k) => Math.floor(((k + 1) * T.n) / n) % T.n); this.g = 0; this.passed = 0; this.clock = this.seg(0, this.gates[0]) * 1.5 + 5; this.mark(); }
@@ -82,6 +83,7 @@ export class Rules {
   // duel à la distance : l'avance de l'un fait fondre la jauge de l'autre, de plus en plus vite
   go_duel(dt) { const r = this.r, P = this.P, V = this.rival; if (!V) return; if (V.dead) return this.end(true, 'Il n\'en reste rien', V.name); const g = P.prog - V.prog, d0 = r.track.big ? 14 : 9, k = clamp((Math.abs(g) - d0) / 50, 0, 1) * 0.055 * (1 + r.time / 50) * dt; this.gap = g; if (g > d0) this.jr = Math.max(0, this.jr - k); else if (g < -d0) this.jp = Math.max(0, this.jp - k); if (this.jr <= 0) this.end(true, 'Distancé !', `${V.name} a lâché prise en ${mmss(r.time)}`); else if (this.jp <= 0) this.end(false, 'Distancé', `${V.name} est trop loin devant`); }
   go_soi(dt) { this.soi.step(dt); }
+  go_boss(dt) { this.monstre.step(dt); }
   go_police() { if (this.r.time > this.o.dur) this.end(false, 'Il s\'est envolé', `${this.runner.k} arrestation${this.runner.k > 1 ? 's' : ''} sur ${this.runner.L.length}`); }
   stepRunner(dt) {
     const r = this.r, P = this.P, c = this.runner.cur; if (!c || c.out) { if (this.rt > 0 && (this.rt -= dt) <= 0) this.runner.next(); return; }
@@ -107,7 +109,7 @@ export class Rules {
 
   // éléments affichés à l'écran : texte, sous-texte, jauge, alerte
   hud() {
-    const r = this.r, L = [], P = this.P; if (this.game) L.push(this.game.hud());
+    const r = this.r, L = [], P = this.P; if (this.game) L.push(this.game.hud()); if (this.monstre) L.push(this.monstre.hud());
     if (this.goal === 'tenir') L.push({ t: mmss(Math.ceil(this.o.dur - r.time)), sub: this.mult > 1 ? `Tenir, gains ×${this.mult}` : 'Tenir', big: true });
     if (this.goal === 'temps') L.push({ t: this.clock.toFixed(1).replace('.', ','), sub: `${this.passed} passage${this.passed > 1 ? 's' : ''}`, warn: this.clock < 5, big: true });
     if (this.goal === 'semer') L.push(this.police.seen || !(this.police.saw > 2) ? { t: 'Sème-les', sub: 'Sors de leur vue' } : { t: `Hors de vue ${Math.max(0, 7 - this.police.unseen).toFixed(0)}`, sub: 'Reste caché', p: this.police.unseen / 7 });

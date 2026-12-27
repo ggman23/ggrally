@@ -91,7 +91,7 @@ export function drive(race, c, dt) {
     // armes
     if (!c.finished) {
       const tg = race.unarmed ? null : race.targetFor(c, 34 + 14 * skill);
-      if (tg && c.ammo > 0 && race.R() < (0.25 + 0.7 * c.aggr) * (tg === P ? race.heat : 1)) A.fireT = 0.15 + race.R() * 0.5 * c.aggr;
+      if (tg && c.ammo > 0 && race.R() < (0.25 + 0.7 * c.aggr) * (tg === P ? (c.vendetta ? 1.6 : race.heat) : 1)) A.fireT = 0.15 + race.R() * 0.5 * c.aggr;
       ctl.mine = false;
       if (c.arme && c.arme !== 'mine') ctl.mine = race.special && wantsSpecial(race, c);
       else if (race.special && c.mines > 0 && race.time > 8 && race.R() < 0.1 * c.aggr) {

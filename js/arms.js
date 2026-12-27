@@ -39,6 +39,7 @@ export function wantsSpecial(r, c) {
   if (k === 'mine' || k === 'huile' || k === 'fumee' || k === 'tourelle') return back > 0 && R() < 0.12 * (c.aggr ?? 0.5) + 0.02; if (k === 'onde') return close > 0 && R() < 0.1 * close; const t = ahead(r, c, k === 'harpon' ? 34 : k === 'belier' ? 16 : 60, k === 'belier' ? 0.2 : 0.3); return !!t && R() < 0.05 + 0.08 * (c.aggr ?? 0.5) * (t.isPlayer ? r.heat : 1);
 }
 
+const CIRC = [-1, 0, 1];
 export function stepArms(r, dt) {
   const T = r.track;
   for (const c of r.cars) {
@@ -48,10 +49,10 @@ export function stepArms(r, dt) {
     if (c.tur > 0) { c.tur -= dt; c.turCd = (c.turCd || 0) - dt; if (c.turCd <= 0 && !c.dead) { let b = null, bd = 42; for (const o of r.cars) { if (o === c || o.dead || o.out || r.friends(o, c) || r.separe(o, c) || r.smoked(o.x, o.y, o.el)) continue; const dx = o.x - c.x, dy = o.y - c.y, d = Math.hypot(dx, dy); if (d < bd && dx * Math.cos(c.a) + dy * Math.sin(c.a) < 1) { b = o; bd = d; } } if (b) { c.turCd = 0.09; const a = Math.atan2(b.y + b.vy * bd / 140 - c.y, b.x + b.vx * bd / 140 - c.x) + (r.R() - 0.5) * 0.06, x = c.x + Math.cos(a) * 1.2, y = c.y + Math.sin(a) * 1.2; r.bullets.push({ x, y, px: x, py: y, vx: Math.cos(a) * 140, vy: Math.sin(a) * 140, t: 0.36, by: c, d: 2.1, z: 1.5 + c.z, i: c.i, el: c.el }); r.emit('shot', { car: c, x, y, a, back: true }); } } }
   }
   for (let i = r.missiles.length - 1; i >= 0; i--) {
-    const m = r.missiles[i]; m.t -= dt; m.v = Math.min(m.v + 60 * dt, 92); if (m.o && (m.o.dead || m.o.out || r.separe(m.o, m) || r.smoked(m.o.x, m.o.y, m.o.el))) m.o = null; m.px = m.x; m.py = m.y;
-    if (m.o) { const e = wrapAngle(Math.atan2(m.o.y + m.o.vy * 0.12 - m.y, m.o.x + m.o.vx * 0.12 - m.x) - m.a); m.a += clamp(e, -3.1 * dt, 3.1 * dt); }
-    m.x += Math.cos(m.a) * m.v * dt; m.y += Math.sin(m.a) * m.v * dt; if (T.el) r.suivre(m); let hit = m.t <= 0 || r.mur(m) > 0.6; if (!hit) for (const c of r.cars) if (c !== m.by && !c.out && !c.dead && !ailleurs(c, m) && (c.x - m.x) ** 2 + (c.y - m.y) ** 2 < (c.r + 0.9) ** 2 + 1) { hit = true; break; }
-    if (hit) { r.missiles.splice(i, 1); r.emit('boom', { x: m.x, y: m.y, el: m.el, big: false }); for (const c of r.cars) { if (c.out) continue; const f = r.blast(c, m.x, m.y, 6, 13, m.by, m.el); if (f) r.damage(c, (c === m.by ? 8 : 32) * f, m.by, 'missile'); } }
+    const m = r.missiles[i]; m.t -= dt; m.v = Math.min(m.v + 60 * dt, m.vm || 92); if (m.o && (m.o.dead || m.o.out || r.separe(m.o, m) || r.smoked(m.o.x, m.o.y, m.o.el))) m.o = null; m.px = m.x; m.py = m.y;
+    if (m.o) { const e = wrapAngle(Math.atan2(m.o.y + m.o.vy * 0.12 - m.y, m.o.x + m.o.vx * 0.12 - m.x) - m.a); m.a += clamp(e, -(m.tr || 3.1) * dt, (m.tr || 3.1) * dt); }
+    m.x += Math.cos(m.a) * m.v * dt; m.y += Math.sin(m.a) * m.v * dt; if (T.el) r.suivre(m); let hit = m.t <= 0 || r.mur(m) > 0.6; if (!hit) for (const c of r.cars) if (c !== m.by && !c.out && !c.dead && !ailleurs(c, m) && (c.lourd ? CIRC.some((o) => (m.x - c.x - Math.cos(c.a) * c.off * o) ** 2 + (m.y - c.y - Math.sin(c.a) * c.off * o) ** 2 < (c.r + 0.7) ** 2) : (c.x - m.x) ** 2 + (c.y - m.y) ** 2 < (c.r + 0.9) ** 2 + 1)) { hit = c; break; }
+    if (hit) { r.missiles.splice(i, 1); r.emit('boom', { x: m.x, y: m.y, el: m.el, big: false }); for (const c of r.cars) { if (c.out) continue; const f = r.blast(c, m.x, m.y, 6, 13, m.by, m.el); if (f || hit === c) r.damage(c, (c === m.by ? 8 : m.d || 32) * (c.lourd && hit === c ? 1 : f), m.by, 'missile', m.x, m.y); } }
   }
   for (let i = r.slicks.length - 1; i >= 0; i--) { const q = r.slicks[i]; q.t -= dt; if (q.own > 0) q.own -= dt; if (q.t <= 0) { r.slicks.splice(i, 1); continue; } for (const c of r.cars) if (!c.out && !c.air && !(c === q.by && q.own > 0) && !ailleurs(c, q) && (c.x - q.x) ** 2 + (c.y - q.y) ** 2 < q.r * q.r) { if (!(c.oil > 0) && Math.abs(c.vf) > 9) c.spin += (r.R() - 0.5) * 3.4; c.oil = 0.55; } }
   for (let i = r.smokes.length - 1; i >= 0; i--) { const q = r.smokes[i]; q.t -= dt; if (q.t <= 0) r.smokes.splice(i, 1); }

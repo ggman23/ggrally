@@ -28,9 +28,9 @@ export function rempli(c, { r, win, out = {}, l }) {
 export const bits = (n) => (n & 1) + ((n >> 1) & 1) + ((n >> 2) & 1);
 export const etoiles = (p, id) => p.missions[id] || 0;
 export const totalEtoiles = (p, r = null) => MISSIONS.reduce((s, m) => s + (r && m.r !== r ? 0 : bits(etoiles(p, m.id))), 0);
-export function ouverte(p, id) { const q = regionById(id); return !q.permis || obtenu(p, q.permis) || (q.permis !== 'super' && totalEtoiles(p) >= q.etoiles); }
-export function dispo(p, m) { return ouverte(p, m.r) && (!m.chef || totalEtoiles(p, m.r) >= m.chef); }
-export const ferme = (p, m) => { const q = regionById(m.r); return !ouverte(p, m.r) ? `${permisById(q.permis).nom}${q.permis === 'super' ? '' : ` ou ${q.etoiles} étoiles`}` : m.chef && totalEtoiles(p, m.r) < m.chef ? `${m.chef} étoiles dans la région` : ''; };
+export function ouverte(p, id) { const q = regionById(id); return !q.permis || p.passe || obtenu(p, q.permis) || (q.permis !== 'super' && totalEtoiles(p) >= q.etoiles); }
+export function dispo(p, m) { return ouverte(p, m.r) && (!m.chef || p.passe || totalEtoiles(p, m.r) >= m.chef); }
+export const ferme = (p, m) => { const q = regionById(m.r); return !ouverte(p, m.r) ? `${permisById(q.permis).nom}${q.permis === 'super' ? '' : ` ou ${q.etoiles} étoiles`}` : m.chef && !p.passe && totalEtoiles(p, m.r) < m.chef ? `${m.chef} étoiles dans la région` : ''; };
 // engins admis : ceux de la mission, puis tes voitures sous l'indice
 export const engins = (m) => [...m.cars, ...(m.max ? garageCars().filter((c) => indice(c) <= m.max).map((c) => c.id) : [])];
 export const PART = [0.4, 0.3, 0.3];

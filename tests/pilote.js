@@ -3,6 +3,7 @@ import { Lecon } from '../js/lecon.js';
 import { Adresse } from '../js/games.js';
 import { steerTo, Streets } from '../js/cops.js';
 import { drive } from '../js/ai.js';
+import { clamp, wrapAngle } from '../js/util.js';
 
 // va à un point par les rues ou le long de la piste, et s'y arrête
 function rejoindre(r, c, dt, q, arret) {
@@ -17,3 +18,8 @@ export function cerveau(r) {
   return null;
 }
 export const auto = (r) => { r.player.auto = true; const b = cerveau(r); if (b) r.player.brain = b; return r; };
+// chasseur de monstres : se cale derrière, du bon côté, et tire quand le défaut se montre
+export function chasseur(r, c, dt) {
+  const M = r.monstre, B = M.B, T = r.track; drive(r, c, dt); c.band = 1; const [u] = M.local(c.x, c.y), cote = M.id === 'mille' ? (M.reservoirs[1] > 0 ? 1 : -1) : 0, but = -B.len * 0.5 - 9; c.ai.laneT = clamp(T.offsetAt(B.i, B.x, B.y) + cote * 1.9 - r.line[c.i], -4, 4);
+  const vt = B.vf + clamp((but - u) * 0.9, -14, 14); if (u > but - 14 && u < 0 && c.vf > vt) { c.ctl.gas = 0; c.ctl.brake = clamp((c.vf - vt) / 6, 0, 1); } c.ctl.turbo = u < -30 && Math.abs(c.ctl.steer) < 0.3 && c.nitro > 10; const e = Math.abs(wrapAngle(Math.atan2(B.y - c.y, B.x - c.x) - c.a)); c.ctl.fire = u < 0 && u > -45 && e < 0.12 + 1.5 / Math.max(8, -u) && (M.id === 'mille' || M.ph === 'ouvert' || c.ammo > 70); c.ctl.mine = false;
+}
