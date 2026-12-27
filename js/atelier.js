@@ -6,7 +6,7 @@ import { MOTEURS, CURIEUX, PRIX, RAYON, POSTES, MOTIFS, AUTOCOLLANTS, ZONES, TEI
 import { ALL, FERRAILLE, racerById, raceStats, fightStats, kmhDe, setGarage } from './data/race.js';
 
 export const PLACES_GARAGE = 12, PLACES_STOCK = 40;
-const SANS_AILE = ['formula', 'formula80', 'moto', 'sidecar', 'torpedo', 'gp36'], pc = (v) => Math.round(v / 10) * 10, N = (v, d) => (Number.isFinite(v) ? v : d);
+const SANS_AILE = ['formula', 'formula80', 'moto', 'sidecar', 'torpedo', 'gp12', 'gp36'], pc = (v) => Math.round(v / 10) * 10, N = (v, d) => (Number.isFinite(v) ? v : d);
 const base = (m) => ALL.find((c) => c.id === m);
 // les karts se louent au karting : ils ne s'achètent pas, et n'ont ni pièces ni atelier
 export const EN_VENTE = ALL.filter((c) => c.cls !== 'kart');

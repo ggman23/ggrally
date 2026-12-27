@@ -12,6 +12,7 @@ import { lit, VIVRE } from './lit.js';
 import { makeEnv } from './env.js';
 import { Ouvrages } from './ouvrages.js';
 import { TON } from '../vision.js';
+import { vieillir, bord } from './epoque.js';
 
 const tick = () => new Promise((r) => setTimeout(r)), CELL = 32, TILE = 48, CH = 56;
 const ROAD = { asphalt: 0.86, dirt: 0.97, sand: 0.98, snow: 0.75, ice: 0.16, mud: 0.5 };
@@ -23,7 +24,7 @@ vec4 sol(vec2 p, float sl, out vec3 n1, out vec3 n2, out vec3 n3){ n1 = texture2
   float hNg = smoothstep(uNg.x, uNg.y, vWP.y + (n2.r-.5)*20. + (n3.g-.5)*7.); vec3 rock = uRk*(.55 + .9*n3.r*n2.r + .5*n3.g); g = mix(g, vec4(rock*rock*1.15, n3.r), smoothstep(uNg.z,uNg.z*2.1, sl + (n3.r-.5)*.8*uNg.z)); g = mix(g, vec4(vec3(.70,.77,.88)*(.8+.4*n3.r), .7), hNg*(1.-.82*smoothstep(uNg.z*1.2,uNg.z*2.4,sl))); g.rgb *= .78 + .5*n1.g; return g; }`;
 
 export class World2 extends World {
-  constructor(r, track, q, nuit = false, vif = null) { super(r, track, q); this.th = { ...(BIG[track.def.theme] || BIG.plaine) }; if (nuit && !(this.th.night > 0.5)) this.th = { ...this.th, ...NUIT }; this.noircir(nuit); this.vivre(vif, JOUR, NUIT); this.cells = new Map(); this.fixed = new Map(); this.pools = new Map(); this.tiles = new Map(); this.fx0 = this.fz0 = 1e9; this.fr = 0; }
+  constructor(r, track, q, nuit = false, vif = null) { super(r, track, q); this.th = { ...(BIG[track.def.theme] || BIG.plaine) }; if (track.def.epoque && track.def.epoque < 2000) this.th = vieillir(this.th, track.def.epoque); if (nuit && !(this.th.night > 0.5)) this.th = { ...this.th, ...NUIT }; this.noircir(nuit); this.vivre(vif, JOUR, NUIT); this.cells = new Map(); this.fixed = new Map(); this.pools = new Map(); this.tiles = new Map(); this.fx0 = this.fz0 = 1e9; this.fr = 0; }
   ao() {} aoBox() {}
 
   ambiance() {
@@ -121,14 +122,14 @@ export class World2 extends World {
   setGuide(prof, vmax) { const T = this.T, n = T.n, g = this.guide; for (let i = 0; i < n; i++) { const d = prof[i] - prof[(i + 7) % n]; g[i] = clamp01(d / 3.2 + (prof[i] < vmax * 0.55 ? 0.15 : 0)); } for (const [geo, c0, m, cols] of this.geoG) { const a = geo.attributes.aG; for (let c = 0; c <= m; c++) for (let j = 0; j < cols; j++) a.setX(c * cols + j, g[(c0 + c) % n]); a.needsUpdate = true; } const U = this.roadU; U.uGa.value.setRGB(...TON.FONCE); U.uGb.value.setRGB(...TON.LEVE); U.uGuide.value = 1; }
 
   // genre de barrière : [profil décalage/hauteur, couleurs, motif 0 uni 1 béton 2 blocs]
-  kind(i, s) { const { T, th } = this, st = T.def.style, c = T.cn[s][i]; if (T.mont) return this.vide(i, s) ? th.vide || 'rail' : th.wall; if (T.rally || st === 'desert') return th.wall; if (T.pit && T.pit.side === s) { const q = (i > T.n / 2 ? i - T.n : i) * T.ds; if (q > -84 && q < 38) return 'none'; } if (c > (st === 'ville' ? 0.62 : 0.5)) return 'block'; if (st === 'ville' || st === 'oval') return 'jersey'; if (st === 'mixte') return vnoise(i * 0.012, s * 7 + 3, T.seed) > 0.5 ? 'jersey' : 'rail'; return 'rail'; }
+  kind(i, s) { const { T, th } = this, st = T.def.style, c = T.cn[s][i]; if (T.mont) return this.vide(i, s) ? th.vide || 'rail' : th.wall; if (T.def.epoque < 1950) { if (T.pit && T.pit.side === s) { const q = (i > T.n / 2 ? i - T.n : i) * T.ds; if (q > -84 && q < 38) return 'none'; } return bord(T.def.epoque, c); } if (T.rally || st === 'desert') return th.wall; if (T.pit && T.pit.side === s) { const q = (i > T.n / 2 ? i - T.n : i) * T.ds; if (q > -84 && q < 38) return 'none'; } if (c > (st === 'ville' ? 0.62 : 0.5)) return 'block'; if (st === 'ville' || st === 'oval') return 'jersey'; if (st === 'mixte') return vnoise(i * 0.012, s * 7 + 3, T.seed) > 0.5 ? 'jersey' : 'rail'; return 'rail'; }
   // côté du vide : le terrain tombe derrière le bord
   vide(i, s) { const T = this.T, [x, y] = this.side(i, s, 9); return T.mont.alt(x, y) < T.el[i] - 1.2; }
   barrier(c0, m, el) {
     const { T, th, M, scene } = this, bk = th.bank || ['#5a4630', '#5f7434'], sn = '#f0f6fc', PR = {
       jersey: [[[0.02, 0], [0.22, 0.4], [0.3, 1], [0.55, 1.02], [0.62, 0.95], [0.86, 0]], ['#9f9b92', '#a8a49b', '#b7b3aa', '#a39f96', '#8d897f'], 1], block: [[[0, 0], [0, 0.98], [0.95, 0.98], [0.95, 0]], ['#d8d6d0', '#ece9e2', '#b9b7b0'], 2],
       rail: [[[0.1, 0.24], [0.02, 0.34], [0.1, 0.46], [0.02, 0.58], [0.1, 0.72], [0.02, 0.84], [0.1, 0.96], [0.18, 0.96], [0.18, 0.24]], ['#8f959b', '#c9cdd1', '#8f959b', '#c9cdd1', '#8f959b', '#c9cdd1', '#dfe2e4', '#7b8086'], 0], stone: [[[0, 0], [0.04, 0.92], [0.12, 1], [0.8, 1], [0.86, 0.9], [0.9, 0]], ['#7e7668', '#978d7c', '#a59b88', '#8d8372', '#6f675a'], 1],
-      bank: [[[-1.1, -0.04], [-0.3, 0.42], [0.35, 1.02], [1.1, 1.3], [2.2, 1.05], [3.6, -0.1]], [bk[0], bk[0], bk[1], bk[1], bk[1]], 0], snowbank: [[[-0.9, -0.04], [-0.2, 0.4], [0.4, 0.95], [1.2, 1.2], [2.2, 0.9], [3.4, -0.1]], ['#cfdceb', '#dfe9f4', sn, sn, sn], 0], dune: [[[-3.2, -0.05], [-1.2, 0.5], [0.6, 1.5], [2, 2.1], [4.5, 1.6], [8, -0.1]], ['#cba06c', '#d8b07c', '#e2bd88', '#d9b27e', '#c79e6c'], 0], none: [[], [], 0],
+      bank: [[[-1.1, -0.04], [-0.3, 0.42], [0.35, 1.02], [1.1, 1.3], [2.2, 1.05], [3.6, -0.1]], [bk[0], bk[0], bk[1], bk[1], bk[1]], 0], snowbank: [[[-0.9, -0.04], [-0.2, 0.4], [0.4, 0.95], [1.2, 1.2], [2.2, 0.9], [3.4, -0.1]], ['#cfdceb', '#dfe9f4', sn, sn, sn], 0], haie: [[[0, 0], [0.02, 0.7], [0.2, 1.02], [0.62, 1.08], [0.95, 0.78], [1, 0]], [(th.haie || ['#3f5a2c'])[0], (th.haie || ['#5d7c3a', '#5d7c3a'])[1], (th.haie || ['', '', '#486832'])[2], (th.haie || ['#5d7c3a', '#5d7c3a'])[1], (th.haie || ['#3f5a2c'])[0]], 0], paille: [[[0, 0], [0.01, 0.42], [0.05, 0.44], [0.05, 0.84], [0.85, 0.86], [0.88, 0]], ['#c9a24c', '#8f6d2c', '#d9b45c', '#e3c272', '#b38f40'], 0], dune: [[[-3.2, -0.05], [-1.2, 0.5], [0.6, 1.5], [2, 2.1], [4.5, 1.6], [8, -0.1]], ['#cba06c', '#d8b07c', '#e2bd88', '#d9b27e', '#c79e6c'], 0], none: [[], [], 0],
     }, n = T.n, w = (i) => ((i % n) + n) % n, P = [], N = [], C = [], S = [], I = [], F = [], FI = [], col = new THREE.Color(), c2 = new THREE.Color(), rough = th.wall === 'bank' || th.wall === 'dune' || th.wall === 'snowbank';
     for (const s of [0, 1]) { const g = s ? 1 : -1;
       for (let c = 0; c < m; c++) { const i = w(c0 + c), j = w(i + 1), kd = this.kind(i, s), [pr, cl, mo] = PR[kd]; const at = (q, o, y) => { const r = rough ? (vnoise(q * 0.21, o * 0.4 + s * 9, 5) - 0.5) : 0, kk = T.k[q] * g, oo = Math.min(T.wall[s][q] + o + r * 0.5, kk > 0.012 ? Math.max(T.wall[s][q], 0.94 / kk) : 1e9) * g; return [T.px[q] - T.ty[q] * oo, y * (1 + r * 0.9) + el[q], T.py[q] + T.tx[q] * oo]; };

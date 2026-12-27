@@ -1,5 +1,5 @@
 // Accueil : quatre grandes portes, des familles de modes qui ouvrent chacune leur écran, et les derniers modes joués.
-import { SimuUI } from './uisimu.js';
+import { SagaUI } from './uisaga.js';
 import { esc, money, ordinal } from './util.js';
 import * as C from './career.js';
 import * as E from './etapes.js';
@@ -22,7 +22,7 @@ const ETAT = {
   'm-multi': (p, u) => { const s = u.app.soiree, n = s ? Object.values(s).reduce((a, b) => a + b, 0) : 0; return n && `${pl(n, 'partie')} ce soir`; }, monde: (p) => p.monde.km > 0.5 && `${Math.floor(etatMonde(p.monde).tout * 100)}\u00a0% exploré`, missions: (p) => { const e = totalEtoiles(p); return e && `${e}/${MISSIONS.length * 3} étoiles`; },
   defi: (p) => p.defi?.key === dayKey() && p.defi.best?.ok && 'Réussi, reviens demain', formules: (p) => (p.mixes.length ? `${pl(p.mixes.length, 'gardée')}` : 'Aucune pour l\'instant'), atelier: (p) => p.tracks.length && `${pl(p.tracks.length, 'dessiné')}`,
 };
-export class AccueilUI extends SimuUI {
+export class AccueilUI extends SagaUI {
   constructor(app) { super(app); this.fa = null; this.versFa = null; }
   dire(m, f) { return ETAT[m.a]?.(this.app.pro, this, f) || m.t; }
   tuile(m, x = '', f = null) { return `<button class="tile v v-${image(m.a)} ${x}" data-a="${m.a}"><b>${m.nom}</b><span>${this.dire(m, f)}</span></button>`; }

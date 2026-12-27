@@ -38,6 +38,7 @@ export const RACERS = [
   V('patrouille', 'insolite', 'police', 'Patrouille', 'Berline d\'interception', 248, 21, 35, 42, 0.05, 1.35, 4.8, 2.05, 0.15, 'Le gyrophare n\'ajoute pas de chevaux. Il ajoute de la place.'),
   V('torpedo', 'epoque', 'torpedo', 'Torpédo 1912', 'Démarrage à la manivelle', 96, 8, 22, 16, 0, 0.9, 3.9, 1.75, 0.6, 'Quatre-vingt-seize à l\'heure, assis à un mètre cinquante du sol, sans ceinture.'),
   V('bolide36', 'epoque', 'gp36', 'Bolide 1936', 'Grand Prix, seize cylindres', 296, 25, 27, 24, 0, 0.95, 4.6, 1.95, 0.1, 'Trois cents à l\'heure sur des pneus de vélo. Casque en toile.'),
+  V('gp12', 'epoque', 'gp12', 'Grand Prix 1912', 'Quatorze litres de cylindrée', 168, 15, 26, 21, 0, 1.1, 4.4, 1.75, 0.62, 'Quatorze litres, quatre cylindres, zéro pitié. Le mécanicien assis à côté pompe l\'huile à la main.', { recent: true }),
   V('traction', 'epoque', 'traction', 'Traction 34', 'Berline noire', 132, 10, 28, 24, 0, 1.1, 4.5, 1.85, 0.3, 'Les gendarmes la voulaient. Les gangsters l\'avaient.'),
   V('kart', 'kart', 'kart', 'Kart 125', 'Boîte six vitesses', 178, 27, 44, 46, 0, 0.5, 2.7, 1.7, 0.1, 'Trois centimètres sous les fesses, et rien d\'autre entre toi et la route.'),
   V('superkart', 'kart', 'superkart', 'Superkart 250', 'Carénage et aileron', 206, 26, 41, 46, 0.12, 0.55, 3.0, 1.8, 0, 'Un kart qui a lu les livres de la Formule 1.'),

@@ -2,6 +2,7 @@
 import { clamp, clamp01, wrapAngle } from './util.js';
 import { wantsSpecial } from './arms.js';
 import { ailleurs } from './ouvrages.js';
+import { conduire } from './fourches.js';
 // adhérence de chaque revêtement, dans l'ordre de SURF
 const SG = [1, 0.8, 0.82, 0.3, 0.56, 0.5, 0.97, 0.96, 0.68, 0.6, 0.52, 0.36, 0.52, 0.55, 0.45], SV = [1, 0.74, 0.9, 1, 0.62, 0.36, 0.98, 1, 0.93, 0.84, 0.9, 0.96, 0.74, 0.5, 0.46];
 const DUR = [0.72, 0.55, 0.5], MOU = [0.5, 0.5, 0.36]; // terre, neige, glace ; puis sable et boue, où l'on s'enfonce
@@ -34,7 +35,7 @@ function croise(race, c, vf) {
 export function drive(race, c, dt) {
   const T = race.track, V = race.vie, LN = race.line, A = c.ai, ctl = c.ctl, n = T.n, i = c.i;
   const vf = c.vf, skill = c.skill ?? 0.9;
-  A.think -= dt; A.fireT -= dt;
+  A.think -= dt; A.fireT -= dt; if (T.fourches && conduire(race, c, dt)) return;
   const P = race.meneur || race.player;
 
   if (A.think <= 0) {

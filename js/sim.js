@@ -14,6 +14,7 @@ import { Bord } from './bord.js';
 import { ailleurs, ETAGE } from './ouvrages.js';
 import { Merite, glisser } from './style.js';
 import { Finesse } from './finesse.js';
+import { obstacles } from './fourches.js';
 
 const CIRC = [-1, 0, 1];               // trois cercles par voiture
 const SURFACE = [
@@ -47,7 +48,7 @@ export class Race {
     this.bullets = [];
     this.mines = [];
     this.cashUnit = opts.cashUnit || 40;
-    this.missiles = []; this.slicks = []; this.smokes = []; this.things = []; this.marks = [];
+    this.missiles = []; this.slicks = []; this.smokes = []; this.things = track.fourches ? obstacles(track) : []; this.marks = [];
     this.pickups = track.pickups.map((p) => ({ ...p, on: true, t: 0 }));
     this.finishedCount = 0;
     this.over = false;
@@ -224,9 +225,9 @@ export class Race {
     // progression sur le tour
     const ni = T.track(c.i, c.x, c.y);
     let di = ni - c.i; if (di > T.n / 2) di -= T.n; if (di < -T.n / 2) di += T.n;
-    c.i = ni; if (T.el) c.el = T.elAt(ni, c.x, c.y); this.advance(c, di, dt);
+    c.i = ni; const vo = T.fourches ? (c.voie = T.sur) : null; if (T.el) c.el = T.elAt(ni, c.x, c.y); this.advance(c, di, dt);
     if (!c.dead && !this.derby && (!this.jeu || this.aide)) {
-      const fw = ca * T.tx[ni] + sa * T.ty[ni];
+      const fw = vo ? ca * vo.tx + sa * vo.ty : ca * T.tx[ni] + sa * T.ty[ni];
       if (fw < -0.35 && vf > 4) c.wrong += dt; else c.wrong = 0;
       // carrefour pris du mauvais côté : la place sur la piste ne bouge plus, on prévient puis on ramène
       if (T.ouv?.niveaux.length) { if (Math.hypot(c.x - T.px[ni], c.y - T.py[ni]) > 27 && T.dirtAt(c.x, c.y) > 1) { const e = c.egare || 0; c.egare = e + dt; if (c.isPlayer && e < 0.35 && c.egare >= 0.35) this.emit('egare', { car: c }); if (c.egare > 3) { c.egare = 0; this.reset(c); } } else c.egare = 0; }

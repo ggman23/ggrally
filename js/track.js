@@ -2,6 +2,7 @@
 // distance (murs + surface). Aucune dépendance au rendu : utilisable sous Node.
 import { clamp, lerp, rng, vnoise, wrapAngle, smooth } from './util.js';
 import { ouvrages, fondre, PARAPET } from './ouvrages.js';
+import { poserFourches } from './fourches.js';
 
 const DS = 2;            // pas d'échantillonnage de la route
 const CELL = 1;          // maille du champ de distance
@@ -117,7 +118,7 @@ export function buildTrack(def, opts = {}) {
       P.push([f(0), f(1)]);
     }
     P.push(q[q.length - 1].slice(0, 2));
-    return { pts: P, w: c.w };
+    const B = def.fourches ? [Math.min(...P.map((p) => p[0])) - 32, Math.min(...P.map((p) => p[1])) - 32, Math.max(...P.map((p) => p[0])) + 32, Math.max(...P.map((p) => p[1])) + 32] : null; return { pts: P, w: c.w, B };
   });
 
   // 4. bornes + champs
@@ -174,7 +175,7 @@ export function buildTrack(def, opts = {}) {
       for (const q of O.ponts) { if (Math.hypot(x - q.x, y - q.y) > q.r + 30) continue; const m = Math.ceil(q.r / ds); for (let u = -m; u <= m; u++) { const j = (q.h + u + n) % n; bord = Math.min(bord, Math.hypot(x - px[j], y - py[j]) - hw[j] - PARAPET - 0.7); } }
     }
     let dd = 1e3;
-    for (const c of cuts) for (let s = 0; s < c.pts.length - 1; s++) {
+    for (const c of cuts) if (!c.B || (x > c.B[0] && y > c.B[1] && x < c.B[2] && y < c.B[3])) for (let s = 0; s < c.pts.length - 1; s++) {
       const [ax, ay] = c.pts[s], [ex, ey] = c.pts[s + 1], dx = ex - ax, dy = ey - ay;
       const t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1);
       dd = Math.min(dd, Math.hypot(x - ax - dx * t, y - ay - dy * t) - c.w);
@@ -240,7 +241,7 @@ export function buildTrack(def, opts = {}) {
   T.surfaceAt = (x, y, i) => {
     if (T.haut && T.haut[i]) return SURF.ROAD;
     if (sample(road, x, y) < 0.2) return T.iceAt && T.iceAt(x, y) ? SURF.ICE : SURF.ROAD;
-    if (sample(dirt, x, y) < 0) return SURF.DIRT;
+    if (sample(dirt, x, y) < 0) return T.fourches && T.iceAt(x, y) ? SURF.ICE : SURF.DIRT;
     return SURF.SHOULDER;
   };
   if (ar?.ice) { T.iceSpots = []; T.iceAt = () => true; } else if (def.theme === 'snow') {
@@ -277,6 +278,6 @@ export function buildTrack(def, opts = {}) {
   }
   // grille de départ : derrière la ligne (s = 0), en quinconce
   T.grid = (slot) => { const r = T.at(-7 - slot * 5.2, slot % 2 ? 3 : -3); return r; };
-  T.smooth = smooth;
+  T.smooth = smooth; if (def.fourches) poserFourches(T);
   return T;
 }

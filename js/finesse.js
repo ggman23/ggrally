@@ -61,6 +61,8 @@ export class Finesse {
   reparer(c, tout) { const D = c.dg; if (!D) return; if (tout) { for (const k in D) D[k] = 0; return; } let b = null; for (const k in D) if (!b || D[k] > D[b]) b = k; if (D[b] > 0) D[b] = 0; }
 }
 export const abime = (c) => !!c?.dg && Object.values(c.dg).some((v) => v > 0.5);
+// pièces abîmées gardées d'une épreuve à l'autre
+export const cleanDg = (o) => Object.fromEntries(['pg', 'pd', 'mo', 'ai'].map((k) => [k, Number.isFinite(o?.[k]) ? clamp(o[k], 0, 1) : 0]));
 
 // --- trois réglages, de -2 à 2 --------------------------------------------------------------------------
 export const REGL = [

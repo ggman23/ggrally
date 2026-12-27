@@ -230,7 +230,7 @@ export class RaceView {
     const f = this.world.scene.fog, q = this.vi?.flou || 0, lg = pi ? 90 : 0; f.near = lerp(74 + h * 1.4, 16 + h * 0.6, Math.sqrt(q)) + lg; f.far = lerp(118 + h * 2.2, 62 + h * 1.2, Math.sqrt(q)) + lg;
   }
   render(extra = {}) { return this.partage?.split ? this.partage.rendu(extra) : this.image(extra); }
-  image(extra) { const w = this.world; return this.post.render(w.scene, this.cam, { exposure: w.th.expo, grade: w.th.grade, hurt: this.hurt, aberr: this.aberr, flash: this.flash, bloom: lerp(0.2, 0.34, this.nk), threshold: lerp(1.15, 0.85, this.nk), vignette: 0.42, mini: this.T.table && !this.partage ? 1 : 0, ...extra }); }
+  image(extra) { const w = this.world; return this.post.render(w.scene, this.cam, { exposure: w.th.expo, grade: w.th.grade, hurt: this.hurt, aberr: this.aberr, flash: this.flash, bloom: lerp(0.2, 0.34, this.nk), threshold: lerp(1.15, 0.85, this.nk), vignette: 0.42, mini: this.T.table && !this.partage ? 1 : 0, film: this.film || 0, ...extra }); }
   dispose() { if (!this.world) return; this.cars ||= []; this.setGhosts([]); for (const v of this.cars) { v.u.dispose(); if (v.tag) { v.tag.t.dispose(); v.tag.s.material.dispose(); } } this.ex?.dispose(); this.ex = null; this.vi?.dispose(); this.vi = null; this.pays?.dispose(); this.pays = null; this.fx.dispose(); this.world.dispose(); this.world = null; this.mines?.clear(); }
 }
 export { WL, wrapAngle, smooth };
