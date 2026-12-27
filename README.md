@@ -168,6 +168,17 @@ Une tuile de l'accueil, cinq jeux, et trois façons de s'installer.
 
 <img src="docs/aplat.jpg" width="270" alt="Football, téléphone posé à plat entre deux joueurs">
 
+## Confort
+
+- **Vibrations** : un frémissement plus serré quand la voiture part en glisse, deux coups secs pour un tour en avance, une note longue pour un tour en retard, et un cœur qui bat de plus en plus vite quand la police approche. Le téléphone ou la manette. « Sentir », dans les options, les fait essayer
+- **Progression** : chaque essai terminé est gardé avec sa date, sur chaque circuit et avec chaque engin. Une courbe, les records un par un, et le temps gagné depuis le premier. Bouton « Progression » de l'accueil, ou « Ma progression » après une course
+- **Plein soleil** : image éclaircie, textes blancs sur fond noir, boutons pleins
+- **Couleurs** : deux jeux adaptés aux daltoniens, pour l'image, les écarts, la vie et les joueurs
+- **Boutons à sa main** : chaque touche se fait glisser où l'on veut et change de taille, à part pour l'écran couché et debout
+
+![Progression](docs/progression.jpg)
+![Plein soleil](docs/soleil.jpg)
+
 ## Affaires et codes
 
 La carrière a un onglet « Affaires » et un bouton « Paddock » à côté de chaque course.
@@ -241,13 +252,13 @@ npm run build
 
 L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-tools 35.0.1). La clé de signature n'est pas dans le dépôt : une mise à jour doit être signée avec la même clé, sinon Android oblige à désinstaller l'ancienne version.
 
-`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/plusieurs.js`, `js/monstres.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js`, `js/uipilotage.js` et `js/uimulti.js`, le jeu à plusieurs dans `js/multi.js` et `js/commandes.js`, le son synthétisé dans `js/audio.js`.
+`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/plusieurs.js`, `js/vibre.js`, `js/histoire.js`, `js/vision.js`, `js/touches.js`, `js/monstres.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js`, `js/uipilotage.js`, `js/uimulti.js` et `js/uiconfort.js`, le jeu à plusieurs dans `js/multi.js` et `js/commandes.js`, le son synthétisé dans `js/audio.js`.
 
 ## Idées pour la suite
 
 `docs/dossier-jeux-de-voitures.html` : 815 jeux de voitures comparés au nôtre, un index de 4 463 titres, 112 idées à trier et le projet de mode poursuite.
 
-`docs/idees-le-point.html` : les mêmes idées et 20 autres après la version 4.3, avec en vert les 56 déjà faites. Les deux pages s'ouvrent dans un navigateur, sans serveur.
+`docs/idees-le-point.html` : les mêmes idées et 20 autres après la version 4.4, avec en vert les 59 déjà faites. Les deux pages s'ouvrent dans un navigateur, sans serveur.
 
 ## Crédits
 

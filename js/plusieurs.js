@@ -1,4 +1,5 @@
 // À plusieurs au même endroit : même écran, écran partagé, téléphone posé à plat. Sans DOM.
+import { TON } from './vision.js';
 import { clamp, rng } from './util.js';
 import { racerById, fightStats, raceStats } from './data/race.js';
 import { placeById, placesOf } from './data/places.js';
@@ -7,7 +8,7 @@ import { adversaires, PREPA } from './pilotage.js';
 export const TEINTES = [['#e23a22', '#f3efe6', 'Rouge'], ['#2f7de0', '#f3efe6', 'Bleu'], ['#f2b21a', '#17181a', 'Jaune'], ['#2fa35a', '#f3efe6', 'Vert']];
 // au football la couleur dit l'équipe : bleus et rouges, un ton par joueur
 const BLEUS = [['#2f7de0', 'Bleu'], ['#8fd0ff', 'Bleu clair'], ['#1fb3a6', 'Turquoise'], ['#7f63e8', 'Violet']], ROUGES = [['#e23a22', 'Rouge'], ['#ff9a4d', 'Orange']];
-export const teinte = (m, i) => { if (m.jeu !== 'foot') return TEINTES[i]; const [c, n] = m.camp === 'ensemble' ? BLEUS[i] : (i % 2 ? ROUGES : BLEUS)[i >> 1]; return [c, '#f3efe6', n]; };
+export const teinte = (m, i) => { if (m.jeu !== 'foot') return i === 3 && TON.P4 ? [TON.P4, '#17181a', 'Blanc'] : TEINTES[i]; const [c, n] = m.camp === 'ensemble' ? BLEUS[i] : (i % 2 ? ROUGES : BLEUS)[i >> 1]; return [c, '#f3efe6', n]; };
 // chaque jeu dit ce qu'il permet : nombre de joueurs, façon de regarder, lieux
 export const JEUX_M = {
   manches: { nom: 'Manches', desc: 'Une seule caméra pour tout le monde. Celui qui sort de l\'écran perd la manche.', vues: ['meme'], n: [1, 4], cats: ['ferraille', 'perso'], place: 'port', bots: 3 },

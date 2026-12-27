@@ -12,6 +12,7 @@ import { Extras } from './extras.js';
 import { VieVue } from './vie.js';
 import { World3 } from './pays.js';
 import { PaysVue } from './paysvue.js';
+import { TON } from '../vision.js';
 
 // surfaces meubles : poussière, traces continues ; et la couleur de ce qu'elles projettent
 const OFF = [0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1], SPRAY = { 4: [0.2, 0.2, 0.09], 5: [0.5, 0.42, 0.3], 10: [0.8, 0.86, 0.95], 12: [0.14, 0.09, 0.05], 14: [0.85, 0.9, 0.97] };
@@ -68,7 +69,7 @@ export class RaceView {
   flecher(v, q) { const { c, x, y, z } = v, autre = this.partage && (!q || q.c !== c); v.arrow.position.set(x, 3.4 + y + Math.sin(this.time * 5) * 0.18, z); v.arrow.rotation.y = this.time * 2; v.arrow.scale.setScalar(this.large ? clamp(this.zf * 0.62, 1, 2.2) : autre && this.mode3 ? 0.6 : 1); v.arrow.visible = !c.dead && !c.finished && (!this.mode3 || !!autre); }
   drawTag(v) {
     const { k, t } = v.tag, g = k.getContext('2d'), c = v.c, f = clamp01(c.hp / c.hpMax); g.clearRect(0, 0, 256, 56); g.font = '700 27px "FR Texte", Arial Narrow, sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = 'rgba(16,17,19,.85)'; g.strokeText(c.name, 128, 26); g.fillStyle = this.partage && c.isPlayer ? c.color : '#fbf6ea'; g.fillText(c.name, 128, 26);
-    if (!c.dead && !this.race.pure && !this.race.soft) { g.fillStyle = 'rgba(16,17,19,.85)'; g.fillRect(58, 36, 140, 14); g.fillStyle = f > 0.5 ? '#6ecb4f' : f > 0.25 ? '#ffc02e' : '#ff3b1f'; g.fillRect(61, 39, 134 * f, 8); } t.needsUpdate = true;
+    if (!c.dead && !this.race.pure && !this.race.soft) { g.fillStyle = 'rgba(16,17,19,.85)'; g.fillRect(58, 36, 140, 14); g.fillStyle = f > 0.5 ? TON.BON : f > 0.25 ? TON.MOYEN : TON.BAS; g.fillRect(61, 39, 134 * f, 8); } t.needsUpdate = true;
   }
 
   // sur un pont, le faisceau des phares épouse la rampe devant la voiture

@@ -12,6 +12,10 @@ import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.VibratorManager;
+import android.os.Vibrator;
+import android.os.VibrationEffect;
+import android.os.VibrationAttributes;
 import android.speech.tts.TextToSpeech;
 import android.view.Display;
 import android.view.DisplayCutout;
@@ -205,6 +209,16 @@ public class Jeu extends Activity {
     @JavascriptInterface public void exporter(String nom, String texte) { aExporter = texte; runOnUiThread(() -> choisir(Intent.ACTION_CREATE_DOCUMENT, nom, EXPORT)); }
     /** Debout pour deux joueurs, le téléphone posé à plat ; couché pour tout le reste. */
     @JavascriptInterface public void orienter(String sens) { runOnUiThread(() -> setRequestedOrientation("portrait".equals(sens) ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)); }
+    /** Un motif : « durée en ms:force de 0 à 255 », séparés par des virgules ; force 0, silence. */
+    @JavascriptInterface public void vibrer(String motif) {
+      try {
+        String[] L = motif.split(","); int n = Math.min(L.length, 120); long[] t = new long[n]; int[] f = new int[n];
+        for (int i = 0; i < n; i++) { String[] q = L[i].split(":"); t[i] = Math.max(0, Math.min(2000, Long.parseLong(q[0]))); f[i] = Math.max(0, Math.min(255, Integer.parseInt(q[1]))); }
+        Vibrator v = Build.VERSION.SDK_INT >= 31 ? ((VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator() : (Vibrator) getSystemService(VIBRATOR_SERVICE);
+        if (v == null || !v.hasVibrator()) return; VibrationEffect e = VibrationEffect.createWaveform(t, f, -1);
+        if (Build.VERSION.SDK_INT >= 33) v.vibrate(e, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA)); else v.vibrate(e);
+      } catch (RuntimeException e) { /* le jeu continue sans vibrer */ }
+    }
     @JavascriptInterface public void importer() { runOnUiThread(() -> choisir(Intent.ACTION_OPEN_DOCUMENT, null, IMPORT)); }
     @JavascriptInterface public String importe() { String t = importe; importe = null; return t; }
     private SharedPreferences prefs() { return getSharedPreferences("carriere", Context.MODE_PRIVATE); }

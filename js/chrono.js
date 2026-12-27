@@ -8,11 +8,11 @@ import { gapTxt } from './uimodes.js';
 import { vault } from './save.js';
 import * as M from './modes.js';
 import * as X from './telemetrie.js';
+import { TON } from './vision.js';
 
 const $ = (s) => document.querySelector(s), LILAS = '#c9a2ff', OR = '#ffc21a';
-export const GAIN = '#7fe05e', PERTE = '#ff5a3c', NEUTRE = '#f1e8d6';
 // perdu ou gagné sur un petit bout de piste : secondes par cent mètres
-export const teinte = (d) => (d > 0.006 ? PERTE : d < -0.006 ? GAIN : NEUTRE);
+export const teinte = (d) => (d > 0.006 ? TON.PERTE : d < -0.006 ? TON.GAIN : TON.NEUTRE);
 
 export const Chrono = {
   // --- le moniteur : la même voiture, menée par un pilote artificiel. Gardé en mémoire, circuit par circuit.
