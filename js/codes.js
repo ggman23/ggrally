@@ -18,7 +18,7 @@ export const EFFETS = {
   lune: { nom: 'Sauts lunaires', dit: 'La pesanteur est en congé : les tremplins t\'envoient loin.' },
 };
 // `k` : carrière nécessaire. `f` reçoit { c : carrière, p : profil, o : options } et rend la phrase, ou un refus commençant par « ! ».
-const auto = (car) => ({ mot: car.id, nom: `${car.name} offerte`, dit: car.price ? `Ta voiture de carrière devient une ${car.name}. L'ancienne t'est remboursée.` : 'Retour à la première voiture. L\'ancienne t\'est remboursée.', k: 1, f: ({ c }) => { if (c.car === car.id) return `!Tu conduis déjà une ${car.name}.`; const v = tradeIn(c); c.cash += v; c.car = car.id; c.up = { engine: 0, tires: 0, armor: 0, gun: 0 }; c.health = 1; return `${car.name} livrée au garage${v ? `, ${mille(v)}\u00a0₣ de reprise` : ''}.`; } });
+const auto = (car) => ({ mot: car.id, nom: `${car.name} offerte`, dit: car.price ? 'À la place de ta voiture de carrière, qui t\'est reprise à son prix.' : 'Retour à la première voiture. L\'autre t\'est reprise à son prix.', k: 1, f: ({ c }) => { if (c.car === car.id) return `!Tu conduis déjà une ${car.name}.`; const v = tradeIn(c); c.cash += v; c.car = car.id; c.up = { engine: 0, tires: 0, armor: 0, gun: 0 }; c.health = 1; return `${car.name} livrée au garage${v ? `, ${mille(v)}\u00a0₣ de reprise` : ''}.`; } });
 export const CODES = [
   { mot: 'money', alias: ['argent', 'fric', 'cash'], nom: `${mille(MAGOT)}\u00a0₣`, dit: 'Dans la poche de ton pilote et dans la caisse du garage. Autant de fois que tu veux.', f: ({ c, p }) => { if (c) c.cash += MAGOT; p.cash += MAGOT; return `+${mille(MAGOT)}\u00a0₣${c ? ' en carrière, et autant dans la caisse du garage.' : ' dans la caisse du garage.'}`; } },
   ...CARS.map(auto),

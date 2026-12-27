@@ -15,7 +15,9 @@ import { Post } from './render/post.js';
 import { RaceView } from './render/raceview.js';
 import { Garage } from './render/garage.js';
 import { gapTxt } from './uimodes.js';
-import { MondeUI } from './uimonde.js';
+import { AffairesUI } from './uiaffaires.js';
+import { engages, tricher, officiel, taper, aveugle, EFFETS } from './codes.js';
+import { sabotage, neveux } from './affaires.js';
 import { Parties } from './parties.js';
 import { Chrono } from './chrono.js';
 import { camsDe } from './ui.js';
@@ -43,7 +45,7 @@ class App {
     this.opts = loadOptions(); this.career = loadCareer(); this.pro = loadPro(); this.dl = globalThis.claude?.use?.('downloads')?.catch(() => null) ?? null; this.sound = new Sound(this.opts); this.input = new Input(this.opts); this.mode = null; this.busy = false; this.paused = false; this.acc = 0; this.slow = 1; this.tracks = {}; this.ft = 0; this.fn = 0; this.hudCache = {};
     this.input.on.key = (k, e, rep) => this.key(k, e, rep); this.input.on.mode = (v) => this.touchMode(v); this.input.bind($('#touch')); this.touchMode(this.input.isTouch);
     this.r = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, powerPreference: 'high-performance', stencil: false }); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.info.autoReset = true;
-    this.post = new Post(this.r); this.scale = 1; this.q = this.pickQuality(); this.view = new RaceView(this.r, this.post, this.q); this.ui = new MondeUI(this); this.bindHud(); this.applyOptions(); this.resize();
+    this.post = new Post(this.r); this.scale = 1; this.q = this.pickQuality(); this.view = new RaceView(this.r, this.post, this.q); this.ui = new AffairesUI(this); this.bindHud(); this.applyOptions(); this.resize();
     addEventListener('resize', () => this.resize()); addEventListener('orientationchange', () => setTimeout(() => this.resize(), 250));
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.mode === 'race' && !this.done) this.pause(); this.sound.ctx?.suspend(); } else this.sound.ctx?.resume(); });
     for (const ev of ['pointerup', 'keydown', 'touchend']) addEventListener(ev, () => this.sound.unlock(), { passive: true }); $('#h-pause').addEventListener('click', () => this.pause());
@@ -88,13 +90,13 @@ class App {
   previewDraft() { const d = this.ui.draft; this.garage.show(CARS[0], { color: d.color, color2: d.color2, pattern: d.pattern, num: d.num, up: {} }); }
   createCareer(d) { this.career = C.newCareer({ ...d, name: d.name.trim() || 'Pilote' }); this.save(); this.ui.tab = 'race'; this.toHub(); }
 
-  startCareerRace(o) { const c = this.career, seed = c.seed + c.round, v = C.vifDe(c, o); this.launch({ ...o, ...v, vif: !!v, nuit: v?.heure === 'nuit' }, C.entrants(c, o), { cashUnit: C.TIERS[o.tier].unit, seed, heat: C.heatOf(c, o), ...(v ? { wet: v.weather === 'pluie' ? 0.75 : 0, vie: vivant({ ...v, ciel: v.weather }, seed) } : {}) }); }
+  startCareerRace(o) { const c = this.career, seed = c.seed + c.round, v = C.vifDe(c, o); this.launch({ ...o, ...v, vif: !!v, nuit: v?.heure === 'nuit' }, C.entrants(c, o), { cashUnit: C.TIERS[o.tier].unit, seed, heat: C.heatOf(c, o), ...C.reglages(o), ...(v ? { wet: v.weather === 'pluie' ? 0.75 : 0, vie: vivant({ ...v, ciel: v.weather }, seed) } : {}) }); }
   async launch(o, L, ro) { try { await this.lancer(o, L, ro); } catch (e) { this.secours(e); } }
   async lancer(o, L, ro) {
     o.kind ||= 'career'; this.offer = o; this.rec = null; this.tt = null; this.boucle = null; this.busy = true; const have = o.track === 'monde' ? (this.view.T?.libre ? this.view.T : null) : this.tracks[o.track + !!o.reverse], same = !!have && !!this.view.world && this.view.T === have && this.mode !== 'demo' && (have.big || (ro?.wet || 0) === (this.view.wetLoaded || 0)) && !!o.nuit === !!this.view.nuit && signe(decor(ro?.vie, have.big)) === signe(this.view.world.vif); if (same) this.ui.clear(); else this.ui.loading(o); this.sound.music(null); this.sound.prepare(placeById(o.track).theme); if (this.input.isTouch && !document.fullscreenElement) this.fullscreen(); await new Promise((r) => setTimeout(r, same ? 5 : 60));
     const dk = [0.94, 1, 1.05][this.opts.diff]; if (dk !== 1) L = L.map((e) => (e.isPlayer ? e : { ...e, stats: C.paced(e.stats, dk) }));
-    const T = this.track(o.track, o.reverse); if (!same) this.view.dispose(); const race = (this.race = new Race(T, L, { ...ro, laps: o.laps, rubber: (ro.rubber ?? 1) * [1.5, 1, 0.5][this.opts.diff], assist: [4, 2.5, 1][this.opts.diff] })); race.playerDmg = [0.5, 0.78, 1.05][this.opts.diff] * (0.7 + 0.3 * race.heat); this.view.watch = null; if (same) this.view.restart(race); else await this.view.load(race, (p, t) => this.ui.progress(p, t), !!o.nuit, decor(ro.vie, T.big)); if (o.kind === 'tt' || o.kind === 'chrono') await this.armGhosts(o); else if (o.kind === 'virage') this.armBoucle(o); this.ui.progress(1, 'Moteurs !');
-    await new Promise((r) => setTimeout(r, same ? 30 : 200)); this.ui.clear(); this.mode = 'race'; this.guide(); this.done = false; this.paused = false; this.acc = 0; this.slow = 1; this.input.enabled = true; this.input.clear(); this.busy = false; this.hud(true); this.drawMapBase(); this.sound.raceMusic(T.def.theme); this.feedN = 0; $('#feed').textContent = ''; this.last = performance.now();
+    const E = officiel(o) ? [] : this.opts.codes; L = engages(L, E); const T = this.track(o.track, o.reverse); if (!same) this.view.dispose(); const race = (this.race = new Race(T, L, { ...ro, laps: o.laps, rubber: (ro.rubber ?? 1) * [1.5, 1, 0.5][this.opts.diff], assist: [4, 2.5, 1][this.opts.diff] })); race.playerDmg = [0.5, 0.78, 1.05][this.opts.diff] * (0.7 + 0.3 * race.heat); tricher(race, E); this.view.watch = null; if (same) this.view.restart(race); else await this.view.load(race, (p, t) => this.ui.progress(p, t), !!o.nuit, decor(ro.vie, T.big)); if (o.kind === 'tt' || o.kind === 'chrono') await this.armGhosts(o); else if (o.kind === 'virage') this.armBoucle(o); this.ui.progress(1, 'Moteurs !');
+    await new Promise((r) => setTimeout(r, same ? 30 : 200)); this.ui.clear(); this.mode = 'race'; this.guide(); this.done = false; this.paused = false; this.acc = 0; this.slow = 1; this.input.enabled = true; this.input.clear(); this.busy = false; this.hud(true); this.drawMapBase(); this.sound.raceMusic(T.def.theme); this.feedN = 0; $('#feed').textContent = ''; this.annoncer(o, E); this.last = performance.now();
   }
   pause() { if (this.mode !== 'race' || this.paused || this.done || this.busy) return; this.paused = true; this.input.enabled = false; this.input.clear(); this.touchMode(this.input.isTouch); if (this.enMonde) this.poserMonde(); this.ui.pause(); }
   resume() { this.paused = false; this.input.enabled = true; this.ui.clear(); this.last = performance.now(); this.touchMode(this.input.isTouch); }
@@ -102,14 +104,25 @@ class App {
   quit() {
     this.takeLater(); const k = this.offer.kind, p = this.race.player; this.paused = false; this.hush(); if (k === 'monde') { this.quitterMonde(); return; } if (k === 'mix' || k === 'jeu') { p.gone = true; this.swap(() => { this.ensureGarage(); this.ui.retour(this.offer); }); return; } if (k === 'qualif') { this.tt = null; this.toModes(this.offer.of, this.offer.of === 'champ'); return; } if (k === 'virage') { this.finVirage(); return; } if (k === 'tt' || k === 'chrono') { this.endRun(); return; } if (k === 'champ') { p.gone = true; this.finishRace(); return; } if (k !== 'career') { this.toModes(k); return; }
     p.dead = true; p.deadT = this.race.time; p.hp = Math.max(1, p.hp); const h = p.hp / p.hpMax; this.race.rank(); C.applyResult(this.career, this.offer, this.race); this.career.health = h; this.career.stats.wrecked--; this.save(); this.toHub(); }
+  // ce qui attend le joueur en piste, dit au départ
+  annoncer(o, E) {
+    if (E.length) this.feed(`Codes : ${E.map((k) => EFFETS[k].nom.toLowerCase()).join(', ')}`); if (o.kind !== 'career') return; const s = sabotage(this.career, o.tier), q = s && this.race.cars.find((c) => c.did === s.did); if (q && !o.boss && !o.duel) this.feed(s.pris ? `${q.name} a trouvé le boulon desserré` : `${q.name} fume déjà sur la grille`); const n = neveux(this.career, o); if (n) this.feed(n > 1 ? 'Les neveux de Tata Crochet sont là pour toi' : 'Le neveu de Tata Crochet est là pour toi');
+  }
+  // un code de triche, tapé dans l'écran prévu ou à l'aveugle dans un menu
+  coder(mot) { const r = taper(mot, { c: this.career, p: this.pro, o: this.opts }); if (r.ok) { if (this.career) this.save(); this.savePro(); saveOptions(this.opts); } this.sound.ui(r.ok ? 'buy' : 'no'); return r; }
+  dansLeVide(e) {
+    if (e.key?.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.('input,textarea,select')) return; const t = performance.now(); if (t - (this.frT || 0) > 2500) { this.frappe = ''; this.muet0 = this.opts.mute; } this.frT = t; const [b, mot] = aveugle(this.frappe || '', e.key); this.frappe = b; if (!mot || !['title', 'hub', 'codes', 'setup', 'garage'].includes(this.ui.screen)) return;
+    setTimeout(() => { if (this.opts.mute !== this.muet0) { this.opts.mute = this.muet0; this.applyOptions(); } this.ui.codeTape(this.coder(mot)); });
+  }
   finishRace() { try { this.bilan(); } catch (e) { this.secours(e); } }
   bilan() {
     this.takeLater(); this.done = true; this.input.enabled = false; this.touchMode(this.input.isTouch); this.hud(false); this.hush(); const o = this.offer; let r; if (o.kind === 'mix') { this.endMix(o); return; } if (o.kind === 'jeu') { this.endGame(o); return; } if (o.kind === 'qualif') { this.endQualif(o); return; } if (o.kind === 'tt' || o.kind === 'chrono') { this.endRun(); return; } if (o.kind !== 'career') { this.endPure(o); return; }
+    if (o.pari) { const r = this.race, t0 = performance.now(); while (!r.racers.some((q) => q.finished) && r.racers.some((q) => !q.dead) && r.time < 900 && performance.now() - t0 < 900) { r.step(H); r.events.length = 0; } } // un pari se règle à l'arrivée du premier, même si tu n'y es plus
     r = C.applyResult(this.career, o, this.race); this.save(); this.ui.results(o, r, this.race); const p = this.race.player; this.suivre({ mode: 'career', but: this.race.derby ? 'derby' : 'course', lieu: o.track, car: 'c-' + this.career.car, pos: r.dead ? 0 : r.place, gagne: r.place === 1 && !r.dead, fini: !r.dead && p.finished, meteo: o.weather, heure: o.heure, vif: +(o.piste > 1) }); }
 
   key(k, e, rep) {
     if (this.busy) return; if (this.mode === 'race' && !this.paused && !this.done) { if (k === 'Escape' || k === 'KeyP') this.pause(); else if (k === 'KeyR' && !rep) { const p = this.race.player; if (!p.dead && !p.finished && this.race.countdown <= 0 && this.race.time - (p.manT ?? -9) > 3) { p.manT = this.race.time; this.race.reset(p); } } else if (k === 'KeyV') this.nextCam(); else if ((k === 'KeyE' || k === 'Enter') && !rep && this.porteL) this.entrer(); else if (k === 'KeyB') this.pitToggle(); else if (k === 'KeyT') this.pitCycle('tyre'); else if (k === 'KeyG') this.pitCycle('fuel'); else if (k === 'KeyH') this.pitCycle('fix'); else if (k === 'Backspace' && !rep && (this.tt || this.offer.kind === 'jeu')) this.redo(); }
-    else { if (this.paused && k === 'KeyP') { this.resume(); return; } this.ui.key(k, e); } if (k === 'KeyM' && !e.target?.closest?.('input,textarea')) { this.opts.mute = !this.opts.mute; this.applyOptions(); }
+    else { if (this.paused && k === 'KeyP') { this.resume(); return; } this.ui.key(k, e); if (this.mode !== 'race') this.dansLeVide(e); } if (k === 'KeyM' && !e.target?.closest?.('input,textarea')) { this.opts.mute = !this.opts.mute; this.applyOptions(); }
   }
 
   nextCam() { const k = this.camKey(), L = camsDe(k), n = L[(L.findIndex((q) => q[0] === this.opts[k]) + 1) % L.length]; this.opts[k] = n[0]; this.applyOptions(); if (this.paused) this.view.update(1 / 60, this.acc / H); this.feed('Caméra : ' + n[1].toLowerCase()); }

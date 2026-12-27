@@ -136,6 +136,33 @@ Rien de ce qui était ouvert avant n'est fermé, et la difficulté de la carriè
 ![Mon garage](docs/mon-garage.jpg)
 ![Occasions](docs/occasions.jpg)
 
+## Affaires et codes
+
+La carrière a un onglet « Affaires » et un bouton « Paddock » à côté de chaque course.
+
+- **Monstres** : un duel par série. Le Broyeur (benne à ordures), Mille-Tonnes (tombereau de carrière) et Goliath (lance-missiles à huit roues) ne craignent les tirs que sur leur point faible : trémie ouverte, réservoirs, grilles brûlantes. Le défi s'ouvre après trois victoires dans la série, ou par le classement
+- **Sponsors** : une promesse à tenir pendant quelques courses, une prime à chaque fois qu'elle l'est
+- **Paris** : miser sur soi ou sur un rival, avec une cote calculée d'après les voitures engagées
+- **Sabotage** : un boulon desserré chez un rival, au risque d'être pris, de payer l'amende et de perdre des points
+- **Tata Crochet** : de l'argent tout de suite, à rendre avec intérêts. En cas de retard, ses neveux s'invitent sur la grille
+
+Les codes se tapent dans l'écran « Codes » de l'accueil, ou à l'aveugle au clavier dans n'importe quel menu.
+
+| Code | Effet |
+| --- | --- |
+| `money` | 100 000 ₣ pour la carrière et pour le garage, à chaque saisie |
+| `puce`, `mistral`, `taureau`… | la voiture de carrière du même nom |
+| `tuning`, `repare`, `arsenal` | améliorations au maximum, carrosserie neuve, soute pleine |
+| `champion`, `boss`, `carte` | séries ouvertes et duel final, trois monstres ouverts, toutes les missions ouvertes |
+| `invincible`, `nitro`, `munitions` | effets qui restent allumés jusqu'à la saisie suivante |
+| `geant`, `mini`, `lune` | voiture géante, rivaux miniatures, sauts lunaires |
+| `normal` | coupe tous les effets |
+
+Les effets ne comptent pas en chrono, en qualification, à l'adresse ni à l'école : les records restent vrais.
+
+![Duel contre le Broyeur](docs/broyeur.jpg)
+![Paddock](docs/paddock.jpg)
+
 ## Circuits et voitures
 
 - 22 circuits courts, dont 6 à ponts, tunnels et carrefours, et 6 arènes de démolition, inventés
@@ -182,13 +209,13 @@ npm run build
 
 L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-tools 35.0.1). La clé de signature n'est pas dans le dépôt : une mise à jour doit être signée avec la même clé, sinon Android oblige à désinstaller l'ancienne version.
 
-`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js` et `js/balade.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js` et `js/uimonde.js`, le son synthétisé dans `js/audio.js`.
+`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/monstres.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js` et `js/uiaffaires.js`, le son synthétisé dans `js/audio.js`.
 
 ## Idées pour la suite
 
 `docs/dossier-jeux-de-voitures.html` : 815 jeux de voitures comparés au nôtre, un index de 4 463 titres, 112 idées à trier et le projet de mode poursuite.
 
-`docs/idees-le-point.html` : les mêmes idées et 20 autres après la version 4.0, avec en vert les 44 déjà faites. Les deux pages s'ouvrent dans un navigateur, sans serveur.
+`docs/idees-le-point.html` : les mêmes idées et 20 autres après la version 4.1, avec en vert les 49 déjà faites. Les deux pages s'ouvrent dans un navigateur, sans serveur.
 
 ## Crédits
 

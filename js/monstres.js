@@ -69,7 +69,7 @@ export class Monstre {
   // porte-missiles : verrouillage, salve, surchauffe
   goliath(dt, u, v, d) {
     const r = this.r, B = this.B, P = this.P; if (this.ph === 'dur') {
-      this.tir -= dt; if (this.tir < 0 && this.tir > -1.5 && d < 46 && u < 0 && (this.tc = (this.tc || 0) - dt) <= 0) { this.tc = 0.15; const [x, y] = this.monde(-B.len * 0.2, 0), a = Math.atan2(P.y + P.vy * d / 130 - y, P.x + P.vx * d / 130 - x) + (r.R() - 0.5) * 0.09; r.bullets.push({ x: x + Math.cos(a) * 6, y: y + Math.sin(a) * 6, px: x, py: y, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130, t: 0.4, by: B, d: 1.7, z: 2.6, i: B.i, el: B.el }); r.emit('shot', { car: B, x, y, a, back: true }); } if (this.tir < -1.5) this.tir = 2.4 - this.rage * 0.4;
+      this.tir -= dt; if (this.tir < 0 && this.tir > -1.5 && d < 46 && u < 0 && (this.tc = (this.tc || 0) - dt) <= 0) { this.tc = 0.15; const [x, y] = this.monde(-B.len * 0.36, 0), a = Math.atan2(P.y + P.vy * d / 130 - y, P.x + P.vx * d / 130 - x) + (r.R() - 0.5) * 0.09; r.bullets.push({ x: x + Math.cos(a) * 6, y: y + Math.sin(a) * 6, px: x, py: y, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130, t: 0.4, by: B, d: 1.7, z: 2.6, i: B.i, el: B.el }); r.emit('shot', { car: B, x, y, a, back: true }); } if (this.tir < -1.5) this.tir = 2.4 - this.rage * 0.4;
       if (this.t <= 0) { this.ph = 'verrou'; this.t = 0.95; r.emit('defaut', { car: B, k: 'verrou' }); } return;
     }
     if (this.ph === 'verrou') { if (this.t <= 0) { this.ph = 'salve'; this.t = 0.32; this.n = 0; } return; }
