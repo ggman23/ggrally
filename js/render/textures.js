@@ -91,7 +91,7 @@ const cracks = (g, n, R, count, col, seg = 26) => {
   }
 };
 
-const GROUND = {
+export const GROUND = {
   asphalt: () => {
     const [c, g, R] = base(512, '#3d3e42', '#57575a', { grain: 26, seed: 3 });
     for (let i = 0; i < 5200; i++) { g.fillStyle = R.chance(0.5) ? rgb(150, 148, 140, R() * 0.35) : rgb(10, 10, 14, R() * 0.4); g.fillRect(R() * 512, R() * 512, R.range(1, 2.4), R.range(1, 2.4)); }
@@ -288,4 +288,4 @@ export function particleAtlas() {
   put(13, (u, v) => { const b = Math.abs(v) < 0.14 && Math.abs(u) < 0.6; const h = Math.hypot(u - 0.62, v) < 0.33 && !(u > 0.6 && Math.abs(v) < 0.13); const k = Math.hypot(u + 0.62, v) < 0.27 && Math.hypot(u + 0.62, v) > 0.11; return [1, b || h || k ? 1 : 0]; });
   g.putImageData(im, 0, 0); const t = tex(c, { repeat: false, srgb: false }); t.premultiplyAlpha = false; return t;
 }
-export { rgb };
+export { rgb, base, wrap, stones };

@@ -195,6 +195,8 @@ export function buildTrack(def, opts = {}) {
     def, n, ds, len, px, py, tx, ty, k, hw, line, lk, cuts, reverse: rev,
     x0, y0, x1, y1, gw, gh, cell: CELL, wall, mur, road, dirt, near, seed: def.seed,
   };
+  // plateau d'un meuble : au-delà du bord, plus rien sous les roues
+  if (def.table) { const m = def.table; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < n; i++) { a = Math.min(a, px[i] - hw[i]); b = Math.min(b, py[i] - hw[i]); c = Math.max(c, px[i] + hw[i]); d = Math.max(d, py[i] + hw[i]); } T.table = [a - m[0], b - m[1], c + m[2], d + m[3]]; T.vide = (x, y) => Math.max(T.table[0] - x, T.table[1] - y, x - T.table[2], y - T.table[3]); } // positif au-dessus du vide
   if (O) { T.ouv = O; T.abri = O.abri; T.occupe = (i) => !!O.occupe[((i % n) + n) % n]; if (O.ponts.length) { T.el = O.el; T.haut = O.haut; T.pente = O.pente; } }
   if (ar) { T.arena = ar; T.cx0 = T.cy0 = 0; T.R = Math.max(ar.w, ar.h) + 2; T.bb = [-ar.w, ar.w, -ar.h, ar.h]; }
   const sample = (g, x, y) => {
@@ -246,8 +248,8 @@ export function buildTrack(def, opts = {}) {
     for (let i = 0; i < 7; i++) { const s = (0.1 + i * 0.125 + R() * 0.05) * len, p = T.at(s, R.range(-3, 3)); T.iceSpots.push({ x: p.x, y: p.y, r: R.range(3.4, 5.2), a: p.a }); }
     T.iceAt = (x, y) => T.iceSpots.some((q) => (x - q.x) ** 2 + (y - q.y) ** 2 < q.r * q.r * 0.8);
   }
-  if (!ar && (def.theme === 'refinery' || def.theme === 'port')) {
-    T.iceSpots = []; const c = def.theme === 'port' ? 3 : 6;
+  if (!ar && (def.theme === 'refinery' || def.theme === 'port' || def.table)) {
+    T.iceSpots = []; const c = def.theme === 'port' ? 3 : def.table ? 4 : 6;
     for (let i = 0; i < c; i++) { const s = (0.12 + i * 0.86 / c + R() * 0.05) * len, p = T.at(s, R.range(-3.5, 3.5)); T.iceSpots.push({ x: p.x, y: p.y, r: R.range(2, 3), a: p.a }); }
     T.iceAt = (x, y) => T.iceSpots.some((q) => (x - q.x) ** 2 + (y - q.y) ** 2 < q.r * q.r * 0.8);
   }

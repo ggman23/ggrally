@@ -53,7 +53,7 @@ export class ModesUI extends UI {
   }
 
   // --- choix du circuit
-  cats() { return this.m === 'endu' ? ['f1', 'legende', 'perso'] : ['f1', 'legende', 'rallye', 'raid', 'ferraille', 'perso']; }
+  cats() { return this.m === 'endu' ? ['f1', 'legende', 'perso'] : ['f1', 'legende', 'rallye', 'raid', 'ferraille', 'mini', 'perso']; }
   get lieu() { const s = this.cur; return s.place ?? s.track; }
   pickPlace(multi = null) {
     this.multi = multi; const p = this.app.pro, m = this.m, cats = this.cats(), here = this.lieu; if (!cats.includes(this.s.cat)) this.s.cat = cats[0]; const sel = multi ? this.s[multi].places : null, s = this.cur;

@@ -13,7 +13,7 @@ const MED = ['Or', 'Argent', 'Bronze'], ms = (t) => t.toFixed(3).replace('.', ',
 export class PilotageUI extends AffairesUI {
   constructor(app) { super(app); const o = app.opts.parties || {}; for (const k of PILOTAGE) this.x[k] = cleanPilotage(k, o[k]); }
   relire() { super.relire(); if (this.s) for (const k of PILOTAGE) this.x[k] = cleanPilotage(k, this.x[k]); }
-  cats() { return this.m === 'cote' ? ['cote'] : this.m === 'derive' ? ['ferraille', 'f1', 'legende', 'rallye', 'raid', 'perso'] : super.cats(); }
+  cats() { return this.m === 'cote' ? ['cote'] : this.m === 'derive' ? ['ferraille', 'mini', 'f1', 'legende', 'rallye', 'raid', 'perso'] : super.cats(); }
   setup(m = this.m) { if (!PILOTAGE.includes(m)) return super.setup(m); this.m = m; this.app.previewPure(this.cur.car); this['prep_' + m](this.cur); }
   record(j, dire) { const b = this.app.pro.best[cleRecord(j)]; return b ? `<dl class="recs"><dt>Ton record avec ${esc(racerById(j.car).name)}</dt><dd>${dire(b)}<small>le ${jour(b.d)}</small></dd></dl>` : ''; }
   joueursRow(s) { return `${this.fieldRow('Joueurs', this.chips('joueurs', [1, 2, 3, 4].map((n) => [n, n === 1 ? 'Seul' : n]), s.joueurs), s.joueurs > 1 ? 'chacun son tour, on se passe le téléphone' : '')}${s.joueurs > 1 ? this.names(s.joueurs) : ''}`; }

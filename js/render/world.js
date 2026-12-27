@@ -5,6 +5,7 @@ import * as TX from './textures.js';
 import { Mesher, mat, sweep, boxGeo, cylGeo, torusGeo } from './geom.js';
 import { PROPS } from './props.js';
 import { THEMES, LOOKS } from './themes.js';
+import { PROFILS, TEINTE, METAL, matieres, plateau, miniature } from './miniature.js';
 import { edge } from '../track.js';
 import { lit, setWorldLight, WL, VIVRE } from './lit.js';
 import { Ciel } from './heures.js';
@@ -78,7 +79,7 @@ export class World {
   setupHeights() {
     const { T, th } = this, sd = T.seed, wp = th.water && th.water[0] === 'pocket' ? (this.lake = this.pockets.shift()) : null;
     if (wp) wp.r = Math.min(wp.w * 0.62, 17);
-    this.sea = (x, y) => (th.water && th.water[0] === 'south' ? y - this.seaY - (th.beach ? Math.sin(x * 0.05) * 3 : 0) : wp ? wp.r - Math.hypot(x - wp.x, y - wp.y) - (vnoise(x * 0.16, y * 0.16, 3) - 0.5) * 7 : -99);
+    this.sea = T.vide ? T.vide : (x, y) => (th.water && th.water[0] === 'south' ? y - this.seaY - (th.beach ? Math.sin(x * 0.05) * 3 : 0) : wp ? wp.r - Math.hypot(x - wp.x, y - wp.y) - (vnoise(x * 0.16, y * 0.16, 3) - 0.5) * 7 : -99);
     this.H = (x, y) => {
       const w = T.wallAt(x, y) + Math.max(0, T.x0 - x, x - T.x1, T.y0 - y, y - T.y1), s = this.sea(x, y); let h = 0;
       if (w > 1) {
@@ -122,7 +123,7 @@ export class World {
     const leafs = th.leaf || [['#4d6b2f', '#67853d', '#3b5424'], ['#6d7a35', '#8a9444', '#525c28'], ['#45643a', '#5a7f48', '#33502b']];
     for (let i = 0; i < 3; i++) { const t = this.keep(TX.leafTex(leafs[i % leafs.length])); M['leaf' + i] = std({ map: t, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.88 }, { grunge: 0.2, ao: 0.4, key: 'leaf', vert: 'transformed.xz += sin(uTime*1.4 + position.y*1.3 + position.x*2.)*.05;' }); }
     M.palm = std({ map: this.keep(TX.leafTex(['#3f7a45', '#56945a', '#2f5e38'], 'palm')), vertexColors: true, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.8 }, { grunge: 0.1, ao: 0, key: 'palm', vert: 'transformed.y += sin(uTime*1.7 + position.x*1.1 + position.z)*.12*length(position.xz)*.4;' });
-    [['#b5432a', 'ZINC'], ['#1f5e86', 'ÉCUME'], ['#c98a1b', 'ROTONDE'], ['#3f6b4f', 'CALE 7'], ['#8d8f92', 'NORD-FER']].forEach(([c, l], i) => { M['cont' + i] = std({ map: this.keep(TX.containerTex(c, l)), roughness: 0.6, metalness: 0.25 }, { grunge: 0.3 }); });
+    [['#b5432a', 'ZINC'], ['#1f5e86', 'ÉCUME'], ['#c98a1b', 'ROTONDE'], ['#3f6b4f', 'CALE 7'], ['#8d8f92', 'NORD-FER']].forEach(([c, l], i) => { M['cont' + i] = std({ map: this.keep(TX.containerTex(c, l)), roughness: 0.6, metalness: 0.25 }, { grunge: 0.3 }); }); if (this.T.table) matieres(this);
   }
 
   // --- barrières : contour du champ de distance (marching squares) ----------
@@ -163,7 +164,7 @@ export class World {
     for (const L of this.contours) {
       if (this.town) { const q = isBlock(T, L); if (q) { add(sweep(L, [[-0.02, 0], [0.02, 0.15], [0.09, 0.18], [1.1, 0.18]], { closed: true, color: (i, j, d) => (q.but ? '#e8e8e2' : d % 1.4 < 0.07 ? '#5d5953' : ['#a39d92', '#99938a', '#aca69a'][Math.floor(d / 1.4) % 3]), crisp: true }), this.M.vc); for (const [w, a] of [[2.6, 0.16], [1.2, 0.26]]) { g.strokeStyle = `rgba(12,10,12,${a})`; g.lineWidth = w; g.beginPath(); L.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.closePath(); g.stroke(); } continue; } }
       const info = L.map(([x, y], i) => { const id = T.nearestIdx(x, y), n = L.length, a = L[(i + n - 1) % n], b = L[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; const nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, side = Math.sign(T.offsetAt(id, x, y)); let kk = 0; for (let q = -4; q <= 4; q++) kk += T.k[(id + q + T.n) % T.n]; kk /= 9; return { x, y, nx, ny, id, corner: -kk * side, k: Math.abs(kk), near: T.roadAt(x, y) < 9 }; });
-      const hors = this.ouv ? info.map((p) => (p.hors = this.ouv.coupe(p.x, p.y))) : null; this.wallPts.push(info);
+      const hors = this.ouv ? info.map((p) => (p.hors = this.ouv.coupe(p.x, p.y))) : T.vide ? info.map((p) => (p.hors = T.vide(p.x, p.y) > -0.5)) : null; this.wallPts.push(info);
       const corner = info.map((p, i) => { let v = 0; for (let q = -3; q <= 3; q++) v = Math.max(v, info[(i + q + info.length) % info.length].corner); return v > 0.02; });
       const seed = R() * 50, trou = info.map((p, i) => !!hors?.[i] || !!this.voie && aVoie(this.voie, p.x, p.y) < 2.9), use2 = info.map((p, i) => !trou[i] && th.wall2 !== 'rockwall' && !corner[i] && vnoise(i * 0.03 + seed, 1.5, 9) > 0.56);
       const kerbA = th.kerb[0], kerbB = th.kerb[1];
@@ -171,16 +172,16 @@ export class World {
       const runs = (flag) => { const a = []; const n = L.length; let st = flag.findIndex((f, i) => f && !flag[(i + n - 1) % n]); if (st < 0) return flag[0] ? [null] : []; for (let c = 0; c < n; c++) { const i = (st + c) % n; if (flag[i]) { if (!a.length || !flag[(i + n - 1) % n]) a.push([]); a[a.length - 1].push(i); } } return a.filter((q) => q.length > 5); };
       const main = use2.map((v, i) => !v && !trou[i]);
       for (const run of runs(main)) {
-        const line = run ? run.map((i) => L[i]) : L, map = run || L.map((_, i) => i), w = th.wall;
+        const line = run ? run.map((i) => L[i]) : L, map = run || L.map((_, i) => i), w = th.wall; if (PROFILS[w]) { add(sweep(line, PROFILS[w], { closed: !run, color: (i, j, s) => (corner[map[i]] && w === 'sucre' && Math.floor(s / 1.05) % 2 ? kerbA : TEINTE[w](i, j, s)), crisp: true }), METAL[w] ? this.M.chrome : this.M.vc); continue; }
         const col = w === 'jersey' ? (i, j, s) => colJ(map[i], j, s) : w === 'stone' ? (i, j, s) => { const b = Math.floor(s / 1.1), m = s % 1.1 < 0.09; return m ? '#4a433a' : ['#94887a', '#867a6c', '#9d9183', '#7d7264'][(b * 7 + j) % 4]; } : w === 'snowbank' ? (i, j) => (j < 2 ? '#c3d3e6' : '#f2f7fc') : (i, j, s) => (s % 5 < 0.12 ? '#2e2116' : ['#6e4d30', '#7a5636', '#644529'][Math.floor(s / 5) % 3]);
         add(sweep(line, PROF[w], { closed: !run, color: col, crisp: w !== 'snowbank' }), w === 'snowbank' ? this.M.vc : this.M.vc);
         if (w === 'log') { const up = sweep(line, PROF.log.map(([a, b]) => [a + 0.02, b + 0.52]), { closed: !run, color: col }); add(up, this.M.vc); }
       }
       const posts = new Mesher();
-      for (const run of runs(use2)) { if (!run) continue; const line = run.map((i) => L[i]); add(sweep(line, PROF.rail, { closed: false, color: (i, j) => (j === 1 || j === 3 ? '#d5d8da' : '#a7abae') }), this.M.metal); run.forEach((i, c) => { if (c % 3 === 0) { const p = info[i]; posts.box(0.12, 0.86, 0.14, '#6f7478', p.x + p.nx * 0.26, 0.43, p.y + p.ny * 0.26, -Math.atan2(p.ny, p.nx)); if (c % 9 === 0) posts.box(0.05, 0.12, 0.12, '#ff7a1a', p.x + p.nx * 0.05, 0.66, p.y + p.ny * 0.05, -Math.atan2(p.ny, p.nx)); } }); }
+      for (const run of runs(use2)) { if (!run) continue; const line = run.map((i) => L[i]); if (PROFILS[th.wall2]) { add(sweep(line, PROFILS[th.wall2], { closed: false, color: TEINTE[th.wall2], crisp: true }), METAL[th.wall2] ? this.M.chrome : this.M.net); continue; } add(sweep(line, PROF.rail, { closed: false, color: (i, j) => (j === 1 || j === 3 ? '#d5d8da' : '#a7abae') }), this.M.metal); run.forEach((i, c) => { if (c % 3 === 0) { const p = info[i]; posts.box(0.12, 0.86, 0.14, '#6f7478', p.x + p.nx * 0.26, 0.43, p.y + p.ny * 0.26, -Math.atan2(p.ny, p.nx)); if (c % 9 === 0) posts.box(0.05, 0.12, 0.12, '#ff7a1a', p.x + p.nx * 0.05, 0.66, p.y + p.ny * 0.05, -Math.atan2(p.ny, p.nx)); } }); }
       if (!posts.empty) add(posts.build(), this.M.metal);
       // piles de pneus à l'extérieur des virages serrés
-      info.forEach((p, i) => { if (!this.town && !p.hors && !T.arena?.lane && p.corner > 0.034 && p.near && i % 1 === 0) this.put(Math.floor(i / 3) % 2 ? 'tyres' : 'tyresR', p.x - p.nx * 0.2, p.y - p.ny * 0.2, R() * 6, 0.92, { ao: 0 }); });
+      info.forEach((p, i) => { if (!this.town && !p.hors && !T.arena?.lane && p.corner > 0.034 && p.near && i % 1 === 0) this.put((th.pneu || ['tyres', 'tyresR'])[Math.floor(i / 3) % 2 ? 0 : 1], p.x - p.nx * 0.2, p.y - p.ny * 0.2, R() * 6, 0.92, { ao: 0 }); });
       // ombre de contact de la barrière
       if (hors || !trou.some(Boolean)) for (const [w, a] of [[3.4, 0.14], [2.2, 0.2], [1.3, 0.3]]) { g.strokeStyle = `rgba(12,10,12,${a})`; g.lineWidth = w; g.beginPath(); L.forEach((p, i) => { const q = info[i]; const x = p[0] + q.nx * 0.4, y = p[1] + q.ny * 0.4; i && !trou[i] ? g.lineTo(x, y) : g.moveTo(x, y); }); if (!hors) g.closePath(); g.stroke(); }
     }
@@ -230,7 +231,7 @@ export class World {
   }
 
   decorate() {
-    const { T, th, R, pockets: P } = this, name = T.def.theme, ph = (p, da = 0) => p && this.free(p.x, p.y, 1, 1);
+    if (this.T.table) { miniature(this); return; } const { T, th, R, pockets: P } = this, name = T.def.theme, ph = (p, da = 0) => p && this.free(p.x, p.y, 1, 1);
     // tribune et public près de la ligne de départ
     const st = T.at(10, 0), up = Math.sign(-(T.tx[0]) || 1);
     this.crowdCols = ['#d9280f', '#1f5fd6', '#ffc814', '#f3efe6', '#3aa655', '#e84393', '#2b2f36', '#ff7a00', '#19c3b2'];
@@ -334,24 +335,25 @@ export class World {
     const hs = new Float32Array((nx + 1) * (ny + 1)); for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) hs[j * (nx + 1) + i] = H(X0 + i * st, Y0 + j * st);
     const h = (i, j) => hs[clamp(j, 0, ny) * (nx + 1) + clamp(i, 0, nx)];
     const m = this.keep(lit(new THREE.MeshStandardMaterial({ roughness: 0.93, metalness: 0 }), {
-      grunge: 0, ao: 0, key: 'ground' + (th.wet ? 'w' : '') + (th.hills || ''),
-      uniforms: { uF: { value: f }, uSh: { value: this.shadeT }, uA: { value: A }, uB: { value: B }, uC: { value: C }, uAs: { value: TX.ground('asphalt') }, uFo: { value: new THREE.Vector4(T.x0 - 0.5, T.y0 - 0.5, 1 / T.gw, 1 / T.gh) }, uSo: { value: new THREE.Vector4(T.x0, T.y0, 1 / (T.x1 - T.x0), 1 / (T.y1 - T.y0)) }, uAc: { value: new THREE.Color(th.asph).multiplyScalar(4.4) }, uRk: { value: new THREE.Color(th.rock || '#77736b') }, uWet: this.wet, ...this.vieU },
+      grunge: 0, ao: 0, key: 'ground' + (th.wet ? 'w' : '') + (th.hills || '') + (T.table ? 'table' : ''),
+      uniforms: { uF: { value: f }, uSh: { value: this.shadeT }, uA: { value: A }, uB: { value: B }, uC: { value: C }, uAs: { value: TX.ground(th.route || 'asphalt') }, uFo: { value: new THREE.Vector4(T.x0 - 0.5, T.y0 - 0.5, 1 / T.gw, 1 / T.gh) }, uSo: { value: new THREE.Vector4(T.x0, T.y0, 1 / (T.x1 - T.x0), 1 / (T.y1 - T.y0)) }, uAc: { value: new THREE.Color(th.asph).multiplyScalar(th.route ? 1.25 : 4.4) }, uRk: { value: new THREE.Color(th.rock || '#77736b') }, uWet: this.wet, ...this.vieU },
       pars: 'uniform sampler2D uF,uSh,uA,uB,uC,uAs; uniform vec4 uFo,uSo; uniform vec3 uAc,uRk; uniform float uWet; float gH; float gWet=0.; vec3 gShd;' + VIVRE,
       color: `{ vec2 p = vWP.xz; vec4 F = texture2D(uF, (p-uFo.xy)*uFo.zw); vec3 n1 = texture2D(uNz, p*.0123).rgb, n2 = texture2D(uNz, p*.083).rgb, n3 = texture2D(uNz, p*.37).rgb;
         float rd = (F.r-.502)*31.9 + (n2.g-.5)*1.3 + (n3.b-.5)*.8, dd = (F.g-.502)*31.9 + (n2.r-.5)*2.2 + (n3.b-.5)*1.1, wl = (F.b*255.-60.)/5. + (n2.b-.5)*3.;
-        vec4 a = texture2D(uA, p/8.6), a2 = texture2D(uA, p.yx/23.+.3), b = texture2D(uB, p/7.3), c = texture2D(uC, p/6.1), s = texture2D(uAs, p/9.2), s2 = texture2D(uAs, p.yx/27.);
+        vec4 a = texture2D(uA, p/8.6), a2 = ${T.table ? 'a' : 'texture2D(uA, p.yx/23.+.3)'}, b = texture2D(uB, p/7.3), c = texture2D(uC, p/6.1), s = texture2D(uAs, p/9.2), s2 = ${T.table ? 's' : 'texture2D(uAs, p.yx/27.)'};
         a = mix(a, a2, .35); float mb = smoothstep(.5,.72, n1.r*.75 + n2.g*.35 + (b.a-a.a)*.35); vec4 g = mix(a, b, mb);
         float sl = 1. - clamp(vWN.y, 0., 1.); vec3 rock = uRk*(.55 + .9*n3.r*n2.r + .5*n3.g) ; float rk = smoothstep(.16, .36, sl + (n3.r-.5)*.16); g = mix(g, vec4(rock*rock*1.15, n3.r), rk);
         g.rgb *= .78 + .5*n1.g;
         float sh = smoothstep(1.6, -.8, wl) ; vec4 k = mix(g, vec4(c.rgb*(.75+.45*n1.b), c.a), sh*.85);
         float dm = smoothstep(.9, -.9, dd + (c.a-.5)*1.5); k = mix(k, vec4(c.rgb*.72*(.8+.5*n2.r), c.a), dm);
-        float rm = smoothstep(.22, -.22, rd + (s.a-.5)*.9); vec3 as = mix(s.rgb, s2.rgb, .3)*uAc*(.72+.5*n1.r)*(.9+.22*n2.b); k = mix(k, vec4(as, s.a), rm);
+        float rm = ${T.table ? 'smoothstep(.12, -.12, mix((F.r-.502)*31.9, rd, .22))' : 'smoothstep(.22, -.22, rd + (s.a-.5)*.9)'}; vec3 as = mix(s.rgb, s2.rgb, .3)*uAc*(.72+.5*n1.r)*(.9+.22*n2.b); k = mix(k, vec4(as, s.a), rm);
         float dust = smoothstep(-2.6, .2, rd + (n3.g-.5)*2.4)*rm; k.rgb = mix(k.rgb, c.rgb*.8, dust*.42);
         gShd = texture2D(uSh, (p-uSo.xy)*uSo.zw).rgb; k.rgb *= gShd; gH = k.a*(1.-.45*rm);
         gE = uWet; gWet = uWet*smoothstep(.47,.62, n1.g*.55+n2.r*.5 - (1.-rm)*.05)*(1.-rk); float cw = .85; if (uVk > .5) { vec4 V = texture2D(uVi, (p-uVg.xy)*uVg.zw); float inn = smoothstep(1.6, -.6, wl); V = mix(vec4(0., uWet, V.b, 0.), vec4(V.r, max(V.g, uVb), V.ba), inn); vivre(V, k, rm, n2, n3); gH = k.a*(1.-.45*rm); gWet *= 1.-rk; cw = .62; } k.rgb *= mix(1., .5, gWet) * mix(1., cw, smoothstep(0., .7, gE)); diffuseColor.rgb = k.rgb; }`,
       rough: 'roughnessFactor = mix(mix(.97, .62, gE), .045, gWet); roughnessFactor = clamp(roughnessFactor - (gH-.5)*.12, .04, 1.);',
     }));
     const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `{ vec2 d = vec2(dFdx(gH), dFdy(gH)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); float bs = .11*(1.-gWet); vec3 gr = sign(dt)*(d.x*r1 + d.y*r2)*bs; normal = normalize(abs(dt)*normal - gr); }`); };
+    if (T.table) { plateau(this, m); return; }
     const TILE = 40;
     for (let tj = 0; tj < ny; tj += TILE) for (let ti = 0; ti < nx; ti += TILE) {
       const w = Math.min(TILE, nx - ti), v = Math.min(TILE, ny - tj), P = new Float32Array((w + 1) * (v + 1) * 3), N = new Float32Array(P.length), I = []; let k = 0;
@@ -374,13 +376,13 @@ export class World {
     const add = (g, m, o = 2) => { const q = new THREE.Mesh(g, m); q.receiveShadow = true; q.renderOrder = o; scene.add(q); return q; };
     const dm = (o, l = {}) => this.keep(lit(new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...o }), { grunge: 0.2, ao: 0, key: 'dm', uniforms: this.vieU, pars: 'uniform sampler2D uVi; uniform float uVk; uniform vec4 uVg;', color: 'if (uVk > .5) diffuseColor.a *= 1.-smoothstep(.12,.5, texture2D(uVi, (vWP.xz-uVg.xy)*uVg.zw).b);', ...l }));
     this.decalMat = dm;
-    const mk = dm({ map: this.keep(TX.markingTex()), opacity: this.snowy ? 0.4 : 0.85 }), vl = T.len / Math.round(T.len / 8); const pose = (fa, fb, y, vl, i0, cnt, m, mp, o) => { if (!this.ouv) return add(strip(fa, fb, y, vl, i0, cnt), m, o); for (const [a, c, g] of this.ouv.troncons(i0, cnt)) add(strip(fa, fb, y, vl, a, c), g ? mp() : m, o); }, dessus = (o, l) => { let q = null; return () => (q ||= this.keep(lit(new THREE.MeshStandardMaterial(o()), { ao: 0, ...surPont(this.ouv), ...l }))); };
+    const mk = dm({ map: this.keep(TX.markingTex()), color: th.marque || '#ffffff', opacity: this.snowy ? 0.4 : 0.85 }), vl = T.len / Math.round(T.len / 8); const pose = (fa, fb, y, vl, i0, cnt, m, mp, o) => { if (!this.ouv) return add(strip(fa, fb, y, vl, i0, cnt), m, o); for (const [a, c, g] of this.ouv.troncons(i0, cnt)) add(strip(fa, fb, y, vl, a, c), g ? mp() : m, o); }, dessus = (o, l) => { let q = null; return () => (q ||= this.keep(lit(new THREE.MeshStandardMaterial(o()), { ao: 0, ...surPont(this.ouv), ...l }))); };
     if (!T.arena) pose((i) => -T.hw[i], (i) => T.hw[i], 0.02, vl, 0, n, mk, dessus(() => ({ map: mk.map, opacity: mk.opacity, transparent: true, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), { grunge: 0.2, key: 'dmp' }));
     // vibreurs aux points de corde
     const km = this.keep(lit(new THREE.MeshStandardMaterial({ map: this.keep(TX.kerbTex(...th.kerb)), roughness: 0.75 }), { grunge: 0.3, ao: 0, key: 'vib', uniforms: this.vieU, pars: 'uniform sampler2D uVi; uniform float uVk; uniform vec3 uVc; uniform vec4 uVg;', color: 'if (uVk > .5) diffuseColor.rgb = mix(diffuseColor.rgb, uVc*.9, smoothstep(.2,.6, texture2D(uVi, (vWP.xz-uVg.xy)*uVg.zw).b));' }));
     if (!T.arena) for (const s of [1, -1]) { const on = []; for (let i = 0; i < n; i++) { let v = 0; for (let q = -5; q <= 5; q++) v = Math.max(v, T.k[(i + q + n) % n] * s); on.push(v > 0.032); } let st = on.findIndex((v, i) => v && !on[(i + n - 1) % n]); if (st < 0) continue; for (let c = 0; c < n;) { const i = (st + c) % n; if (!on[i]) { c++; continue; } let e = 0; while (on[(i + e) % n] && e < n) e++; const fa = (j) => s * (T.hw[j] - 0.55), fb = (j) => s * (T.hw[j] + 0.6); const kp = (this.kp ||= dessus(() => ({ map: km.map, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { grunge: 0.3, key: 'vibp' })); if (s > 0) pose(fa, fb, (q) => (q ? 0.09 : 0.03), 2.4, i, e, km, kp, 0); else pose(fb, fa, (q) => (q ? 0.03 : 0.09), 2.4, i, e, km, kp, 0); c += e; } }
     // flaques d'huile, plaques de glace
-    if (T.iceSpots) { const snow = this.snowy, m = dm({ map: this.keep(TX.oilTex()), color: snow ? '#bfe0f5' : '#0b0a10', roughness: 0.05, metalness: snow ? 0.1 : 0.5, opacity: snow ? 0.72 : 0.9, envMapIntensity: 1.8 }, { grunge: 0 }); for (const q of T.iceSpots) { const g = this.keep(new THREE.PlaneGeometry(q.r * 2.5, q.r * 2.5)); g.rotateX(-Math.PI / 2); const o = add(g, m, 3); o.position.set(q.x, 0.03, q.y); o.rotation.y = q.a * 3; } }
+    if (T.iceSpots) { const snow = this.snowy, m = dm({ map: this.keep(TX.oilTex()), color: snow ? '#bfe0f5' : T.def.flaque?.[1] || '#0b0a10', roughness: 0.05, metalness: snow || T.table ? 0.1 : 0.5, opacity: snow ? 0.72 : 0.9, envMapIntensity: 1.8 }, { grunge: 0 }); for (const q of T.iceSpots) { const g = this.keep(new THREE.PlaneGeometry(q.r * 2.5, q.r * 2.5)); g.rotateX(-Math.PI / 2); const o = add(g, m, 3); o.position.set(q.x, 0.03, q.y); o.rotation.y = q.a * 3; } }
     for (const r of T.ramps) { const M = new Mesher(), w = r.w, l = r.l, g = new THREE.BufferGeometry(), a = [-l / 2, 0.02, -w / 2], b = [-l / 2, 0.02, w / 2], c = [l / 2, 1.5, w / 2], d = [l / 2, 1.5, -w / 2], e = [l / 2, 0, w / 2], f = [l / 2, 0, -w / 2]; g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d, ...d, ...c, ...e, ...d, ...e, ...f, ...b, ...e, ...c, ...a, ...d, ...f], 3)); g.computeVertexNormals(); M.add(g, '#8a8f94'); for (let i = 0; i < 9; i++) M.box(0.42, 0.05, w * 0.98, i % 2 ? '#1d1e21' : '#ffb814', -l / 2 + 0.35 + i * 0.6, 0.08 + (0.35 + i * 0.6) / l * 1.48, 0, 0, 0, Math.atan2(1.5, l)); const q = new THREE.Mesh(this.keep(M.build()), this.M.metal); q.castShadow = q.receiveShadow = true; q.position.set(r.x, 0, r.y); q.rotation.y = -r.a; scene.add(q); this.aoBox(r.x, r.y, l, w, r.a, 0.4); }
   }
   buildStart() {
