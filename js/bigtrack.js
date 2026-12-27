@@ -2,6 +2,7 @@
 // de la piste (abscisse, décalage) : pas de carte à calculer, 20 km tiennent sans peine.
 import { clamp, clamp01, lerp, rng, vnoise, wrapAngle, smooth } from './util.js';
 import { SURF } from './track.js';
+import { tracer, relief, enHaut } from './cote.js';
 
 const DS = 2, STEP = 1;
 export function decode(enc) { const v = enc.match(/-?\d+/g).map(Number), P = [[v[0], v[1]]]; for (let i = 2; i < v.length; i += 2) { const q = P[P.length - 1]; P.push([q[0] + v[i], q[1] + v[i + 1]]); } return P; }
@@ -41,7 +42,7 @@ function shape(P, hw, gap, rmin, passes) {
 }
 
 export function buildBig(def, opts = {}) {
-  const rev = !!opts.reverse, rally = def.cat === 'rallye' || def.cat === 'raid' || !!def.terre, R = rng(def.seed * 7919); let P = def.raw ? def.raw.map((p) => p.slice()) : def.enc ? decode(def.enc).map((p) => [p[0] * def.sc, p[1] * def.sc]) : wander(def.gen);
+  const rev = !!opts.reverse, rally = def.cat === 'rallye' || def.cat === 'raid' || !!def.terre, R = rng(def.seed * 7919); let P = def.lacets ? tracer(def) : def.raw ? def.raw.map((p) => p.slice()) : def.enc ? decode(def.enc).map((p) => [p[0] * def.sc, p[1] * def.sc]) : wander(def.gen);
   if (rev) P = [P[0], ...P.slice(1).reverse()];
   const baseHw = def.hw, S = shape(P, baseHw, def.style === 'ville' ? 3 : rally ? 7 : 5, baseHw + (def.style === 'ville' ? 1.6 : 2.6), def.enc ? 5 : 9), { n, ds } = S, len = n * ds;
   const F = () => new Float32Array(n), px = Float32Array.from(S.X), py = Float32Array.from(S.Y), tx = F(), ty = F(), k = F(), hw = F(), line = F(), lk = F(); const w = (i) => ((i % n) + n) % n;
@@ -95,12 +96,13 @@ export function buildBig(def, opts = {}) {
 
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < n; i++) { x0 = Math.min(x0, px[i]); x1 = Math.max(x1, px[i]); y0 = Math.min(y0, py[i]); y1 = Math.max(y1, py[i]); } x0 -= 80; y0 -= 80; x1 += 80; y1 += 80;
   const T = { def, big: true, rally, n, ds, len, px, py, tx, ty, k, hw, line, lk, cuts: [], reverse: rev, x0, y0, x1, y1, seed: def.seed, wall, run, kerb, cn, pit, el, cross, rs, ramps: [], pickups: [], near };
+  if (def.lacets) { relief(T); enHaut(T, { terre: SURF.TRACK, sable: SURF.SAND, neige: SURF.SNOW, glace: SURF.ICEROAD, boue: SURF.MUD, bitume: SURF.ROAD }); }
   if (abri) { T.abri = abri; T.ouv = { tunnels: trous, noeuds: [], ponts: [], niveaux: [], haut: new Uint8Array(n), abri }; T.occupe = (i) => trous.some((t) => i > t.a - 14 / ds && i < t.b + 14 / ds); }
   T.nearestIdx = (x, y) => { let best = 1e18, bi = 0; for (let i = 0; i < n; i += 4) { const d = (x - px[i]) ** 2 + (y - py[i]) ** 2; if (d < best) { best = d; bi = i; } } const c = bi; for (let q = -4; q <= 4; q++) { const i = w(c + q), d = (x - px[i]) ** 2 + (y - py[i]) ** 2; if (d < best) { best = d; bi = i; } } return bi; };
   T.track = (idx, x, y) => { let best = 1e18, bi = idx; for (let o = -12; o <= 12; o++) { const i = w(idx + o), d = (x - px[i]) ** 2 + (y - py[i]) ** 2; if (d < best) { best = d; bi = i; } } return best > 70 * 70 ? T.nearestIdx(x, y) : bi; };
   T.offsetAt = (i, x, y) => (x - px[i]) * -ty[i] + (y - py[i]) * tx[i];
   T.at = (s, off = 0) => { let f = (((s / ds) % n) + n) % n; const i = Math.floor(f) % n, j = (i + 1) % n; f -= Math.floor(f); const X = lerp(px[i], px[j], f), Y = lerp(py[i], py[j], f); let ux = lerp(tx[i], tx[j], f), uy = lerp(ty[i], ty[j], f); const l = Math.hypot(ux, uy); ux /= l; uy /= l; return { x: X - uy * off, y: Y + ux * off, a: Math.atan2(uy, ux), i }; };
-  T.elAt = (i, x, y) => { if (!cross) return 0; const u = ((x - px[i]) * tx[i] + (y - py[i]) * ty[i]) / ds, j = w(i + (u < 0 ? -1 : 1)); return lerp(el[i], el[j], clamp01(Math.abs(u))); };
+  if (!T.mont) T.elAt = (i, x, y) => { if (!cross) return 0; const u = ((x - px[i]) * tx[i] + (y - py[i]) * ty[i]) / ds, j = w(i + (u < 0 ? -1 : 1)); return lerp(el[i], el[j], clamp01(Math.abs(u))); };
   // pénétration dans la barrière la plus proche ; `out` reçoit la normale vers l'extérieur
   T.hit = (i, x, y, r, out) => { i = T.track(i, x, y); const o = T.offsetAt(i, x, y), s = o > 0 ? 1 : 0, g = s ? 1 : -1, u = clamp(((x - px[i]) * tx[i] + (y - py[i]) * ty[i]) / ds, -1, 1), j = w(i + (u < 0 ? -1 : 1)), wl = lerp(wall[s][i], wall[s][j], Math.abs(u)); out.x = -ty[i] * g; out.y = tx[i] * g; return Math.abs(o) + r - wl; };
   T.surfaceAt = (x, y, i = T.nearestIdx(x, y)) => { const o = T.offsetAt(i, x, y), a = Math.abs(o), s = o > 0 ? 1 : 0, e = a - hw[i]; if (e < 0.15) return T.iceAt && T.iceAt(x, y) ? SURF.ICE : rs[i]; if (pit && s === pit.side) { const q = i * ds > len / 2 ? i * ds - len : i * ds; if (q > -pit.a && q < pit.b) return SURF.RUNOFF; } if (e < 1.1 && kerb[s][i] > 0.4) return SURF.KERB; if (def.style === 'ville') return SURF.RUNOFF; return run[s][i] > 0.5 ? trap : side; };

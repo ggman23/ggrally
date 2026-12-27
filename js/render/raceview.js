@@ -25,7 +25,7 @@ export class RaceView {
     if (w.wet) w.wet.value = Math.max(race.wet, race.endu ? 0 : w.th.wet || 0); this.oc = undefined; this.wetLoaded = race.wet || 0;
     this.dust = hex(w.th.dustCol).map((v) => (v / 255) ** 1.8);
     this.cars = race.cars.map((c) => this.makeCar(c, night));
-    for (const m of [this.bm, this.tm]) if (m) { m.polygonOffset = !!(this.T.haut || this.T.libre); m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -14000; } // la route monte devant les phares
+    for (const m of [this.bm, this.tm]) if (m) { m.polygonOffset = !!(this.T.haut || this.T.libre || this.T.mont); m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -14000; } // la route monte devant les phares
     this.pick = []; this.makePicks();
     this.mineG = pickupGeo('mine'); this.mines = new Map(); this.mineL = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 0.8, 0.4) }); this.mineLG = new THREE.SphereGeometry(0.11, 8, 6); this.ex = new Extras(this); this.vi = new VieVue(this); this.pays = this.T.libre ? new PaysVue(this) : null;
     const p = race.player || race.cars[0]; this.cx = p.x; this.cz = p.y; this.mode3 = false; this.cam.fov = 34; this.hh = this.lx = this.lz = this.lx0 = undefined; this.large = false; this.zf = 1; this.yaw = this.camMode ? -(p.a + Math.PI / 2) : 0; this.intro = race.countdown > 0 ? 1 : 0; this.resize();
@@ -175,7 +175,7 @@ export class RaceView {
     this.lx = damp(this.lx ?? lx, lx, 2.6, dt); this.lz = damp(this.lz ?? lz, lz, 2.6, dt); this.cx = v.x + this.lx; this.cz = v.z + this.lz;
     if (this.intro > 0) this.intro = Math.max(0, this.intro - dt / 3.1); const e = this.intro ** 2 * (3 - 2 * this.intro);
     const h = (V * (1 + 0.16 * sp) * (1 + e * 1.5)) / (2 * Math.tan((cam.fov * Math.PI) / 360)); this.hh = damp(this.hh ?? h, h, e > 0 ? 30 : 2.2, dt); const tilt = 0.36 + e * 0.35, yw = this.yaw + e * 1.1;
-    const s = this.shake ** 2 * 1.5, t = this.time, sx = Math.sin(t * 61) * s, sz = Math.sin(t * 53 + 2) * s; const bx = Math.sin(yw) * Math.sin(tilt) * this.hh, bz = Math.cos(yw) * Math.sin(tilt) * this.hh; cam.up.set(-Math.sin(yw), 0, -Math.cos(yw)); const el = this.T.libre ? (this.ely = damp(this.ely ?? c.el ?? 0, c.el || 0, 3, dt)) : 0; cam.position.set(this.cx + bx + sx, Math.cos(tilt) * this.hh + el, this.cz + bz + sz); cam.lookAt(this.cx + sx, el, this.cz + sz); const f = this.world.scene.fog; f.near = this.hh * 1.25 + 10; f.far = this.hh * 2.4 + 60;
+    const s = this.shake ** 2 * 1.5, t = this.time, sx = Math.sin(t * 61) * s, sz = Math.sin(t * 53 + 2) * s; const bx = Math.sin(yw) * Math.sin(tilt) * this.hh, bz = Math.cos(yw) * Math.sin(tilt) * this.hh; cam.up.set(-Math.sin(yw), 0, -Math.cos(yw)); const el = this.T.libre || this.T.mont ? (this.ely = damp(this.ely ?? c.el ?? 0, c.el || 0, 3, dt)) : 0; cam.position.set(this.cx + bx + sx, Math.cos(tilt) * this.hh + el, this.cz + bz + sz); cam.lookAt(this.cx + sx, el, this.cz + sz); const f = this.world.scene.fog; f.near = this.hh * 1.25 + 10; f.far = this.hh * 2.4 + 60;
   }
   // vu de haut, chacun a son anneau : couleur de l'équipe, jaune pour toi, blanc pour le ballon
   reperes(t, al) {
