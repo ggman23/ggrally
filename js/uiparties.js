@@ -1,4 +1,5 @@
 // Écrans des parties à règles, des jeux, de la fabrique et des formules gardées.
+import { A_DEUX } from './extra.js';
 import { ModesUI, gapTxt } from './uimodes.js';
 import { mapSvg, oubliCarte } from './ui.js';
 import { esc, money, ordinal, fmtTime } from './util.js';
@@ -49,7 +50,7 @@ export class PartiesUI extends ModesUI {
       ${cop ? f('Police', on('police', [...(G.cop ? [] : [[0, 'Non']]), ...[1, 2, 3, 4, 5].map((n) => [n, '★'.repeat(n)])]), 'niveau de recherche au départ, il monte tout seul') : ''}${q.cat !== 'arene' && (fab || m === 'pour' || m === 'libre') ? f('Circulation', on('trafic', [[0, 'Rue déserte'], [1, 'Trafic'], [2, 'Heure de pointe']])) : ''}
       ${f('Difficulté', on('lvl', LVL.map((n, i) => [i, n])))}${s.goal === 'police' || s.goal === 'soi' ? '' : f('Mitrailleuse', on('arms', [[true, 'Oui'], [false, 'Non']])) + this.armeRow(s)}
       ${this.cielRow('meteo', Object.entries(METEO), s.meteo, s.place)}${this.heureRow(s.nuit ? 'nuit' : s.heure)}${this.solRow(s.piste, route && s.goal !== 'derby' ? 2 : 1)}${s.turbo ? '' : this.boostRow(s, 'Nitro')}${route ? f('Sens', on('rev', [[false, 'Normal'], [true, 'Inverse']])) : ''}
-      ${fab ? `<div class="field"><span>Règles <small>autant que tu veux</small></span><div class="rgl">${Object.entries(RULES).filter(([k]) => k !== 'nuit').map(([k, [n, d]]) => { const ok = ruleOk(s.goal, k) && !(k === 'bombe' && !s.n) && !(k === 'vmin' && q.cat === 'arene'); return `<button data-a="regle" data-v="${k}" aria-pressed="${!!s[k]}" ${ok ? '' : 'disabled'}><b>${n}</b><small>${ok ? d : 'Sans effet avec ce choix.'}</small></button>`; }).join('')}</div></div>` : s.goal === 'derby' || (m === 'libre' && s.goal !== 'soi') ? f('Bonus', on('bonus', [[true, 'Au sol'], [false, 'Sans']])) : ''}
+      ${fab ? `<div class="field"><span>Règles <small>autant que tu veux</small></span><div class="rgl">${Object.entries(RULES).filter(([k]) => k !== 'nuit').map(([k, [n, d]]) => { const ok = ruleOk(s.goal, k) && !(A_DEUX.includes(k) && !s.n) && !(k === 'vmin' && q.cat === 'arene'); return `<button data-a="regle" data-v="${k}" aria-pressed="${!!s[k]}" ${ok ? '' : 'disabled'}><b>${n}</b><small>${ok ? d : 'Sans effet avec ce choix.'}</small></button>`; }).join('')}</div></div>` : s.goal === 'derby' || (m === 'libre' && s.goal !== 'soi') ? f('Bonus', on('bonus', [[true, 'Au sol'], [false, 'Sans']])) : ''}
       ${this.camRow(q.big)}${b ? `<dl class="recs"><dt>Meilleur résultat, réglages identiques</dt><dd>${this.montreScore(b)}</dd></dl>` : ''}`;
     this.side('setup', TITRE[m], body, this.acts(fab ? 'Jouer' : m === 'pour' ? (s.goal === 'police' ? 'Prendre le volant' : 'Filer') : 'Partir', fab ? '<button class="btn" data-a="fab-des">Au hasard</button><button class="btn" data-a="fab-garder">Garder</button>' : ''));
   }

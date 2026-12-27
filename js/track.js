@@ -185,7 +185,7 @@ export function buildTrack(def, opts = {}) {
     wall[id] = lerp(b2, a, h) - e * h * (1 - h);
     if (mur !== wall) { mur[id] = wall[id]; wall[id] = Math.min(wall[id], bord); }
     if (ar) { // enceinte moins obstacles ; le reste du sol est en terre
-      let s = arenaSd(ar, x, y) + (ar.sport ? 0 : (vnoise(x * 0.05, y * 0.05, def.seed + 5) - 0.5) * 2.4), o = 1e3; for (const q of ar.obst) o = Math.min(o, obstSd(q, x, y)); wall[id] = Math.max(s, -o);
+      let s = arenaSd(ar, x, y) + (ar.sport || ar.piege ? 0 : (vnoise(x * 0.05, y * 0.05, def.seed + 5) - 0.5) * 2.4), o = 1e3; for (const q of ar.obst) o = Math.min(o, obstSd(q, x, y)); wall[id] = Math.max(s, -o);
       for (const [ax, ay, bx, by, w] of ar.roads || []) { const dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1); road[id] = Math.min(road[id], Math.hypot(x - ax - dx * t, y - ay - dy * t) - w); }
       if (ar.pad) road[id] = Math.min(road[id], Math.hypot(x, y) - ar.pad); if (ar.bare) road[id] = 40; dirt[id] = Math.min(s, 4) - 1;
     }
@@ -248,7 +248,7 @@ export function buildTrack(def, opts = {}) {
     for (let i = 0; i < 7; i++) { const s = (0.1 + i * 0.125 + R() * 0.05) * len, p = T.at(s, R.range(-3, 3)); T.iceSpots.push({ x: p.x, y: p.y, r: R.range(3.4, 5.2), a: p.a }); }
     T.iceAt = (x, y) => T.iceSpots.some((q) => (x - q.x) ** 2 + (y - q.y) ** 2 < q.r * q.r * 0.8);
   }
-  if (!ar && (def.theme === 'refinery' || def.theme === 'port' || def.table)) {
+  if (!ar && def.cat !== 'elec' && def.cat !== 'kart' && (def.theme === 'refinery' || def.theme === 'port' || def.table)) {
     T.iceSpots = []; const c = def.theme === 'port' ? 3 : def.table ? 4 : 6;
     for (let i = 0; i < c; i++) { const s = (0.12 + i * 0.86 / c + R() * 0.05) * len, p = T.at(s, R.range(-3.5, 3.5)); T.iceSpots.push({ x: p.x, y: p.y, r: R.range(2, 3), a: p.a }); }
     T.iceAt = (x, y) => T.iceSpots.some((q) => (x - q.x) ** 2 + (y - q.y) ** 2 < q.r * q.r * 0.8);

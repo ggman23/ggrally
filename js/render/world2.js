@@ -23,12 +23,12 @@ vec4 sol(vec2 p, float sl, out vec3 n1, out vec3 n2, out vec3 n3){ n1 = texture2
   float hNg = smoothstep(uNg.x, uNg.y, vWP.y + (n2.r-.5)*20. + (n3.g-.5)*7.); vec3 rock = uRk*(.55 + .9*n3.r*n2.r + .5*n3.g); g = mix(g, vec4(rock*rock*1.15, n3.r), smoothstep(uNg.z,uNg.z*2.1, sl + (n3.r-.5)*.8*uNg.z)); g = mix(g, vec4(vec3(.70,.77,.88)*(.8+.4*n3.r), .7), hNg*(1.-.82*smoothstep(uNg.z*1.2,uNg.z*2.4,sl))); g.rgb *= .78 + .5*n1.g; return g; }`;
 
 export class World2 extends World {
-  constructor(r, track, q, nuit = false, vif = null) { super(r, track, q); this.th = { ...(BIG[track.def.theme] || BIG.plaine) }; if (nuit && !(this.th.night > 0.5)) this.th = { ...this.th, ...NUIT }; this.vivre(vif, JOUR, NUIT); this.cells = new Map(); this.fixed = new Map(); this.pools = new Map(); this.tiles = new Map(); this.fx0 = this.fz0 = 1e9; this.fr = 0; }
+  constructor(r, track, q, nuit = false, vif = null) { super(r, track, q); this.th = { ...(BIG[track.def.theme] || BIG.plaine) }; if (nuit && !(this.th.night > 0.5)) this.th = { ...this.th, ...NUIT }; this.noircir(nuit); this.vivre(vif, JOUR, NUIT); this.cells = new Map(); this.fixed = new Map(); this.pools = new Map(); this.tiles = new Map(); this.fx0 = this.fz0 = 1e9; this.fr = 0; }
   ao() {} aoBox() {}
 
   ambiance() {
     const { th, scene } = this;
-    scene.background = new THREE.Color(th.bg); if (!this.cles) { this.envRT = makeEnv(this.r, th.env); scene.environment = this.envRT.texture; } this.ouvrirCiel(); scene.environmentIntensity = th.night > 0.5 ? 0.75 : 0.62; scene.fog = new THREE.Fog(th.bg, 95, 190);
+    scene.background = new THREE.Color(th.bg); if (!this.cles) { this.envRT = makeEnv(this.r, th.env); scene.environment = this.envRT.texture; } this.ouvrirCiel(); scene.environmentIntensity = this.noir ? 0.07 : th.night > 0.5 ? 0.75 : 0.62; scene.fog = new THREE.Fog(th.bg, 95, 190);
     const [sc, si, sd] = th.sun; this.sunDir = new THREE.Vector3(...sd).normalize(); const sun = (this.sun = new THREE.DirectionalLight(sc, si)); sun.castShadow = true; sun.shadow.mapSize.set(this.q.shadow, this.q.shadow); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; sun.shadow.radius = 2.2; scene.add(sun, sun.target); this.sunI = si;
     scene.add((this.hemi = new THREE.HemisphereLight(...th.hemi)));
     this.blasts = [0, 1].map(() => { const l = new THREE.PointLight('#ff9a3c', 0, 34, 1.6); l.position.set(0, -50, 0); scene.add(l); return { l, t: 0, k: 1 }; });

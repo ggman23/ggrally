@@ -76,6 +76,25 @@ L'accueil range ces modes en six familles (Arcade, Simulation, Sports, À plusie
 
 ![Les dix sports](docs/famille.jpg)
 
+## Salle d'arcade
+
+| Mode | Principe |
+|---|---|
+| Karts | Des caisses à objets en travers de la piste, dix objets, et une coupe de quatre courses |
+| Circuit électrique | Un rail, un seul bouton. Trop de courant dans le virage, et la voiture sort. À quatre sur un même téléphone |
+| Grand parcours piégé | Seize voitures, trois manches : une course dans les pièges, un plancher qui s'effondre, un grand balai |
+| Peinture au sol | Chacun laisse sa couleur derrière lui. La plus grande surface gagne |
+| Tenir la zone | Un cercle qui change de place, et des points tant qu'on est dedans |
+| Le drapeau | Aller le prendre, le ramener, et défendre le sien |
+| Un engin par tour | La ligne d'arrivée change la voiture de tout le monde |
+| Radars | Les vitesses s'additionnent : le total décide, pas l'ordre d'arrivée |
+| À toi le monstre | Conduire le Broyeur, Mille-Tonnes ou Goliath, la meute aux trousses |
+| Les trois monstres | L'un après l'autre, avec une seule voiture et sans réparation |
+
+![Le plancher qui s'en va](docs/dalles.jpg)
+
+La Fabrique de règles gagne dix règles : aimants, voitures attachées, sans freins, nuit noire, savonnette, toutes les tailles, auto-tamponneuses, chaises tournantes, crescendo et bords électriques. Elles n'entrent dans le défi du jour qu'à partir du 14 janvier 2027.
+
 ## Sports
 
 ![Pétanque : l'anneau montre la distance à battre](docs/petanque.jpg)
@@ -187,10 +206,11 @@ Rien de ce qui était ouvert avant n'est fermé, et la difficulté de la carriè
 
 ## À plusieurs
 
-Une tuile de l'accueil, cinq jeux, et trois façons de s'installer.
+Une tuile de l'accueil, six jeux, et trois façons de s'installer.
 
 - **Manches** : une seule caméra vue de dessus. Celui qui sort de l'image perd la manche, la dernière voiture à l'écran marque un point, et tout le monde repart côte à côte. Au bout de trente secondes sans perdant, le cadre se resserre
 - **Course** : écran partagé en deux, trois ou quatre, sur tous les circuits, avec ou sans robots, avec ou sans armes. Deux joueurs choisissent côte à côte ou l'un au-dessus de l'autre
+- **Circuit électrique** : deux à quatre joueurs, un seul bouton chacun. Au téléphone, il se pose couché au milieu de la table, avec un gros bouton dans chaque coin.
 - **Football**, **Démolition** et **Accélération** : tout le terrain sur un seul écran, ou une vue chacun
 - **Téléphone à plat** : l'écran passe debout et chaque bout reçoit ses boutons. La vue et les messages de celui d'en face sont retournés
 - **Commandes** : flèches, ZQSD, IJKL et jusqu'à quatre manettes, au choix pour chaque joueur
@@ -280,7 +300,7 @@ Les effets ne comptent pas en chrono, en qualification, à l'adresse ni à l'éc
 - Les 24 circuits de Formule 1 de 2026 et 24 circuits de légende, dont La Sarthe, la Nordschleife et Mount Panorama
 - 8 spéciales de rallye (terre, neige, glace, boue, asphalte) et 4 étapes de raid dans le désert
 - Voitures de combat, monoplaces, hypercars et prototypes, GT, voitures de tous les jours, camions, rallye et raid, voitures d'époque et engins insolites (bus, moissonneuse, camion de glaces, moto, side-car…). Les noms et les dessins sont inventés
-- Les 39 engins roulent sur tous les circuits. L'adhérence dépend de l'engin et du sol : une monoplace domine à Monza, une voiture de rallye sur la neige
+- Les 39 engins roulent sur tous les circuits, et quatre karts entre eux. L'adhérence dépend de l'engin et du sol : une monoplace domine à Monza, une voiture de rallye sur la neige
 - Un copilote annonce les virages, en flèches et à voix haute
 
 ## Commandes
@@ -301,6 +321,8 @@ Les effets ne comptent pas en chrono, en qualification, à l'adresse ni à l'éc
 | Entrer dans un lieu (La Côte de Fer) | E ou Entrée | toucher le panneau |
 | Couper le son | M | Options |
 | Pause | P ou Échap | bouton Pause |
+
+**Conduite à un pouce** (Options, au téléphone) : les gaz sont automatiques, un seul doigt glisse pour choisir la file, vers le haut pour la nitro, vers le bas pour freiner, et une tape lance l'arme. Le téléphone se tient couché ou debout.
 
 Une manette fonctionne aussi. Les options règlent la difficulté, la taille des touches, le mode gaucher, l'accélération automatique, la trajectoire conseillée, les fantômes, la caméra, l'opacité des infos en course, les graphismes et le son.
 

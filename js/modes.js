@@ -1,5 +1,6 @@
 // Courses sans armes : records, contre-la-montre, joueurs à tour de rôle,
 // championnats, primes et améliorations. Logique pure, sans affichage.
+import { EXTRA_K } from './extra.js';
 import { clamp, rng, hashStr } from './util.js';
 import { ALL, RACERS, TUNE, TUNE0, CLASSES, racerById, raceStats, rivals, field, PTS_GP } from './data/race.js';
 import { placeById, placesOf } from './data/places.js';
@@ -13,6 +14,7 @@ import { cleanSuivi } from './missions.js';
 import { newMonde, cleanMonde } from './balade.js';
 import { cleanCotes } from './pilotage.js';
 import { cleanSports } from './matchs.js';
+import { cleanArcades } from './salle.js';
 import { cleanHist, semer } from './histoire.js';
 import { cleanVoyage, cleanRecV } from './etapes.js';
 
@@ -33,7 +35,7 @@ export function sanitizePro(p) {
   o.names = (Array.isArray(o.names) ? o.names : n.names).slice(0, 8).map((s) => String(s).slice(0, 14)); o.champ = goodChamp(o.champ, lieu, auto) ? o.champ : null; o.chrono = goodChrono(o.chrono, lieu, auto) ? o.chrono : null;
   o.mixes = (Array.isArray(o.mixes) ? o.mixes : []).filter((m) => m && m.id && lieu(m.mix?.place) && auto(m.mix?.car) && GOALS[m.mix?.goal]).slice(0, 60).map((m) => ({ id: String(m.id).slice(0, 20), name: String(m.name || 'Formule').slice(0, 40), mix: m.mix, best: score(m.best), n: num(m.n, 0), t: num(m.t, 0) }));
   o.best = Object.fromEntries(Object.entries(obj(o.best)).map(([k, b]) => [k, score(b)]).filter((e) => e[1])); o.adr = Object.fromEntries(Object.entries(obj(o.adr)).filter(([k, a]) => exoById(k.split('|')[0]) && auto(k.split('|')[1]) && num(a?.t, 0) > 0).map(([k, a]) => [k, { t: a.t, pen: num(a.pen, 0), m: num(a.m, -1) }]));
-  o.gone = Object.fromEntries(Object.entries(obj(o.gone)).filter((e) => num(e[1], 0) > 0).slice(-80)); o.defi = o.defi && typeof o.defi.key === 'string' ? { key: o.defi.key, best: score(o.defi.best), n: num(o.defi.n, 0), suite: num(o.defi.suite, 0) } : null; o.monde = cleanMonde(o.monde, auto); o.cotes = cleanCotes(o.cotes); o.sports = cleanSports(o.sports); o.voyage = cleanVoyage(o.voyage, auto); o.voyages = cleanRecV(o.voyages); o.tables = Object.fromEntries(Object.entries(obj(o.tables)).filter(([k, v]) => placeById(k)?.cat === 'mini' && Number.isInteger(v) && v > 0 && v < 13));
+  o.gone = Object.fromEntries(Object.entries(obj(o.gone)).filter((e) => num(e[1], 0) > 0).slice(-80)); o.defi = o.defi && typeof o.defi.key === 'string' ? { key: o.defi.key, best: score(o.defi.best), n: num(o.defi.n, 0), suite: num(o.defi.suite, 0) } : null; o.monde = cleanMonde(o.monde, auto); o.cotes = cleanCotes(o.cotes); o.sports = cleanSports(o.sports); o.arcade = cleanArcades(o.arcade); o.voyage = cleanVoyage(o.voyage, auto); o.voyages = cleanRecV(o.voyages); o.tables = Object.fromEntries(Object.entries(obj(o.tables)).filter(([k, v]) => placeById(k)?.cat === 'mini' && Number.isInteger(v) && v > 0 && v < 13));
   o.hist = p?.hist && typeof p.hist === 'object' ? cleanHist(p.hist, (q) => (q.g === 'a' ? q.lieu.startsWith('accel-') : q.g === 'x' ? !!exoById(q.lieu) : lieu(q.lieu))) : semer(o); return o;
 }
 const score = (b) => (b && Number.isFinite(b.v) ? { v: b.v, t: String(b.t || ''), d: num(b.d, 0), ok: !!b.ok, ...(num(b.e, 0) > 0 ? { e: b.e } : {}) } : null);
@@ -108,7 +110,7 @@ export function prize(pos, n, km, endu) { const f = [1, 0.74, 0.58, 0.47, 0.39, 
 export function rivalLevel(p, car, champ) { const m = tuneMean(tuneOf(p, car)); return champ ? clamp(Math.max(0.4 + champ.round * 0.34, m - 0.3), 0, 4.8) : m; }
 export function pureField(p, o) { // o : { car, track, size, mixed, champ, seed, me }
   const car = racerById(o.car), big = !!placeById(o.track).big, R = rng(o.seed || 1), L = o.champ ? o.champ.field.map((f) => [...DRIVERS, ...field(DRIVERS, 99, R)].find((d) => d.id === f.id)).filter(Boolean) : field(DRIVERS, Math.min(15, (o.size || 12) - 1), R);
-  const cat = placeById(o.track).cat, ici = RACERS.filter((c) => CLASSES[c.cls].cat.includes(cat)), mix = o.mixed ? (ici.length > 5 ? ici : RACERS.filter((c) => c.vmax > 28)) : ALL.filter((c) => c.cls === car.cls), lv = rivalLevel(p, o.car, o.champ), one = car.cls === 'ferraille' ? null : mix;
+  const cat = placeById(o.track).cat, ici = RACERS.filter((c) => CLASSES[c.cls].cat.includes(cat)), mix = o.mixed ? (ici.length > 5 ? ici : RACERS.filter((c) => c.vmax > 28 && c.cls !== 'kart')) : ALL.filter((c) => c.cls === car.cls), lv = rivalLevel(p, o.car, o.champ), one = car.cls === 'ferraille' ? null : mix;
   const E = rivals(L, car, { lv, pace: o.pace || 1, seed: o.seed || 1, mixed: one, big });
   // face à une voiture du garage, le plateau se cale sur elle. En championnat il part de son niveau du premier jour
   // et progresse à chaque manche : ce qu'on monte entre deux courses compte.
@@ -122,7 +124,7 @@ export const seedOf = (...a) => hashStr(a.join('/')) >>> 1;
 
 // --- formules gardées, circuits dessinés, résultats à battre --------------------
 const uid = (k) => k + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
-export const mixKey = (m) => ['goal', 'place', 'rev', 'car', 'laps', 'dur', 'tic', 'n', 'lvl', 'opp', 'police', 'trafic', 'arms', 'arme', 'meteo', 'bombe', 'vmin', 'chasseur', 'pieges', 'turbo', 'fragile', 'inverse', 'nuit', 'bonus'].map((k) => m[k]).join('/') + (m.goal === 'colis' ? `/${m.colis}` : '') + (m.boost === false ? '/sb' : '') + (m.goal === 'soi' ? `/${m.sens}` : '') + (m.merite ? '/merite' : '') + ((m.heure && m.heure !== 'lieu') || m.piste ? `/${m.heure}/${m.piste}` : '');
+export const mixKey = (m) => ['goal', 'place', 'rev', 'car', 'laps', 'dur', 'tic', 'n', 'lvl', 'opp', 'police', 'trafic', 'arms', 'arme', 'meteo', 'bombe', 'vmin', 'chasseur', 'pieges', 'turbo', 'fragile', 'inverse', 'nuit', 'bonus'].map((k) => m[k]).join('/') + (m.goal === 'colis' ? `/${m.colis}` : '') + (m.boost === false ? '/sb' : '') + (m.goal === 'soi' ? `/${m.sens}` : '') + (m.merite ? '/merite' : '') + EXTRA_K.map((k) => (m[k] ? `/${k}` : '')).join('') + ((m.heure && m.heure !== 'lieu') || m.piste ? `/${m.heure}/${m.piste}` : '');
 export const findMix = (p, m) => p.mixes.find((q) => mixKey(cleanMix(q.mix)) === mixKey(m));
 export function keepMix(p, m, name, best = null) { const old = findMix(p, m); if (old) { old.name = name || old.name; p.t = Date.now(); return old; } const e = { id: uid('m'), name: String(name || 'Formule').trim().slice(0, 40) || 'Formule', mix: { ...m }, best, n: 0, t: Date.now() }; p.mixes.unshift(e); if (p.mixes.length > 60) p.mixes.pop(); p.t = e.t; return e; }
 export function forget(p, list, id) { p[list] = p[list].filter((q) => q.id !== id); p.gone[id] = Date.now(); p.t = Date.now(); }

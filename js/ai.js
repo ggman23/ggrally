@@ -116,7 +116,7 @@ export function drive(race, c, dt) {
   for (let q = 0; q <= h + 1; q++) vt = Math.min(vt, A.prof[(i + q) % n]);
   if (race.frein) vt *= race.frein[(i + 3) % n];
   const gm = T.abri?.[i] ? c.gm : c.gm * (1 - 0.16 * (c.eau ?? race.wet)) * (c.adh ?? 1); if (gm < 0.995 || gm > 1.005) vt *= Math.sqrt(gm);
-  if (A.cede < 1) vt *= A.cede; if (A.gene < 1) vt *= A.gene; if (c.band < 1) vt *= c.band; // un meneur isolé lève un peu le pied
+  if (c.kx) vt *= c.kx[4] ?? Math.sqrt(c.kx[2] * Math.min(1, c.kx[3])); if (A.cede < 1) vt *= A.cede; if (A.gene < 1) vt *= A.gene; if (c.band < 1) vt *= c.band; // un meneur isolé lève un peu le pied
   if (c.finished) vt = Math.min(vt, c.st.vmax * 0.6);
   if (Math.abs(err) > 0.5) vt = Math.min(vt, 13);
   // passage à niveau : on attend que le train soit passé

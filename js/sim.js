@@ -115,7 +115,7 @@ export class Race {
       if (c.guide) { if (live) c.guide(this, c, dt); continue; } // la voiture est menée par un jeu, pas par la route
       if (!live) { c.ctl.gas = c.isPlayer ? c.ctl.gas : 1; continue; }
       if (c.pit) { this.endu.stepPit(c, dt); continue; }
-      if (c.trou > 0) { (this.rules?.sortir ? this.rules : c.chu ? this.bord : this.vie).sortir(c, dt); continue; }
+      if (c.trou > 0) { (this.rules?.sortir ? this.rules : this.rules?.game?.sortir ? this.rules.game : c.chu ? this.bord : this.vie).sortir(c, dt); continue; }
       if (c.dead) { c.ctl.steer = 0; c.ctl.gas = 0; c.ctl.brake = 0; c.ctl.fire = c.ctl.turbo = c.ctl.mine = false; }
       else if (this.halt) { c.ctl.gas = c.ctl.steer = 0; c.ctl.brake = c.vf > 0.5 ? 1 : 0; c.ctl.fire = c.ctl.turbo = c.ctl.mine = false; }
       else if (!c.isPlayer || c.finished || c.auto) (c.brain || (this.derby ? hunt : drive))(this, c, dt);
@@ -123,7 +123,7 @@ export class Race {
     }
     if (this.triche && this.player) { const P = this.player, t = this.triche; if (t.nitro && !this.sansBoost) P.nitro = 100; if (t.munitions) { P.ammo = 100; if (this.special) P.mines = Math.max(P.mines, 3); } if (t.invincible && !P.dead) P.hp = Math.max(P.hp, 1); }
     if (live) {
-      if (this.endu) this.endu.step(dt); if (this.vie) this.vie.step(dt); if (this.bord) this.bord.step(); if (this.merite) this.merite.step(dt);
+      if (this.endu) this.endu.step(dt); if (this.vie) this.vie.step(dt); if (this.bord && !this.elec) this.bord.step(); if (this.merite) this.merite.step(dt);
       if (this.time > this.heatAt) this.overheat(dt);
       this.collideCars();
       this.stepBullets(dt);
@@ -151,7 +151,7 @@ export class Race {
     let S = SURFACE[surf]; if (S.off && c.aff) S = { v: S.v + (1 - S.v) * 0.78 * c.aff, g: S.g + (1 - S.g) * 0.47 * c.aff };
     const hurt = c.hp < c.hpMax * 0.25 ? 0.93 : 1, abri = T.abri ? T.abri[c.i] : 0, gm = abri ? c.gm : c.gm * (1 - 0.16 * (c.eau ?? this.wet)) * (c.adh ?? 1);
     let vmax = st.vmax * S.v * hurt * (c.band || 1) * (abri ? 1 : c.vsol ?? 1), acc = st.acc, grip = st.grip * S.g * gm * (abri ? 1 : this.glace); const mb = T.rs && surf > 7 ? meuble(surf, c.aff) : null; if (mb) { vmax *= mb[0]; grip *= mb[1]; acc *= mb[2]; }
-    if (T.mont) acc *= T.mont.air(c.el || 0); if (c.flat > 0) { vmax *= 0.72; grip *= 0.7; } if (c.oil > 0) grip *= 0.3; if (c.ram > 0) { vmax *= 1.18; acc *= 1.9; }
+    if (T.mont) acc *= T.mont.air(c.el || 0); if (c.flat > 0) { vmax *= 0.72; grip *= 0.7; } if (c.oil > 0) grip *= 0.3; if (c.ram > 0) { vmax *= 1.18; acc *= 1.9; } const kx = c.kx; if (kx) { vmax *= kx[0]; acc *= kx[1]; grip *= kx[2]; } // ce que les règles font à cette voiture : [vitesse, reprises, tenue, freins]
     if (st.df) grip *= 1 + st.df * Math.min(1.2, Math.max(0, vf) / st.vmax) ** 2;
     if (this.mode === 'course') { // aspiration derrière une voiture
       let d = 0; if (vf > 20 && !c.finished) for (const o of this.cars) { if (o === c || o.pit || o.out) continue; const dx = o.x - c.x, dy = o.y - c.y, u = dx * ca + dy * sa; if (u < 3 || u > 30) continue; if (Math.abs(-dx * sa + dy * ca) < 2.1 && o.vf > 15) d = Math.max(d, 1 - u / 34); }
@@ -170,7 +170,7 @@ export class Race {
       if (gas > 0 && vf < vmax) vf += acc * gas * dt * clamp01(1.12 - (Math.max(0, vf) / vmax) ** 2.2);
       if (vf > vmax) vf -= (vf - vmax) * 2.4 * dt;
       if (ctl.brake > 0) {
-        if (vf > 0.6) vf = Math.max(0, vf - (st.brk || 46) * S.g * (mb ? mb[1] : 1) * gm * (st.df ? 1 + 0.5 * st.df * (vf / st.vmax) ** 2 : 1) * ctl.brake * dt);
+        if (vf > 0.6) vf = Math.max(0, vf - (st.brk || 46) * S.g * (mb ? mb[1] : 1) * gm * (st.df ? 1 + 0.5 * st.df * (vf / st.vmax) ** 2 : 1) * ctl.brake * (kx ? kx[3] : 1) * dt);
         else if (vf > -11) vf -= acc * 0.7 * ctl.brake * dt;
       } else if (!gas) vf -= vf * 0.55 * dt;
       vf -= vf * 0.04 * dt;
@@ -283,7 +283,7 @@ export class Race {
   }
 
   collideCars() {
-    const C = this.cars;
+    const C = this.cars; if (this.elec) return; // chacun son rail
     for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) {
       const A = C[i], B = C[j];
       if (A.out || B.out || A.trou > 0 || B.trou > 0 || Math.abs(A.z - B.z) > 1.2 || ailleurs(A, B) || A.pit || B.pit) continue;
@@ -322,7 +322,7 @@ export class Race {
   // x, y : le point touché, quand il compte (monstres blindés)
   damage(c, d, by, how, x, y) {
     if (c.blinde && !c.dead && d > 0) d = c.blinde(d, how, x, y, by);
-    if (c.dead || c.finished || c.out || d <= 0 || (by && by !== c && this.friends(c, by))) return; if (this.soft) { this.emit('hurt', { car: c, d: d * 0.3, by, how }); return; }
+    if (c.dead || c.finished || c.out || d <= 0 || (by && by !== c && this.friends(c, by))) return; if (this.soft) { this.rules?.game?.frappe?.(c, how, by, d); this.emit('hurt', { car: c, d: d * 0.3, by, how }); return; }
     // en course pure la tôle ne tue pas ; en endurance elle s'abîme et se répare aux stands
     if (this.pure) { if (this.endu) c.hp = Math.max(c.hpMax * 0.12, c.hp - d * 0.5); this.emit('hurt', { car: c, d: d * 0.4, by, how }); return; }
     if (this.derby && how === 'mur') d *= 0.35;
@@ -394,7 +394,7 @@ export class Race {
     }
   }
 
-  dropMine(c) { if (this.special) special(this, c); }
+  dropMine(c) { const G = this.rules?.game; if (G?.utiliser) G.utiliser(c); else if (this.special) special(this, c); }
 
   stepMines(dt) {
     for (let i = this.mines.length - 1; i >= 0; i--) {
@@ -423,7 +423,7 @@ export class Race {
         else if (p.kind === 'ammo') c.ammo = Math.min(100, c.ammo + 40);
         else if (p.kind === 'nitro') c.nitro = Math.min(100, c.nitro + 50);
         else if (p.kind === 'deton') { p.t = 24; this.vie.pieger(c); }
-        else if (this.rules) val = this.rules.take(p, c);
+        else if (this.rules) val = this.rules.take(p, c) || 0;
         this.rules?.prise?.(p, c, val);
         this.emit('pickup', { x: p.x, y: p.y, el: p.el, kind: p.kind, car: c, val, big: p.big });
         break;
@@ -433,6 +433,7 @@ export class Race {
 
   rank() {
     const fini = this.jeu && this.rules?.done; this.order.sort((a, b) => {
+      if (this.scored === 2) return (b.score || 0) - (a.score || 0) || b.prog - a.prog; // seul le total compte, pas l'ordre d'arrivée
       if (fini && this.scored) return (b.score || 0) - (a.score || 0) || b.prog - a.prog; if (a.perdu !== b.perdu) return a.perdu ? 1 : -1;
       if (a.finished !== b.finished) return a.finished ? -1 : 1;
       if (a.finished) return b.lap - a.lap || a.finishTime - b.finishTime;

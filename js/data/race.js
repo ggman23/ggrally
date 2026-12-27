@@ -4,7 +4,7 @@ import { rng, clamp } from '../util.js';
 import { CARS, carStats } from './cars.js';
 
 // calage sur les vrais temps au tour : [accélération, adhérence, freins]
-const CAL = { f1: [0.45, 0.45, 0.65], endu: [0.42, 0.42, 0.6], gt: [0.42, 0.42, 0.6], route: [0.42, 0.4, 0.54], camion: [0.42, 0.42, 0.54], rallye: [0.46, 0.4, 0.58], raid: [0.46, 0.42, 0.58], insolite: [0.42, 0.42, 0.54], epoque: [0.42, 0.42, 0.54] };
+const CAL = { f1: [0.45, 0.45, 0.65], endu: [0.42, 0.42, 0.6], gt: [0.42, 0.42, 0.6], route: [0.42, 0.4, 0.54], camion: [0.42, 0.42, 0.54], rallye: [0.46, 0.4, 0.58], raid: [0.46, 0.42, 0.58], insolite: [0.42, 0.42, 0.54], epoque: [0.42, 0.42, 0.54], kart: [0.42, 0.42, 0.54] };
 const V = (id, cls, body, name, maker, kmh, acc, grip, brk, df, mass, len, wid, off, blurb, x = {}) => ({ id, cls, body, name, maker, vmax: kmh / 6, acc: acc * CAL[cls][0], grip: grip * CAL[cls][1], brk: brk * CAL[cls][2], df, mass, len, wid, off, blurb, kmh: 6, hp: 100, price: 9000, race: true, ...x });
 export const RACERS = [
   V('mono', 'f1', 'formula', 'Monoplace 26', 'Hybride, ailerons actifs', 342, 35, 44, 66, 0.8, 0.9, 5.4, 2.05, 0, 'Plus elle va vite, plus elle colle. Le contraire de la raison.'),
@@ -39,6 +39,10 @@ export const RACERS = [
   V('torpedo', 'epoque', 'torpedo', 'Torpédo 1912', 'Démarrage à la manivelle', 96, 8, 22, 16, 0, 0.9, 3.9, 1.75, 0.6, 'Quatre-vingt-seize à l\'heure, assis à un mètre cinquante du sol, sans ceinture.'),
   V('bolide36', 'epoque', 'gp36', 'Bolide 1936', 'Grand Prix, seize cylindres', 296, 25, 27, 24, 0, 0.95, 4.6, 1.95, 0.1, 'Trois cents à l\'heure sur des pneus de vélo. Casque en toile.'),
   V('traction', 'epoque', 'traction', 'Traction 34', 'Berline noire', 132, 10, 28, 24, 0, 1.1, 4.5, 1.85, 0.3, 'Les gendarmes la voulaient. Les gangsters l\'avaient.'),
+  V('kart', 'kart', 'kart', 'Kart 125', 'Boîte six vitesses', 178, 27, 44, 46, 0, 0.5, 2.7, 1.7, 0.1, 'Trois centimètres sous les fesses, et rien d\'autre entre toi et la route.'),
+  V('superkart', 'kart', 'superkart', 'Superkart 250', 'Carénage et aileron', 206, 26, 41, 46, 0.12, 0.55, 3.0, 1.8, 0, 'Un kart qui a lu les livres de la Formule 1.'),
+  V('kartloc', 'kart', 'kartloc', 'Kart de location', 'Numéro 14', 160, 23, 42, 44, 0, 0.75, 2.8, 1.85, 0.2, 'Des pare-chocs tout autour, un volant qui tire à gauche, et un moteur qui en a vu.'),
+  V('baignoire', 'kart', 'baignoire', 'La Baignoire', 'Fonte émaillée', 170, 21, 43, 42, 0, 0.95, 2.9, 1.7, 0.25, 'Pieds griffus d\'origine. L\'eau chaude est en option.'),
   V('ailerons', 'epoque', 'fins', 'Grand Tourisme 59', 'Cabriolet deux tons', 188, 15, 24, 24, 0, 1.8, 5.6, 2.15, 0, 'Deux tonnes de chrome et des ailerons qui ne servent à rien.'),
 ];
 // Les voitures de la Ferraille, désarmées, roulent aussi en course pure.
@@ -54,7 +58,7 @@ const regler = (s, k) => (k ? { ...s, vmax: s.vmax * k.v, acc: s.acc * k.a, grip
 export const CLASSES = {
   f1: { name: 'Monoplaces', cat: ['f1', 'legende'] }, endu: { name: 'Endurance', cat: ['legende', 'f1'] }, gt: { name: 'GT', cat: ['legende', 'f1'] }, route: { name: 'De la rue', cat: ['f1', 'legende', 'rallye'] },
   camion: { name: 'Camions', cat: ['f1', 'legende'] }, rallye: { name: 'Rallye', cat: ['rallye'] }, raid: { name: 'Rallye-raid', cat: ['raid', 'rallye'] }, ferraille: { name: 'Ferraille', cat: ['ferraille', 'f1', 'legende'] },
-  insolite: { name: 'Insolites', cat: [] }, epoque: { name: 'D\'époque', cat: [] },
+  insolite: { name: 'Insolites', cat: [] }, epoque: { name: 'D\'époque', cat: [] }, kart: { name: 'Karts', cat: ['kart'] },
 };
 
 export const TUNE = {

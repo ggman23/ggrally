@@ -8,6 +8,8 @@ import { ALL, FERRAILLE, racerById, raceStats, fightStats, kmhDe, setGarage } fr
 export const PLACES_GARAGE = 12, PLACES_STOCK = 40;
 const SANS_AILE = ['formula', 'formula80', 'moto', 'sidecar', 'torpedo', 'gp36'], pc = (v) => Math.round(v / 10) * 10, N = (v, d) => (Number.isFinite(v) ? v : d);
 const base = (m) => ALL.find((c) => c.id === m);
+// les karts se louent au karting : ils ne s'achètent pas, et n'ont ni pièces ni atelier
+export const EN_VENTE = ALL.filter((c) => c.cls !== 'kart');
 export const postes = (m) => Object.keys(POSTES).filter((s) => s !== 'aile' || !SANS_AILE.includes(base(m).body));
 export const pieceDe = (s, k) => (s === 'moteur' ? MOTEURS[k] && { name: MOTEURS[k][3], ch: MOTEURS[k][0], kg: MOTEURS[k][1] } : RAYON[s]?.[k]);
 export const nomPiece = (s, k) => pieceDe(s, k)?.name || 'Rien';
@@ -65,7 +67,7 @@ export const monAuto = (p, id) => p.cars.find((c) => c.id === id);
 export const neuve = (m, look) => ({ id: uid('g-'), m, name: base(m).name, p: Object.fromEntries(postes(m).map((s) => [s, [s === 'moteur' ? m : ORIGINE[s], 1]])), tole: 1, look: cleanLook(look), paye: 0, t: Date.now() });
 const ranger = (p, c, v) => { if (p.cars.length >= PLACES_GARAGE || !payer(p, v)) return null; c.paye = v; p.cars.unshift(c); touche(p, c); return c; };
 // Commande : châssis nu, ou engin complet.
-export function commander(p, m, nu, look) { const c = neuve(m, look); if (nu) { c.p.moteur = null; c.p.roues = null; } return ranger(p, c, nu ? chassis(m) + 200 : neuf(m)); }
+export function commander(p, m, nu, look) { if (!EN_VENTE.some((c) => c.id === m)) return null; const c = neuve(m, look); if (nu) { c.p.moteur = null; c.p.roues = null; } return ranger(p, c, nu ? chassis(m) + 200 : neuf(m)); }
 const poser = (p, s, q) => { if (q && prixPiece(s, q[0]) && p.stock.length < PLACES_STOCK) p.stock.unshift({ id: uid('q'), s, k: q[0], u: q[1] }); };
 // Monte une pièce neuve du catalogue ; l'ancienne part en réserve.
 export function monterNeuf(p, id, s, k) { const c = monAuto(p, id); if (!c || !postes(c.m).includes(s) || !pieceDe(s, k) || (c.p[s]?.[0] === k && c.p[s][1] > 0.995) || !payer(p, prixPiece(s, k))) return false; poser(p, s, c.p[s]); c.p[s] = [k, 1]; touche(p, c); return true; }

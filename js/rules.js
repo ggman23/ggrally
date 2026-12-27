@@ -12,6 +12,10 @@ import { Accel } from './accel.js';
 import { Cote } from './cote.js';
 import { Manches } from './plusieurs.js';
 import { JEUX_S } from './sports.js';
+import { JEUX_A } from './arcade.js';
+import { Elec } from './elec.js';
+import { Piege } from './piege.js';
+import { Extra, EXTRA_K } from './extra.js';
 
 const mmss = (t) => { t = Math.max(0, t); return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; };
 export const WHY = { arrete: 'Arrêté', bombe: 'Explosé avec la bombe', lent: 'Trop lent, boum', temps: 'Temps écoulé', dernier: 'Éliminé', chasseur: 'Rattrapé par ton fantôme', soi: 'Rattrapé par toi-même', perdu: 'Perdu', casse: 'Colis en miettes' };
@@ -23,7 +27,7 @@ export class Rules {
     if (r.cars.some((c) => c.npc === 'trafic')) this.traffic = new Traffic(r, { contre: o.contre });
     if (r.cars.some((c) => c.npc === 'police')) this.police = new Police(r, { lvl: 1, ...o.police });
     if (r.cars.some((c) => c.npc === 'fuyard')) this.runner = new Runner(r, r.cars.filter((c) => c.npc === 'fuyard'), o.lvl);
-    if (o.foot) this.game = new Foot(this, o.foot); if (o.quilles) this.game = new Quilles(this, o.quilles); if (o.adresse) this.game = new Adresse(this, o.adresse); if (o.lecon) this.game = new Lecon(this, o.lecon); if (o.derive) this.game = new Derive(this, o.derive); if (o.accel) this.game = new Accel(this, o.accel); if (o.cote) this.game = new Cote(this, o.cote); if (o.manches) this.game = new Manches(this, o.manches); if (o.sport) this.game = new JEUX_S[o.sport.sport](this, o.sport); if (o.boss) this.monstre = new Monstre(this, o.boss); this.heurts = 0;
+    if (o.foot) this.game = new Foot(this, o.foot); if (o.quilles) this.game = new Quilles(this, o.quilles); if (o.adresse) this.game = new Adresse(this, o.adresse); if (o.lecon) this.game = new Lecon(this, o.lecon); if (o.derive) this.game = new Derive(this, o.derive); if (o.accel) this.game = new Accel(this, o.accel); if (o.cote) this.game = new Cote(this, o.cote); if (o.manches) this.game = new Manches(this, o.manches); if (o.sport) this.game = new JEUX_S[o.sport.sport](this, o.sport); if (o.arcade) { const k = o.arcade.jeu; this.game = new ({ ...JEUX_A, elec: Elec, piege: Piege }[k])(this, o.arcade); if (this.game.brain && k !== 'piege') for (const c of r.racers) if (!c.isPlayer) c.brain = (_, v, dt) => this.game.brain(v, dt); } if (o.boss) this.monstre = new Monstre(this, o.boss); this.heurts = 0;
     const P = this.P, T = r.track, prof = P.ai.prof; let m = 0; for (let i = 0; i < T.n; i++) m += prof[i]; m /= T.n; this.avg = m;
     if (o.vmin) { this.vmin = Math.min(m * 0.56, P.st.vmax * 0.5); for (const c of r.racers) c.slow = 0; }
     if (this.goal === 'temps') { const n = clamp(Math.round(T.len / (T.big ? 520 : 150)), 2, 40); this.gates = Array.from({ length: n }, (_, k) => Math.floor(((k + 1) * T.n) / n) % T.n); this.g = 0; this.passed = 0; this.clock = this.seg(0, this.gates[0]) * 1.5 + 5; this.mark(); }
@@ -34,7 +38,7 @@ export class Rules {
     if (this.goal === 'duel') { this.rival = r.racers.find((c) => c !== P); this.jp = this.jr = 1; }
     if (this.goal === 'soi') this.soi = new Doubles(this, { tours: o.stops, sens: o.sens, lvl: o.lvl });
     if (o.chasseur) { this.path = [{ x: P.x, y: P.y, a: P.a, s: 0 }]; this.hs = -40; this.hk = 0; this.heat = 0.74; }
-    if (o.bombe) this.bt = 5; this.trap = 6; if (o.pieges) this.traps = [];
+    if (o.bombe) this.bt = 5; this.trap = 6; if (o.pieges) this.traps = []; if (EXTRA_K.some((k) => o[k])) this.extra = new Extra(this, o);
   }
   seg(a, b) { const T = this.r.track, p = this.P.ai.prof; let t = 0; for (let i = a; i !== b; i = (i + 1) % T.n) t += T.ds / Math.max(6, p[i]); return t; }
   mark() { const r = this.r, T = r.track, i = this.gates[this.g]; r.marks = r.marks.filter((m) => m.kind !== 'porte'); r.marks.push({ kind: 'porte', on: true, x: T.px[i], y: T.py[i], a: Math.atan2(T.ty[i], T.tx[i]), w: T.hw[i] * 2, i }); }
@@ -45,27 +49,27 @@ export class Rules {
   route(p) { const r = this.r, T = r.track, P = this.P; if (T.arena) { const st = (r.streets ||= new Streets(T)); return st.field(P.x, P.y)[st.cell(p.x, p.y)]; } const d = Math.abs((p.i ?? T.nearestIdx(p.x, p.y)) - P.i) * T.ds; return Math.min(d, T.len - d); }
   adresse() { const T = this.r.track, f = [1.8, 1.45, 1.22, 1.06][this.o.lvl ?? 1], v = T.arena ? clamp(this.P.st.vmax * 0.5, 9, 17) : Math.max(7, this.avg * (T.big ? 0.66 : 0.8)); this.spot(this.dest, 80, 170); this.dist = this.route(this.dest); this.clock += (this.dist / v) * f + 3; }
   // tout ce qui cogne : compte les chocs du joueur et abîme un colis fragile
-  choc(k, o) { const P = this.P, r = this.r; if (this.game instanceof Derive && (k === 'scrape' || k === 'crash') && o.car === P) this.game.choc(o.v); if (o.car !== P && o.a !== P && o.b !== P || r.time < 0.3) return; const v = o.v; if ((k === 'bump' && v > 2.5 || k === 'crash') && !(this.hc > r.time)) { this.hc = r.time + 0.5; this.heurts++; if (k === 'crash' && this.goal === 'duel') this.jp = Math.max(0, this.jp - 0.04); } if (this.goal !== 'colis' || this.o.colis !== 'fragile' || this.done || this.fc > r.time) return; const d = k === 'land' ? (v - 6) * 0.014 : (v - 3) * 0.013; if (d <= 0) return; this.fc = r.time + 0.25; this.etat = Math.max(0, this.etat - d); r.emit('fele', { car: P, d }); if (this.etat <= 0) this.end(false, WHY.casse, 'Il ne reste que l\'étiquette'); }
-  get target() { if (this.goal === 'colis') return this.dest; if (this.game instanceof Lecon) return this.game.o.cibles ? this.game.but : null; if (this.goal === 'butin') return this.cargo ? this.stash : this.bag.on ? this.bag : null; if (this.runner) return this.runner.cur; if (this.game?.gates) return this.game.gates[this.game.k]; if (this.game?.ball && this.game instanceof Foot) return this.game.ball; return null; }
+  choc(k, o) { this.extra?.choc(k, o); const P = this.P, r = this.r; if (this.game instanceof Derive && (k === 'scrape' || k === 'crash') && o.car === P) this.game.choc(o.v); if (o.car !== P && o.a !== P && o.b !== P || r.time < 0.3) return; const v = o.v; if ((k === 'bump' && v > 2.5 || k === 'crash') && !(this.hc > r.time)) { this.hc = r.time + 0.5; this.heurts++; if (k === 'crash' && this.goal === 'duel') this.jp = Math.max(0, this.jp - 0.04); } if (this.goal !== 'colis' || this.o.colis !== 'fragile' || this.done || this.fc > r.time) return; const d = k === 'land' ? (v - 6) * 0.014 : (v - 3) * 0.013; if (d <= 0) return; this.fc = r.time + 0.25; this.etat = Math.max(0, this.etat - d); r.emit('fele', { car: P, d }); if (this.etat <= 0) this.end(false, WHY.casse, 'Il ne reste que l\'étiquette'); }
+  get target() { if (this.goal === 'colis') return this.dest; if (this.game instanceof Lecon) return this.game.o.cibles ? this.game.but : null; if (this.goal === 'butin') return this.cargo ? this.stash : this.bag.on ? this.bag : null; if (this.runner) return this.runner.cur; if (this.game?.gates) return this.game.gates[this.game.k]; if (this.game?.ball && this.game instanceof Foot) return this.game.ball; if (this.o.arcade && this.game.target) return this.game.target; return null; }
 
   end(win, title, sub = '') { if (this.done) return; const r = this.r, P = this.P; this.done = { win, title, sub, t: r.time }; if (r.jeu) { r.halt = true; r.player = P; } if (win && !P.dead && !P.finished) r.finish(P); else if (!P.dead) { P.finished = true; P.finishTime = r.time; if (r.racers.length > 1) P.perdu = true; } r.emit('fin', this.done); }
   // quitte ou double, une fois le temps tenu
   more() { this.mult *= 2; this.o.dur += this.o.dur0 ||= this.o.dur; this.ask = false; if (this.police) { this.police.max = 5; if (this.police.lvl < 5) this.police.up(); } }
 
   touch(A, B) {
-    this.game?.touch?.(A, B);
+    this.game?.touch?.(A, B); this.extra?.touch(A, B);
     if (this.bomb && this.bt > 0) { const H = this.bomb, o = H === A ? B : H === B ? A : null; if (o && !o.dead && !o.npc && this.r.time > this.bi) { this.bomb = this.r.bomb = o; this.bi = this.r.time + 0.9; this.r.emit('passe', { car: o, by: H }); } }
     for (const [c, o] of [[A, B], [B, A]]) { if (c.npc === 'trafic') c.stun = 1.4; if (c.role === 'barrage' && !o.npc) c.hitT = 1; if (c.npc === 'fuyard' && o.isPlayer) { const v = Math.hypot(c.vx - o.vx, c.vy - o.vy); if (v > 2.5 && !(c.hc > this.r.time)) { c.hc = this.r.time + 0.35; c.arrest = Math.min(1, c.arrest + Math.min(0.28, 0.06 + v * 0.014)); } } }
   }
   fell(q, c) { if (this.game?.fell && (!c || c === this.P)) this.game.fell(q); } // un cône couché par un passant ne coûte rien
   impact(x, y) { for (const c of this.r.cars) if (!c.out && !c.dead && c.z < 1 && Math.hypot(c.x - x, c.y - y) < 2.6) this.r.damage(c, c.hpMax * 0.14, null, 'rocher'); }
-  take(p, c) { const r = this.r; if (p.kind === 'jeton') { c.score = (c.score || 0) + 1; this.lay(p, r.R()); p.t = 0.6; if (c.score >= this.need) { if (c === this.P) this.end(true, 'Tous les jetons !', `${c.score} jetons en ${mmss(r.time)}`); else if (!this.done) { c.win = true; this.end(false, `${c.name} a rempli ses poches`, `${this.P.score} jetons pour toi`); } } return c.score; } if (p.kind === 'sac') { p.t = 1e9; if (c !== this.P) return 0; this.cargo = 1000; this.spot(this.stash, 70, 150); r.marks.push(Object.assign(this.stash, { kind: 'planque', on: true })); return 0; } return 0; }
+  take(p, c) { if (this.game?.take) return this.game.take(p, c); const r = this.r; if (p.kind === 'jeton') { c.score = (c.score || 0) + 1; this.lay(p, r.R()); p.t = 0.6; if (c.score >= this.need) { if (c === this.P) this.end(true, 'Tous les jetons !', `${c.score} jetons en ${mmss(r.time)}`); else if (!this.done) { c.win = true; this.end(false, `${c.name} a rempli ses poches`, `${this.P.score} jetons pour toi`); } } return c.score; } if (p.kind === 'sac') { p.t = 1e9; if (c !== this.P) return 0; this.cargo = 1000; this.spot(this.stash, 70, 150); r.marks.push(Object.assign(this.stash, { kind: 'planque', on: true })); return 0; } return 0; }
 
   step(dt) {
     const r = this.r, o = this.o, P = this.P, T = r.track; if (this.traffic) this.traffic.step(dt);
     if (o.turbo && !r.sansBoost) for (const c of r.racers) c.nitro = 100; if (o.sport) for (const c of r.cars) c.hp = c.hpMax;
     for (const c of r.racers) if (c.elim && !c.isPlayer && !c.out && r.time - c.deadT > 1.6) c.out = true;
-    if (this.done) return; if (this.game?.multi) { this.game.step(dt); return; } if (P.dead) { this.done = { win: false, title: WHY[P.elim] || 'Épave', sub: this.goal === 'survie' || this.goal === 'temps' || this.goal === 'tenir' ? `Tu as tenu ${mmss(r.time)}` : '', t: r.time, why: P.elim || 'epave' }; r.emit('fin', this.done); return; }
+    this.extra?.step(dt); if (this.done) { this.game?.apres?.(dt); return; } if (this.game?.multi) { this.game.step(dt); return; } if (P.dead) { this.done = { win: false, title: WHY[P.elim] || 'Épave', sub: this.goal === 'survie' || this.goal === 'temps' || this.goal === 'tenir' ? `Tu as tenu ${mmss(r.time)}` : '', t: r.time, why: P.elim || 'epave' }; r.emit('fin', this.done); return; }
     if (P.finished) { this.done = { win: P.pos === 1, title: '', sub: '', t: r.time }; return; }
     if (this.police) this.police.step(dt); if (this.game) this.game.step(dt); if (this.runner) this.stepRunner(dt); if (this.done || P.dead) return;
     if (o.bombe) this.stepBomb(dt); if (this.vmin) this.stepSlow(dt); if (this.path) this.stepHunter(dt); if (this.traps) this.stepTraps(dt);
@@ -127,7 +131,7 @@ export class Rules {
     if (this.goal === 'jetons') L.push({ t: `${P.score}/${this.need}`, sub: 'Jetons', big: true });
     if (this.goal === 'survie') L.push({ t: mmss(r.time), sub: 'Survie', big: true });
     if (this.bomb) L.push({ t: `${Math.ceil(this.bt)}`, sub: this.bomb === P ? 'Tu as la bombe !' : `Bombe : ${this.bomb.name}`, warn: this.bomb === P }); if (this.vmin && !P.dead) L.push({ t: 'Vitesse mini', p: P.slow, warn: P.slow > 0.35 }); if (r.hunter && r.hunter.d < 60) L.push({ t: 'Ton fantôme', sub: `${Math.round(r.hunter.d * 1)} m`, warn: r.hunter.d < 18 });
-    if (this.police && this.police.arrest > 0.02) L.push({ t: 'Arrestation', p: this.police.arrest, warn: true }); return L;
+    if (this.extra) L.push(...this.extra.hud()); if (this.police && this.police.arrest > 0.02) L.push({ t: 'Arrestation', p: this.police.arrest, warn: true }); return L;
   }
   get stars() { return this.police ? this.police.lvl : 0; }
 }

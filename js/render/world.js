@@ -24,10 +24,12 @@ const HEURES = { soir: [16.5, 22.6], aube: [4.2, 10.5], cycle: [15, 39] };
 export class World {
   // vif : { heure: 'soir' | 'aube' | 'cycle', voie: chemin de fer } ; ce qu'une piste vivante demande au décor
   constructor(renderer, track, quality, nuit = false, vif = null) {
-    this.r = renderer; this.T = track; this.q = quality; this.th = { ...THEMES[track.def.theme], ...(track.def.look ? LOOKS[track.def.look] : {}), ...(track.def.tone || {}) }; if (nuit && !(this.th.night > 0.5)) this.th = { ...this.th, ...LOOKS.nuit, wet: this.th.wet }; this.vivre(vif, LOOKS.jour, LOOKS.nuit); if (vif?.voie) this.voie = voieFerree(track); this.snowy = track.def.theme === 'snow'; this.R = rng(track.seed * 131 + 7);
+    this.r = renderer; this.T = track; this.q = quality; this.th = { ...THEMES[track.def.theme], ...(track.def.look ? LOOKS[track.def.look] : {}), ...(track.def.tone || {}) }; if (nuit && !(this.th.night > 0.5)) this.th = { ...this.th, ...LOOKS.nuit, wet: this.th.wet }; this.noircir(nuit); this.vivre(vif, LOOKS.jour, LOOKS.nuit); if (vif?.voie) this.voie = voieFerree(track); this.snowy = track.def.theme === 'snow'; this.R = rng(track.seed * 131 + 7);
     this.scene = new THREE.Scene(); this.junk = []; this.inst = new Map(); this.occ = []; this.lights = []; this.flames = []; this.spinners = []; this.time = 0;
   }
   keep(x) { this.junk.push(x); return x; }
+  // nuit noire : ni lune ni lampadaires, il ne reste que ce que les phares éclairent
+  noircir(n) { if (n !== 'noir') return; const t = this.th; this.noir = true; this.th = { ...t, sun: [t.sun[0], 0.05, t.sun[2]], hemi: [t.hemi[0], t.hemi[1], 0.17], bg: '#030406', lamps: 0, night: 1 }; }
   // prépare le décor à changer d'heure : on le bâtit de nuit (lampadaires, fenêtres), la lumière vient ensuite
   vivre(vif, jour, nuit) {
     this.vif = vif; this.nuitM = []; this.wet = { value: this.th.wet || 0 }; this.vieU = { uVi: { value: VIDE }, uVk: { value: 0 }, uVc: { value: new THREE.Color('#c9a878') }, uVg: { value: new THREE.Vector4() }, uVb: { value: 0 } }; const h = vif?.heure; if (!h) return;
@@ -43,7 +45,7 @@ export class World {
     const { T, th, scene } = this;
     progress(0.05, 'Préparation du terrain'); await tick();
     scene.background = new THREE.Color(th.bg);
-    if (!this.cles) { this.envRT = makeEnv(this.r, th.env); scene.environment = this.envRT.texture; } this.ouvrirCiel(); scene.environmentIntensity = th.night > 0.5 ? 0.75 : 0.62;
+    if (!this.cles) { this.envRT = makeEnv(this.r, th.env); scene.environment = this.envRT.texture; } this.ouvrirCiel(); scene.environmentIntensity = this.noir ? 0.07 : th.night > 0.5 ? 0.75 : 0.62;
     scene.fog = new THREE.Fog(th.bg, 95, 190);
     const [sc, si, sd] = th.sun; this.sunDir = new THREE.Vector3(...sd).normalize();
     const sun = (this.sun = new THREE.DirectionalLight(sc, si)); sun.castShadow = true; sun.shadow.mapSize.set(this.q.shadow, this.q.shadow); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2; scene.add(sun, sun.target);

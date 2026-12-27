@@ -1,7 +1,10 @@
 // Ce que montre l'accueil : quatre grandes portes, puis des familles qui rangent les modes qui se ressemblent.
 // `a` : l'action du bouton ; `t` : une ligne pour dire à quoi ça ressemble ; `v` : l'image de la tuile.
 export const FAMILLES = [
-  { id: 'arcade', nom: 'Arcade', t: 'Sirènes, fantômes, jouets et tôle froissée', modes: [
+  { id: 'arcade', nom: 'Arcade', t: 'Karts, sirènes, monstres et tôle froissée', modes: [
+    { a: 'm-karts', nom: 'Karts', t: 'Des caisses à objets, et des toupies' }, { a: 'm-elec', nom: 'Circuit électrique', t: 'Un rail, un bouton' }, { a: 'm-piege', nom: 'Grand parcours piégé', t: 'Seize au départ, une seule à la fin' }, { a: 'm-peinture', nom: 'Peinture au sol', t: 'Ta couleur partout' },
+    { a: 'm-zones', nom: 'Tenir la zone', t: 'Un cercle, et tout le monde dedans' }, { a: 'm-drapeau', nom: 'Le drapeau', t: 'Va le chercher, rentre vite' }, { a: 'm-radars', nom: 'Radars', t: 'La vitesse compte, pas la place' }, { a: 'm-relais', nom: 'Un engin par tour', t: 'La ligne change ta voiture' },
+    { a: 'm-monstre', nom: 'À toi le monstre', t: 'Toute la meute à tes trousses' }, { a: 'm-trois', nom: 'Les trois monstres', t: 'À la suite, sans réparer' },
     { a: 'm-pour', nom: 'Poursuite', t: 'La police aux trousses' }, { a: 'm-libre', nom: 'Combat libre', t: 'Tous les engins, partout' }, { a: 'm-elim', nom: 'Élimination', t: 'Le dernier sort' }, { a: 'm-derby', nom: 'Démolition', t: 'Le dernier qui roule' },
     { a: 'd-mini', nom: 'Monde miniature', t: 'Des jouets sur la table' }, { a: 'm-froussard', nom: 'Le froussard', t: 'Freiner le dernier, au bord du quai' }, { a: 'm-soi', nom: 'Contre soi-même', t: 'Tes anciens tours arrivent en face' }, { a: 'm-derive', nom: 'Dérapage', t: 'Des points tant que ça glisse' }] },
   { id: 'simu', nom: 'Simulation', t: 'Grands Prix, chronos, stands et montagnes', modes: [
@@ -12,7 +15,7 @@ export const FAMILLES = [
     { a: 'm-petanque', nom: 'Pétanque', t: 'La boule, c\'est ta voiture' }, { a: 'm-curling', nom: 'Curling', t: 'Cent mètres de glace jusqu\'à la maison' }, { a: 'm-golf', nom: 'Mini-golf', t: 'Neuf trous, un moulin, une mare' }, { a: 'm-billard', nom: 'Billard', t: 'Ta voiture tient la queue' },
     { a: 'm-flipper', nom: 'Flipper', t: 'La bille, c\'est toi' }, { a: 'm-tir', nom: 'Stand de tir', t: 'Quatorze balles, pas une de plus' }] },
   { id: 'multi', nom: 'À plusieurs', t: 'Même écran, ou le téléphone qui tourne', modes: [
-    { a: 'm-multi', nom: 'Même écran', t: '2 à 4, écran partagé ou commun' }, { a: 'm-tt', nom: 'Chrono à tour de rôle', t: 'Jusqu\'à huit, un nom et un temps chacun' }, { a: 'm-quilles', nom: 'Bowling', t: 'Jusqu\'à quatre' }, { a: 'm-golf', nom: 'Mini-golf', t: 'Le moins de coups gagne' },
+    { a: 'm-multi', nom: 'Même écran', t: '2 à 4, écran partagé ou commun' }, { a: 'd-rail', nom: 'Circuit électrique', t: 'Quatre boutons sur un téléphone' }, { a: 'm-tt', nom: 'Chrono à tour de rôle', t: 'Jusqu\'à huit, un nom et un temps chacun' }, { a: 'm-quilles', nom: 'Bowling', t: 'Jusqu\'à quatre' }, { a: 'm-golf', nom: 'Mini-golf', t: 'Le moins de coups gagne' },
     { a: 'm-petanque', nom: 'Pétanque', t: 'Deux, trois ou quatre équipes' }, { a: 'm-tirs', nom: 'Tirs au but', t: 'Un tireur, un gardien' }, { a: 'm-derive', nom: 'Dérapage', t: 'Le même virage pour tous' }, { a: 'm-froussard', nom: 'Le froussard', t: 'Qui freine en dernier ?' }] },
   { id: 'aventure', nom: 'Aventure', t: 'Un pays, des voyages, des missions', modes: [
     { a: 'monde', nom: 'La Côte de Fer', t: 'Tout le pays, sans barrières' }, { a: 'd-voyage', nom: 'Grand voyage', t: 'D\'une ville à l\'autre' }, { a: 'missions', nom: 'Missions et permis', t: 'Une carte, une école, des contrats' }, { a: 'defi', nom: 'Défi du jour', t: 'Un nouveau chaque jour' }] },

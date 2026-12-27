@@ -17,7 +17,7 @@ const PROFIL = {
   goliath: '<path d="M4 34h108l8 8v10H4z"/><path d="M84 22h26l4 12H84z"/><path d="M90 25h16l3 8H90z" class="v"/><path d="M6 24h46v10H6z"/><path d="M12 26h34v6H12z" class="r"/><path d="M40 8l36 14-3 9L36 17z"/><path d="M14 18h12v6H14z"/><path d="M2 19h14v2H2z"/>',
 };
 const ROUES = { broyeur: [[26, 58, 9], [46, 58, 9], [94, 58, 9]], mille: [[26, 54, 14], [92, 54, 14]], goliath: [[18, 56, 8], [38, 56, 8], [80, 56, 8], [100, 56, 8]] };
-const profil = (id) => `<svg class="mons ${id}" viewBox="0 0 122 70" aria-hidden="true">${PROFIL[id]}${ROUES[id].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" class="n"/><circle cx="${x}" cy="${y}" r="${r * 0.42}" class="g"/>`).join('')}</svg>`;
+export const profil = (id) => `<svg class="mons ${id}" viewBox="0 0 122 70" aria-hidden="true">${PROFIL[id]}${ROUES[id].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" class="n"/><circle cx="${x}" cy="${y}" r="${r * 0.42}" class="g"/>`).join('')}</svg>`;
 
 export class AffairesUI extends MondeUI {
   // --- onglet Affaires de la carrière
