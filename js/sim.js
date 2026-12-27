@@ -10,6 +10,7 @@ import { Rules } from './rules.js';
 import { Balade } from './balade.js';
 import { Vie, heurter, dist } from './vie.js';
 import { ailleurs, ETAGE } from './ouvrages.js';
+import { Merite, glisser } from './style.js';
 
 const CIRC = [-1, 0, 1];               // trois cercles par voiture
 const SURFACE = [
@@ -36,7 +37,7 @@ export class Race {
   constructor(track, entrants, opts = {}) {
     this.track = track; this.line = track.line; // trajectoire : une piste vivante en suit sa propre copie
     this.laps = opts.laps || track.def.laps;
-    this.R = rng(opts.seed || 1);
+    this.R = rng(opts.seed || 1); this.seed0 = opts.seed || 1;
     this.time = 0;
     this.countdown = opts.countdown ?? 3.6;
     this.events = [];
@@ -65,6 +66,7 @@ export class Race {
     this.lastBeep = 99;
     if (opts.endurance) this.endu = new Endurance(this, opts.endurance);
     if (opts.balade) this.rules = new Balade(this, opts.balade); else if (opts.rules) this.rules = new Rules(this, opts.rules);
+    if (opts.merite) { this.merite = new Merite(this); for (const p of this.pickups) if (p.kind === 'nitro') p.kind = this.unarmed ? 'fix' : 'ammo'; }
     if (opts.vie) this.vie = new Vie(this, { seed: opts.seed || 1, ...opts.vie });
     this.rank();
   }
@@ -96,7 +98,7 @@ export class Race {
   // tient à jour l'étage d'un projectile ou d'un objet qui se déplace
   suivre(o) { const T = this.track; if (!T.el) return; o.i = o.i === undefined ? T.nearestIdx(o.x, o.y) : T.track(o.i, o.x, o.y); o.el = T.elAt(o.i, o.x, o.y); }
   mur(o) { const T = this.track; return T.murAt ? T.murAt(o.i, o.x, o.y) : T.wallAt(o.x, o.y); }
-  emit(type, o = {}) { o.type = type; this.events.push(o); if (type === 'impact' && this.vie && !this.rules) this.vie.impact(o.x, o.y); if (this.rules) { if (type === 'chute') this.rules.fell(o.q, o.car); else if (type === 'impact') this.rules.impact(o.x, o.y); else if (type === 'bump' || type === 'crash' || type === 'scrape' || type === 'land') this.rules.choc(type, o); } }
+  emit(type, o = {}) { o.type = type; this.events.push(o); if (type === 'impact' && this.vie && !this.rules) this.vie.impact(o.x, o.y); if (this.merite && (type === 'crash' || type === 'scrape' && o.v > 4)) this.merite.choc(o.car); if (this.rules) { if (type === 'chute') this.rules.fell(o.q, o.car); else if (type === 'impact') this.rules.impact(o.x, o.y); else if (type === 'bump' || type === 'crash' || type === 'scrape' || type === 'land') this.rules.choc(type, o); } }
 
   step(dt) {
     for (const c of this.cars) { c.px = c.x; c.py = c.y; c.pa = c.a; c.pz = c.z; }
@@ -108,6 +110,7 @@ export class Race {
     const live = this.countdown <= 0;
     for (const c of this.cars) {
       if (c.out) continue;
+      if (c.guide) { if (live) c.guide(this, c, dt); continue; } // la voiture est menée par un jeu, pas par la route
       if (!live) { c.ctl.gas = c.isPlayer ? c.ctl.gas : 1; continue; }
       if (c.pit) { this.endu.stepPit(c, dt); continue; }
       if (c.trou > 0) { (this.rules?.sortir ? this.rules : this.vie).sortir(c, dt); continue; }
@@ -118,7 +121,7 @@ export class Race {
     }
     if (this.triche && this.player) { const P = this.player, t = this.triche; if (t.nitro) P.nitro = 100; if (t.munitions) { P.ammo = 100; if (this.special) P.mines = Math.max(P.mines, 3); } if (t.invincible && !P.dead) P.hp = Math.max(P.hp, 1); }
     if (live) {
-      if (this.endu) this.endu.step(dt); if (this.vie) this.vie.step(dt);
+      if (this.endu) this.endu.step(dt); if (this.vie) this.vie.step(dt); if (this.merite) this.merite.step(dt);
       if (this.time > this.heatAt) this.overheat(dt);
       this.collideCars();
       this.stepBullets(dt);
@@ -160,7 +163,7 @@ export class Race {
         c.boosting = true; c.nitro = Math.max(0, c.nitro - dt * (c.fuel ? 14 : 27) * (c.st.nit || 1));
         if (this.pure) { vmax *= 1.075; acc *= 1.4; } else { vmax *= 1.27; acc *= 1.75; }
         if (c.fuel && c.hp > c.hpMax * 0.15) c.hp -= dt * 1.1;
-      } else c.nitro = Math.min(100, c.nitro + dt * (this.pure ? (ctl.brake > 0 && vf > 12 ? 13 : 3.4) : 1.6));
+      } else if (!this.merite || c.npc) c.nitro = Math.min(100, c.nitro + dt * (this.pure ? (ctl.brake > 0 && vf > 12 ? 13 : 3.4) : 1.6));
       const gas = c.boosting ? 1 : ctl.gas;
       if (gas > 0 && vf < vmax) vf += acc * gas * dt * clamp01(1.12 - (Math.max(0, vf) / vmax) ** 2.2);
       if (vf > vmax) vf -= (vf - vmax) * 2.4 * dt;
@@ -173,13 +176,15 @@ export class Race {
       else if (T.libre) { T.sol(c.x, c.y, PENTE); vf -= 8 * (ca * PENTE[0] + sa * PENTE[1]) * dt; } // les côtes aussi
       // adhérence latérale : la voiture glisse un peu, puis franchement au-delà
       const drift = ctl.brake > 0 && Math.abs(ctl.steer) > 0.3 && vf > 14 ? 0.72 : 1;
-      const dv = clamp(-vl * 9.5 * dt, -grip * drift * dt, grip * drift * dt);
-      vl += dv; vf -= Math.abs(vl) * 0.42 * dt;
+      const gl = this.derive && c.isPlayer && vf > 5 ? glisser(c, grip, vf, ctl, (c.gl ||= {}), dt) : null;
+      if (gl) { // concours de dérapage : la trajectoire tourne vers le capot sans manger la vitesse
+        const V = Math.hypot(vf, vl), b0 = Math.atan2(-vl, vf), b1 = b0 - Math.sign(b0) * Math.min(Math.abs(b0) * Math.min(1, 9.5 * dt), gl[0] * dt), v1 = V - V * Math.sin(Math.abs(b1)) * 0.16 * dt; vf = v1 * Math.cos(b1); vl = -v1 * Math.sin(b1);
+      } else { vl += clamp(-vl * 9.5 * dt, -grip * drift * dt, grip * drift * dt); vf -= Math.abs(vl) * 0.42 * dt; }
       const yawMax = Math.min(3.15, (grip * 1.16) / Math.max(7, Math.abs(vf))) * (drift < 1 ? 1.22 : 1);
-      const want = ctl.steer * yawMax * smooth(0.3, 6, Math.abs(vf)) * (vf < -0.3 ? -1 : 1);
+      const want = gl ? gl[1] * smooth(0.3, 6, Math.abs(vf)) * (vf < -0.3 ? -1 : 1) : ctl.steer * yawMax * smooth(0.3, 6, Math.abs(vf)) * (vf < -0.3 ? -1 : 1);
       c.w += (want - c.w) * Math.min(1, 11 * dt);
       // aide du joueur : volant presque droit, la voiture se réaligne sur la piste qui vient
-      if (c.isPlayer && this.assist && !this.derby && (!this.jeu || this.aide) && !c.auto && vf > 9 && !c.finished) {
+      if (c.isPlayer && this.assist && !this.derby && !this.derive && (!this.jeu || this.aide) && !c.auto && vf > 9 && !c.finished) {
         const j = (c.i + Math.round((vf * 0.3) / T.ds)) % T.n, d = wrapAngle(Math.atan2(T.ty[j], T.tx[j]) - c.a), free = 1 - Math.min(1, Math.abs(ctl.steer) / 0.45);
         if (Math.abs(d) < 0.8) c.a += d * free * this.assist * dt;
         // braquer trop loin de l'axe de la piste devient progressivement plus dur

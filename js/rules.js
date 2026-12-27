@@ -7,6 +7,8 @@ import { Foot, Quilles, Adresse } from './games.js';
 import { Lecon } from './lecon.js';
 import { Doubles } from './doubles.js';
 import { Monstre } from './monstres.js';
+import { Derive } from './style.js';
+import { Accel } from './accel.js';
 
 const mmss = (t) => { t = Math.max(0, t); return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; };
 export const WHY = { arrete: 'Arrêté', bombe: 'Explosé avec la bombe', lent: 'Trop lent, boum', temps: 'Temps écoulé', dernier: 'Éliminé', chasseur: 'Rattrapé par ton fantôme', soi: 'Rattrapé par toi-même', perdu: 'Perdu', casse: 'Colis en miettes' };
@@ -18,7 +20,7 @@ export class Rules {
     if (r.cars.some((c) => c.npc === 'trafic')) this.traffic = new Traffic(r, { contre: o.contre });
     if (r.cars.some((c) => c.npc === 'police')) this.police = new Police(r, { lvl: 1, ...o.police });
     if (r.cars.some((c) => c.npc === 'fuyard')) this.runner = new Runner(r, r.cars.filter((c) => c.npc === 'fuyard'), o.lvl);
-    if (o.foot) this.game = new Foot(this, o.foot); if (o.quilles) this.game = new Quilles(this, o.quilles); if (o.adresse) this.game = new Adresse(this, o.adresse); if (o.lecon) this.game = new Lecon(this, o.lecon); if (o.boss) this.monstre = new Monstre(this, o.boss); this.heurts = 0;
+    if (o.foot) this.game = new Foot(this, o.foot); if (o.quilles) this.game = new Quilles(this, o.quilles); if (o.adresse) this.game = new Adresse(this, o.adresse); if (o.lecon) this.game = new Lecon(this, o.lecon); if (o.derive) this.game = new Derive(this, o.derive); if (o.accel) this.game = new Accel(this, o.accel); if (o.boss) this.monstre = new Monstre(this, o.boss); this.heurts = 0;
     const P = this.P, T = r.track, prof = P.ai.prof; let m = 0; for (let i = 0; i < T.n; i++) m += prof[i]; m /= T.n; this.avg = m;
     if (o.vmin) { this.vmin = Math.min(m * 0.56, P.st.vmax * 0.5); for (const c of r.racers) c.slow = 0; }
     if (this.goal === 'temps') { const n = clamp(Math.round(T.len / (T.big ? 520 : 150)), 2, 40); this.gates = Array.from({ length: n }, (_, k) => Math.floor(((k + 1) * T.n) / n) % T.n); this.g = 0; this.passed = 0; this.clock = this.seg(0, this.gates[0]) * 1.5 + 5; this.mark(); }
@@ -40,7 +42,7 @@ export class Rules {
   route(p) { const r = this.r, T = r.track, P = this.P; if (T.arena) { const st = (r.streets ||= new Streets(T)); return st.field(P.x, P.y)[st.cell(p.x, p.y)]; } const d = Math.abs((p.i ?? T.nearestIdx(p.x, p.y)) - P.i) * T.ds; return Math.min(d, T.len - d); }
   adresse() { const T = this.r.track, f = [1.8, 1.45, 1.22, 1.06][this.o.lvl ?? 1], v = T.arena ? clamp(this.P.st.vmax * 0.5, 9, 17) : Math.max(7, this.avg * (T.big ? 0.66 : 0.8)); this.spot(this.dest, 80, 170); this.dist = this.route(this.dest); this.clock += (this.dist / v) * f + 3; }
   // tout ce qui cogne : compte les chocs du joueur et abîme un colis fragile
-  choc(k, o) { const P = this.P, r = this.r; if (o.car !== P && o.a !== P && o.b !== P || r.time < 0.3) return; const v = o.v; if ((k === 'bump' && v > 2.5 || k === 'crash') && !(this.hc > r.time)) { this.hc = r.time + 0.5; this.heurts++; if (k === 'crash' && this.goal === 'duel') this.jp = Math.max(0, this.jp - 0.04); } if (this.goal !== 'colis' || this.o.colis !== 'fragile' || this.done || this.fc > r.time) return; const d = k === 'land' ? (v - 6) * 0.014 : (v - 3) * 0.013; if (d <= 0) return; this.fc = r.time + 0.25; this.etat = Math.max(0, this.etat - d); r.emit('fele', { car: P, d }); if (this.etat <= 0) this.end(false, WHY.casse, 'Il ne reste que l\'étiquette'); }
+  choc(k, o) { const P = this.P, r = this.r; if (this.game instanceof Derive && (k === 'scrape' || k === 'crash') && o.car === P) this.game.choc(o.v); if (o.car !== P && o.a !== P && o.b !== P || r.time < 0.3) return; const v = o.v; if ((k === 'bump' && v > 2.5 || k === 'crash') && !(this.hc > r.time)) { this.hc = r.time + 0.5; this.heurts++; if (k === 'crash' && this.goal === 'duel') this.jp = Math.max(0, this.jp - 0.04); } if (this.goal !== 'colis' || this.o.colis !== 'fragile' || this.done || this.fc > r.time) return; const d = k === 'land' ? (v - 6) * 0.014 : (v - 3) * 0.013; if (d <= 0) return; this.fc = r.time + 0.25; this.etat = Math.max(0, this.etat - d); r.emit('fele', { car: P, d }); if (this.etat <= 0) this.end(false, WHY.casse, 'Il ne reste que l\'étiquette'); }
   get target() { if (this.goal === 'colis') return this.dest; if (this.game instanceof Lecon) return this.game.o.cibles ? this.game.but : null; if (this.goal === 'butin') return this.cargo ? this.stash : this.bag.on ? this.bag : null; if (this.runner) return this.runner.cur; if (this.game?.gates) return this.game.gates[this.game.k]; if (this.game?.ball && this.game instanceof Foot) return this.game.ball; return null; }
 
   end(win, title, sub = '') { if (this.done) return; const r = this.r, P = this.P; this.done = { win, title, sub, t: r.time }; if (r.jeu) r.halt = true; if (win && !P.dead && !P.finished) r.finish(P); else if (!P.dead) { P.finished = true; P.finishTime = r.time; if (r.racers.length > 1) P.perdu = true; } r.emit('fin', this.done); }
