@@ -16,7 +16,7 @@ import { Extras } from './extras.js';
 import { VieVue } from './vie.js';
 import { World3 } from './pays.js';
 import { cadrer, fixe } from './sports.js';
-import { loin, anneaux } from './haut.js';
+import { loin } from './haut.js';
 import { PaysVue } from './paysvue.js';
 import { TON } from '../vision.js';
 
@@ -206,9 +206,9 @@ export class RaceView {
     const h = (V * (1 + 0.16 * sp) * (1 + e * 1.5)) / (2 * Math.tan((cam.fov * Math.PI) / 360)); this.hh = damp(this.hh ?? h, h, e > 0 ? 30 : 2.2, dt); const tilt = 0.36 + e * 0.35, yw = this.yaw + e * 1.1;
     const s = this.shake ** 2 * 1.5, t = this.time, sx = Math.sin(t * 61) * s, sz = Math.sin(t * 53 + 2) * s; const bx = Math.sin(yw) * Math.sin(tilt) * this.hh, bz = Math.cos(yw) * Math.sin(tilt) * this.hh; cam.up.set(-Math.sin(yw), 0, -Math.cos(yw)); const el = this.T.libre || this.T.mont ? (this.ely = damp(this.ely ?? c.el ?? 0, c.el || 0, 3, dt)) : 0; cam.position.set(this.cx + bx + sx, Math.cos(tilt) * this.hh + el, this.cz + bz + sz); cam.lookAt(this.cx + sx, el, this.cz + sz); const f = this.world.scene.fog; f.near = this.hh * 1.25 + 10; f.far = this.hh * 2.4 + 60;
   }
-  // vu de haut, chacun a son anneau : couleur de l'équipe, jaune pour toi, blanc pour le ballon
+  // au football vu de haut, chacun a son anneau : couleur de l'équipe, jaune pour toi, blanc pour le ballon
   reperes(t, al) {
-    anneaux(this, t); const G = this.race.rules?.game, on = this.large && G?.ball && !G.ang, S = this.world.scene; if (!on || !this.T.arena.goal) { for (const m of this.ann || []) m.visible = false; return; }
+    const G = this.race.rules?.game, on = this.large && G?.ball && !G.ang, S = this.world.scene; if (!on || !this.T.arena.goal) { for (const m of this.ann || []) m.visible = false; return; }
     if (!this.ann || this.annS !== S || this.ann.length !== this.cars.length + 1) { for (const m of this.ann || []) this.annS.remove(m); this.annS = S; const g = (this.annG ||= new THREE.RingGeometry(0.84, 1, 40).rotateX(-Math.PI / 2)); this.annM ||= Object.fromEntries(Object.entries({ bleu: [0.1, 0.45, 1.5], rouge: [1.6, 0.16, 0.06], moi: [1.9, 1.25, 0.1], balle: [1.7, 1.7, 1.7] }).map(([k, c]) => [k, new THREE.MeshBasicMaterial({ color: new THREE.Color(...c), transparent: true, opacity: k === 'balle' ? 0.7 : 0.85, depthWrite: false })])); this.ann = Array.from({ length: this.cars.length + 1 }, () => { const m = new THREE.Mesh(g, this.annM.balle); m.renderOrder = 5; S.add(m); return m; }); }
     const k = clamp(this.zf * 0.5, 1, 1.7); this.ann.forEach((m, i) => { const v = this.cars[i]; if (i < this.cars.length) { m.visible = !v.c.out; m.material = this.annM[v.c.isPlayer && !this.partage ? 'moi' : v.c.team || 'rouge']; m.position.set(v.x, 0.06, v.z); m.scale.setScalar((v.c.len * 0.5 + 0.9) * Math.sqrt(k) * (v.c.isPlayer ? 1.08 : 1)); } else { const b = G.ball; m.visible = !b.gone; m.material = this.annM.balle; m.position.set(lerp(b.px, b.x, al), 0.07, lerp(b.py, b.y, al)); m.scale.setScalar((b.r + 0.9 + 0.35 * Math.sin(t * 5) ** 2) * k); } });
   }

@@ -1,6 +1,5 @@
 // Vue très éloignée : presque à la verticale, sans jamais tourner, le plus de piste possible à l'écran.
 // Sur un circuit court elle s'arrête au bord du décor ; s'il tient en entier, elle ne bouge plus du tout.
-import * as THREE from '../../vendor/three.module.js';
 import { clamp, clamp01, damp } from '../util.js';
 
 const TILT = 0.13, RECUL = [2, 2.75, 4.3];
@@ -18,10 +17,4 @@ export function loin(V, dt, v) {
   let x = v.x + V.lx, z = v.z + V.lz + ((mb - mh) / 2) * H; if (E) { x = cale(x, E[0] - 3 + L / 2, E[2] + 3 - L / 2); z = cale(z, E[1] - 2 - mh * H + H / 2, E[3] + 2 + mb * H - H / 2); } V.cx = x; V.cz = z;
   if (V.intro > 0) V.intro = Math.max(0, V.intro - dt / 2.4); const e = V.intro ** 2 * (3 - 2 * V.intro), h = (H / (2 * Math.tan((cam.fov * Math.PI) / 360))) * (1 + e * 0.3); V.hh = net || V.hh === undefined ? h : damp(V.hh, h, 5, dt);
   const s = V.shake ** 2 * 1.2, t = V.time, sx = Math.sin(t * 61) * s, sz = Math.sin(t * 53 + 2) * s, el = T.libre || T.mont ? (V.ely = damp(V.ely ?? c.el ?? 0, c.el || 0, 3, dt)) : 0; cam.up.set(0, 0, -1); cam.position.set(x + sx, Math.cos(TILT) * V.hh + el, z + Math.sin(TILT) * V.hh + sz); cam.lookAt(x + sx, el, z + sz); const f = V.world.scene.fog; f.near = V.hh * 1.5 + 20; f.far = V.hh * 3 + 120;
-}
-// de si haut, chaque voiture porte un anneau à sa couleur ; la tienne bat, en jaune
-export function anneaux(V, t) {
-  const S = V.world.scene, on = V.haut && V.camMode === 4 && !V.partage?.plat; if (!on) { for (const m of V.ronds || []) m.visible = false; return; }
-  if (!V.ronds || V.rondsS !== S || V.ronds.length !== V.cars.length) { for (const m of V.ronds || []) { V.rondsS.remove(m); m.material.dispose(); } V.rondsS = S; const g = (V.rondG ||= new THREE.RingGeometry(0.8, 1, 36).rotateX(-Math.PI / 2)); V.ronds = V.cars.map((v) => { const k = new THREE.Color(v.c.isPlayer && !V.partage ? '#ffc21a' : v.c.color || '#ffffff'), l = 0.3 * k.r + 0.6 * k.g + 0.1 * k.b; if (l < 0.12) k.lerp(new THREE.Color('#ffffff'), 0.45); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: k.multiplyScalar(1.5), transparent: true, opacity: 0.9, depthWrite: false })); m.renderOrder = 5; S.add(m); return m; }); }
-  const px = (V.V * V.zf) / innerHeight; V.ronds.forEach((m, i) => { const v = V.cars[i], c = v.c; m.visible = !c.out && !v.gone && !c.dead && !c.pit; if (!m.visible) return; m.position.set(v.x, v.y + 0.12, v.z); m.scale.setScalar(Math.max((c.len * (c.ech || 1)) / 2 + 0.5, px * 13) * (c.isPlayer ? 1.12 + 0.1 * Math.sin(t * 5) : 1)); });
 }
