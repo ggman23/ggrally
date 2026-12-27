@@ -1,5 +1,6 @@
 // Le confort côté jeu : vibrations, couleurs, plein soleil, place des boutons et journal des temps.
 import { NATIVE } from './save.js';
+import { manettes } from './manettes.js';
 import { Vibre, echantillon, enTexte, tout_ou_rien, sentir } from './vibre.js';
 import { choisirVision, matrice } from './vision.js';
 import { BOUTONS, sensDe, placer } from './touches.js';
@@ -10,7 +11,7 @@ export const Confort = {
   // --- vibrations : le téléphone s'il est en main, sinon la manette
   get vibre() { return (this.vib ||= new Vibre((M) => this.trembler(M))); },
   trembler(M) { if (this.multi?.joueurs > 1 && !this.input.isTouch) return; if (this.input.secouer(M) || !this.input.isTouch) return; try { if (NATIVE?.vibrer) NATIVE.vibrer(enTexte(M)); else navigator.vibrate?.(tout_ou_rien(M)); } catch { /* sans vibreur */ } },
-  essayerVibre(k) { const M = echantillon(k); this.vibre.raz(); if (!this.input.isTouch && !navigator.getGamepads?.().some?.((g) => g)) this.sound.ui('move'); this.trembler(M); },
+  essayerVibre(k) { const M = echantillon(k); this.vibre.raz(); if (!this.input.isTouch && !manettes().length) this.sound.ui('move'); this.trembler(M); },
   // à chaque image de course ; à plusieurs, seuls les chocs parlent
   sentirCourse(dt) { if (!this.multi && !this.done) this.vibre.pas(dt, sentir(this.race, this.race.player)); },
 

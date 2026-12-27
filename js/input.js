@@ -1,6 +1,7 @@
 // Commandes : clavier, tactile multipoint, manette.
 import { enPaire } from './touches.js';
 import { Pouce } from './pouce.js';
+import { manettes } from './manettes.js';
 export class Input {
   constructor(opts) {
     this.o = opts; this.keys = new Set(); this.touch = { l: 0, r: 0, gas: 0, brake: 0, fire: 0, turbo: 0, mine: 0 }; this.on = {}; this.enabled = false; this.isTouch = matchMedia('(pointer: coarse)').matches; this.pad = null; this.pouce = new Pouce();
@@ -26,12 +27,12 @@ export class Input {
   read(ctl, race, me, dt = 1 / 60) {
     if (this.isTouch && document.body.classList.contains('pouce')) { this.pouce.lire(ctl, race, me, dt, Math.min(210, innerWidth * 0.5)); me.gazAuto = true; this.s = ctl.steer; if (this.o.autoFire !== 'never' && race.countdown <= 0 && me.ammo > 0) ctl.fire = !!race.targetFor(me, 42, 0.05); return; }
     const K = this.keys, k = (...a) => a.some((q) => K.has(q)), t = this.touch; let steer = (k('ArrowRight', 'KeyD') || t.r ? 1 : 0) - (k('ArrowLeft', 'KeyA') || t.l ? 1 : 0), gas = k('ArrowUp', 'KeyW') || t.gas ? 1 : 0, brake = k('ArrowDown', 'KeyS') || t.brake ? 1 : 0, fire = k('Space', 'ControlRight') || !!t.fire, turbo = k('ShiftLeft', 'ShiftRight', 'KeyN') || !!t.turbo, mine = k('KeyX', 'KeyC') || !!t.mine;
-    const p = navigator.getGamepads?.().find?.((g) => g && g.connected && g.mapping === 'standard'); if (p) { const b = (i) => p.buttons[i]?.value > 0.2, ax = Math.abs(p.axes[0]) > 0.16 ? p.axes[0] : 0; if (ax || b(14) || b(15)) steer = ax || (b(15) ? 1 : -1); if (b(7) || b(12)) gas = Math.max(p.buttons[7].value, b(12) ? 1 : 0); if (b(6) || b(13)) brake = 1; fire ||= b(0) || b(5); turbo ||= b(2) || b(4); mine ||= b(1); if (b(9) && !this.pStart) this.on.key?.('Escape', { preventDefault() {} }); this.pStart = b(9); if (b(3) && !this.pY) this.on.key?.('KeyR', { preventDefault() {} }); this.pY = b(3); }
+    const p = manettes()[0]; if (p) { const b = (i) => p.buttons[i]?.value > 0.2, ax = Math.abs(p.axes[0]) > 0.16 ? p.axes[0] : 0; if (ax || b(14) || b(15)) steer = ax || (b(15) ? 1 : -1); if (b(7) || b(12)) gas = Math.max(p.buttons[7].value, b(12) ? 1 : 0); if (b(6) || b(13)) brake = 1; fire ||= b(0) || b(5); turbo ||= b(2) || b(4); mine ||= b(1); if (b(9) && !this.pStart) this.on.key?.('Escape', { preventDefault() {} }); this.pStart = b(9); if (b(3) && !this.pY) this.on.key?.('KeyR', { preventDefault() {} }); this.pY = b(3); }
     if (this.isTouch && this.o.autoGas && !brake && !race.manuel && !race.elec && race.rules?.goal !== 'sport') { gas = 1; me.gazAuto = true; } if ((this.o.autoFire === 'always' || (this.o.autoFire === 'touch' && this.isTouch)) && !fire && me && !race.manuel && race.countdown <= 0 && me.ammo > 0) fire = !!race.targetFor(me, 42, 0.05);
     // direction progressive : plus douce qu'un tout-ou-rien
     const sp = (this.s ??= 0), k7 = steer === 0 ? 14 : Math.sign(steer) !== Math.sign(sp) && sp ? 23 : 8.5; this.s = sp + (steer - sp) * (1 - Math.exp(-k7 * dt)); if (Math.abs(this.s) < 0.01) this.s = 0; ctl.steer = this.s; ctl.gas = gas; ctl.brake = brake; ctl.fire = fire; ctl.turbo = turbo; ctl.mine = mine;
   }
   buzz(ms) { this.vibre?.choc(ms); }
   // un motif sur la manette : chaque temps fort est un effet, les silences se comptent entre deux
-  secouer(M) { const p = navigator.getGamepads?.().find?.((g) => g && g.connected && g.mapping === 'standard' && g.vibrationActuator); clearTimeout(this.sq); if (!p) return false; let i = 0; const suite = () => { if (i >= M.length) return; const [d, f] = M[i++]; if (f) try { p.vibrationActuator.playEffect('dual-rumble', { duration: d + 14, strongMagnitude: Math.min(1, f), weakMagnitude: Math.min(1, f * 0.7) })?.catch?.(() => {}); } catch { /* sans moteur */ } this.sq = setTimeout(suite, d); }; suite(); return true; }
+  secouer(M) { const p = manettes().find((g) => g.vibrationActuator); clearTimeout(this.sq); if (!p) return false; let i = 0; const suite = () => { if (i >= M.length) return; const [d, f] = M[i++]; if (f) try { p.vibrationActuator.playEffect('dual-rumble', { duration: d + 14, strongMagnitude: Math.min(1, f), weakMagnitude: Math.min(1, f * 0.7) })?.catch?.(() => {}); } catch { /* sans moteur */ } this.sq = setTimeout(suite, d); }; suite(); return true; }
 }

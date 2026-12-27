@@ -1,5 +1,6 @@
 // Plusieurs joueurs aux commandes en même temps : un jeu de touches, une manette, ou un bout du téléphone chacun.
 import { CMD } from './plusieurs.js';
+import { manettes } from './manettes.js';
 
 const RIEN = () => ({ l: 0, r: 0, gas: 0, brake: 0, fire: 0, turbo: 0, mine: 0 });
 export class Commandes {
@@ -17,7 +18,7 @@ export class Commandes {
   // circuit électrique : un gros bouton par joueur, chaque doigt va au plus proche
   prises(e) { const L = this.B.map((b) => b[0]).filter(Boolean).map((b) => { const r = b.getBoundingClientRect(); return { b, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }), T = L.map(RIEN); for (const t of e.touches) { let n = -1, bd = 1e9; L.forEach((q, i) => { const d = Math.hypot(t.clientX - q.x, t.clientY - q.y); if (d < bd) { bd = d; n = i; } }); if (n >= 0) T[n].gas = 1; } this.t = T; L.forEach((q, i) => q.b.classList.toggle('on', !!T[i].gas)); }
   lacher() { this.t = this.B.map(RIEN); this.root?.querySelectorAll('.on').forEach((e) => e.classList.remove('on')); }
-  manette(n) { const L = [...(navigator.getGamepads?.() || [])].filter((g) => g && g.connected && g.mapping === 'standard'); return L[n] || null; }
+  manette(n) { return manettes()[n] || null; }
   lire(c, i, race, dt) {
     const K = this.i.keys, plat = this.m.pose === 'plat', C = CMD[this.m.J[i].cmd], ctl = c.ctl, on = (L) => !!L && L.some((k) => K.has(k)); let steer = 0, gas = 0, brake = 0, fire = false, turbo = false, mine = false;
     if (C.k) { const k = C.k; steer = on(k.r) - on(k.l); gas = +on(k.gas); brake = +on(k.brake); fire = on(k.fire); turbo = on(k.turbo); mine = on(k.mine); }
@@ -28,4 +29,4 @@ export class Commandes {
   }
 }
 // quelle manette vient d'appuyer sur un bouton ? sert à attribuer les manettes sans se tromper
-export const padsLa = () => [...(globalThis.navigator?.getGamepads?.() || [])].filter((g) => g && g.connected && g.mapping === 'standard').length;
+export const padsLa = () => manettes().length;

@@ -1,15 +1,19 @@
 package fr.ferrailleroyale.jeu;
 
 import android.app.Activity;
+import android.app.Presentation;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
+import android.graphics.Bitmap;
 import android.graphics.Rect;
+import android.hardware.display.DisplayManager;
 import android.media.AudioManager;
 import android.net.Uri;
+import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.VibratorManager;
@@ -41,9 +45,10 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 
-/** Affiche le jeu, embarqué dans l'application, en plein écran et sans réseau. */
+/** Affiche le jeu, embarqué dans l'application, en plein écran. Le réseau ne sert qu'aux parties entre voisins, sans internet (voir Salon). */
 public class Jeu extends Activity {
   // domaine réservé par Google aux fichiers internes des applications : rien ne sort du téléphone
   private static final String HOTE = "appassets.androidplatform.net";
@@ -66,23 +71,11 @@ public class Jeu extends Activity {
     getWindow().setAttributes(p);
 
     web = new WebView(this);
-    web.setBackgroundColor(0xff17181a);
-    web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-    web.setVerticalScrollBarEnabled(false);
-    web.setHorizontalScrollBarEnabled(false);
-    WebSettings s = web.getSettings();
-    s.setJavaScriptEnabled(true);
-    s.setDomStorageEnabled(true);
-    s.setMediaPlaybackRequiresUserGesture(false);
-    s.setTextZoom(100); // la taille de police du système ne doit pas casser les menus
-    s.setAllowFileAccess(false);
-    s.setAllowContentAccess(false);
-    s.setSupportZoom(false);
-    web.addJavascriptInterface(new Pont(), "FRNative");
-    web.setWebChromeClient(new WebChromeClient());
-    web.setWebViewClient(new WebViewClient() {
+    prise = new Prise(web);
+    regler(web, new Pont(prise), new WebViewClient() {
       @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return servir(r.getUrl()); }
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !HOTE.equals(r.getUrl().getHost()); }
+      @Override public void onPageStarted(WebView v, String url, Bitmap i) { if (pret) { fermerTele(); prise.quitter(); } }
       @Override public void onPageFinished(WebView v, String url) { pret = true; envoyerMarges(); }
       @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { if (++pannes < 3) recreate(); else finish(); return true; }
     });
@@ -93,6 +86,25 @@ public class Jeu extends Activity {
     setContentView(web);
     pleinEcran();
     web.loadUrl("https://" + HOTE + "/index.html");
+  }
+
+  @SuppressWarnings("deprecation")
+  private static void regler(WebView w, Object pont, WebViewClient client) {
+    w.setBackgroundColor(0xff17181a);
+    w.setOverScrollMode(View.OVER_SCROLL_NEVER);
+    w.setVerticalScrollBarEnabled(false);
+    w.setHorizontalScrollBarEnabled(false);
+    WebSettings s = w.getSettings();
+    s.setJavaScriptEnabled(true);
+    s.setDomStorageEnabled(true);
+    s.setMediaPlaybackRequiresUserGesture(false);
+    s.setTextZoom(100); // la taille de police du système ne doit pas casser les menus
+    s.setAllowFileAccess(false);
+    s.setAllowContentAccess(false);
+    s.setSupportZoom(false);
+    w.addJavascriptInterface(pont, "FRNative");
+    w.setWebChromeClient(new WebChromeClient());
+    w.setWebViewClient(client);
   }
 
   private WebResourceResponse servir(Uri u) {
@@ -134,9 +146,9 @@ public class Jeu extends Activity {
   }
 
   @Override public void onWindowFocusChanged(boolean actif) { super.onWindowFocusChanged(actif); if (actif) pleinEcran(); }
-  @Override protected void onPause() { web.evaluateJavascript("window.frPause&&frPause()", null); web.onPause(); super.onPause(); }
-  @Override protected void onResume() { super.onResume(); web.onResume(); pleinEcran(); }
-  @Override protected void onDestroy() { if (voix != null) voix.shutdown(); web.destroy(); super.onDestroy(); }
+  @Override protected void onPause() { web.evaluateJavascript("window.frPause&&frPause()", null); web.onPause(); if (tele != null) tele.page.onPause(); super.onPause(); }
+  @Override protected void onResume() { super.onResume(); web.onResume(); if (tele != null) tele.page.onResume(); pleinEcran(); }
+  @Override protected void onDestroy() { fermerTele(); ecouter(false); prise.quitter(); if (voix != null) voix.shutdown(); web.destroy(); super.onDestroy(); }
 
   /** Retour : pause en course, écran précédent dans les menus, sortie depuis le titre. */
   @SuppressWarnings("deprecation")
@@ -194,8 +206,84 @@ public class Jeu extends Activity {
     Bundle b = new Bundle(); b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Math.max(0f, Math.min(1f, volume))); voix.speak(texte, TextToSpeech.QUEUE_FLUSH, b, "note");
   }
 
+  // --- parties entre voisins -------------------------------------------------------------------------------
+  private Prise prise; private volatile Salon salon; private volatile Salon.Oreille oreille; private WifiManager.MulticastLock diffusion; private WifiManager.WifiLock vif; private volatile Tele tele; private volatile String codeSalon = "";
+
+  /** Ce qui relie une page du jeu à une partie : celle de ce téléphone, ou celle d'un autre. Les messages arrivent par paquets sur le fil de l'écran. */
+  private final class Prise implements Salon.Bout {
+    private final WebView w; private final StringBuilder lot = new StringBuilder(); private volatile Salon chez; private volatile int id; private volatile Salon.Visite visite; private volatile boolean fini;
+    Prise(WebView w) { this.w = w; }
+    @Override public void recevoir(int de, String texte) { boolean seul; synchronized (lot) { seul = lot.length() == 0; if (!seul) lot.append(','); lot.append(Salon.citer(de + "|" + texte)); } if (seul && !fini) w.post(this::livrer); }
+    private void livrer() { String m; synchronized (lot) { m = lot.toString(); lot.setLength(0); } if (!m.isEmpty() && !fini) w.evaluateJavascript("window.frSalon&&frSalon(" + m + ")", null); }
+    void chez(Salon s) { quitter(); chez = s; id = s.brancher(this); }
+    void visiter(String hote, int port, String code) { quitter(); Salon.Visite[] v = new Salon.Visite[1]; v[0] = visite = new Salon.Visite(hote, port, code, (de, t) -> { if (visite == v[0] || v[0] == null) recevoir(de, t); }); }
+    void dire(String m) { Salon s = chez; Salon.Visite v = visite; if (s != null) s.passer(id, m); else if (v != null) v.passer(m); }
+    void quitter() { Salon.Visite v = visite; visite = null; if (v != null) v.fermer(); Salon s = chez; chez = null; if (s != null) { s.debrancher(id); if (this == prise && s == salon) { salon = null; s.fermer(); } } synchronized (lot) { lot.setLength(0); } eveil(false); }
+  }
+  /** Pendant une partie, le Wi-Fi reste éveillé : en veille, il livre les messages par paquets et les voitures sautent. */
+  @SuppressWarnings("deprecation")
+  private synchronized void eveil(boolean oui) {
+    try {
+      if (oui) { if (vif == null) { vif = wifi().createWifiLock(Build.VERSION.SDK_INT >= 29 ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY : WifiManager.WIFI_MODE_FULL_HIGH_PERF, "ferraille"); vif.setReferenceCounted(false); } vif.acquire(); }
+      else if (vif != null && salon == null) vif.release();
+    } catch (RuntimeException e) { /* la partie se joue quand même */ }
+  }
+  private WifiManager wifi() { return (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE); }
+  /** Entend les parties ouvertes à côté, le temps de l'écran « Rejoindre ». */
+  private synchronized void ecouter(boolean oui) {
+    if (!oui) { if (oreille != null) oreille.fermer(); oreille = null; if (diffusion != null && diffusion.isHeld()) diffusion.release(); return; }
+    if (oreille != null) return;
+    try { if (diffusion == null) { diffusion = wifi().createMulticastLock("ferraille"); diffusion.setReferenceCounted(false); } diffusion.acquire(); oreille = new Salon.Oreille(l -> prise.recevoir(0, "{\"k\":\"partie\",\"l\":" + Salon.citer(l) + "}")); } catch (IOException | RuntimeException e) { /* l'adresse à la main reste possible */ }
+  }
+
+  /** Le jeu entier sur un écran relié au téléphone, par câble ou par Smart View ; le téléphone, lui, montre une manette. */
+  private final class Tele extends Presentation {
+    WebView page; private Prise p; private final int port;
+    Tele(Display d, int port) { super(Jeu.this, d); this.port = port; }
+    @Override protected void onCreate(Bundle etat) {
+      super.onCreate(etat); getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); page = new WebView(getContext()); p = new Prise(page);
+      regler(page, new PontTele(p), new WebViewClient() {
+        @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return servir(r.getUrl()); }
+        @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !HOTE.equals(r.getUrl().getHost()); }
+        @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { fermerTele(); return true; }
+      });
+      setContentView(page); page.loadUrl("https://" + HOTE + "/index.html?ecran=1&p=" + port + "&c=" + codeSalon);
+    }
+    @Override protected void onStop() { super.onStop(); if (p.fini) return; p.fini = true; p.quitter(); page.destroy(); if (tele == this) tele = null; }
+  }
+  private Display[] ecrans() { return ((DisplayManager) getSystemService(DISPLAY_SERVICE)).getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION); }
+  private void ouvrirTele() { fermerTele(); Salon s = salon; Display[] d = ecrans(); if (s == null || d.length == 0) return; try { Tele t = new Tele(d[0], s.port()); t.show(); tele = t; } catch (RuntimeException e) { tele = null; } }
+  private void fermerTele() { Tele t = tele; tele = null; if (t != null) try { t.dismiss(); } catch (RuntimeException e) { /* l'écran est déjà parti */ } }
+
+  /** La page affichée sur la télé : les mêmes fonctions, sauf celles qui concernent le téléphone qu'on tient. */
+  private final class PontTele extends Pont {
+    PontTele(Prise p) { super(p); }
+    @Override @JavascriptInterface public void orienter(String sens) { }
+    @Override @JavascriptInterface public void vibrer(String motif) { }
+    @Override @JavascriptInterface public void exporter(String nom, String texte) { }
+    @Override @JavascriptInterface public void importer() { }
+    @Override @JavascriptInterface public void quitter() { }
+  }
+
   /** Fonctions du téléphone offertes au jeu. */
   private class Pont {
+    private final Prise prise;
+    Pont(Prise p) { prise = p; }
+    /** Ouvre une partie : le port et les adresses où la rejoindre. */
+    @JavascriptInterface public String salonOuvrir(String qui, String annonce, String code) {
+      try {
+        prise.quitter(); Salon s = new Salon(() -> getAssets().open("index.html"), code, qui, annonce, Salon.PORT); salon = s; codeSalon = code.replaceAll("[^0-9]", ""); prise.chez(s); salon = s; eveil(true);
+        StringBuilder b = new StringBuilder(); for (String a : Salon.adresses()) b.append(b.length() > 0 ? "," : "").append(Salon.citer(a)); return "{\"ok\":true,\"port\":" + s.port() + ",\"adr\":[" + b + "]}";
+      } catch (IOException | RuntimeException e) { return "{\"ok\":false}"; }
+    }
+    /** « local » : la télé rejoint la partie du téléphone qui l'affiche. */
+    @JavascriptInterface public void salonRejoindre(String hote, int port, String code) { if ("local".equals(hote)) { Salon s = salon; if (s != null) prise.chez(s); else prise.recevoir(0, "{\"k\":\"coupe\"}"); return; } prise.visiter(hote, port, code); eveil(true); }
+    @JavascriptInterface public void salonDire(String m) { prise.dire(m); }
+    @JavascriptInterface public void salonFermer() { prise.quitter(); }
+    @JavascriptInterface public void salonChercher(boolean oui) { ecouter(oui); }
+    @JavascriptInterface public String adresse() { List<String> L = Salon.adresses(); return L.isEmpty() ? "" : L.get(0); }
+    @JavascriptInterface public int ecrans() { return Jeu.this.ecrans().length; }
+    @JavascriptInterface public void tele(boolean oui) { runOnUiThread(() -> { if (oui) ouvrirTele(); else fermerTele(); }); }
     // fantômes : de petits fichiers privés, un par record
     private File fantome(String nom) { File d = new File(getFilesDir(), "fantomes"); d.mkdirs(); return new File(d, nom.replaceAll("[^A-Za-z0-9_-]", "_")); }
     @JavascriptInterface public String lireFichier(String nom) {
