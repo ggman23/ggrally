@@ -8,6 +8,7 @@ import { special, stepArms, wantsSpecial } from './arms.js';
 import { stepThings } from './things.js';
 import { Rules } from './rules.js';
 import { Balade } from './balade.js';
+import { Etape } from './enroute.js';
 import { Vie, heurter, dist } from './vie.js';
 import { Bord } from './bord.js';
 import { ailleurs, ETAGE } from './ouvrages.js';
@@ -66,7 +67,7 @@ export class Race {
     this.tmp = { x: 0, y: 0 };
     this.lastBeep = 99;
     if (opts.endurance) this.endu = new Endurance(this, opts.endurance);
-    if (opts.balade) this.rules = new Balade(this, opts.balade); else if (opts.rules) this.rules = new Rules(this, opts.rules);
+    if (opts.balade) this.rules = new (opts.balade.etape ? Etape : Balade)(this, opts.balade); else if (opts.rules) this.rules = new Rules(this, opts.rules);
     if (opts.merite) { this.merite = new Merite(this); for (const p of this.pickups) if (p.kind === 'nitro') p.kind = this.unarmed ? 'fix' : 'ammo'; }
     if (this.track.vide) this.bord = new Bord(this); if (opts.vie) this.vie = new Vie(this, { seed: opts.seed || 1, ...opts.vie });
     this.rank();
@@ -423,6 +424,7 @@ export class Race {
         else if (p.kind === 'nitro') c.nitro = Math.min(100, c.nitro + 50);
         else if (p.kind === 'deton') { p.t = 24; this.vie.pieger(c); }
         else if (this.rules) val = this.rules.take(p, c);
+        this.rules?.prise?.(p, c, val);
         this.emit('pickup', { x: p.x, y: p.y, el: p.el, kind: p.kind, car: c, val, big: p.big });
         break;
       }

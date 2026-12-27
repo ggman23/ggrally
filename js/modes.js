@@ -13,13 +13,14 @@ import { cleanSuivi } from './missions.js';
 import { newMonde, cleanMonde } from './balade.js';
 import { cleanCotes } from './pilotage.js';
 import { cleanHist, semer } from './histoire.js';
+import { cleanVoyage, cleanRecV } from './etapes.js';
 
 export const TT_LAPS = [1, 3, 5, 10, 25, 50, 100];
 export const PLAYER_TINTS = ['#ff5a3c', '#4aa8ff', '#6ecb4f', '#ffc21a', '#c77dff', '#2fd6c3', '#ff8fc7', '#f1e8d6'];
 export const COST = [4000, 8000, 14000, 22000, 34000];
 
 // --- profil « courses » ----------------------------------------------------
-export const newPro = () => ({ v: 2, t: 0, cash: 6000, tunes: {}, rec: {}, champ: null, chrono: null, stats: { races: 0, wins: 0, podiums: 0, titles: 0, derby: 0, foot: 0, cavales: 0, pris: 0 }, names: ['Joueur 1', 'Joueur 2'], mixes: [], tracks: [], gone: {}, best: {}, adr: {}, defi: null, cars: [], stock: [], nego: {}, ecole: {}, missions: {}, contrats: {}, recus: {}, passe: false, monde: newMonde(), cotes: {}, hist: {}, tables: {} });
+export const newPro = () => ({ v: 2, t: 0, cash: 6000, tunes: {}, rec: {}, champ: null, chrono: null, stats: { races: 0, wins: 0, podiums: 0, titles: 0, derby: 0, foot: 0, cavales: 0, pris: 0 }, names: ['Joueur 1', 'Joueur 2'], mixes: [], tracks: [], gone: {}, best: {}, adr: {}, defi: null, cars: [], stock: [], nego: {}, ecole: {}, missions: {}, contrats: {}, recus: {}, passe: false, monde: newMonde(), cotes: {}, hist: {}, tables: {}, voyage: null, voyages: {} });
 const num = (v, d) => (Number.isFinite(v) ? v : d), obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 export function sanitizePro(p) {
   const n = newPro(), o = { ...n, ...obj(p) }; o.tracks = (Array.isArray(o.tracks) ? o.tracks : []).map(cleanTrack).filter(Boolean).slice(0, 40); const own = new Set(o.tracks.map((t) => t.id)), lieu = (id) => own.has(id) || (!!placeById(id) && !['perso', 'monde'].includes(placeById(id).cat)); o.v = 2; o.t = num(o.t, 0); o.cash = Math.max(0, Math.round(num(o.cash, n.cash))); o.passe = !!o.passe; o.stats = { ...n.stats, ...obj(o.stats) }; for (const k in o.stats) o.stats[k] = num(o.stats[k], 0);
@@ -31,7 +32,7 @@ export function sanitizePro(p) {
   o.names = (Array.isArray(o.names) ? o.names : n.names).slice(0, 8).map((s) => String(s).slice(0, 14)); o.champ = goodChamp(o.champ, lieu, auto) ? o.champ : null; o.chrono = goodChrono(o.chrono, lieu, auto) ? o.chrono : null;
   o.mixes = (Array.isArray(o.mixes) ? o.mixes : []).filter((m) => m && m.id && lieu(m.mix?.place) && auto(m.mix?.car) && GOALS[m.mix?.goal]).slice(0, 60).map((m) => ({ id: String(m.id).slice(0, 20), name: String(m.name || 'Formule').slice(0, 40), mix: m.mix, best: score(m.best), n: num(m.n, 0), t: num(m.t, 0) }));
   o.best = Object.fromEntries(Object.entries(obj(o.best)).map(([k, b]) => [k, score(b)]).filter((e) => e[1])); o.adr = Object.fromEntries(Object.entries(obj(o.adr)).filter(([k, a]) => exoById(k.split('|')[0]) && auto(k.split('|')[1]) && num(a?.t, 0) > 0).map(([k, a]) => [k, { t: a.t, pen: num(a.pen, 0), m: num(a.m, -1) }]));
-  o.gone = Object.fromEntries(Object.entries(obj(o.gone)).filter((e) => num(e[1], 0) > 0).slice(-80)); o.defi = o.defi && typeof o.defi.key === 'string' ? { key: o.defi.key, best: score(o.defi.best), n: num(o.defi.n, 0), suite: num(o.defi.suite, 0) } : null; o.monde = cleanMonde(o.monde, auto); o.cotes = cleanCotes(o.cotes); o.tables = Object.fromEntries(Object.entries(obj(o.tables)).filter(([k, v]) => placeById(k)?.cat === 'mini' && Number.isInteger(v) && v > 0 && v < 13));
+  o.gone = Object.fromEntries(Object.entries(obj(o.gone)).filter((e) => num(e[1], 0) > 0).slice(-80)); o.defi = o.defi && typeof o.defi.key === 'string' ? { key: o.defi.key, best: score(o.defi.best), n: num(o.defi.n, 0), suite: num(o.defi.suite, 0) } : null; o.monde = cleanMonde(o.monde, auto); o.cotes = cleanCotes(o.cotes); o.voyage = cleanVoyage(o.voyage, auto); o.voyages = cleanRecV(o.voyages); o.tables = Object.fromEntries(Object.entries(obj(o.tables)).filter(([k, v]) => placeById(k)?.cat === 'mini' && Number.isInteger(v) && v > 0 && v < 13));
   o.hist = p?.hist && typeof p.hist === 'object' ? cleanHist(p.hist, (q) => (q.g === 'a' ? q.lieu.startsWith('accel-') : q.g === 'x' ? !!exoById(q.lieu) : lieu(q.lieu))) : semer(o); return o;
 }
 const score = (b) => (b && Number.isFinite(b.v) ? { v: b.v, t: String(b.t || ''), d: num(b.d, 0), ok: !!b.ok, ...(num(b.e, 0) > 0 ? { e: b.e } : {}) } : null);

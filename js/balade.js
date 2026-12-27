@@ -39,8 +39,8 @@ export function etatMonde(m) {
   return { L, tout: L.reduce((s, q) => s + Math.min(1, q[2] / q[3]), 0) / L.length };
 }
 
-const pose = (c, T, x, y, a, v = 0, i = T.nearestIdx(x, y)) => { c.x = c.px = x; c.y = c.py = y; c.a = c.pa = a; c.vx = Math.cos(a) * v; c.vy = Math.sin(a) * v; c.vf = v; c.vl = c.w = c.spin = 0; c.z = c.pz = c.vz = 0; c.air = false; c.i = i; c.el = T.elAt(i, x, y); c.out = c.dead = false; c.trou = 0; c.hp = c.hpMax; c.nitro = 70; c.flat = c.oil = 0; Object.assign(c.ai, { stuck: 0, rev: 0, jam: 0 }); c.ctl.gas = c.ctl.brake = c.ctl.steer = 0; c.ctl.turbo = c.ctl.fire = c.ctl.mine = false; };
-const range = (c) => { c.out = true; c.vx = c.vy = c.vf = 0; };
+export const pose = (c, T, x, y, a, v = 0, i = T.nearestIdx(x, y)) => { c.x = c.px = x; c.y = c.py = y; c.a = c.pa = a; c.vx = Math.cos(a) * v; c.vy = Math.sin(a) * v; c.vf = v; c.vl = c.w = c.spin = 0; c.z = c.pz = c.vz = 0; c.air = false; c.i = i; c.el = T.elAt(i, x, y); c.out = c.dead = false; c.trou = 0; c.hp = c.hpMax; c.nitro = 70; c.flat = c.oil = 0; Object.assign(c.ai, { stuck: 0, rev: 0, jam: 0 }); c.ctl.gas = c.ctl.brake = c.ctl.steer = 0; c.ctl.turbo = c.ctl.fire = c.ctl.mine = false; };
+export const range = (c) => { c.out = true; c.vx = c.vy = c.vf = 0; };
 const DENSITE = { port: 8, plaine: 7, usines: 6, foret: 3, cimes: 4, desert: 3, ile: 2 };
 
 export class Balade {
@@ -63,12 +63,12 @@ export class Balade {
     const { T, P, m } = this, e = T.A[T.ed[P.i]]; if (T.bord(P.x, P.y) < 1) { const b = 1 << Math.min(NB_SEG - 1, Math.floor(((P.i - e.o) / e.n) * NB_SEG)); if (!(this.vu[e.i] & b)) { this.vu[e.i] |= b; m.vu = this.vu.map((q) => q.toString(16).padStart(2, '0')).join(''); } }
     const z = T.region(P.x, P.y); if (z !== this.reg) { this.regT += dt; if (!this.reg || this.regT > 0.9) { const neuf = !this.reg; this.reg = z; this.regT = 0; this.emit('region', { id: z, nom: NOMS[z], debut: neuf }); } } else this.regT = 0;
     let b = null, bd = 1e9; for (const l of T.lieux) { const d = Math.hypot(l.x - P.x, l.y - P.y); if (d < bd) { bd = d; b = l; } if (d < 48) { const k = cleLieu(l); if (!this.lus.has(k)) { this.lus.add(k); m.lieux.push(k); this.sale = true; this.emit('decouvert', { l, nom: nomLieu(l) }); } } }
-    const g = T.granges.find((q) => !m.granges.includes(q.id) && Math.hypot(q.x - P.x, q.y - P.y) < q.r + 2); if (g && v < 9) { m.granges.push(g.id); this.sale = true; this.emit('grange', { g }); }
+    const g = T.granges.find((q) => !m.granges.includes(q.id) && Math.hypot(q.x - P.x, q.y - P.y) < q.r + 2); if (g && v < 9 && !this.etape) { m.granges.push(g.id); this.sale = true; this.emit('grange', { g }); }
     const p = !this.course && !this.police && b && bd < b.r + 1.5 && v < 15 ? b : null; if (p !== this.porte) { this.porte = p; this.emit('porte', { l: p }); }
   }
   radar() {
     const { T, P, m } = this; for (const q of T.radars) { const dx = P.x - q.x, dy = P.y - q.y; if (Math.abs(dx) > 14 || Math.abs(dy) > 14) { q.s = 0; continue; } const u = dx * Math.cos(q.a) + dy * Math.sin(q.a), w = -dx * Math.sin(q.a) + dy * Math.cos(q.a), s = Math.sign(u); if (q.s && s !== q.s && Math.abs(w) < q.w + 2.5 && !(this.t - q.t0 < 4)) {
-        q.t0 = this.t; const k = Math.round(Math.abs(P.vf) * 6), old = m.radars[q.id] || 0, n = niveauDe(q.e, k), n1 = niveauDe(q.e, old); let prix = 0; if (k > old) { m.radars[q.id] = k; if (n > n1) prix = this.gagner((n - n1) * 400); this.sale = true; } if (k > 60) this.emit('flash', { x: q.x, y: q.y, q, k, n, old, prix, rec: k > old }); if (q.flic && n > 0 && !this.police && !this.course) this.alerter(1, q); }
+        q.t0 = this.t; const k = Math.round(Math.abs(P.vf) * 6), old = m.radars[q.id] || 0, n = niveauDe(q.e, k), n1 = niveauDe(q.e, old); let prix = 0; if (k > old) { m.radars[q.id] = k; if (n > n1) prix = this.gagner((n - n1) * 400); this.sale = true; } if (k > 60) this.emit('flash', { x: q.x, y: q.y, q, k, n, old, prix, rec: k > old }); if (q.flic && n > 0 && !this.police && (!this.course || this.etape)) this.alerter(1, q); }
       if (s) q.s = s; }
   }
   sauter(dt) {
@@ -134,7 +134,7 @@ export class Balade {
     X.forEach((c, k) => { const s = P.st, w = [0.9, 0.955, 1.0][f.lvl] - k * 0.022; c.st = { ...c.st0, vmax: s.vmax * w, acc: s.acc * w, grip: s.grip * (0.96 + 0.02 * f.lvl), brk: s.brk, off: s.off, mass: clamp(c.st0.mass, 0.8, 1.7) }; c.aff = P.aff; c.soin = [0.86, 0.93, 0.99][f.lvl] - k * 0.02; place(c, k); }); place(P, X.length); P.hp = Math.max(P.hp, P.hpMax * 0.6); this.gps = null; this.viser({ ...B, nom: `Arrivée : ${f.nom}`, r: 14 }); this.guider(1); r.countdown = 3.6; r.lastBeep = 99; this.emit('depart', { f }); this.emit('reset', { car: P, x: P.x, y: P.y });
   }
   abandonner() { const c = this.course; if (!c) return; this.course = null; for (const q of this.rivaux) range(q); this.viser(null); }
-  resteDe(c) { const C = this.course, { T } = this; let q = c.q || 0, b = 1e18; for (let k = Math.max(0, q - 3); k < Math.min(C.L.length, q + 9); k++) { const i = C.L[k], d = (T.px[i] - c.x) ** 2 + (T.py[i] - c.y) ** 2; if (d < b) { b = d; q = k; } } c.q = q; const i = C.L[q], j = C.L[Math.min(C.L.length - 1, q + 1)], l = Math.hypot(T.px[j] - T.px[i], T.py[j] - T.py[i]) || 1, u = ((c.x - T.px[i]) * (T.px[j] - T.px[i]) + (c.y - T.py[i]) * (T.py[j] - T.py[i])) / l; return { d: C.len - C.cum[q] - clamp(u, -4, 4), loin: Math.sqrt(b) }; }
+  resteDe(c) { const C = c.itin || this.course, { T } = this; let q = c.q || 0, b = 1e18; for (let k = Math.max(0, q - 3); k < Math.min(C.L.length, q + 9); k++) { const i = C.L[k], d = (T.px[i] - c.x) ** 2 + (T.py[i] - c.y) ** 2; if (d < b) { b = d; q = k; } } c.q = q; const i = C.L[q], j = C.L[Math.min(C.L.length - 1, q + 1)], l = Math.hypot(T.px[j] - T.px[i], T.py[j] - T.py[i]) || 1, u = ((c.x - T.px[i]) * (T.px[j] - T.px[i]) + (c.y - T.py[i]) * (T.py[j] - T.py[i])) / l; return { d: C.len - C.cum[q] - clamp(u, -4, 4), loin: Math.sqrt(b) }; }
   stepCourse(dt) {
     const { r, T, P, m } = this, c = this.course; c.t += dt; for (const x of c.X) if (!x.arrive) { const q = this.resteDe(x); x.reste = q.d; if (Math.hypot(x.x - c.B.x, x.y - c.B.y) < 12 || q.d < 6) { x.arrive = ++c.fini; x.tf = c.t; } }
     // hors du chemin prévu, on compte la distance par la route : couper reste permis
@@ -143,9 +143,9 @@ export class Balade {
   }
   courir(c, dt) {
     const { r, T, P } = this, C = this.course; if (!C || c.arrive) { c.ctl.steer *= 0.9; c.ctl.gas = 0; c.ctl.brake = c.vf > 9 ? 0.6 : 0; c.ctl.turbo = false; if (!C && Math.hypot(c.x - P.x, c.y - P.y) > 80 || c.arrive && C && C.t - c.tf > 3) range(c); return; }
-    const v = Math.max(0, c.vf), L = C.L, q = c.q || 0, st = c.st, ds = 4, k = Math.min(L.length - 1, q + Math.max(2, Math.round((6 + v * 0.36) / ds))), i = L[k], sx = T.px[L[Math.min(L.length - 1, k + 1)]] - T.px[L[k - 1]], sy = T.py[L[Math.min(L.length - 1, k + 1)]] - T.py[L[k - 1]], l = Math.hypot(sx, sy) || 1; let o = Math.sin(c.id * 2.1 + r.time * 0.13) * Math.min(1.8, T.hw[i] * 0.35), vt = st.vmax * 1.3;
+    const v = Math.max(0, c.vf), L = (c.itin || C).L, q = c.q || 0, st = c.st, ds = 4, k = Math.min(L.length - 1, q + Math.max(2, Math.round((6 + v * 0.36) / ds))), i = L[k], sx = T.px[L[Math.min(L.length - 1, k + 1)]] - T.px[L[k - 1]], sy = T.py[L[Math.min(L.length - 1, k + 1)]] - T.py[L[k - 1]], l = Math.hypot(sx, sy) || 1; let o = Math.sin(c.id * 2.1 + r.time * 0.13) * Math.min(1.8, T.hw[i] * 0.35), vt = st.vmax * 1.3;
     for (let n = 0; n < 34 && q + n < L.length; n++) { const j = L[q + n], g = st.grip * [1, 0, 0, 0, 0, 0, 0, 0, 0.82, 0.76, 0.72][T.rs[j]] * 0.92 * c.soin, w = Math.sqrt(g / Math.max(0.0015, T.lk[j])); vt = Math.min(vt, Math.sqrt(w * w + 2 * 20 * Math.max(0, n * ds - 4))); }
-    const ec = (C.reste - (c.reste ?? C.reste)) * -1; vt *= clamp(1 + ec * 0.0016, 0.86, 1.09) * (r.rubber > 1.2 ? 0.96 : r.rubber < 0.8 ? 1.03 : 1); const ca = Math.cos(c.a), sa = Math.sin(c.a); for (const x of r.cars) { if (x === c || x.out) continue; const dx = x.x - c.x, dy = x.y - c.y, u = dx * ca + dy * sa, w = -dx * sa + dy * ca; if (u > 1.5 && u < 5 + v * 0.7 && Math.abs(w) < 2.6 && x.vx * ca + x.vy * sa < v - 0.5) o = clamp(w > 0 ? o - 3.4 : o + 3.4, -T.hw[i] + 1.4, T.hw[i] - 1.4); }
+    const ec = c.itin && c.itin !== C.itin ? 0 : (c.reste ?? C.reste) - C.reste; vt *= clamp(1 + ec * 0.0016, 0.86, 1.09) * (r.rubber > 1.2 ? 0.96 : r.rubber < 0.8 ? 1.03 : 1); const ca = Math.cos(c.a), sa = Math.sin(c.a); for (const x of r.cars) { if (x === c || x.out) continue; const dx = x.x - c.x, dy = x.y - c.y, u = dx * ca + dy * sa, w = -dx * sa + dy * ca; if (u > 1.5 && u < 5 + v * 0.7 && Math.abs(w) < 2.6 && x.vx * ca + x.vy * sa < v - 0.5) o = clamp(w > 0 ? o - 3.4 : o + 3.4, -T.hw[i] + 1.4, T.hw[i] - 1.4); }
     steerTo(r, c, dt, T.px[i] - (sy / l) * o, T.py[i] + (sx / l) * o, vt, { turbo: v > 12 && ec > 25 && c.nitro > 45, slow: 12 });
   }
 
