@@ -17,12 +17,13 @@ import { JEUX_A } from './arcade.js';
 import { Elec } from './elec.js';
 import { Piege } from './piege.js';
 import { JEUX_G } from './services.js';
+import { Guide } from './visite.js';
 import { Extra, EXTRA_K } from './extra.js';
 
 const mmss = (t) => { t = Math.max(0, t); return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; };
 export const WHY = { arrete: 'Arrêté', bombe: 'Explosé avec la bombe', lent: 'Trop lent, boum', temps: 'Temps écoulé', dernier: 'Éliminé', chasseur: 'Rattrapé par ton fantôme', soi: 'Rattrapé par toi-même', perdu: 'Perdu', casse: 'Colis en miettes', neige: 'Enseveli', nuee: 'Avalé par la nuée' };
 
-const o0 = (R) => !!R.o.service;
+const o0 = (R) => !!(R.o.service || R.o.guide);
 export class Rules {
   // o : { goal, dur, tic, need, bags, n, police:{…}, bombe, vmin, chasseur, pieges, turbo, contre, foot, quilles, adresse }
   constructor(r, o) {
@@ -30,7 +31,7 @@ export class Rules {
     if (r.cars.some((c) => c.npc === 'trafic')) this.traffic = new Traffic(r, { contre: o.contre });
     if (r.cars.some((c) => c.npc === 'police')) this.police = new Police(r, { lvl: 1, ...o.police });
     if (r.cars.some((c) => c.npc === 'fuyard')) this.runner = new Runner(r, r.cars.filter((c) => c.npc === 'fuyard'), o.lvl);
-    if (o.foot) this.game = new Foot(this, o.foot); if (o.quilles) this.game = new Quilles(this, o.quilles); if (o.adresse) this.game = new Adresse(this, o.adresse); if (o.lecon) this.game = new Lecon(this, o.lecon); if (o.derive) this.game = new Derive(this, o.derive); if (o.accel) this.game = new Accel(this, o.accel); if (o.cote) this.game = new Cote(this, o.cote); if (o.manches) this.game = new Manches(this, o.manches); if (o.sport) this.game = new JEUX_S[o.sport.sport](this, o.sport); if (o.arcade) { const k = o.arcade.jeu; this.game = new ({ ...JEUX_A, elec: Elec, piege: Piege, descente: Descente, avalanche: Avalanche }[k])(this, o.arcade); if (this.game.brain && k !== 'piege') for (const c of r.racers) if (!c.isPlayer) c.brain = (_, v, dt) => this.game.brain(v, dt); } if (o.service) this.game = new JEUX_G[o.service.type](this, o.service); if (o.boss) this.monstre = new Monstre(this, o.boss); this.heurts = 0;
+    if (o.foot) this.game = new Foot(this, o.foot); if (o.quilles) this.game = new Quilles(this, o.quilles); if (o.adresse) this.game = new Adresse(this, o.adresse); if (o.lecon) this.game = new Lecon(this, o.lecon); if (o.derive) this.game = new Derive(this, o.derive); if (o.accel) this.game = new Accel(this, o.accel); if (o.cote) this.game = new Cote(this, o.cote); if (o.manches) this.game = new Manches(this, o.manches); if (o.sport) this.game = new JEUX_S[o.sport.sport](this, o.sport); if (o.arcade) { const k = o.arcade.jeu; this.game = new ({ ...JEUX_A, elec: Elec, piege: Piege, descente: Descente, avalanche: Avalanche }[k])(this, o.arcade); if (this.game.brain && k !== 'piege') for (const c of r.racers) if (!c.isPlayer) c.brain = (_, v, dt) => this.game.brain(v, dt); } if (o.guide) this.game = new Guide(this); if (o.service) this.game = new JEUX_G[o.service.type](this, o.service); if (o.boss) this.monstre = new Monstre(this, o.boss); this.heurts = 0;
     const P = this.P, T = r.track, prof = P.ai.prof; let m = 0; for (let i = 0; i < T.n; i++) m += prof[i]; m /= T.n; this.avg = m;
     if (o.vmin) { this.vmin = Math.min(m * 0.56, P.st.vmax * 0.5); for (const c of r.racers) c.slow = 0; }
     if (this.goal === 'temps') { const n = clamp(Math.round(T.len / (T.big ? 520 : 150)), 2, 40); this.gates = Array.from({ length: n }, (_, k) => Math.floor(((k + 1) * T.n) / n) % T.n); this.g = 0; this.passed = 0; this.clock = this.seg(0, this.gates[0]) * 1.5 + 5; this.mark(); }
@@ -64,6 +65,7 @@ export class Rules {
     if (this.bomb && this.bt > 0) { const H = this.bomb, o = H === A ? B : H === B ? A : null; if (o && !o.dead && !o.npc && this.r.time > this.bi) { this.bomb = this.r.bomb = o; this.bi = this.r.time + 0.9; this.r.emit('passe', { car: o, by: H }); } }
     for (const [c, o] of [[A, B], [B, A]]) { if (c.npc === 'trafic') c.stun = 1.4; if (c.role === 'barrage' && !o.npc) c.hitT = 1; if (c.npc === 'fuyard' && (o.isPlayer || o.npc === 'collegue')) { const v = Math.hypot(c.vx - o.vx, c.vy - o.vy); if (v > 2.5 && !(c.hc > this.r.time)) { c.hc = this.r.time + 0.35; c.arrest = Math.min(1, c.arrest + Math.min(0.28, 0.06 + v * 0.014) * (this.o.prise || 1) * (o.isPlayer ? 1 : 0.35)); } } }
   }
+  prise(p, c, val) { this.game?.prise?.(p, c, val); }
   fell(q, c) { if (this.game?.fell && (!c || c === this.P)) this.game.fell(q); } // un cône couché par un passant ne coûte rien
   impact(x, y) { for (const c of this.r.cars) if (!c.out && !c.dead && c.z < 1 && Math.hypot(c.x - x, c.y - y) < 2.6) this.r.damage(c, c.hpMax * 0.14, null, 'rocher'); }
   take(p, c) { if (this.game?.take) return this.game.take(p, c); const r = this.r; if (p.kind === 'jeton') { c.score = (c.score || 0) + 1; this.lay(p, r.R()); p.t = 0.6; if (c.score >= this.need) { if (c === this.P) this.end(true, 'Tous les jetons !', `${c.score} jetons en ${mmss(r.time)}`); else if (!this.done) { c.win = true; this.end(false, `${c.name} a rempli ses poches`, `${this.P.score} jetons pour toi`); } } return c.score; } if (p.kind === 'sac') { p.t = 1e9; if (c !== this.P) return 0; this.cargo = 1000; this.spot(this.stash, 70, 150); r.marks.push(Object.assign(this.stash, { kind: 'planque', on: true })); return 0; } return 0; }

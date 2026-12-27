@@ -44,7 +44,7 @@ export function taper(s, ctx) {
 export function aveugle(buf, ch) { const t = normal(ch); if (!t) return ['', null]; const b = (buf + t).slice(-MOT_MAX); for (let i = 0; i <= b.length - 4; i++) if (MOTS.has(b.slice(i))) return ['', b.slice(i)]; return [b, null]; }
 
 // Là où un chrono ou une médaille se garde, les effets restent au vestiaire.
-export const officiel = (o) => !!o.passe || ['tt', 'chrono', 'virage', 'qualif', 'multi', 'saga', 'wifi', 'filiere', 'gendarme'].includes(o.kind) || (o.kind === 'jeu' && (['adresse', 'derive', 'accel', 'cote'].includes(o.jeu?.jeu) || !!o.jeu?.lecon));
+export const officiel = (o) => !!o.passe || ['tt', 'chrono', 'virage', 'qualif', 'multi', 'saga', 'wifi', 'filiere', 'gendarme', 'visite'].includes(o.kind) || (o.kind === 'jeu' && (['adresse', 'derive', 'accel', 'cote'].includes(o.jeu?.jeu) || !!o.jeu?.lecon));
 // Prépare les engagés, puis la course elle-même.
 const taille = (e, k, m) => ({ ...e, ech: (e.ech || 1) * k, stats: { ...e.stats, mass: e.stats.mass * m } });
 export function engages(L, E) { if (!E.length) return L; return L.map((e) => (e.isPlayer ? (E.includes('geant') ? taille(e, 1.5, 3) : e) : E.includes('mini') && !e.boss ? taille(e, 0.55, 0.35) : e)); }
