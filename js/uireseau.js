@@ -1,5 +1,5 @@
 // Écrans des parties entre appareils voisins : ouvrir, rejoindre, le salon, le bilan ; la télé, et le téléphone transformé en manette.
-import { AmisUI } from './uiamis.js';
+import { FiliereUI } from './uifiliere.js';
 import { TITRE } from './uiparties.js';
 import { mapSvg, helmet } from './ui.js';
 import { esc, fmtTime, ordinal } from './util.js';
@@ -16,7 +16,7 @@ Object.assign(TITRE, { wifi: 'Chacun son téléphone', tele: 'Sur la télé' });
 const $ = (s, r = document) => r.querySelector(s), pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`, rond = (c) => `<i class="dot" style="background:${c}"></i>`, url = (s, plus = '') => `http://${s.adr[0]}:${s.port}/${plus}`;
 export function cleanWifi(o) { o = o && typeof o === 'object' ? o : {}; const j = N.cleanJ({ ...o, id: 1 }, 0); return { nom: String(o.nom ?? '').replace(/[<>]/g, '').slice(0, 14), col: j.col, car: j.car, ...N.cleanReg(o), adr: /^[\d.]{7,15}$/.test(o.adr) ? o.adr : '' }; }
 
-export class ReseauUI extends AmisUI {
+export class ReseauUI extends FiliereUI {
   constructor(app) { super(app); this.x.wifi = cleanWifi(app.opts.parties?.wifi); this.jo = { L: new Map(), code: '', adr: '' }; }
   relire() { super.relire(); if (this.s) this.x.wifi = cleanWifi(this.x.wifi); }
   get cur() { return this.m === 'tele' ? this.x.wifi : super.cur; }

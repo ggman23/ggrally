@@ -35,11 +35,11 @@ export function steerTo(race, c, dt, gx, gy, vt, { turbo = false, tol = 0.5, slo
 }
 
 const place = (c, x, y, a, v = 0) => { c.x = c.px = x; c.y = c.py = y; c.a = c.pa = a; c.vx = Math.cos(a) * v; c.vy = Math.sin(a) * v; c.vf = v; c.vl = c.w = c.spin = 0; c.z = c.pz = c.vz = 0; c.air = false; };
-const wake = (r, c, x, y, a, v, i) => { const T = r.track; place(c, x, y, a, v); c.i = i ?? T.nearestIdx(x, y); if (T.el) c.el = T.elAt(c.i, x, y); c.base = c.i * T.ds; c.prog = c.base; c.out = false; c.dead = false; c.hp = c.hpMax; c.elim = null; c.lost = 0; c.flat = c.oil = 0; c.nitro = 70; Object.assign(c.ai, { stuck: 0, rev: 0, jam: 0, wp: -1e9, wt: 0 }); c.ctl.brake = c.ctl.gas = c.ctl.steer = 0; c.ctl.fire = c.ctl.turbo = c.ctl.mine = false; r.emit('arrive', { car: c }); };
+export const wake = (r, c, x, y, a, v, i) => { const T = r.track; place(c, x, y, a, v); c.i = i ?? T.nearestIdx(x, y); if (T.el) c.el = T.elAt(c.i, x, y); c.base = c.i * T.ds; c.prog = c.base; c.out = false; c.dead = false; c.hp = c.hpMax; c.elim = null; c.lost = 0; c.flat = c.oil = 0; c.nitro = 70; Object.assign(c.ai, { stuck: 0, rev: 0, jam: 0, wp: -1e9, wt: 0 }); c.ctl.brake = c.ctl.gas = c.ctl.steer = 0; c.ctl.fire = c.ctl.turbo = c.ctl.mine = false; r.emit('arrive', { car: c }); };
 const gone = (r, c) => { c.out = true; c.vx = c.vy = 0; };
 // écart à l'axe ramené dans ce qui reste de libre sur la piste
 const voie = (r, j, o, m) => { const h = r.track.hw[j] - m; return clamp(o, r.lo ? Math.max(-h, Math.min(h, r.lo[j])) : -h, r.hi ? Math.min(h, Math.max(-h, r.hi[j])) : h); };
-const bas = (r, s, off, dir) => { const p = r.track.at(s, off); if (dir < 0) p.a = wrapAngle(p.a + Math.PI); return p; };
+export const bas = (r, s, off, dir) => { const p = r.track.at(s, off); if (dir < 0) p.a = wrapAngle(p.a + Math.PI); return p; };
 // aucune voiture à moins de d mètres
 const vacant = (r, x, y, d = 7) => !r.cars.some((o) => !o.out && Math.hypot(o.x - x, o.y - y) < d);
 
