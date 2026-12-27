@@ -12,6 +12,7 @@ import { cleanCar, cleanStock, cleanNego, roulante, PLACES_GARAGE } from './atel
 import { cleanSuivi } from './missions.js';
 import { newMonde, cleanMonde } from './balade.js';
 import { cleanCotes } from './pilotage.js';
+import { cleanSports } from './matchs.js';
 import { cleanHist, semer } from './histoire.js';
 import { cleanVoyage, cleanRecV } from './etapes.js';
 
@@ -32,7 +33,7 @@ export function sanitizePro(p) {
   o.names = (Array.isArray(o.names) ? o.names : n.names).slice(0, 8).map((s) => String(s).slice(0, 14)); o.champ = goodChamp(o.champ, lieu, auto) ? o.champ : null; o.chrono = goodChrono(o.chrono, lieu, auto) ? o.chrono : null;
   o.mixes = (Array.isArray(o.mixes) ? o.mixes : []).filter((m) => m && m.id && lieu(m.mix?.place) && auto(m.mix?.car) && GOALS[m.mix?.goal]).slice(0, 60).map((m) => ({ id: String(m.id).slice(0, 20), name: String(m.name || 'Formule').slice(0, 40), mix: m.mix, best: score(m.best), n: num(m.n, 0), t: num(m.t, 0) }));
   o.best = Object.fromEntries(Object.entries(obj(o.best)).map(([k, b]) => [k, score(b)]).filter((e) => e[1])); o.adr = Object.fromEntries(Object.entries(obj(o.adr)).filter(([k, a]) => exoById(k.split('|')[0]) && auto(k.split('|')[1]) && num(a?.t, 0) > 0).map(([k, a]) => [k, { t: a.t, pen: num(a.pen, 0), m: num(a.m, -1) }]));
-  o.gone = Object.fromEntries(Object.entries(obj(o.gone)).filter((e) => num(e[1], 0) > 0).slice(-80)); o.defi = o.defi && typeof o.defi.key === 'string' ? { key: o.defi.key, best: score(o.defi.best), n: num(o.defi.n, 0), suite: num(o.defi.suite, 0) } : null; o.monde = cleanMonde(o.monde, auto); o.cotes = cleanCotes(o.cotes); o.voyage = cleanVoyage(o.voyage, auto); o.voyages = cleanRecV(o.voyages); o.tables = Object.fromEntries(Object.entries(obj(o.tables)).filter(([k, v]) => placeById(k)?.cat === 'mini' && Number.isInteger(v) && v > 0 && v < 13));
+  o.gone = Object.fromEntries(Object.entries(obj(o.gone)).filter((e) => num(e[1], 0) > 0).slice(-80)); o.defi = o.defi && typeof o.defi.key === 'string' ? { key: o.defi.key, best: score(o.defi.best), n: num(o.defi.n, 0), suite: num(o.defi.suite, 0) } : null; o.monde = cleanMonde(o.monde, auto); o.cotes = cleanCotes(o.cotes); o.sports = cleanSports(o.sports); o.voyage = cleanVoyage(o.voyage, auto); o.voyages = cleanRecV(o.voyages); o.tables = Object.fromEntries(Object.entries(obj(o.tables)).filter(([k, v]) => placeById(k)?.cat === 'mini' && Number.isInteger(v) && v > 0 && v < 13));
   o.hist = p?.hist && typeof p.hist === 'object' ? cleanHist(p.hist, (q) => (q.g === 'a' ? q.lieu.startsWith('accel-') : q.g === 'x' ? !!exoById(q.lieu) : lieu(q.lieu))) : semer(o); return o;
 }
 const score = (b) => (b && Number.isFinite(b.v) ? { v: b.v, t: String(b.t || ''), d: num(b.d, 0), ok: !!b.ok, ...(num(b.e, 0) > 0 ? { e: b.e } : {}) } : null);
@@ -40,7 +41,9 @@ const goodChamp = (c, lieu, auto) => !!c && auto(c.car) && Array.isArray(c.place
 const goodChrono = (c, lieu, auto) => !!c && auto(c.car) && Array.isArray(c.places) && c.places.length && c.places.every(lieu) && Array.isArray(c.players) && c.players.length && Array.isArray(c.results) && c.round >= 0;
 
 // --- records : un par circuit, sens, voiture et préparation -----------------
-export const recKey = (o) => `${o.track}|${o.reverse ? 'i' : 'n'}|${o.car}|${o.tuned ? 'a' : 'o'}`;
+export const recKey = (o) => `${o.track}|${o.reverse ? 'i' : 'n'}|${o.car}|${o.tuned ? 'a' : 'o'}${o.boost === false ? 's' : ''}`;
+// sans boost, un tour prend 1,5 % de plus : les médailles suivent
+export const freinB = (o) => (o?.boost === false ? 1.015 : 1);
 export const ghostKey = (o, laps) => `${recKey(o)}|${laps ? 'c' + laps : 't'}`;
 export const telKey = (o) => `${recKey(o)}|a`; // analyse du meilleur tour
 export const recOf = (p, o) => p.rec[recKey(o)] || { lap: null, race: {} };
@@ -66,13 +69,13 @@ export const medalOf = (t, par) => { const m = medals(par); return t <= m[0] ? 0
 
 // --- contre-la-montre à plusieurs, simple ou en championnat ------------------
 // { car, tuned, laps, reverse, places[], round, turn, players[{name,tint}], results[round][player] = {time,best}, solo }
-export function newChrono({ car, tuned, laps, places, players, seed = 1 }) {
+export function newChrono({ car, tuned, laps, places, players, seed = 1, boost = true }) {
   const solo = players.length === 1, L = players.map((n, i) => ({ name: String(n).trim().slice(0, 14) || `Joueur ${i + 1}`, tint: PLAYER_TINTS[i % 8] })), R = rng(seed);
   // seul, on se mesure à sept pilotes dont les temps sont calculés
   const bots = solo && places.length > 1 ? R.shuffle(DRIVERS).slice(0, 7).map((d) => ({ name: d.name, id: d.id, skill: d.skill })) : [];
-  return { car, tuned: !!tuned, laps, places: places.slice(), round: 0, turn: 0, players: L, bots, results: [], seed, t: Date.now() };
+  return { car, tuned: !!tuned, ...(boost ? {} : { boost: false }), laps, places: places.slice(), round: 0, turn: 0, players: L, bots, results: [], seed, t: Date.now() };
 }
-export const chronoOffer = (c) => ({ kind: 'chrono', track: c.places[c.round], reverse: !!c.reverse, laps: c.laps, car: c.car, tuned: c.tuned });
+export const chronoOffer = (c) => ({ kind: 'chrono', track: c.places[c.round], reverse: !!c.reverse, laps: c.laps, car: c.car, tuned: c.tuned, boost: c.boost });
 // temps calculés des pilotes artificiels sur la manche en cours
 export function botTimes(c, par, pace = 1) { const R = rng(c.seed * 131 + c.round * 977); return c.bots.map((b) => { const f = (1.075 - 0.075 * clamp((b.skill - 0.74) / 0.23, 0, 1)) * R.range(0.99, 1.022) / pace, best = par * f; return { time: best * c.laps * R.range(1.004, 1.012) + 2.2, best }; }); }
 export function putRun(c, run) { const r = (c.results[c.round] ||= []), old = r[c.turn], n = { time: run.time ?? null, best: run.best ?? null }; if (!old || (n.time && (!old.time || n.time < old.time))) r[c.turn] = { time: n.time, best: Math.min(n.best ?? 1e9, old?.best ?? 1e9) }; else if (n.best && (!old.best || n.best < old.best)) old.best = n.best; if (r[c.turn].best >= 1e9) r[c.turn].best = null; c.t = Date.now(); }
@@ -119,7 +122,7 @@ export const seedOf = (...a) => hashStr(a.join('/')) >>> 1;
 
 // --- formules gardées, circuits dessinés, résultats à battre --------------------
 const uid = (k) => k + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
-export const mixKey = (m) => ['goal', 'place', 'rev', 'car', 'laps', 'dur', 'tic', 'n', 'lvl', 'opp', 'police', 'trafic', 'arms', 'arme', 'meteo', 'bombe', 'vmin', 'chasseur', 'pieges', 'turbo', 'fragile', 'inverse', 'nuit', 'bonus'].map((k) => m[k]).join('/') + (m.goal === 'colis' ? `/${m.colis}` : '') + (m.goal === 'soi' ? `/${m.sens}` : '') + (m.merite ? '/merite' : '') + ((m.heure && m.heure !== 'lieu') || m.piste ? `/${m.heure}/${m.piste}` : '');
+export const mixKey = (m) => ['goal', 'place', 'rev', 'car', 'laps', 'dur', 'tic', 'n', 'lvl', 'opp', 'police', 'trafic', 'arms', 'arme', 'meteo', 'bombe', 'vmin', 'chasseur', 'pieges', 'turbo', 'fragile', 'inverse', 'nuit', 'bonus'].map((k) => m[k]).join('/') + (m.goal === 'colis' ? `/${m.colis}` : '') + (m.boost === false ? '/sb' : '') + (m.goal === 'soi' ? `/${m.sens}` : '') + (m.merite ? '/merite' : '') + ((m.heure && m.heure !== 'lieu') || m.piste ? `/${m.heure}/${m.piste}` : '');
 export const findMix = (p, m) => p.mixes.find((q) => mixKey(cleanMix(q.mix)) === mixKey(m));
 export function keepMix(p, m, name, best = null) { const old = findMix(p, m); if (old) { old.name = name || old.name; p.t = Date.now(); return old; } const e = { id: uid('m'), name: String(name || 'Formule').trim().slice(0, 40) || 'Formule', mix: { ...m }, best, n: 0, t: Date.now() }; p.mixes.unshift(e); if (p.mixes.length > 60) p.mixes.pop(); p.t = e.t; return e; }
 export function forget(p, list, id) { p[list] = p[list].filter((q) => q.id !== id); p.gone[id] = Date.now(); p.t = Date.now(); }

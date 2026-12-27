@@ -4,7 +4,7 @@ import { clamp, clamp01, damp } from '../util.js';
 import { decoupe, boutH } from '../plusieurs.js';
 
 // tout ce qui appartient à un regard et non à la scène
-const ETAT = ['cam', 'cx', 'cz', 'mode3', 'hh', 'lx', 'lz', 'lx0', 'large', 'zf', 'yaw', 'yw', 'kh', 'ely', 'V', 'tagK', 'intro', 'shake', 'hurt', 'aberr', 'flash', 'fn', 'ff', 'shadowR', 'viewR'];
+const ETAT = ['cam', 'cx', 'cz', 'mode3', 'hh', 'lx', 'lz', 'lx0', 'large', 'zf', 'haut', 'yaw', 'yw', 'kh', 'ely', 'V', 'tagK', 'intro', 'shake', 'hurt', 'aberr', 'flash', 'fn', 'ff', 'shadowR', 'viewR'];
 export const estLarge = () => innerWidth >= innerHeight;
 export class Partage {
   constructor(view, m) { this.v = view; this.m = m; this.plat = m.pose === 'plat'; this.decouper(); this.sm = {}; }
@@ -37,8 +37,8 @@ export class Partage {
   // --- déplacement des caméras
   suivre(dt) {
     const v = this.v, f = v.world.scene.fog; for (const q of this.L) {
-      const c = q.c, w = v.cars[c.id]; this.prendre(q); v.camera(dt, w); v.fn = f.near; v.ff = f.far; v.shadowR = v.large ? 74 : v.mode3 ? 62 : clamp(v.V * v.zf * Math.max(1, v.cam.aspect) * 0.5 + 9, 34, 72); v.viewR = v.mode3 ? 98 : v.V * v.zf * 0.62 * Math.hypot(1, v.cam.aspect) + 6;
-      v.shake = Math.max(0, v.shake - dt * 2.1); v.flash = Math.max(0, v.flash - dt * 1.6); v.hurt = Math.max(0, v.hurt - dt * 1.5); v.aberr = damp(v.aberr, c.boosting ? 0.02 : 0, 6, dt); this.rendre(q);
+      const c = q.c, w = v.cars[c.id]; this.prendre(q); v.camera(dt, w); v.fn = f.near; v.ff = f.far; v.shadowR = v.large ? 74 : v.mode3 ? 62 : clamp(v.V * v.zf * Math.max(1, v.cam.aspect) * 0.5 + 9, 34, v.haut ? 130 : 72); v.viewR = v.mode3 ? 98 : v.V * v.zf * 0.62 * Math.hypot(1, v.cam.aspect) + 6;
+      v.shake = Math.max(0, v.shake - dt * 2.1); v.flash = Math.max(0, v.flash - dt * 1.6); v.hurt = Math.max(0, v.hurt - dt * 1.5); v.aberr = damp(v.aberr, c.boosting ? (v.haut ? 0.003 : 0.02) : 0, 6, dt); this.rendre(q);
     }
     const W = v.world; W.viewR = Math.max(...this.L.map((q) => q.viewR)); W.centres = this.L.map((q) => ({ x: q.cx, z: q.cz })); this.dt = dt;
   }

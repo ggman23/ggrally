@@ -28,12 +28,12 @@ export const CMD = {
 export const PAD_DIT = 'stick ou croix, gâchettes pour accélérer et freiner, X nitro, A tir, B mine';
 export const LVLS = ['Tranquilles', 'Appliqués', 'Féroces'];
 
-export const defMulti = () => ({ jeu: 'manches', place: 'port', vue: 'meme', pose: 'droit', sens: 'cote', joueurs: 2, bots: 0, lvl: 1, tours: 3, points: 5, dist: 300, duree: 120, armes: false, egal: true, gaz: true, auto: false, camp: 'contre', J: ['fl', 'zq', 'm1', 'm2'].map((cmd) => ({ cmd, car: 'mistral' })) });
+export const defMulti = () => ({ jeu: 'manches', place: 'port', vue: 'meme', pose: 'droit', sens: 'cote', joueurs: 2, bots: 0, lvl: 1, tours: 3, points: 5, dist: 300, duree: 120, armes: false, boost: true, egal: true, gaz: true, auto: false, camp: 'contre', J: ['fl', 'zq', 'm1', 'm2'].map((cmd) => ({ cmd, car: 'mistral' })) });
 export function cleanMulti(m) {
   const d = defMulti(), o = { ...d, ...(m && typeof m === 'object' ? m : {}) }, un = (v, L, x) => (L.includes(v) ? v : x), G = JEUX_M[(o.jeu = un(o.jeu, Object.keys(JEUX_M), 'manches'))];
   o.pose = un(o.pose, ['droit', 'plat'], 'droit'); o.vue = un(o.vue, G.vues, G.vues[0]); if (o.jeu === 'accel') o.vue = o.pose === 'plat' ? 'split' : 'meme'; o.sens = un(o.sens, ['cote', 'haut'], 'cote');
   o.joueurs = o.pose === 'plat' ? 2 : clamp(Math.round(+o.joueurs) || 2, ...G.n); o.bots = clamp(Math.round(+o.bots) || 0, 0, o.jeu === 'manches' ? 4 - o.joueurs : G.bots); if (o.jeu === 'manches' && o.joueurs + o.bots < 2) o.bots = 1;
-  o.lvl = un(+o.lvl, [0, 1, 2], 1); o.tours = un(+o.tours, [1, 2, 3, 5, 8], 3); o.points = un(+o.points, [3, 5, 7, 10], 5); o.dist = un(+o.dist, [200, 300, 400], 300); o.duree = un(+o.duree, [60, 120, 180, 300], 120); o.armes = !!o.armes && (o.jeu === 'manches' || o.jeu === 'course' || o.jeu === 'demo'); o.egal = !!o.egal; o.gaz = !!o.gaz; o.auto = !!o.auto; o.camp = un(o.camp, ['contre', 'ensemble'], 'contre');
+  o.lvl = un(+o.lvl, [0, 1, 2], 1); o.tours = un(+o.tours, [1, 2, 3, 5, 8], 3); o.points = un(+o.points, [3, 5, 7, 10], 5); o.dist = un(+o.dist, [200, 300, 400], 300); o.duree = un(+o.duree, [60, 120, 180, 300], 120); o.armes = !!o.armes && (o.jeu === 'manches' || o.jeu === 'course' || o.jeu === 'demo'); o.egal = !!o.egal; o.boost = o.boost !== false || !['manches', 'course', 'demo'].includes(o.jeu); o.gaz = !!o.gaz; o.auto = !!o.auto; o.camp = un(o.camp, ['contre', 'ensemble'], 'contre');
   const p = placeById(o.place); if (!G.cats) o.place = G.place; else if (!p || !G.cats.includes(p.cat) || (o.jeu === 'manches' && p.big)) o.place = G.place;
   const pris = new Set(), libre = () => Object.keys(CMD).find((k) => !pris.has(k)); o.J = d.J.map((q, i) => { const e = Array.isArray(o.J) && o.J[i] ? o.J[i] : q; return { car: racerById(e.car) ? e.car : 'mistral', cmd: CMD[e.cmd] ? e.cmd : q.cmd }; }); for (const e of o.J) { if (pris.has(e.cmd)) e.cmd = libre(); pris.add(e.cmd); } return o;
 }
@@ -51,7 +51,7 @@ export function buildMulti(m, noms = [], seed = 1) {
   // à armes égales : la voiture garde son allure et son poids, pas son avance
   if (m.egal) { const L = J.map((e) => e.stats), moy = Object.fromEntries(['vmax', 'acc', 'grip', 'hp'].map((q) => [q, L.reduce((s, e) => s + e[q], 0) / L.length])); for (const s of L) for (const q in moy) s[q] = s[q] * 0.15 + moy[q] * 0.85; }
   const B = m.bots ? adversaires(J[0].car, m.bots, m.lvl, seed, big).map((e) => { const s = pur ? raceStats(e.car, up, big) : e.stats; for (const q of ['vmax', 'acc', 'grip']) s[q] = s[q] * 0.25 + J[0].stats[q] * 0.75; return { ...e, up: { ...up }, stats: s, mines: armes ? 1 : 0 }; }) : [];
-  let E = R.shuffle([...J, ...B]).map((e, i) => ({ ...e, slot: i })); E.sort((a, b) => (a.joueur ?? 9) - (b.joueur ?? 9)); const opts = { seed, laps: m.tours, unarmed: !armes, rubber: 0.5, countdown: 3.6, heat: 0.5 };
+  let E = R.shuffle([...J, ...B]).map((e, i) => ({ ...e, slot: i })); E.sort((a, b) => (a.joueur ?? 9) - (b.joueur ?? 9)); const opts = { seed, laps: m.tours, unarmed: !armes, rubber: 0.5, countdown: 3.6, heat: 0.5, sansBoost: !m.boost };
   if (m.jeu === 'manches') Object.assign(opts, { mode: 'jeu', soft: !armes, bonus: armes || undefined, aide: true, rules: { goal: 'manches', manches: { points: m.points } } });
   else if (m.jeu === 'course') Object.assign(opts, { mode: pur ? 'course' : 'combat', wet: 0 });
   else if (m.jeu === 'demo') Object.assign(opts, { mode: 'derby', heatAt: 120 });

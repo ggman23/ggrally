@@ -68,7 +68,7 @@ export class Race {
     this.lastBeep = 99;
     if (opts.endurance) this.endu = new Endurance(this, opts.endurance);
     if (opts.balade) this.rules = new (opts.balade.etape ? Etape : Balade)(this, opts.balade); else if (opts.rules) this.rules = new Rules(this, opts.rules);
-    if (opts.merite) { this.merite = new Merite(this); for (const p of this.pickups) if (p.kind === 'nitro') p.kind = this.unarmed ? 'fix' : 'ammo'; }
+    this.sansBoost = !!opts.sansBoost; if (this.sansBoost) { for (const c of this.cars) c.nitro = 0; let k = 0; for (const p of this.pickups) if (p.kind === 'nitro') p.kind = this.unarmed || k++ % 2 ? 'fix' : 'ammo'; } else if (opts.merite) { this.merite = new Merite(this); for (const p of this.pickups) if (p.kind === 'nitro') p.kind = this.unarmed ? 'fix' : 'ammo'; }
     if (this.track.vide) this.bord = new Bord(this); if (opts.vie) this.vie = new Vie(this, { seed: opts.seed || 1, ...opts.vie });
     this.rank();
   }
@@ -121,7 +121,7 @@ export class Race {
       else if (!c.isPlayer || c.finished || c.auto) (c.brain || (this.derby ? hunt : drive))(this, c, dt);
       this.stepCar(c, dt);
     }
-    if (this.triche && this.player) { const P = this.player, t = this.triche; if (t.nitro) P.nitro = 100; if (t.munitions) { P.ammo = 100; if (this.special) P.mines = Math.max(P.mines, 3); } if (t.invincible && !P.dead) P.hp = Math.max(P.hp, 1); }
+    if (this.triche && this.player) { const P = this.player, t = this.triche; if (t.nitro && !this.sansBoost) P.nitro = 100; if (t.munitions) { P.ammo = 100; if (this.special) P.mines = Math.max(P.mines, 3); } if (t.invincible && !P.dead) P.hp = Math.max(P.hp, 1); }
     if (live) {
       if (this.endu) this.endu.step(dt); if (this.vie) this.vie.step(dt); if (this.bord) this.bord.step(); if (this.merite) this.merite.step(dt);
       if (this.time > this.heatAt) this.overheat(dt);
@@ -165,7 +165,7 @@ export class Race {
         c.boosting = true; c.nitro = Math.max(0, c.nitro - dt * (c.fuel ? 14 : 27) * (c.st.nit || 1));
         if (this.pure) { vmax *= 1.075; acc *= 1.4; } else { vmax *= 1.27; acc *= 1.75; }
         if (c.fuel && c.hp > c.hpMax * 0.15) c.hp -= dt * 1.1;
-      } else if (!this.merite || c.npc) c.nitro = Math.min(100, c.nitro + dt * (this.pure ? (ctl.brake > 0 && vf > 12 ? 13 : 3.4) : 1.6));
+      } else if (!this.sansBoost && (!this.merite || c.npc)) c.nitro = Math.min(100, c.nitro + dt * (this.pure ? (ctl.brake > 0 && vf > 12 ? 13 : 3.4) : 1.6));
       const gas = c.boosting ? 1 : ctl.gas;
       if (gas > 0 && vf < vmax) vf += acc * gas * dt * clamp01(1.12 - (Math.max(0, vf) / vmax) ** 2.2);
       if (vf > vmax) vf -= (vf - vmax) * 2.4 * dt;

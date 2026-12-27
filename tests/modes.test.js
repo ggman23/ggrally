@@ -64,5 +64,5 @@ test('les seize circuits courts et les lieux sont complets', () => {
 test('chaque genre de terrain a sa caméra, et football et quilles montrent tout par défaut', async () => {
   const { camCle } = await import('../js/util.js'), { DEFAULTS } = await import('../js/save.js'), { camsDe, CAMS } = await import('../js/ui.js'), { placeById } = await import('../js/data/places.js');
   assert.equal(camCle(placeById('stade')), 'camFoot'); assert.equal(camCle(placeById('bowling')), 'camQuil'); assert.equal(camCle(placeById('tarmac')), 'camera'); assert.equal(camCle({ big: true }), 'camBig');
-  for (const k of ['camFoot', 'camQuil']) { assert.equal(DEFAULTS[k], 3); assert.equal(camsDe(k).length, CAMS.length + 1); assert.ok(camsDe(k).some((q) => q[0] === 3)); } for (const k of ['camera', 'camBig']) assert.ok(camsDe(k).every((q) => q[0] !== 3) && camsDe(k).some((q) => q[0] === DEFAULTS[k]));
+  for (const k of ['camFoot', 'camQuil']) { assert.equal(DEFAULTS[k], 3); assert.ok(camsDe(k).some((q) => q[0] === 3) && camsDe(k).every((q) => q[0] !== 4)); } for (const k of ['camera', 'camBig']) assert.ok(camsDe(k).every((q) => q[0] !== 3) && camsDe(k).some((q) => q[0] === 4) && camsDe(k).some((q) => q[0] === DEFAULTS[k]));
 });

@@ -17,8 +17,8 @@ export const teinte = (d) => (d > 0.006 ? TON.PERTE : d < -0.006 ? TON.GAIN : TO
 export const Chrono = {
   // --- le moniteur : la même voiture, menée par un pilote artificiel. Gardé en mémoire, circuit par circuit.
   async moniteur(o) {
-    const T = this.track(o.track, o.reverse), big = !!T.big, up = o.tuned ? M.tuneOf(this.pro, o.car) : {}, E = this.mine(o.car, up, big, { slot: 0 }), k = [o.track, +!!o.reverse, T.len.toFixed(1), JSON.stringify(E.stats)].join('|'), L = (this.monis ||= new Map()); if (L.has(k)) return L.get(k);
-    const m = new X.Moniteur(T, E); for (;;) { const t = performance.now(); let fin = false; while (!fin && performance.now() - t < 24) fin = m.avance(240); if (fin) break; await new Promise((r) => setTimeout(r, 0)); }
+    const T = this.track(o.track, o.reverse), big = !!T.big, up = o.tuned ? M.tuneOf(this.pro, o.car) : {}, E = this.mine(o.car, up, big, { slot: 0 }), k = [o.track, +!!o.reverse, T.len.toFixed(1), JSON.stringify(E.stats), o.boost === false ? 's' : ''].join('|'), L = (this.monis ||= new Map()); if (L.has(k)) return L.get(k);
+    const m = new X.Moniteur(T, E, undefined, o.boost === false); for (;;) { const t = performance.now(); let fin = false; while (!fin && performance.now() - t < 24) fin = m.avance(240); if (fin) break; await new Promise((r) => setTimeout(r, 0)); }
     let out = null; if (m.ok) { const f = [m.fantome(false), m.fantome(true)]; out = { T, tour: m.tour(false), depart: m.tour(true), f, Q: X.decouper(T, m.tour(false)), tiers: X.tiers(T, makeProfile(T, E.stats, 0.95)) }; } L.set(k, out); if (L.size > 8) L.delete(L.keys().next().value); return out;
   },
   // le relevé du meilleur tour connu ; à défaut, ce qu'on peut tirer de son fantôme
@@ -49,7 +49,7 @@ export const Chrono = {
   // garde le relevé du meilleur tour avec son fantôme, et de quoi analyser l'essai
   telFin(o, rec) {
     const tt = this.tt, L = tt.tel.tours; if (!L.length) return null; const best = L.reduce((a, b) => (b.time < a.time ? b : a)); if (rec.lap) vault.put(M.telKey(o), X.coder(best));
-    return { o: { track: o.track, reverse: !!o.reverse, car: o.car, tuned: !!o.tuned, laps: o.laps }, tours: L.filter((x, i) => x === best || i >= L.length - 59).map((x) => ({ id: 't' + x.n0, nom: `Tour ${x.n0 + 1}`, x })), rec: tt.recT ? { id: 'rec', nom: rec.lap ? 'Ancien record' : 'Record', x: tt.recT } : null, best: 't' + best.n0 };
+    return { o: { track: o.track, reverse: !!o.reverse, car: o.car, tuned: !!o.tuned, boost: o.boost, laps: o.laps }, tours: L.filter((x, i) => x === best || i >= L.length - 59).map((x) => ({ id: 't' + x.n0, nom: `Tour ${x.n0 + 1}`, x })), rec: tt.recT ? { id: 'rec', nom: rec.lap ? 'Ancien record' : 'Record', x: tt.recT } : null, best: 't' + best.n0 };
   },
 
   // --- l'analyse
@@ -57,10 +57,10 @@ export const Chrono = {
   async analyser(d, retour) {
     const jeton = (this.anaJ = (this.anaJ || 0) + 1), T = this.track(d.o.track, d.o.reverse); this.ui.analyse({ ...d, T, attente: true }, retour); await new Promise((r) => setTimeout(r, 30)); const mon = await this.moniteur(d.o); if (jeton !== this.anaJ || this.ui.screen !== 'analyse') return; this.ui.analyse({ ...d, T, mon: mon && { id: 'mon', nom: 'Le moniteur', x: mon.tour, dep: mon.depart }, Q: mon?.Q, tiers: mon?.tiers }, retour);
   },
-  async analyserRecord(o) { const T = this.track(o.track, o.reverse), rec = M.recOf(this.pro, o), s = await vault.get(M.ghostKey(o, 0)), g = s && new Ghost(s, T), x = await this.releve(o, T, rec, g?.ok ? g : null); if (!x) { this.ui.motTT('Ce record n\'a pas de fantôme sur cet appareil : il n\'y a rien à analyser.'); this.sound.ui('no'); return; } this.analyser({ o: { track: o.track, reverse: !!o.reverse, car: o.car, tuned: !!o.tuned, laps: o.laps }, tours: [], rec: { id: 'rec', nom: 'Record', x }, best: 'rec' }, 'setup'); },
+  async analyserRecord(o) { const T = this.track(o.track, o.reverse), rec = M.recOf(this.pro, o), s = await vault.get(M.ghostKey(o, 0)), g = s && new Ghost(s, T), x = await this.releve(o, T, rec, g?.ok ? g : null); if (!x) { this.ui.motTT('Ce record n\'a pas de fantôme sur cet appareil : il n\'y a rien à analyser.'); this.sound.ui('no'); return; } this.analyser({ o: { track: o.track, reverse: !!o.reverse, car: o.car, tuned: !!o.tuned, boost: o.boost, laps: o.laps }, tours: [], rec: { id: 'rec', nom: 'Record', x }, best: 'rec' }, 'setup'); },
 
   // --- travailler un virage, en boucle
-  async startVirage(o) { const big = !!placeById(o.track).big, up = o.tuned ? M.tuneOf(this.pro, o.car) : {}; await this.launch({ ...o, kind: 'virage', laps: 999 }, [this.mine(o.car, up, big, { slot: 0 })], { mode: 'chrono', seed: 1, rubber: 0, countdown: 3 }); },
+  async startVirage(o) { const big = !!placeById(o.track).big, up = o.tuned ? M.tuneOf(this.pro, o.car) : {}; await this.launch({ ...o, kind: 'virage', laps: 999 }, [this.mine(o.car, up, big, { slot: 0 })], { mode: 'chrono', seed: 1, rubber: 0, countdown: 3, sansBoost: o.boost === false }); },
   armBoucle(o) {
     const r = this.race, T = r.track, x = o.vx, car = racerById(o.car); this.boucle = new X.Boucle(r, x.q, x.ref, kmhDe(car, T.big)); const L = []; const f = x.moni && x.f ? new Ghost(x.f, T) : null; if (f?.ok) L.push({ ghost: f, car, color: LILAS, name: 'Moniteur', lap: true, ref: x.ref.time }); this.tt = { rec: { race: {} }, lines: [], par: 0, lap: L[0] || {}, virage: true }; this.view.setGhosts(L);
   },

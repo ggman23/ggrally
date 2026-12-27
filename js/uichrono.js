@@ -102,7 +102,7 @@ export class ChronoUI extends MissionsUI {
       case 'an-moi': snd('move'); an.moi = v; if (an.ref === v) an.ref = this.pile.find((q) => q.id !== v && (q.id === 'rec' || q.id === 'mon'))?.id; this.liste(); return; case 'an-ref': snd('move'); an.ref = v; this.liste(); return;
       case 'an-v': snd(); this.virage(+v); return; case 'an-liste': snd(); this.liste(); return;
       case 'an-retour': { snd(); const r = an.retour; if (r?.fin) { A.offer = r.offre; this.ttResults(...r.fin); } else if (A.mode === 'garage') this.setup('tt'); else A.toModes('tt'); return; }
-      case 'an-boucle': { snd(); const R = this.R, d = an.d, q = R.S[an.v], ref = R.B.x.arret && q.de === 0 || R.B.x.arret ? (d.mon ? d.mon.x : R.B.x) : R.B.x, M = await A.moniteur(d.o); A.startVirage({ track: d.o.track, reverse: d.o.reverse, car: d.o.car, tuned: d.o.tuned, vx: { q, ref, moni: ref === d.mon?.x, f: M?.f[0] } }); return; }
+      case 'an-boucle': { snd(); const R = this.R, d = an.d, q = R.S[an.v], ref = R.B.x.arret && q.de === 0 || R.B.x.arret ? (d.mon ? d.mon.x : R.B.x) : R.B.x, M = await A.moniteur(d.o); A.startVirage({ track: d.o.track, reverse: d.o.reverse, car: d.o.car, tuned: d.o.tuned, boost: d.o.boost, vx: { q, ref, moni: ref === d.mon?.x, f: M?.f[0] } }); return; }
     } return super.act(a, v, b);
   }
 }

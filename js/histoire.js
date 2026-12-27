@@ -23,8 +23,8 @@ export function joindreHist(a = {}, b = {}) { const R = {}; for (const k of new 
 // profil d'avant le journal : les records connus font les premiers points
 export function semer(p) {
   const H = {}, met = (k, v, d, n) => { if (d > 0 && num(v) && v > 0) (H[k] ||= []).push([Math.round(d / 1000), Math.round(v * 1000) / 1000, String(n || '').slice(0, 14)]); };
-  for (const [k, r] of Object.entries(p.rec || {})) { const [lieu, s, car, u] = k.split('|'), i = s === 'i'; if (r.lap) met(cleH('t', lieu, car, u === 'a' ? 'a' : '', i), r.lap.t, r.lap.d, r.lap.n); for (const [n, e] of Object.entries(r.race || {})) met(cleH('c', lieu, car, n + (u === 'a' ? 'a' : ''), i), e.t, e.d, e.n); }
-  for (const [k, b] of Object.entries(p.best || {})) { const q = k.split('/'); if (q[0] === 'cote') met(cleH('m', q[1], q[2]), -b.v, b.d); else if (q[0] === 'accel') met(cleH('a', 'accel-' + q[1], q[2], q[3] ? 'auto' : ''), -b.v, b.d); else if (q[0] === 'derive') met(cleH('d', q[1], q[3], q[2]), b.v, b.d); }
+  for (const [k, r] of Object.entries(p.rec || {})) { const [lieu, s, car, u] = k.split('|'), i = s === 'i'; if (r.lap) met(cleH('t', lieu, car, (u || '').replace('o', ''), i), r.lap.t, r.lap.d, r.lap.n); for (const [n, e] of Object.entries(r.race || {})) met(cleH('c', lieu, car, n + (u || '').replace('o', ''), i), e.t, e.d, e.n); }
+  for (const [k, b] of Object.entries(p.best || {})) { const q = k.split('/'); if (q[0] === 'cote') met(cleH('m', q[1], q[2], q[3] ? 's' : ''), -b.v, b.d); else if (q[0] === 'accel') met(cleH('a', 'accel-' + q[1], q[2], q[3] ? 'auto' : ''), -b.v, b.d); else if (q[0] === 'derive') met(cleH('d', q[1], q[3], q[2]), b.v, b.d); }
   return H;
 }
 // --- lecture

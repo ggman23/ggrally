@@ -417,7 +417,7 @@ export class World {
     for (const b of this.blasts) { b.t = Math.max(0, b.t - dt); b.l.intensity = b.t > 0 ? b.k * (b.t / b.d) ** 2 : 0; }
     if (this.flicker) for (const f of this.flicker) { const n = Math.sin(this.time * 23 + f.s) * Math.sin(this.time * 7.3 + f.s * 2); f.m.color.setScalar(n > 0.55 ? 0.6 : 2.4); }
     const s = this.sun, R = this.shadowR || 46, snap = (2 * R) / this.q.shadow; const fx = Math.round(focus.x / snap / 4) * snap * 4, fz = Math.round(focus.z / snap / 4) * snap * 4; s.target.position.set(fx, 0, fz); s.position.set(fx + this.sunDir.x * 70, this.sunDir.y * 70, fz + this.sunDir.z * 70);
-    const c = s.shadow.camera; if (c.right !== R) { c.left = c.bottom = -R; c.right = c.top = R; c.near = 5; c.far = 150; c.updateProjectionMatrix(); }
+    const c = s.shadow.camera; if (c.right !== R) { c.left = c.bottom = -R; c.right = c.top = R; { const m = Math.max(0, R - 74) * 1.3; c.near = 5 - m; c.far = 150 + m; } c.updateProjectionMatrix(); }
   }
   dispose() { for (const j of this.junk) j.dispose && j.dispose(); this.envRT?.dispose(); this.sun.dispose(); this.scene.clear(); this.junk.length = 0; setWorldLight(null, 0, 0, 1, 1, 0); }
 }

@@ -29,7 +29,7 @@ export function cleanCotes(o) { const r = {}; if (o && typeof o === 'object') fo
 export function partirCote(p, j) { p.cotes ||= {}; const h = { ...histoire(p, j.place) }; h.n++; p.cotes[j.place] = h; return h; }
 
 // --- fin de partie --------------------------------------------------------------------
-export const cleRecord = (j) => (j.jeu === 'derive' ? `derive/${j.place}/${j.tours}/${j.car}` : j.jeu === 'accel' ? `accel/${j.dist}/${j.car}${j.auto ? '/auto' : ''}` : `cote/${j.place}/${j.car}`);
+export const cleRecord = (j) => (j.jeu === 'derive' ? `derive/${j.place}/${j.tours}/${j.car}` : j.jeu === 'accel' ? `accel/${j.dist}/${j.car}${j.auto ? '/auto' : ''}` : `cote/${j.place}/${j.car}${j.boost === false ? '/sb' : ''}`);
 const garder = (p, k, s, out) => { out.old = p.best[k] || null; const b = M.putBest(out.old, s, true); if (b) { p.best[k] = b; out.rec = true; const L = Object.keys(p.best); if (L.length > 260) delete p.best[L[0]]; } };
 export function bilanPilotage(p, j, g, fini) {
   const out = { fini, prize: 0 }, lvl = j.lvl ?? 1, f = 0.7 + 0.3 * lvl;
@@ -45,5 +45,5 @@ export function bilanPilotage(p, j, g, fini) {
   }
   p.cash += out.prize; return out;
 }
-export const defPilotage = () => ({ derive: { car: 'mistral', place: 'port', tours: 2, joueurs: 1 }, accel: { car: 'mistral', dist: 300, but: 'coupe', lvl: 1, auto: false }, cote: { car: 'mistral', place: 'c-vignes', essai: false, lvl: 1, joueurs: 1 } });
+export const defPilotage = () => ({ derive: { car: 'mistral', place: 'port', tours: 2, joueurs: 1 }, accel: { car: 'mistral', dist: 300, but: 'coupe', lvl: 1, auto: false }, cote: { car: 'mistral', place: 'c-vignes', essai: false, boost: true, lvl: 1, joueurs: 1 } });
 export function cleanPilotage(k, s) { const d = defPilotage()[k], o = { ...d, ...s }; if (!racerById(o.car)) o.car = d.car; if (k === 'derive' && (!placeById(o.place) || placeById(o.place).arena || placeById(o.place).cat === 'cote')) o.place = d.place; if (k === 'cote' && !coteById(o.place)) o.place = d.place; if (k === 'accel' && !LONGUEURS[o.dist]) o.dist = d.dist; if (o.lvl !== undefined && !FORCES[o.lvl]) o.lvl = 1; return o; }

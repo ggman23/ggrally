@@ -11,6 +11,7 @@ import { Derive } from './style.js';
 import { Accel } from './accel.js';
 import { Cote } from './cote.js';
 import { Manches } from './plusieurs.js';
+import { JEUX_S } from './sports.js';
 
 const mmss = (t) => { t = Math.max(0, t); return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; };
 export const WHY = { arrete: 'Arrêté', bombe: 'Explosé avec la bombe', lent: 'Trop lent, boum', temps: 'Temps écoulé', dernier: 'Éliminé', chasseur: 'Rattrapé par ton fantôme', soi: 'Rattrapé par toi-même', perdu: 'Perdu', casse: 'Colis en miettes' };
@@ -22,7 +23,7 @@ export class Rules {
     if (r.cars.some((c) => c.npc === 'trafic')) this.traffic = new Traffic(r, { contre: o.contre });
     if (r.cars.some((c) => c.npc === 'police')) this.police = new Police(r, { lvl: 1, ...o.police });
     if (r.cars.some((c) => c.npc === 'fuyard')) this.runner = new Runner(r, r.cars.filter((c) => c.npc === 'fuyard'), o.lvl);
-    if (o.foot) this.game = new Foot(this, o.foot); if (o.quilles) this.game = new Quilles(this, o.quilles); if (o.adresse) this.game = new Adresse(this, o.adresse); if (o.lecon) this.game = new Lecon(this, o.lecon); if (o.derive) this.game = new Derive(this, o.derive); if (o.accel) this.game = new Accel(this, o.accel); if (o.cote) this.game = new Cote(this, o.cote); if (o.manches) this.game = new Manches(this, o.manches); if (o.boss) this.monstre = new Monstre(this, o.boss); this.heurts = 0;
+    if (o.foot) this.game = new Foot(this, o.foot); if (o.quilles) this.game = new Quilles(this, o.quilles); if (o.adresse) this.game = new Adresse(this, o.adresse); if (o.lecon) this.game = new Lecon(this, o.lecon); if (o.derive) this.game = new Derive(this, o.derive); if (o.accel) this.game = new Accel(this, o.accel); if (o.cote) this.game = new Cote(this, o.cote); if (o.manches) this.game = new Manches(this, o.manches); if (o.sport) this.game = new JEUX_S[o.sport.sport](this, o.sport); if (o.boss) this.monstre = new Monstre(this, o.boss); this.heurts = 0;
     const P = this.P, T = r.track, prof = P.ai.prof; let m = 0; for (let i = 0; i < T.n; i++) m += prof[i]; m /= T.n; this.avg = m;
     if (o.vmin) { this.vmin = Math.min(m * 0.56, P.st.vmax * 0.5); for (const c of r.racers) c.slow = 0; }
     if (this.goal === 'temps') { const n = clamp(Math.round(T.len / (T.big ? 520 : 150)), 2, 40); this.gates = Array.from({ length: n }, (_, k) => Math.floor(((k + 1) * T.n) / n) % T.n); this.g = 0; this.passed = 0; this.clock = this.seg(0, this.gates[0]) * 1.5 + 5; this.mark(); }
@@ -62,7 +63,7 @@ export class Rules {
 
   step(dt) {
     const r = this.r, o = this.o, P = this.P, T = r.track; if (this.traffic) this.traffic.step(dt);
-    if (o.turbo) for (const c of r.racers) c.nitro = 100;
+    if (o.turbo && !r.sansBoost) for (const c of r.racers) c.nitro = 100; if (o.sport) for (const c of r.cars) c.hp = c.hpMax;
     for (const c of r.racers) if (c.elim && !c.isPlayer && !c.out && r.time - c.deadT > 1.6) c.out = true;
     if (this.done) return; if (this.game?.multi) { this.game.step(dt); return; } if (P.dead) { this.done = { win: false, title: WHY[P.elim] || 'Épave', sub: this.goal === 'survie' || this.goal === 'temps' || this.goal === 'tenir' ? `Tu as tenu ${mmss(r.time)}` : '', t: r.time, why: P.elim || 'epave' }; r.emit('fin', this.done); return; }
     if (P.finished) { this.done = { win: P.pos === 1, title: '', sub: '', t: r.time }; return; }

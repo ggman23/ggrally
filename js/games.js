@@ -8,8 +8,8 @@ const sendTo = (c, x, y, a) => { c.x = c.px = x; c.y = c.py = y; c.a = c.pa = a;
 
 // --- football : pousser le ballon dans le but d'en face -----------------------
 export class Foot {
-  constructor(R, o) { const r = (this.r = R.r); this.R = R; this.o = o; this.s = [0, 0]; const A = r.track.arena; this.gx = A.goal[0]; this.gw = A.goal[1]; this.ball = thing('ballon', 0, 0, { live: true, free: 0 }); r.things.push(this.ball); r.cars.forEach((c) => { c.home = { x: c.x, y: c.y, a: c.a }; c.brain = (race, k, dt) => this.play(k, dt); }); this.len = o.duree || 180; this.need = o.buts || 5; this.hold = 0; }
-  kickoff() { const b = this.ball; Object.assign(b, { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, z: 6, pz: 6, vz: 0, live: true }); for (const c of this.r.cars) { sendTo(c, c.home.x, c.home.y, c.home.a); c.nitro = Math.max(c.nitro, 60); } this.hold = 1.6; this.r.emit('remise'); }
+  constructor(R, o) { const r = (this.r = R.r); this.R = R; this.o = o; this.s = [0, 0]; const A = r.track.arena; this.gx = A.goal[0]; this.gw = A.goal[1]; this.ball = thing(A.sport === 'hockey' ? 'palet' : 'ballon', 0, 0, { live: true, free: 0 }); r.things.push(this.ball); r.cars.forEach((c) => { c.home = { x: c.x, y: c.y, a: c.a }; c.brain = (race, k, dt) => this.play(k, dt); }); this.len = o.duree || 180; this.need = o.buts || 5; this.hold = 0; }
+  kickoff() { const b = this.ball; Object.assign(b, { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, z: b.kind === 'palet' ? 0 : 6, pz: b.kind === 'palet' ? 0 : 6, vz: 0, live: true }); for (const c of this.r.cars) { sendTo(c, c.home.x, c.home.y, c.home.a); c.nitro = Math.max(c.nitro, 60); } this.hold = 1.6; this.r.emit('remise'); }
   step(dt) {
     const r = this.r, b = this.ball; if (this.hold > 0) { this.hold -= dt; for (const c of r.cars) { c.vx = c.vy = 0; } if (this.hold <= 0) r.emit('sifflet'); return; }
     if (this.pause > 0) { this.pause -= dt; if (this.pause <= 0) { if (Math.max(...this.s) >= this.need || this.over) return this.end(); this.kickoff(); } return; }

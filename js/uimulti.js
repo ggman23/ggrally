@@ -37,6 +37,7 @@ export class MultiUI extends PilotageUI {
     const mb = s.jeu === 'manches' ? 4 - s.joueurs : G.bots; if (mb > 0) L.push(f('Robots en plus', this.chips('bots', (s.jeu === 'manches' ? Array.from({ length: mb + 1 }, (_, i) => i).slice(seul ? 1 : 0) : s.jeu === 'demo' ? [0, 1, 2, 4] : [0, 2, 4, 6, 8]).map((n) => [n, n || 'Aucun']), s.bots)));
     if (s.bots || (s.jeu === 'foot' && (s.camp === 'ensemble' || s.joueurs === 3))) L.push(f('Les robots', this.chips('lvl', LVLS.map((n, i) => [i, n]), s.lvl)));
     if (['manches', 'course', 'demo'].includes(s.jeu)) L.push(f('Armes', this.chips('armes', [[false, 'Carrosserie seule'], [true, 'Mitrailleuses et mines']], s.armes)));
+    if (['manches', 'course', 'demo'].includes(s.jeu)) L.push(this.boostRow(s, 'Nitro'));
     if (!seul) L.push(f('Voitures', this.chips('egal', [[true, 'À armes égales'], [false, 'Chacune sa force']], s.egal), s.egal ? 'mêmes performances, quelle que soit la carrosserie' : 'une monoplace reste une monoplace'));
     if (plat && s.jeu !== 'accel') L.push(f('Accélérateur', this.chips('gaz', [[true, 'Tout seul'], [false, 'Au pouce']], s.gaz), s.gaz ? 'on dirige, on freine, on lance la nitro' : ''));
     if (s.vue === 'split' && s.jeu !== 'accel') L.push(this.camRow(G.cats ? !!placeById(s.place).big : 'camFoot')); if (plat && !NATIVE) L.push('<p class="sec">Tiens le téléphone debout, lance la partie, puis pose-le entre vous.</p>');

@@ -49,8 +49,8 @@ export function deFantome(g, T, time) {
 // Le moniteur : un pilote artificiel sans adversaire, dans la même voiture. Avance par petits bouts pour ne rien figer.
 export class Moniteur {
   // sur la terre et la neige, attaquer plus fort n'est pas aller plus vite : il essaie plusieurs rythmes et garde le meilleur
-  constructor(T, moi, essais = T.rs && T.rs[0] > 7 ? [1, 0.92, 0.84, 0.76] : [1, 0.93]) { this.T = T; this.moi = moi; this.essais = essais.slice(); this.suivant(); }
-  suivant() { this.r = new Race(this.T, [{ ...this.moi, slot: 0, isPlayer: true, skill: this.essais.shift(), aggr: 0.5 }], { mode: 'chrono', laps: 2, seed: 1, rubber: 0, countdown: 0 }); this.r.player.auto = true; this.m = new Telem(this.r); this.rec = new Recorder(this.r.player); }
+  constructor(T, moi, essais = T.rs && T.rs[0] > 7 ? [1, 0.92, 0.84, 0.76] : [1, 0.93], sansBoost = false) { this.T = T; this.sb = sansBoost; this.moi = moi; this.essais = essais.slice(); this.suivant(); }
+  suivant() { this.r = new Race(this.T, [{ ...this.moi, slot: 0, isPlayer: true, skill: this.essais.shift(), aggr: 0.5 }], { mode: 'chrono', laps: 2, seed: 1, rubber: 0, countdown: 0, sansBoost: this.sb }); this.r.player.auto = true; this.m = new Telem(this.r); this.rec = new Recorder(this.r.player); }
   avance(n = 1e9) {
     for (let i = 0; i < n && !this.fini; i++) { const { r, m, rec } = this; r.step(1 / 120); m.step(1 / 120); rec.step(r.time, 1 / 120); r.events.length = 0; if (!(r.player.finished && rec.done) && r.time < 1500 && !(this.top && r.time > this.top.r.time + 3)) continue; if (m.tours.length === 2 && !(this.top && this.top.m.tours[1].time <= m.tours[1].time)) this.top = { r, m, rec }; if (this.essais.length) this.suivant(); else { this.fini = true; Object.assign(this, this.top); } } return !!this.fini;
   }
@@ -125,7 +125,7 @@ export class Boucle {
   constructor(r, q, ref, kmh) { this.r = r; this.T = r.track; this.q = q; this.ref = ref; this.kmh = kmh; this.z = zone(this.T, q, ref); this.L = []; this.c = r.player; this.poser(); }
   // remet la voiture en élan, à la vitesse et à la place de la référence
   poser() {
-    const { r, T, c, z } = this, L = T.len, s = z.s0, g = T.at(((s % L) + L) % L, clamp(z.o0, -T.hw[0] + 1, T.hw[0] - 1)), v = Math.min(z.v0, c.st.vmax); Object.assign(c, { x: g.x, y: g.y, a: wrapAngle(g.a), px: g.x, py: g.y, pa: wrapAngle(g.a), vx: Math.cos(g.a) * v, vy: Math.sin(g.a) * v, vf: v, vl: 0, w: 0, spin: 0, z: 0, pz: 0, vz: 0, air: false, i: g.i, base: Math.floor(s / T.ds) * T.ds, prog: s, lap: 1, hk: 1e9, hp: c.hpMax, nitro: 60, wrong: 0, flat: 0, oil: 0, dead: false }); Object.assign(c.ai, { wp: -1e9, wt: 0, stuck: 0, rev: 0 });
+    const { r, T, c, z } = this, L = T.len, s = z.s0, g = T.at(((s % L) + L) % L, clamp(z.o0, -T.hw[0] + 1, T.hw[0] - 1)), v = Math.min(z.v0, c.st.vmax); Object.assign(c, { x: g.x, y: g.y, a: wrapAngle(g.a), px: g.x, py: g.y, pa: wrapAngle(g.a), vx: Math.cos(g.a) * v, vy: Math.sin(g.a) * v, vf: v, vl: 0, w: 0, spin: 0, z: 0, pz: 0, vz: 0, air: false, i: g.i, base: Math.floor(s / T.ds) * T.ds, prog: s, lap: 1, hk: 1e9, hp: c.hpMax, nitro: r.sansBoost ? 0 : 60, wrong: 0, flat: 0, oil: 0, dead: false }); Object.assign(c.ai, { wp: -1e9, wt: 0, stuck: 0, rev: 0 });
     if (T.el) c.el = T.elAt(g.i, g.x, g.y); r.countdown = 1.4; r.lastBeep = 99; this.p = s; this.k = z.a; this.x = { ...vierge(this.ref.t.length), arret: false }; for (const f of ['t', 'v', 'o', 'g', 'b', 'n']) this.x[f].set(this.ref[f]); this.t0 = null; this.fin = 0; this.der = null; c.lapStart = r.time - this.avant();
   }
   // instant de la référence au point d'élan : le fantôme part avec toi
