@@ -232,6 +232,20 @@ Une tuile de l'accueil, six jeux, et trois façons de s'installer.
 
 <img src="docs/aplat.jpg" width="270" alt="Football, téléphone posé à plat entre deux joueurs">
 
+## Entre amis
+
+- **Décathlon** : dix épreuves courtes prises dans tout le jeu (accélération, bowling, slalom, tir, dérapage, penaltys, créneau en bus, mini-golf, cavale, côte), un seul classement, matériel fourni. Seul contre des robots, ou de 2 à 8. Aussi en cinq ou sept épreuves.
+- **Cap ou pas cap** : un joueur choisit un défi et le réussit, les autres font aussi bien ou prennent une lettre.
+- **Contre nous-mêmes** : les tours de chacun restent en piste, au ralenti, et gênent les suivants.
+- **Ligue entre amis** : profils, saisons, palmarès, face-à-face. Chaque partie à plusieurs y entre toute seule.
+- **Chacun son téléphone** : de 2 à 8 sur le même Wi-Fi, un écran chacun. Celui qui a l'application ouvre la partie ; les autres la rejoignent par l'application, ou flashent un code et reçoivent le jeu dans leur navigateur. Rien ne passe par internet.
+- **Sur la télé** : le jeu en grand, par câble, par Smart View ou dans un navigateur ; le téléphone devient une manette, jusqu'à quatre. Les vraies manettes parcourent aussi les menus.
+
+![Même course, un écran chacun](docs/wificourse.jpg)
+![Le jeu sur la télé](docs/tele.jpg)
+
+L'application demande pour cela trois autorisations réseau (`INTERNET`, `CHANGE_WIFI_MULTICAST_STATE`, `WAKE_LOCK`). Elle n'accepte et n'ouvre de liaison que vers des adresses du réseau local. Le relais est dans `android/src/.../Salon.java` et `Trame.java` ; la prédiction des voitures distantes dans `js/reseau.js`.
+
 ## Grand voyage
 
 La Virée (4 étapes), le Grand Voyage (8) et la Boucle de Fer (12) traversent la Côte de Fer. Rien n'est réparé tout seul : ce qu'on casse suit la voiture jusqu'au bout.

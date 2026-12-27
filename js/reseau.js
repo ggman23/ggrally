@@ -8,7 +8,7 @@ import { HK } from './sim.js';
 
 export const TEINTES_R = ['#e23a22', '#2f7de0', '#f2b21a', '#2fa35a', '#9a5cf0', '#1fb3a6', '#ff7fb8', '#f1e8d6'], MAX_R = 8, TOURS_R = [1, 2, 3, 5, 8], ATTENTE = 45;
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null), num = (v) => (Number.isFinite(v) ? v : null), un = (v, L, d) => (L.includes(v) ? v : d), r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
-export const cleanNom = (s, i = 0) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 14) || `Joueur ${i + 1}`;
+export const cleanNom = (s, i = 0, n = 14) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n) || `Joueur ${i + 1}`;
 export const bonLieu = (id) => { const p = placeById(id); return !!p && !p.arena && !p.montagne && !['cote', 'elec', 'arene', 'perso', 'jeu'].includes(p.cat) && !String(id).startsWith('u'); };
 export const defReg = () => ({ place: 'port', tours: 3, bots: 0, lvl: 1, boost: true, egal: true, sens: false });
 export function cleanReg(o) { const d = defReg(), v = { ...d, ...(obj(o) || {}) }; return { place: bonLieu(v.place) ? v.place : 'port', tours: un(+v.tours, TOURS_R, 3), bots: clamp(Math.round(+v.bots) || 0, 0, 7), lvl: un(+v.lvl, [0, 1, 2], 1), boost: v.boost !== false, egal: v.egal !== false, sens: !!v.sens && !placeById(v.place)?.big }; }
@@ -69,4 +69,4 @@ export class Convoi {
   // le classement : le temps pour ceux qui ont fini, la distance pour les autres
   table() { const n = this.D.J.length; return this.r.cars.map((c, i) => ({ i, nom: c.name, col: c.color, bot: i >= n, t: this.fins.get(i) ?? null, l: c.lap, p: c.prog, b: Number.isFinite(c.bestLap) ? c.bestLap : null, parti: this.partis.has(i) && !c.finished })).sort((a, b) => a.parti - b.parti || (a.t === null) - (b.t === null) || (a.t !== null ? b.l - a.l || a.t - b.t : b.p - a.p)).map((e, k) => ({ ...e, pos: k + 1 })); }
 }
-export const cleanTable = (L) => (Array.isArray(L) ? L : []).slice(0, 8).map((e, k) => ({ i: e?.i | 0, nom: cleanNom(e?.nom), col: /^#[0-9a-f]{6}$/i.test(e?.col) ? e.col : '#888888', bot: !!e?.bot, t: num(e?.t), l: e?.l | 0, b: num(e?.b), parti: !!e?.parti, pos: k + 1 }));
+export const cleanTable = (L) => (Array.isArray(L) ? L : []).slice(0, 8).map((e, k) => ({ i: e?.i | 0, nom: cleanNom(e?.nom, k, 30), col: /^#[0-9a-f]{6}$/i.test(e?.col) ? e.col : '#888888', bot: !!e?.bot, t: num(e?.t), l: e?.l | 0, b: num(e?.b), parti: !!e?.parti, pos: k + 1 }));

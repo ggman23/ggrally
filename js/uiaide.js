@@ -4,12 +4,12 @@ import { CHAPITRES, GROUPES, chapitre, chapitreDe, mettre, chercher } from './da
 import { esc } from './util.js';
 
 const $ = (s, r = document) => r.querySelector(s), RENVOI = (id, t) => `<button class="lk" data-a="aide" data-v="${id}">${t}</button>`;
-const SANS = ['load', 'aide', 'profile', 'palier', 'res', 'round', 'champ', 'touches']; // là, le bouton gênerait : chargement, résultats, écrans à une seule question
+const SANS = ['load', 'aide', 'profile', 'palier', 'res', 'round', 'champ', 'touches', 'arrivee', 'manette']; // là, le bouton gênerait : chargement, résultats, écrans à une seule question
 export class AideUI extends DecorsUI {
   constructor(app) { super(app); this.ad = { id: null, q: '', av: null }; }
   // le chapitre qui parle de l'écran affiché, ou de la partie en pause
   ici(nom = this.screen) {
-    const A = this.app, o = A.offer; if (nom === 'hub') return { aff: 'affaires', gear: 'armes' }[this.tab] || 'carriere'; if (nom === 'cars') return 'vehicules'; if (nom === 'places') return 'lieux'; if (nom === 'missions') return $('[data-v=contrats][aria-selected=true]', this.el) ? 'contrats' : 'missions'; if (nom === 'files') return 'partie'; if (nom === 'help') return 'commandes';
+    const A = this.app, o = A.offer; if (nom === 'hub') return { aff: 'affaires', gear: 'armes' }[this.tab] || 'carriere'; if (nom === 'cars') return 'vehicules'; if (nom === 'places') return 'lieux'; if (nom === 'missions') return $('[data-v=contrats][aria-selected=true]', this.el) ? 'contrats' : 'missions'; if (nom === 'files') return 'partie'; if (nom === 'help') return 'commandes'; if (nom === 'passe' || nom === 'joindre') return chapitreDe(this.m); if (o?.passe && nom !== 'setup') return chapitreDe(o.passe.m);
     if (nom === 'pause' && o) { if (A.etape) return 'voyage'; if (o.trav) return 'traversee'; if (o.x?.from === 'fete') return 'fetes'; if (o.kind === 'mix') return o.x?.mission ? 'missions' : chapitreDe(o.x?.from) || chapitreDe({ tenir: 'pour', semer: 'pour', butin: 'pour', police: 'pour', elim: 'elim', derby: 'derby', soi: 'soi' }[o.mix?.goal]) || 'fabrique'; if (o.kind === 'jeu') return chapitreDe(o.jeu?.jeu) || 'permis'; return { virage: 'analyse', qualif: 'gp', career: 'carriere' }[o.kind] || chapitreDe(o.kind) || 'commandes'; }
     return chapitreDe(nom === 'setup' ? this.m : nom);
   }

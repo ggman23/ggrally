@@ -7,7 +7,7 @@ import { points, valeur, mieux, possible } from './epreuves.js';
 import { racerById } from './data/race.js';
 import { placeById } from './data/places.js';
 
-const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null), txt = (s, d = 'Joueur') => String(s ?? '').trim().slice(0, 14) || d, col = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#888888'), num = (v) => (Number.isFinite(v) ? v : null);
+const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null), txt = (s, d = 'Joueur', n = 14) => String(s ?? '').trim().slice(0, n) || d, col = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#888888'), num = (v) => (Number.isFinite(v) ? v : null);
 const gauss = (R) => (R() + R() + R() + R() - 2) / 1.15;
 const joueurs = (L, min = 1) => (Array.isArray(L) && L.length >= min && L.length <= 8 ? L.map((j, i) => ({ nom: txt(j?.nom, `Joueur ${i + 1}`), col: col(j?.col) })) : null);
 // le premier à passer change à chaque tour de table
@@ -30,8 +30,9 @@ export function general(d) { const n = d.k, L = [...d.J.map((j, i) => ({ nom: j.
 export function noterRecordsD(R, d, passe) { const r = {}; if (passe && passe.v !== null) { const e = (R.ep ||= {})[passe.id], nom = d.J[passe.q].nom; if (!e || mieux(passe.id, passe.v, e.v)) { R.ep[passe.id] = { v: passe.v, nom }; r.ep = e || true; } } if (finiD(d) && d.fmt !== 'hasard') { const g = general(d).find((e) => !e.bot), o = (R.tot ||= {})[d.fmt]; if (g && (!o || g.p > o.p)) { R.tot[d.fmt] = { p: g.p, nom: g.nom }; r.tot = o || true; } } return r; }
 export function cleanDeca(o) {
   o = obj(o); if (!o || !FORMATS_D[o.fmt] || !Array.isArray(o.L) || !o.L.length || o.L.length > 12 || o.L.some((id) => !epreuveById(id))) return null; const J = joueurs(o.J); if (!J || !Array.isArray(o.S)) return null; const n = o.L.length, k = clamp(o.k | 0, 0, n), i = clamp(o.i | 0, 0, J.length - 1); if (k >= n) return null;
-  const S = o.L.map((_, q) => J.map((_, m) => { const v = o.S[q]?.[m]; return v === null ? null : num(v) ?? undefined; })), O = ordre(J.length, k); for (let q = 0; q < k; q++) for (let m = 0; m < J.length; m++) if (S[q][m] === undefined) S[q][m] = null; for (let m = 0; m < i; m++) if (S[k][O[m]] === undefined) S[k][O[m]] = null;
-  return { v: 1, fmt: o.fmt, L: o.L.slice(), J, k, i, auto: !!o.auto, lvl: [0, 1, 2].includes(o.lvl) ? o.lvl : 1, S, B: (Array.isArray(o.B) ? o.B : []).slice(0, 7).filter((b) => obj(b) && Array.isArray(b.S)).map((b) => ({ did: String(b.did || ''), nom: txt(b.nom), col: col(b.col), S: o.L.map((id, q) => num(b.S[q]) ?? epreuveById(id).zero) })) };
+  // JSON ne garde pas « pas encore passé » : on le retrouve par l'ordre de passage
+  const O = ordre(J.length, k), S = o.L.map((_, q) => J.map((_, m) => (q < k || (q === k && O.indexOf(m) < i) ? num(o.S[q]?.[m]) : undefined)));
+  return { v: 1, fmt: o.fmt, L: o.L.slice(), J, k, i, auto: !!o.auto, lvl: [0, 1, 2].includes(o.lvl) ? o.lvl : 1, S, B: (Array.isArray(o.B) ? o.B : []).slice(0, 7).filter((b) => obj(b) && Array.isArray(b.S)).map((b) => ({ did: String(b.did || ''), nom: txt(b.nom, 'Robot', 30), col: col(b.col), S: o.L.map((id, q) => num(b.S[q]) ?? epreuveById(id).zero) })) };
 }
 export function cleanRecD(o) { o = obj(o) || {}; const r = { ep: {}, tot: {} }; for (const e of EPREUVES) { const q = obj(obj(o.ep)?.[e.id]); if (q && num(q.v) !== null) r.ep[e.id] = { v: q.v, nom: txt(q.nom) }; } for (const f of Object.keys(FORMATS_D)) { const q = obj(obj(o.tot)?.[f]); if (q && num(q.p) !== null) r.tot[f] = { p: q.p, nom: txt(q.nom) }; } return r; }
 
