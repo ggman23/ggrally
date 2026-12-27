@@ -423,6 +423,9 @@ td small.in{display:inline}td:last-child small{font-weight:500}
 .accel #touch .tl .k,.accel #touch .brake,.accel #touch .mine{display:none}.accel #touch .fire{display:grid;position:fixed;left:calc(var(--sl) + 20px);right:auto;bottom:calc(var(--sb) + 24px);width:calc(132px*var(--k));height:calc(132px*var(--k));font-size:calc(24px*var(--k))}.accel #touch .gas{width:calc(124px*var(--k));height:calc(124px*var(--k));bottom:0}.accel #touch .turbo{right:calc(20px*var(--k));bottom:calc(136px*var(--k));width:calc(84px*var(--k));height:calc(84px*var(--k))}
 .accel #touch.swap .fire{left:auto;right:calc(var(--sr) + 20px)}.accel #touch.swap .tr{left:calc(var(--sl) + 150px*var(--k))}
 /* --- dérapage, course de côte --- */
+.map .but path{fill:var(--red);stroke:var(--ink);stroke-width:4!important}
 #h-rules .vif2{background:rgba(232,140,20,.86)}.pas{margin:6px 0 10px;padding-left:22px;font-size:17px;line-height:1.3}.pas li{padding:2px 0}.monts .map{height:86px}.monts small{font-size:14px}.post td:last-child{text-align:right;font-weight:800}.post td{padding:5px 6px}
-@media (max-aspect-ratio:1/1){.accel #h-cad{width:min(330px,84vw);bottom:calc(var(--sb) + 24px)}.accel.touch #h-cad{bottom:calc(var(--sb) + 250px)}.accel #h-feux{top:calc(var(--st) + 200px)}}
+@media (max-aspect-ratio:1/1){.accel #h-cad{width:min(330px,84vw);bottom:calc(var(--sb) + 24px)}.accel.touch #h-cad{bottom:calc(var(--sb) + 250px)}.accel #h-feux{top:calc(var(--st) + 100px)}}
 @media (max-height:480px){.accel #h-cad{width:min(270px,36vw)}.accel #h-feux{top:calc(var(--st) + 118px)}#h-feux i{width:27px;height:27px}}
+@media (max-height:480px){.fams .wide .tile b{font-size:17px;white-space:nowrap}.fam .tile{min-height:40px}.fam .tile b{font-size:17.5px;white-space:nowrap}.fam .tile span{display:none}.fams .wide{gap:5px}.fams .wide .tile{padding:4px 9px}.fams{align-content:start;mask-image:linear-gradient(#000 calc(100% - 26px),transparent);padding-bottom:22px}}
+.tlg td:nth-child(2){width:auto}.tlg td:first-child{width:1%;white-space:nowrap;padding-right:12px}.post td:first-child{font-size:18px}

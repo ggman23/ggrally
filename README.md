@@ -33,10 +33,13 @@ L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent d
 | Contre-la-montre | 1 à 100 tours, fantôme du meilleur tour et de la meilleure course, analyse virage par virage, 1 à 8 joueurs à tour de rôle, championnat chrono |
 | Contre soi-même | Chaque tour bouclé reste en piste : ta propre voiture, bien solide, refait ton chemin en boucle. Trois vies |
 | Endurance | Météo changeante, pneus, essence et arrêts aux stands |
+| Course de côte | Cinq montagnes, du bas en haut, un seul passage. Neuf temps déjà affichés à battre |
 | Démolition | Aucun sens de circulation : le dernier qui roule a gagné |
 | Adresse | Dix parcours au chronomètre, médailles calculées pour chaque engin |
 | Football | De 1 contre 1 à 3 contre 3, avec un ballon de 3,50 m. Vue de tout le terrain, ou caméra qui suit la voiture |
 | Quilles | Un bowling où l'on pousse la boule au pare-chocs, 1 à 4 joueurs. La vue montre la voiture, la boule et les quilles, puis se rapproche quand la boule arrive |
+| Dérapage | Des points selon l'angle, la vitesse et le mur frôlé, virage par virage, 1 à 4 joueurs |
+| Accélération | Une ligne droite, un départ au feu, des vitesses à passer au bon moment. Dix secondes par duel |
 | Défi du jour | Une partie tirée au sort, la même toute la journée |
 | Surprends-moi | Le hasard choisit tout. Si la partie plaît, on la garde et on la rejoue |
 | Fabrique | But, lieu, engin, armes, police, trafic, météo et règles spéciales, au choix |
@@ -136,6 +139,17 @@ Rien de ce qui était ouvert avant n'est fermé, et la difficulté de la carriè
 ![Mon garage](docs/mon-garage.jpg)
 ![Occasions](docs/occasions.jpg)
 
+## Le pilotage paie
+
+- **Accélération** : le gaz chauffe la gomme, le régime se tient dans le vert, puis « Vitesse » lâche l'embrayage au feu vert. Partir avant, c'est perdu. Le même bouton passe chaque rapport : le plus près possible de la zone verte. 200, 300 ou 400 mètres, en coupe de trois duels ou seul, avec boîte manuelle ou automatique
+- **Dérapage** : on freine en braquant, puis on tient la glisse aux gaz. L'angle, la vitesse et le mur frôlé rapportent, le multiplicateur monte avec la durée et les enchaînements d'un côté à l'autre. Frotter réduit le multiplicateur, cogner fait tout perdre. Trois étoiles par virage et une médaille pour le total
+- **Course de côte** : les Vignes, les Bûcherons, les Fourches, le Volcan et les Nuages. La montée officielle ne se rejoue pas, et la suivante est une autre édition, avec d'autres temps. L'essai libre sert à apprendre la route. L'air se raréfie en altitude et le moteur perd de sa force
+- **Nitro au mérite** : en option, la bouteille ne se recharge plus seule. Glisse tenue, aspiration, virage propre, frôlement et beau saut la remplissent. Les réglages d'usine ne changent pas
+
+![Accélération, vitesse passée au bon moment](docs/accel.jpg)
+![Course de côte, le Col des Fourches](docs/cote.jpg)
+![Dérapage de nuit](docs/derapage.jpg)
+
 ## Affaires et codes
 
 La carrière a un onglet « Affaires » et un bouton « Paddock » à côté de chaque course.
@@ -209,13 +223,13 @@ npm run build
 
 L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-tools 35.0.1). La clé de signature n'est pas dans le dépôt : une mise à jour doit être signée avec la même clé, sinon Android oblige à désinstaller l'ancienne version.
 
-`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/monstres.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js` et `js/uiaffaires.js`, le son synthétisé dans `js/audio.js`.
+`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/monstres.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js` et `js/uipilotage.js`, le son synthétisé dans `js/audio.js`.
 
 ## Idées pour la suite
 
 `docs/dossier-jeux-de-voitures.html` : 815 jeux de voitures comparés au nôtre, un index de 4 463 titres, 112 idées à trier et le projet de mode poursuite.
 
-`docs/idees-le-point.html` : les mêmes idées et 20 autres après la version 4.1, avec en vert les 49 déjà faites. Les deux pages s'ouvrent dans un navigateur, sans serveur.
+`docs/idees-le-point.html` : les mêmes idées et 20 autres après la version 4.2, avec en vert les 53 déjà faites. Les deux pages s'ouvrent dans un navigateur, sans serveur.
 
 ## Crédits
 
