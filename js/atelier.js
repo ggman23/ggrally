@@ -4,6 +4,7 @@
 import { clamp, rng, hashStr } from './util.js';
 import { MOTEURS, CURIEUX, PRIX, RAYON, POSTES, MOTIFS, AUTOCOLLANTS, ZONES, TEINTES, NEONS, JANTES } from './data/pieces.js';
 import { ALL, FERRAILLE, racerById, raceStats, fightStats, kmhDe, setGarage } from './data/race.js';
+import { effets, cleanVie } from './carnet.js';
 
 export const PLACES_GARAGE = 12, PLACES_STOCK = 40;
 const SANS_AILE = ['formula', 'formula80', 'moto', 'sidecar', 'torpedo', 'gp12', 'gp36'], pc = (v) => Math.round(v / 10) * 10, N = (v, d) => (Number.isFinite(v) ? v : d);
@@ -31,11 +32,11 @@ export const etat = (c) => { const L = [c.tole, c.tole, ...Object.entries(c.p).m
 // Rapport de chaque qualité avec celle de l'engin d'origine.
 export function bilan(c) {
   const B = base(c.m), [ch0, me0, n0] = MOTEURS[c.m], q = (s) => (c.p[s] && RAYON[s][c.p[s][0]]) || {}, u = (s) => c.p[s]?.[1] ?? 1, [ch, me, nf] = MOTEURS[c.p.moteur?.[0]] || [1, 0, 1];
-  const R = q('roues'), F = q('freins'), A = q('aile'), D = q('blinde'), I = q('nitro'), kg0 = B.mass * 1000, kg = Math.max(kg0 * 0.4, kg0 - me0 + me + [R, F, A, D, I].reduce((s, e) => s + (e.kg || 0), 0)), P = ch * (0.78 + 0.22 * u('moteur')), lourd = kg0 / kg;
-  const r0 = raceStats(B, {}, true), pointe = r0.vmax * kmhDe(B, true), g = (R.g || 1) * (0.93 + 0.07 * u('roues')) * lourd ** 0.22, av = Math.max(1, (0.98 * r0.grip * g) / r0.acc);
+  const R = q('roues'), F = q('freins'), A = q('aile'), D = q('blinde'), I = q('nitro'), kg0 = B.mass * 1000, E = effets(c), kg = Math.max(kg0 * 0.4, kg0 - me0 + me + [R, F, A, D, I].reduce((s, e) => s + (e.kg || 0), 0)), P = ch * (0.78 + 0.22 * u('moteur')), lourd = kg0 / kg;
+  const r0 = raceStats(B, {}, true), pointe = r0.vmax * kmhDe(B, true), g = (R.g || 1) * (0.93 + 0.07 * u('roues')) * lourd ** 0.22 * E.g, av = Math.max(1, (0.98 * r0.grip * g) / r0.acc);
   return {
-    v: clamp((P / ch0) ** 0.33 * (R.v || 1) * (A.v || 1) * (0.97 + 0.03 * c.tole), 46 / pointe, 400 / pointe), a: clamp(((P * nf) / (ch0 * n0) * lourd) ** 0.72 * (R.a || 1), 0.2, av), g, b: (F.b || 1) * (0.86 + 0.14 * u('freins')) * lourd ** 0.2,
-    df: A.df || 0, off: clamp((B.off || 0) + (R.off || 0), 0, 1), hp: (D.hp || 1) * (0.7 + 0.3 * c.tole), mass: kg / kg0, nit: I.nit || 1, ch: Math.round(P), kg: Math.round(kg),
+    v: clamp((P / ch0) ** 0.33 * (R.v || 1) * (A.v || 1) * (0.97 + 0.03 * c.tole) * E.v, 46 / pointe, 400 / pointe), a: clamp(((P * nf) / (ch0 * n0) * lourd) ** 0.72 * (R.a || 1) * E.a, 0.2, av), g, b: E.b * (F.b || 1) * (0.86 + 0.14 * u('freins')) * lourd ** 0.2,
+    df: A.df || 0, off: clamp((B.off || 0) + (R.off || 0) + E.off, 0, 1), hp: E.hp * (D.hp || 1) * (0.7 + 0.3 * c.tole), mass: kg / kg0, nit: (I.nit || 1) * E.nit, ch: Math.round(P), kg: Math.round(kg),
   };
 }
 export const roulante = (c) => !!c.p.moteur && !!c.p.roues;
@@ -56,7 +57,7 @@ const ORIGINE = { roues: 'serie', freins: 'serie', aile: 'rien', blinde: 'rien',
 export function cleanCar(c) {
   if (!c || typeof c !== 'object' || !/^g-[\w-]{1,24}$/.test(c.id) || !PRIX[c.m] || !base(c.m)) return null; const p = {};
   for (const s of postes(c.m)) p[s] = cleanQ(s, c.p?.[s]) || (s === 'moteur' || s === 'roues' ? null : [ORIGINE[s], 1]);
-  return { id: c.id, m: c.m, name: String(c.name || base(c.m).name).slice(0, 18), p, tole: clamp(N(c.tole, 1), 0.02, 1), look: cleanLook(c.look), paye: Math.max(0, N(c.paye, 0)), t: N(c.t, 0) };
+  return { id: c.id, m: c.m, name: String(c.name || base(c.m).name).slice(0, 18), p, tole: clamp(N(c.tole, 1), 0.02, 1), look: cleanLook(c.look), paye: Math.max(0, N(c.paye, 0)), t: N(c.t, 0), ...(c.vie ? { vie: cleanVie(c.vie) } : {}) };
 }
 export const cleanStock = (L) => (Array.isArray(L) ? L : []).map((e) => { const q = e && POSTES[e.s] && cleanQ(e.s, [e.k, e.u]); return q && prixPiece(e.s, q[0]) ? { id: String(e.id || uid('q')).slice(0, 24), s: e.s, k: q[0], u: q[1] } : null; }).filter(Boolean).slice(0, PLACES_STOCK);
 

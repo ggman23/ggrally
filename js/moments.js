@@ -24,3 +24,4 @@ export const dire = (q) => (q.place ? (q.place === 1 ? 'Gagner' : `Finir ${q.pla
 export function juger(m, r, w) { const a = tenu(m.but, r, w), b = a && tenu(m.plus, r, w); return [a, b]; }
 export function noterM(p, id, ok) { p.moments ||= {}; const v = p.moments[id] | 0, n = v | (ok[0] ? 1 : 0) | (ok[1] ? 2 : 0); let g = 0; for (let i = 0; i < 2; i++) if (n & (1 << i) && !(v & (1 << i))) g += PRIME_M[i]; if (n) p.moments[id] = n; p.cash += g; return { avant: v, etat: n, gain: g }; }
 export const cleanMoments = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => momentById(k) && Number.isInteger(v) && v > 0 && v < 4));
+export const joindreMoments = (a = {}, b = {}) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = (o[k] || 0) | v; return o; };

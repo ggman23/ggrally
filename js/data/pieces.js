@@ -61,7 +61,7 @@ export const RAYON = { roues: ROUES, freins: FREINS, aile: AILES, blinde: BLINDE
 // Peinture et décoration.
 export const TEINTES = ['#d9280f', '#ff7a1a', '#ffc814', '#5fae2e', '#0f7a4a', '#19c3b2', '#1f5fd6', '#16306e', '#7a35c9', '#ff5fa2', '#8a2b1c', '#6b4a2f', '#f3efe6', '#9aa0a6', '#45494f', '#17181a'];
 export const MOTIFS = { uni: 'Uni', bandes: 'Bandes', fleche: 'Flèches', eclair: 'Éclair', damier: 'Damier', cible: 'Cible', croix: 'Croix', rivets: 'Pare-chocs', flammes: 'Flammes', camo: 'Camouflage', degrade: 'Dégradé', tigre: 'Tigre', moitie: 'Deux tons' };
-export const JANTES = { '': 'D\'origine', '#c9ccd1': 'Argent', '#d8b24a': 'Or', '#17181a': 'Noir', '#f3efe6': 'Blanc', '#d9280f': 'Rouge', '#1f5fd6': 'Bleu', '#5fae2e': 'Vert', '#ff5fa2': 'Rose' };
-export const NEONS = { '': 'Aucun', '#ff2a4a': 'Rouge', '#ff9a1a': 'Orange', '#a6ff3a': 'Vert', '#29e0ff': 'Cyan', '#4a6bff': 'Bleu', '#c64aff': 'Violet', '#ff4ac0': 'Rose', '#fff4d6': 'Blanc' };
-export const AUTOCOLLANTS = { etoile: 'Étoile', eclair: 'Éclair', coeur: 'Cœur', crane: 'Crâne', flamme: 'Flamme', dents: 'Dents', oeil: 'Yeux', pique: 'As de pique', patte: 'Patte', couronne: 'Couronne', cible: 'Cible', nom: 'Ton nom' };
+export const JANTES = { '': 'D\'origine', '#c9ccd1': 'Argent', '#d8b24a': 'Or', '#17181a': 'Noir', '#f3efe6': 'Blanc', '#d9280f': 'Rouge', '#1f5fd6': 'Bleu', '#5fae2e': 'Vert', '#ff5fa2': 'Rose', '#c9764a': 'Cuivre', '#6f7fb8': 'Titane bleui' };
+export const NEONS = { '': 'Aucun', '#ff2a4a': 'Rouge', '#ff9a1a': 'Orange', '#a6ff3a': 'Vert', '#29e0ff': 'Cyan', '#4a6bff': 'Bleu', '#c64aff': 'Violet', '#ff4ac0': 'Rose', '#fff4d6': 'Blanc', '#7a1aff': 'Ultraviolet' };
+export const AUTOCOLLANTS = { etoile: 'Étoile', eclair: 'Éclair', coeur: 'Cœur', crane: 'Crâne', flamme: 'Flamme', dents: 'Dents', oeil: 'Yeux', pique: 'As de pique', patte: 'Patte', couronne: 'Couronne', cible: 'Cible', laurier: 'Laurier', coupe: 'Coupe', cent: 'Cent', nom: 'Ton nom' };
 export const ZONES = { capot: 'Capot', toit: 'Toit', coffre: 'Arrière', flancs: 'Flancs' };

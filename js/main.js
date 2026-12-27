@@ -24,6 +24,7 @@ import { Confort } from './confort.js';
 import { Multi } from './multi.js';
 import { Simu } from './simu.js';
 import { Saga } from './saga.js';
+import { Progres } from './progres.js';
 import { Temoin } from './temoin.js';
 import { finiMulti } from './plusieurs.js';
 import { Partage } from './render/vues.js';
@@ -321,7 +322,7 @@ class App {
 // place prise par la caméra, donnée par l'application Android
 if (NATIVE) globalThis.frMarges = (...m) => { ['--sl', '--st', '--sr', '--sb'].forEach((k, i) => document.documentElement.style.setProperty(k, m[i] + 'px')); };
 
-Object.assign(App.prototype, Parties, Chrono, Simu, Saga); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Voyage)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Multi)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Confort)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(GrandVoyage));
+Object.assign(App.prototype, Parties, Chrono, Simu, Saga, Progres); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Voyage)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Multi)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Confort)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(GrandVoyage));
 
 async function boot() {
   const wait = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]); await wait(Promise.all(['900 40px "FR Titre"', '800 40px "FR Titre"', '600 40px "FR Titre"', '600 20px "FR Texte"', '700 20px "FR Texte"'].map((f) => document.fonts.load(f))).catch(() => {}), 4000);

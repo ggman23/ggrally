@@ -1,5 +1,5 @@
 // Accueil : quatre grandes portes, des familles de modes qui ouvrent chacune leur écran, et les derniers modes joués.
-import { SagaUI } from './uisaga.js';
+import { ProgresUI } from './uiprogres.js';
 import { esc, money, ordinal } from './util.js';
 import * as C from './career.js';
 import * as E from './etapes.js';
@@ -12,6 +12,9 @@ import { dayKey } from './mix.js';
 import { EXOS } from './data/adresse.js';
 import { TABLES } from './data/tables.js';
 import { FAMILLES, modeDe, ACTIONS, image } from './data/accueil.js';
+import { SUCCES } from './data/trophees.js';
+import { nbSucces } from './trophees.js';
+import { MOMENTS } from './data/moments.js';
 
 const pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`, NB = 4;
 // ce qui change d'un jour à l'autre passe devant la phrase de la fiche
@@ -20,9 +23,10 @@ const ETAT = {
   'm-tt': (p, u, f) => (p.chrono && (f === 'multi') === (p.chrono.players.length > 1) ? `En cours, manche ${Math.min(p.chrono.round + 1, p.chrono.places.length)}/${p.chrono.places.length}` : ''), 'm-adresse': (p, u) => { const n = Object.values(u.medailles()).filter((m) => m >= 0).length; return n && `${n}/${EXOS.length} parcours réussis`; },
   'd-mini': (p) => { const n = Object.values(p.tables).filter((v) => v === 1).length; return n && `${n}/${TABLES.length} tables gagnées`; }, 'd-voyage': (p) => { const V = p.voyage, n = Object.values(p.voyages).filter((r) => r.v).length; return V ? `En route : étape ${Math.min(V.k + 1, E.voyageById(V.id).E.length)} sur ${E.voyageById(V.id).E.length}` : n && `${n}/${E.VOYAGES.length} voyages gagnés`; },
   'm-multi': (p, u) => { const s = u.app.soiree, n = s ? Object.values(s).reduce((a, b) => a + b, 0) : 0; return n && `${pl(n, 'partie')} ce soir`; }, monde: (p) => p.monde.km > 0.5 && `${Math.floor(etatMonde(p.monde).tout * 100)}\u00a0% exploré`, missions: (p) => { const e = totalEtoiles(p); return e && `${e}/${MISSIONS.length * 3} étoiles`; },
+  trophees: (p) => { const n = nbSucces(p); return n && `${n} sur ${SUCCES.length} succès`; }, 'm-moments': (p) => { const n = Object.values(p.moments || {}).filter((v) => v & 1).length; return n && `${n}/${MOMENTS.length} réussis`; }, 'm-rallye': (p) => p.rallye && `En cours, spéciale ${p.rallye.k + 1} sur 6`,
   defi: (p) => p.defi?.key === dayKey() && p.defi.best?.ok && 'Réussi, reviens demain', formules: (p) => (p.mixes.length ? `${pl(p.mixes.length, 'gardée')}` : 'Aucune pour l\'instant'), atelier: (p) => p.tracks.length && `${pl(p.tracks.length, 'dessiné')}`,
 };
-export class AccueilUI extends SagaUI {
+export class AccueilUI extends ProgresUI {
   constructor(app) { super(app); this.fa = null; this.versFa = null; }
   dire(m, f) { return ETAT[m.a]?.(this.app.pro, this, f) || m.t; }
   tuile(m, x = '', f = null) { return `<button class="tile v v-${image(m.a)} ${x}" data-a="${m.a}"><b>${m.nom}</b><span>${this.dire(m, f)}</span></button>`; }
@@ -34,7 +38,7 @@ export class AccueilUI extends SagaUI {
       <h3 class="wide">Choisis ton genre</h3><div class="wide six">${FAMILLES.map((f) => `<button class="tile v fa v-f-${f.id}" data-a="famille" data-v="${f.id}"><b>${f.nom}</b><span>${f.t}</span><i>${f.modes.length}</i></button>`).join('')}</div>
       ${der.length ? `<h3 class="wide">Tes derniers modes</h3><div class="wide der">${der.map((a) => this.tuile(modeDe(a), 'p')).join('')}</div>` : ''}</div>
       <div class="menu"><button class="btn alt" data-a="options">Options</button><button class="btn alt" data-a="files">Ma partie</button><button class="btn alt" data-a="help">Commandes</button><button class="btn alt" data-a="codes">Codes</button>${NATIVE ? '<button class="btn alt" data-a="exit">Quitter</button>' : '<button class="btn alt" data-a="full">Plein écran</button>'}<span class="ver">Version ${VERSION}</span></div></div>`); this.panne = null;
-    this.el.querySelector('.menu [data-a="files"]')?.insertAdjacentHTML('beforebegin', '<button class="btn alt" data-a="hist">Progression</button>');
+    this.el.querySelector('.menu [data-a="files"]')?.insertAdjacentHTML('beforebegin', `<button class="btn alt" data-a="trophees">Trophées${nbSucces(p) ? ` ${nbSucces(p)}/${SUCCES.length}` : ''}</button><button class="btn alt" data-a="hist">Progression</button>`);
   }
   // une famille ouverte : ses modes, et le chemin du retour
   famille(id) {

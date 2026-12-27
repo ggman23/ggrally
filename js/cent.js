@@ -22,3 +22,4 @@ export function inscrire(pro, track, t, par, car) {
 }
 export const cleanCent = (o, lieu) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, e]) => lieu(k) && Number.isInteger(e?.r) && e.r >= 1 && e.r <= N).map(([k, e]) => [k, { r: e.r, f: clamp(+e.f || 1.4, 0.3, 2), t: Math.max(0, +e.t || 0), car: String(e.car || '').slice(0, 24), p: (Array.isArray(e.p) ? e.p : []).filter((q) => PALIERS.some((z) => z[0] === q)) }]));
 export const total = (pro) => { const L = Object.values(pro.cent || {}); return { n: L.length, haut: L.filter((e) => e.r === 1).length, dix: L.filter((e) => e.r <= 10).length }; };
+export const joindreCent = (a = {}, b = {}) => { const o = { ...b }; for (const [k, e] of Object.entries(a)) if (!o[k] || e.r <= o[k].r) o[k] = e; return o; };

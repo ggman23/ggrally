@@ -32,7 +32,7 @@ export const Voyage = {
   poserMonde() { if (!this.enMonde) return; if (this.offer.etape) { this.caisse(); this.savePro(); return; } const r = this.race, p = r.player, m = this.pro.monde; if (!(p.trou > 0) && r.track.terre(p.x, p.y) > 0) { m.x = Math.round(p.x * 10) / 10; m.y = Math.round(p.y * 10) / 10; m.a = Math.round(p.a * 100) / 100; } if (r.vie?.heure != null) m.h = Math.round(r.vie.heure * 100) / 100; this.caisse(); this.savePro(); },
   // l'argent gagné ou perdu au fil de la route
   caisse(v = 0) { if (this.offer.etape) { this.bourse(v); return; } const R = this.race.rules, g = (R.gain || 0) + v; R.gain = 0; if (g) { this.pro.cash = Math.max(0, this.pro.cash + g); this.race.player.cash = this.pro.cash; } },
-  quitterMonde() { this.poserMonde(); if (this.offer.etape) { this.quitterEtape(); return; } this.enRoute = false; this.swap(() => { this.ensureGarage(); this.ui.monde(); }); },
+  quitterMonde() { this.poserMonde(); if (!this.offer.etape) this.releverMonde(); if (this.offer.etape) { this.quitterEtape(); return; } this.enRoute = false; this.swap(() => { this.ensureGarage(); this.ui.monde(); }); },
   // on laisse la voiture ici pour entrer quelque part
   descendre() { this.poserMonde(); this.enRoute = true; this.paused = false; this.hush(); },
 

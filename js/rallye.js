@@ -80,3 +80,4 @@ export function cleanRallye(o, auto) {
   return { ...o, lvl: clamp(f0(o.lvl, 1) | 0, 0, 2), seed: f0(o.seed, 1), pen: Math.max(0, f0(o.pen)), ab: Math.max(0, f0(o.ab) | 0), pneus: PNEUS[o.pneus] ? o.pneus : 'mixte', dg: cleanDg(o.dg), L: Array.isArray(o.L) ? o.L.slice(0, 12) : [], ciel: o.ciel.map((c) => (['sec', 'pluie', 'averses', 'brume'].includes(c) ? c : 'sec')) };
 }
 export const cleanRallyes = (o) => Object.fromEntries(RALLYES.map((r) => [r.id, o?.[r.id]]).filter(([, h]) => h && typeof h === 'object').map(([k, h]) => [k, { n: Math.max(0, f0(h.n) | 0), m: clamp(f0(h.m) | 0, 0, 10), v: Math.max(0, f0(h.v) | 0) }]));
+export const joindreRallyes = (a = {}, b = {}) => { const o = { ...b }; for (const [k, e] of Object.entries(a)) { const q = o[k]; o[k] = q ? { n: Math.max(q.n, e.n), m: Math.min(q.m || 99, e.m || 99) % 99, v: Math.max(q.v, e.v) } : e; } return o; };

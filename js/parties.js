@@ -87,7 +87,6 @@ export const Parties = {
     this.savePro(); this.ui.missionResults(o, r, { ...out, m, win, car, res }); this.suivre({ mode: o.mix ? 'mix' : o.jeu.jeu, but: o.mix?.goal, lieu: o.track, car, pos: this.rangDe(o.mix?.goal, win), gagne: win && o.jeu?.jeu !== 'quilles', reussi: out.ok[0], fini: true, meteo: o.mix?.meteo, heure: o.mix?.heure, vif: +(o.mix?.piste > 1), colis: o.mix?.colis, mission: true });
   },
   // après chaque partie, quel que soit le mode : les contrats avancent
-  suivre(x) { const L = S.avancer(this.pro, S.fait(x), this.look()); if (!L.length) return; this.savePro(); this.ui.annoncer(L); },
 
   // --- qualifications : deux tours seul en piste, puis la grille
   async startQualif(o) {
