@@ -32,7 +32,7 @@ export const TRAITS = {
   engin: { nom: 'Le véhicule', v: { petite: ['Petite voiture', 'clea'], sport: ['Grosse sportive', 'gtv8'], fourgon: ['Fourgon', 'fourgon'], tt: ['Tout-terrain', 'raid4'] } },
   coul: { nom: 'La couleur', v: { rouge: ['Rouge', '#c3271b'], bleu: ['Bleu', '#2a62c9'], vert: ['Vert', '#3c8a3f'], jaune: ['Jaune', '#e6b91e'] } },
   lieu: { nom: 'L\'adresse', v: { port: ['Le port', 'port'], ville: ['Les remparts', 'remparts'], bois: ['Les bois', 'bois'], col: ['La montagne', 'col'] } },
-  signe: { nom: 'Sur place', v: { farine: ['Farine'], poils: ['Poils de chien'], huile: ['Huile de vidange'], sable: ['Sable'] } },
+  signe: { nom: 'Les traces', v: { farine: ['Farine'], poils: ['Poils de chien'], huile: ['Huile de vidange'], sable: ['Sable'] } },
 };
 // ce qu'en dit le témoin : oui, puis non
 export const DITS = {
@@ -41,11 +41,12 @@ export const DITS = {
   lieu: { port: ['Un ticket de la criée, tombé près de la porte.', 'Personne au port ne connaît cette voiture.'], ville: ['Un jeton de parking, celui des remparts.', 'Le gardien des remparts n\'a vu sortir personne.'], bois: ['Une feuille de hêtre dans la serrure. Donc les bois.', 'Rien ne vient des bois, là-dedans.'], col: ['Du sel de déneigement sur le tapis. Il descend du col.', 'Le col était fermé ce soir-là.'] },
   signe: { farine: ['De la farine sur la poignée.', 'Pas une trace de farine.'], poils: ['Des poils de chien. Beaucoup de chien.', 'Aucun chien n\'est passé par là.'], huile: ['Une tache d\'huile de vidange, bien ronde.', 'Le sol est propre, pas une goutte d\'huile.'], sable: ['Du sable, dans un village sans plage.', 'Pas un grain de sable.'] },
 };
+// nom, réputation, puis coiffure et signe distinctif du portrait
 export const GENS = [
-  ['odette', 'Odette Clapet', 'fait le pain, et des histoires'], ['fernand', 'Fernand Joint', 'répare tout, rend rarement'], ['maelle', 'Maëlle Bielle', 'livre des fleurs à cent trente'], ['gaston', 'Gaston Durite', 'dit qu\'il dormait'],
-  ['colombe', 'Colombe Essieu', 'élève huit chiens'], ['igor', 'Igor Vilebrequin', 'vend du sable au détail'], ['paulette', 'Paulette Gicleur', 'tient la buvette du stade'], ['blaise', 'Blaise Culasse', 'collectionne les plaques'],
-  ['sana', 'Sana Radiateur', 'connaît tout le monde'], ['yvon', 'Yvon Carter', 'pêche la nuit, sans canne'], ['rosine', 'Rosine Segment', 'a gagné trois lotos de suite'], ['tito', 'Tito Rotule', 'joue du tuba'],
-  ['helga', 'Helga Soupape', 'fabrique des saucisses'], ['marius', 'Marius Pignon', 'jure sur la tête de sa chèvre'], ['lila', 'Lila Bougie', 'fait du théâtre, très fort'], ['anselme', 'Anselme Goupille', 'a un alibi pour chaque jour'],
+  ['odette', 'Odette Clapet', 'fait le pain, et des histoires', 3, 0], ['fernand', 'Fernand Joint', 'répare tout, rend rarement', 4, 1], ['maelle', 'Maëlle Bielle', 'livre des fleurs à cent trente', 1, 0], ['gaston', 'Gaston Durite', 'dit qu\'il dormait', 2, 3],
+  ['colombe', 'Colombe Essieu', 'élève huit chiens', 3, 2], ['igor', 'Igor Vilebrequin', 'vend du sable au détail', 0, 3], ['paulette', 'Paulette Gicleur', 'tient la buvette du stade', 1, 2], ['blaise', 'Blaise Culasse', 'collectionne les plaques', 2, 1],
+  ['sana', 'Sana Radiateur', 'connaît tout le monde', 3, 0], ['yvon', 'Yvon Carter', 'pêche la nuit, sans canne', 4, 3], ['rosine', 'Rosine Segment', 'a gagné trois lotos de suite', 1, 2], ['tito', 'Tito Rotule', 'joue du tuba', 5, 1],
+  ['helga', 'Helga Soupape', 'fabrique des saucisses', 5, 0], ['marius', 'Marius Pignon', 'jure sur la tête de sa chèvre', 0, 1], ['lila', 'Lila Bougie', 'fait du théâtre, très fort', 3, 0], ['anselme', 'Anselme Goupille', 'a un alibi pour chaque jour', 2, 2],
 ];
 export const AFFAIRES = [
   { id: 'cloche', nom: 'La cloche de Saint-Barnabé', t: 'Ce matin, l\'église a sonné huit heures avec une casserole. La cloche pèse quatre cents kilos, et personne n\'a rien entendu.', fin: 'La cloche était suspendue dans un garage, pour appeler les enfants à table.' },

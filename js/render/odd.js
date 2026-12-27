@@ -21,7 +21,7 @@ export const isBike = (b) => isKart(b) || b === 'moto' || b === 'sidecar' || b =
 const CH = '#d3d6da', DK = '#1c1d20', SKIN = '#c9946e';
 
 // gyrophares : deux matières qui clignotent en alternance
-function gyro(body, x, y, w) {
+export function gyro(body, x, y, w) {
   const g = new THREE.BoxGeometry(0.3, 0.15, w * 0.46), A = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.1, 0.1) }), B = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.4, 4) });
   for (const [m, s] of [[A, -1], [B, 1]]) { const q = new THREE.Mesh(g, m); q.position.set(x, y, s * w * 0.25); body.add(q); }
   return { set(t, on) { const k = on ? (t * 5) % 1 : -1; A.color.setRGB(k >= 0 && k < 0.5 ? 7 : 0.45, 0.03, 0.03); B.color.setRGB(0.02, k >= 0.5 ? 0.55 : 0.06, k >= 0.5 ? 8 : 0.55); }, dispose() { A.dispose(); B.dispose(); } };

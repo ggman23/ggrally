@@ -1,6 +1,7 @@
 // Relie une course (sim) à sa représentation : voitures, effets, caméra.
 import * as THREE from '../../vendor/three.module.js';
-import { FeteVue, coiffer } from './fete.js';
+import { FeteVue, coiffer, toit } from './fete.js';
+import { gyro } from './odd.js';
 import { clamp, clamp01, lerp, damp, angleLerp, wrapAngle, smooth, camCle } from '../util.js';
 import { World } from './world.js';
 import { World2 } from './world2.js';
@@ -61,7 +62,7 @@ export class RaceView {
     }
   }
   makeCar(c, night) {
-    const g = c.boss ? buildMonstre(c.car, { color: c.color, color2: c.color2 }) : buildCar(c.car, { color: c.color, color2: c.color2, pattern: c.pattern, num: c.num, look: c.look, name: c.name, up: c.up, spikes: c.spikes }), u = g.userData, ech = c.ech || 1; coiffer(g, c); if (ech !== 1) g.scale.setScalar(ech); this.world.scene.add(g); const v = { c, g, u, roll: 0, pitch: 0, wheelA: 0, steer: 0, last: null, smokeT: 0, bob: 0, x: c.x, z: c.y, a: c.a, y: 0, hp: -1 }; if (this.T.table) { g.updateMatrixWorld(true); v.cle = remontoir(this.world, g, c.len / ech); }
+    const g = c.boss ? buildMonstre(c.car, { color: c.color, color2: c.color2 }) : buildCar(c.car, { color: c.color, color2: c.color2, pattern: c.pattern, num: c.num, look: c.look, name: c.name, up: c.up, spikes: c.spikes }), u = g.userData, ech = c.ech || 1; if (c.siren && !u.gyro) { const x = c.car.body === 'moto' ? -c.len * 0.33 : -c.len * 0.06, m = (u.gyro = gyro(g, x, toit(g, c, x) + 0.08, c.car.body === 'moto' ? 0.5 : Math.min(1.3, c.wid * 0.6))), d = u.dispose; u.dispose = () => { d(); m.dispose(); }; } coiffer(g, c); if (ech !== 1) g.scale.setScalar(ech); this.world.scene.add(g); const v = { c, g, u, roll: 0, pitch: 0, wheelA: 0, steer: 0, last: null, smokeT: 0, bob: 0, x: c.x, z: c.y, a: c.a, y: 0, hp: -1 }; if (this.T.table) { g.updateMatrixWorld(true); v.cle = remontoir(this.world, g, c.len / ech); }
     if (night) { const b = new THREE.Mesh((this.bg ||= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), (this.bm ||= new THREE.MeshBasicMaterial({ map: beam(), color: new THREE.Color(1, 0.92, 0.72), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.6 }))); b.scale.set(21 / ech, 1, 13 / ech); b.position.set((c.len * 0.5 + 10.3) / ech, 0.09 / ech, 0); b.renderOrder = 5; if (this.T.haut) { b.geometry = this.world.keep(new THREE.PlaneGeometry(1, 1, 10, 1).rotateX(-Math.PI / 2)); b.frustumCulled = false; } g.add(b); v.beam = b; }
     { const t = new THREE.Mesh((this.tg ||= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), (this.tm ||= new THREE.MeshBasicMaterial({ map: glow(), color: new THREE.Color(2.2, 0.12, 0.05), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.6 }))); t.scale.set(4.4 / ech, 1, 4.4 / ech); t.position.set((-c.len * 0.5 - 0.9) / ech, 0.08 / ech, 0); t.renderOrder = 5; g.add(t); v.brake = t; }
     if (!c.isPlayer || this.partage) { const k = cv(256, 56), t = tex(k, { repeat: false, mip: false }), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })); s.renderOrder = 30; this.world.scene.add(s); v.tag = { k, t, s }; }
