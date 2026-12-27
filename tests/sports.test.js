@@ -16,7 +16,7 @@ const pas = (r, s, f) => { for (let i = 0; i < s * 120; i++) { f?.(); r.step(H);
 
 for (const jeu of Object.keys(SPORTS).filter(estSport)) test(`${jeu} : une partie va au bout, seul puis à trois`, () => {
   for (const [names, seed] of [[['Moi'], 3], [['Ana', 'Bo', 'Cy'], 4]]) {
-    const { r, g } = lancer({ jeu, names, contre: 'robot', trous: names.length > 1 ? 3 : 9 }, seed); jouer(r, g); assert.ok(r.rules.done, `fini en ${Math.round(r.time)} s`); assert.ok(r.time < 1200); const T = g.table(); assert.ok(T.length >= names.length); if (names.length > 1) assert.deepEqual(T.map((e) => e.name).sort(), names); for (const e of T) assert.ok(Number.isFinite(e.total) && typeof e.sub === 'string'); assert.ok(g.hud().t && g.hud().sub);
+    const { r, g } = lancer({ jeu, names, contre: 'robot', trous: names.length > 1 ? 3 : 9 }, seed); jouer(r, g); assert.ok(r.rules.done, `fini en ${Math.round(r.time)} s`); assert.ok(r.time < 1200); assert.ok(r.player.finished, 'l\'écran de fin attend cette voiture'); const T = g.table(); assert.ok(T.length >= names.length); if (names.length > 1) assert.deepEqual(T.map((e) => e.name).sort(), names); for (const e of T) assert.ok(Number.isFinite(e.total) && typeof e.sub === 'string'); assert.ok(g.hud().t && g.hud().sub);
     const pro = { cash: 0, best: {}, sports: {} }, j = cleanSport({ jeu, names, contre: 'robot' }), b = bilanSport(pro, j, g, true); assert.ok(b.table.length && pro.sports[jeu].n === 1); if (names.length > 1) assert.equal(pro.cash, 0, 'rien à gagner entre amis');
   }
 });

@@ -9,7 +9,7 @@ import { estSport, cleanSport, bareme, cleRecord, TEINTES } from './matchs.js';
 
 for (const [k, s] of Object.entries(SPORTS)) TITRE[k] = s.court;
 const MED = ['Or', 'Argent', 'Bronze'], pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`, nbr = (n) => Math.round(n).toLocaleString('fr-FR'), HOCKEY = { car: 'mistral', n: 2, duree: 180, buts: 5, lvl: 1, mixte: false };
-const unite = (S, v) => (S.unite === 'coup' ? pl(v, 'coup') : `${nbr(v)} ${Math.abs(v) > 1 ? 'points' : 'point'}`), TABLES = ['golf', 'billard', 'flipper'];
+const unite = (S, v, duel) => (S.unite === 'coup' && !duel ? pl(v, 'coup') : `${nbr(v)} ${Math.abs(v) > 1 ? 'points' : 'point'}`), TABLES = ['golf', 'billard', 'flipper'];
 // ce qu'on garde d'une partie à l'autre : la fiche du sport, plus le nombre de joueurs
 const propre = (k, o) => { if (k === 'hockey') return { ...HOCKEY, ...(o && typeof o === 'object' ? o : {}), car: racerById(o?.car) ? o.car : 'mistral' }; const { jeu, names, ...r } = cleanSport({ ...(o || {}), jeu: k, names: [] }); return { ...r, joueurs: SPORTS[k].joueurs.includes(o?.joueurs) ? o.joueurs : 1 }; };
 export class SportsUI extends AideUI {
@@ -34,7 +34,7 @@ export class SportsUI extends AideUI {
   gameResults(o, r, out) {
     const j = o.jeu, S = SPORTS[j.jeu]; if (!S || j.jeu === 'hockey') { super.gameResults(o, r, out); if (S) { const h = this.el.querySelector('.res .head p'); if (h) h.textContent = `${S.nom}, ${h.textContent.replace(/^.*?, /, '')}`; } return; }
     const T = out.table, moi = out.moi, t = !out.fini ? 'Partie arrêtée' : out.med ? (out.m >= 0 ? `${MED[out.m]} !` : unite(S, moi.total)) : out.solo ? (out.nul ? 'Match nul' : out.win ? 'Gagné !' : T.length > 2 ? `${out.pos === 2 ? 'Deuxième' : `${out.pos}e`}` : 'Perdu') : T[0].total === T[1]?.total ? 'Égalité' : `${esc(T[0].name)} gagne !`;
-    const L = `<table class="tlg">${T.map((e, k) => `<tr class="${out.solo && e.moi || !out.solo && !k && out.fini ? 'me' : ''}"><td>${k + 1}</td><td>${T.length > 1 ? `<i class="dot" style="background:${TEINTES[e.i ?? k] || '#777'}"></i> ` : ''}${esc(e.name)}${e.sub ? `<small>${esc(e.sub)}</small>` : ''}</td><td>${unite(S, e.total)}</td></tr>`).join('')}</table>`;
+    const L = `<table class="tlg">${T.map((e, k) => `<tr class="${out.solo && e.moi || !out.solo && !k && out.fini ? 'me' : ''}"><td>${k + 1}</td><td>${T.length > 1 ? `<i class="dot" style="background:${TEINTES[e.i ?? k] || '#777'}"></i> ` : ''}${esc(e.name)}${e.sub ? `<small>${esc(e.sub)}</small>` : ''}</td><td>${unite(S, e.total, S.vs && !out.med)}</td></tr>`).join('')}</table>`;
     const R = `${out.med ? `<div class="medals">${out.med.map((v, i) => `<span class="m${i} ${out.fini && out.m >= 0 && out.m <= i ? 'on' : ''}"><b>${MED[i]}</b>${unite(S, v)}</span>`).join('')}</div>` : ''}<dl>${out.med && out.fini ? (out.old !== undefined ? `<dt>${out.rec ? 'Ancien record' : 'Ton record'}</dt><dd>${unite(S, out.old)}</dd>` : '<dt>Record</dt><dd>Premier résultat ici</dd>') : ''}${out.prize ? `<dt>Prime</dt><dd>${money(out.prize)}</dd>` : ''}<dt>Engin</dt><dd>${esc(racerById(j.car).name)}</dd></dl>`;
     this.set('res', `<div class="res"><div class="head"><h2>${t}</h2><p>${S.nom}${out.rec ? ', record battu' : ''}</p></div><div class="plate scroll">${L}</div><div class="plate scroll">${R}<div class="acts" style="margin-top:12px"><button class="btn go" data-f data-a="redo">Rejouer</button><button class="btn" data-a="res-changer">Changer</button><button class="btn alt" data-a="title" data-back>Menu</button></div></div></div>`); this.plusHist();
   }

@@ -1,6 +1,6 @@
 # Ferraille Royale
 
-Jeu de course vu de dessus, en 3D, dans l'esprit des jeux d'arcade armés des années 90 : une carrière de combat, des poursuites avec la police, des Grands Prix, du rallye, du contre-la-montre, de l'endurance, de la démolition, du football et des quilles en voiture, un garage où l'on monte sa voiture pièce par pièce, une carte de missions, une école de pilotage, un pays entier à parcourir librement, et un atelier pour inventer ses règles et ses circuits. Jouable au clavier sur PC et avec des touches tactiles sur téléphone. Jeu original : univers, pilotes, voitures, musiques et images sont propres au projet et générés par le code.
+Jeu de course vu de dessus, en 3D, dans l'esprit des jeux d'arcade armés des années 90 : une carrière de combat, des poursuites avec la police, des Grands Prix, du rallye, du contre-la-montre, de l'endurance, de la démolition, dix sports en voiture (football, hockey, pétanque, mini-golf, billard…), un garage où l'on monte sa voiture pièce par pièce, une carte de missions, une école de pilotage, un pays entier à parcourir librement, et un atelier pour inventer ses règles et ses circuits. Jouable au clavier sur PC et avec des touches tactiles sur téléphone. Jeu original : univers, pilotes, voitures, musiques et images sont propres au projet et générés par le code.
 
 ![Course à Port-Rouille](docs/course.jpg)
 
@@ -48,7 +48,14 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | Démolition | Aucun sens de circulation : le dernier qui roule a gagné |
 | Adresse | Dix parcours au chronomètre, médailles calculées pour chaque engin |
 | Football | De 1 contre 1 à 3 contre 3, avec un ballon de 3,50 m. Vue de tout le terrain, ou caméra qui suit la voiture |
-| Quilles | Un bowling où l'on pousse la boule au pare-chocs, 1 à 4 joueurs. La vue montre la voiture, la boule et les quilles, puis se rapproche quand la boule arrive |
+| Hockey sur glace | Le football sur une patinoire, avec un palet qui ne s'arrête jamais |
+| Tirs au but | Un tireur, un gardien, cinq frappes chacun. Contre un robot ou de 2 à 4 joueurs |
+| Bowling | On pousse la boule au pare-chocs, 1 à 4 joueurs. La vue montre la voiture, la boule et les quilles, puis se rapproche quand la boule arrive |
+| Pétanque, curling | La boule, ou la pierre, c'est la voiture : on prend son élan, le moteur se coupe à la ligne, le plus près marque |
+| Mini-golf, billard | On vise, on dose, on lâche : la voiture sert de club ou de queue. Neuf trous, ou dix billes |
+| Flipper | La bille, c'est toi : deux batteurs, quatre plots, six cibles et un multiplicateur |
+| Stand de tir | Trois passages, quatorze balles à chaque fois, et des passants à épargner |
+| Le jeu du froussard | Foncer vers le bout du quai et freiner le plus tard possible, sans tomber à l'eau |
 | Dérapage | Des points selon l'angle, la vitesse et le mur frôlé, virage par virage, 1 à 4 joueurs |
 | Accélération | Une ligne droite, un départ au feu, des vitesses à passer au bon moment. Dix secondes par duel |
 | À plusieurs | Deux à quatre joueurs en même temps : même écran, écran partagé, ou téléphone posé à plat entre deux joueurs |
@@ -64,6 +71,21 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 ![Football, tout le terrain](docs/foot.jpg)
 ![Quilles, de la voiture au triangle](docs/quilles.jpg)
 ![Un bus scolaire à Monza](docs/bus-monza.jpg)
+
+L'accueil range ces modes en six familles (Arcade, Simulation, Sports, À plusieurs, Aventure, Inventer), chacune avec son écran illustré, et garde les quatre derniers modes joués sous la main.
+
+![Les dix sports](docs/famille.jpg)
+
+## Sports
+
+![Pétanque : l'anneau montre la distance à battre](docs/petanque.jpg)
+![Mini-golf : le moulin du cinquième trou](docs/golf.jpg)
+
+Chaque sport se joue seul (contre un robot, ou pour une médaille) et jusqu'à quatre en se passant le téléphone. Les règles sont dans `js/sports.js`, les terrains dans `js/data/sports.js`, le dessin dans `js/render/sports.js`.
+
+- Pétanque et curling : une couleur par équipe, un anneau au sol à la distance de la meilleure voiture ; au curling, garder l'accélérateur balaie la glace.
+- Mini-golf et billard : la ligne en pointillés montre la course de la balle, et au billard la direction de la bille touchée.
+- Flipper : il se joue avec les deux seules touches de direction.
 
 ## La Côte de Fer
 
@@ -206,6 +228,14 @@ Des voitures à remontoir, deux circuits par décor : la cuisine, le bureau, l'�
 ![Le petit déjeuner](docs/miniature-cuisine.jpg)
 ![L'établi](docs/miniature-etabli.jpg)
 
+## Vue très éloignée et boost interdit
+
+![Vue très éloignée](docs/loin.jpg)
+
+Une caméra de plus, au choix avant la course, dans les options ou avec V : de très haut, une bonne partie du circuit tient à l'écran. On voit venir les virages, et chaque adversaire garde son anneau de couleur et sa place.
+
+Avant un chrono, un Grand Prix, une course libre ou une partie à plusieurs, le boost peut être interdit à tout le monde. Les temps faits sans boost ont leurs propres records et fantômes.
+
 ## Confort
 
 - **Vibrations** : un frémissement plus serré quand la voiture part en glisse, deux coups secs pour un tour en avance, une note longue pour un tour en retard, et un cœur qui bat de plus en plus vite quand la police approche. Le téléphone ou la manette. « Sentir », dans les options, les fait essayer
@@ -290,9 +320,11 @@ npm run build
 
 `node tools/aide.mjs` refait la page et le PDF de l'aide (il faut Playwright, et pypdf pour les numéros de page du sommaire).
 
+`node tools/vignettes.cjs` refait les images des tuiles de l'accueil (`img/v/`) en jouant chaque mode quelques secondes.
+
 L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-tools 35.0.1). La clé de signature n'est pas dans le dépôt : une mise à jour doit être signée avec la même clé, sinon Android oblige à désinstaller l'ancienne version.
 
-`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/plusieurs.js`, `js/vibre.js`, `js/histoire.js`, `js/etapes.js`, `js/enroute.js`, `js/bord.js`, `js/vision.js`, `js/touches.js`, `js/monstres.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js`, `js/uipilotage.js`, `js/uimulti.js`, `js/uiconfort.js`, `js/uidecors.js` et `js/uiaide.js`, le jeu à plusieurs dans `js/multi.js` et `js/commandes.js`, le son synthétisé dans `js/audio.js`.
+`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/plusieurs.js`, `js/vibre.js`, `js/histoire.js`, `js/etapes.js`, `js/enroute.js`, `js/bord.js`, `js/vision.js`, `js/touches.js`, `js/monstres.js`, `js/sports.js`, `js/matchs.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js`, `js/uipilotage.js`, `js/uimulti.js`, `js/uiconfort.js`, `js/uidecors.js`, `js/uiaide.js`, `js/uisports.js` et `js/uiaccueil.js`, le jeu à plusieurs dans `js/multi.js` et `js/commandes.js`, le son synthétisé dans `js/audio.js`.
 
 ## Idées pour la suite
 

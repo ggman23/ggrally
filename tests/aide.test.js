@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { CHAPITRES, GROUPES, chapitre, chapitreDe, mettre, texte, chercher } from '../js/data/aide.js';
 import { CODES } from '../js/codes.js';
 import { ALL } from '../js/data/race.js';
+import { FAMILLES } from '../js/data/accueil.js';
 import { PLACES } from '../js/data/places.js';
 
 const tout = CHAPITRES.map(texte).join(' ');
@@ -17,7 +18,7 @@ test('les renvois mènent quelque part, et aucun signe ne traîne', () => {
 test('tous les modes de l\'accueil ont leur chapitre', () => {
   for (const k of ['pour', 'elim', 'libre', 'derby', 'accel', 'soi', 'gp', 'champ', 'tt', 'endu', 'cote', 'voyage', 'multi', 'adresse', 'foot', 'quilles', 'mini', 'derive', 'fab', 'monde', 'missions', 'ecole', 'garage', 'surprise', 'formules', 'atelier', 'defi', 'options', 'hist', 'files', 'help', 'codes']) assert.ok(chapitreDe(k), `pas d'aide pour ${k}`);
   // et chaque tuile de l'accueil est nommée quelque part
-  const T = [...readFileSync(new URL('../js/uiparties.js', import.meta.url), 'utf8').matchAll(/\['m-(\w+)', '([^']+)'/g)]; for (const [, k, n] of T) assert.ok(chapitreDe(k) && tout.includes(n), `${k} ${n}`);
+  for (const f of FAMILLES) { assert.ok(tout.includes(f.nom), f.nom); for (const m of f.modes) assert.ok(chapitreDe(m.a.replace(/^[md]-/, '')) && tout.includes(m.nom), `${m.a} ${m.nom}`); }
   // les chapitres que l'écran d'aide choisit lui-même existent bien
   const src = readFileSync(new URL('../js/uiaide.js', import.meta.url), 'utf8'), ici = src.slice(src.indexOf('  ici('), src.indexOf('  set(')); for (const k of ['affaires', 'armes', 'carriere', 'vehicules', 'lieux', 'contrats', 'missions', 'partie', 'commandes', 'voyage', 'fabrique', 'permis', 'analyse', 'gp']) assert.ok(ici.includes(`'${k}'`) && chapitre(k), k);
 });

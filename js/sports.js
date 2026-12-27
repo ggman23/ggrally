@@ -86,7 +86,7 @@ export class Boules extends Tour {
   }
   step(dt) {
     this.t += dt; const { r, q, act: c } = this; if (this.R.done) return; const nez = c.x + Math.cos(c.a) * c.len * 0.5; this.vue();
-    if (this.st === 'elan') { if (nez > q.ligne) { this.vl = vit(c); c.guide = filer; c.boosting = false; this.passer('roule'); r.emit('lancer', { v: this.vl }); } else if (this.t > 45) { c.guide = filer; this.passer('roule'); } return; }
+    if (this.st === 'elan') { if (nez > q.ligne) { this.vl = vit(c); c.guide = filer; c.boosting = false; this.passer('roule'); r.emit('lancer', { v: this.vl, sec: true }); } else if (this.t > 45) { c.guide = filer; this.passer('roule'); } return; }
     if (this.st === 'roule') {
       if (this.glace && c.effet) { const b = c.ctl.gas > 0 && vit(c) > 1.5; c.mu = b ? q.mu * 0.8 : q.mu; if (b && !this.bal) this.r.emit('sport', { t: '', balai: true }); this.bal = b; } const bouge = r.cars.some((k) => !k.out && vit(k) > 0.12) || (this.coch && vit(this.coch) > 0.2); this.calme = bouge ? 0 : (this.calme || 0) + dt; if ((this.calme > 0.45 && this.t > 0.6) || this.t > 24) { for (const k of r.cars) if (!k.out) immobile(r, k); this.compter(); } return;
     }
@@ -114,7 +114,7 @@ class Queue extends Tour {
   }
   // la voiture part tout droit et donne exactement cette vitesse à la balle
   foncer(vb) {
-    const P = this.P, b = this.b, a = this.ang, V = Math.min(46, vb * 0.75 + 3), d0 = Math.max(0.2, this.rec), acc = (V * V) / (2 * d0); let v = 0, d = d0; this.passer('elan'); this.r.emit('lancer', { v: vb }); P.guide = (r, c, dt) => {
+    const P = this.P, b = this.b, a = this.ang, V = Math.min(46, vb * 0.75 + 3), d0 = Math.max(0.2, this.rec), acc = (V * V) / (2 * d0); let v = 0, d = d0; this.passer('elan'); this.r.emit('lancer', { v: vb, sec: true }); P.guide = (r, c, dt) => {
       if (this.st === 'elan') { v = Math.min(V, v + acc * dt); d -= v * dt; if (d <= 0) { d = 0; b.vx = Math.cos(a) * vb; b.vy = Math.sin(a) * vb; b.last = c; b.live = true; this.frappe(vb); this.r.emit('clac', { x: b.x, y: b.y, v: vb, car: c }); v *= 0.3; } } else v *= Math.exp(-5 * dt); if (v < 0.2) v = 0; c.vx = Math.cos(a) * v; c.vy = Math.sin(a) * v; c.x += c.vx * dt; c.y += c.vy * dt; c.vf = v; c.vl = c.w = c.spin = 0; c.z = Math.max(0, c.z - 4 * dt); c.slip = v > 6 && this.st !== 'elan' ? 0.7 : 0; if (r.track.wallAt(c.x, c.y) > -c.len * 0.5) v = 0; c.i = r.track.nearestIdx(c.x, c.y);
     };
   }
@@ -251,7 +251,7 @@ export class Stand extends Tour {
   }
   toucher(q, bouscule) { q.on = false; const n = { rouge: 100, or: 300, civil: -200 }[q.g]; this.S[this.who] += n; this.D[this.who][{ rouge: 0, or: 1, civil: 2 }[q.g]]++; this.r.emit('casse', { x: q.x, y: q.y, g: q.g, v: n }); this.dire(n < 0 ? (bouscule ? 'Un passant bousculé : −200' : 'Un passant : −200') : `+${n}`, n < 0 ? 'bad' : n > 100 ? 'gold' : '', 700, { buzz: n < 0 ? 180 : 25 }); }
   table() { return this.S.map((s, i) => ({ name: this.names[i], i, moi: !i, total: s, sub: `${this.D[i][0]} rouges, ${this.D[i][1]} dorées, ${this.D[i][2]} passant${this.D[i][2] > 1 ? 's' : ''}` })).sort((a, b) => b.total - a.total); }
-  hud() { return { t: `${this.S[this.who]} pts`, sub: `${this.names.length > 1 ? this.names[this.who] + ', ' : ''}passage ${this.k + 1}/3, ${Math.round(this.P.ammo)} balles` }; }
+  hud() { return { t: `${this.S[this.who]} point${Math.abs(this.S[this.who]) > 1 ? 's' : ''}`, sub: `${this.names.length > 1 ? this.names[this.who] + ', ' : ''}passage ${this.k + 1}/3, ${Math.round(this.P.ammo)} balles` }; }
 }
 
 // --- le jeu du froussard ----------------------------------------------------------------------------
@@ -276,6 +276,6 @@ export class Froussard extends Tour {
   }
   annonce(j, d) { if (j.moi || !this.seul) this.dire(d === null ? 'À l\'eau !' : `${virg(d, 2)} m du bord`, d === null ? 'bad' : d < 4 ? 'gold' : '', 1600, { buzz: d === null ? 300 : 40 }); else this.r.emit('sport', { t: '', fil: d === null ? `${j.name} finit à l'eau` : `${j.name} : ${virg(d, 2)} m` }); }
   table() { return this.J.map((j) => ({ name: j.name, i: j.i, moi: j.moi, total: j.pts, sub: j.D.map((d) => (d === null ? 'à l\'eau' : `${virg(d, 2)} m`)).join(', '), car: j.c })).sort((a, b) => b.total - a.total); }
-  hud() { const j = this.seul ? this.J.find((e) => e.moi) : this.J[this.who], reste = Math.max(0, QUAI.bord - this.nez(j.c)); return { t: `${j.pts} pts`, sub: `Manche ${this.m + 1}/${this.n}, ${this.sol[0].toLowerCase()}, bord à ${Math.round(reste)} m` }; }
+  hud() { const j = this.seul ? this.J.find((e) => e.moi) : this.J[this.who], reste = Math.max(0, QUAI.bord - this.nez(j.c)); return { t: `${j.pts} point${j.pts > 1 ? 's' : ''}`, sub: `Manche ${this.m + 1}/${this.n}, ${this.sol[0].toLowerCase()}, bord à ${Math.round(reste)} m` }; }
 }
 export const JEUX_S = { tirs: Tirs, petanque: Boules, curling: Boules, golf: Golf, billard: Billard, flipper: Flipper, tir: Stand, froussard: Froussard };

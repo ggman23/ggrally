@@ -124,7 +124,7 @@ export class SportVue {
     const X = (this.X ||= new THREE.Matrix4()); let n = 0; for (const [x, y, dx, dy, l, k = 1] of L) for (let d = 1.4; d < l && n < PTS; d += 1.7) { X.makeScale(k, 1, k).setPosition(x + dx * d, 0.1, y + dy * d); this.pts.setMatrixAt(n++, X); } this.pts.count = n; if (n) this.pts.instanceMatrix.needsUpdate = true;
   }
   // un cercle d'épaisseur constante, quel que soit son rayon
-  cercle(r, e) { const P = this.rond.geometry.attributes.position, n = P.count / 2; for (let i = 0; i < n; i++) { const a = (i / (n - 1)) * TAU; P.setXYZ(i, Math.cos(a) * Math.max(0.1, r - e), 0, Math.sin(a) * Math.max(0.1, r - e)); P.setXYZ(i + n, Math.cos(a) * (r + e), 0, Math.sin(a) * (r + e)); } P.needsUpdate = true; this.rond.frustumCulled = false; }
+  cercle(r, e) { const P = this.rond.geometry.attributes.position, n = P.count / 2; for (let i = 0; i < n; i++) { const a = (i / (n - 1)) * TAU; P.setXYZ(i, Math.cos(a) * Math.max(0.1, r - e), 0, -Math.sin(a) * Math.max(0.1, r - e)); P.setXYZ(i + n, Math.cos(a) * (r + e), 0, -Math.sin(a) * (r + e)); } P.needsUpdate = true; this.rond.frustumCulled = false; }
   update(dt, al, still) {
     const { G } = this, t = this.ex.t, T = G.trait; void still; if (T) { const l = T.l ?? 20, L = [[T.x, T.y, T.ux, T.uy, l]]; if (T.b) { L.push([T.b.x, T.b.y, T.b.ux, T.b.uy, 13, 1.25]); this.rond2.visible = true; this.rond2.position.set(T.b.gx, 0.12, T.b.gy); this.rond2.scale.setScalar(TABLE.r); } else this.rond2.visible = false; this.pointille(L); } else { this.pts.count = 0; this.rond2.visible = false; }
     // la jauge se remplit autour de la balle

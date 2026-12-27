@@ -13,7 +13,7 @@ export const teinte = (m, i) => { if (m.jeu !== 'foot') return i === 3 && TON.P4
 export const JEUX_M = {
   manches: { nom: 'Manches', desc: 'Une seule caméra pour tout le monde. Celui qui sort de l\'écran perd la manche.', vues: ['meme'], n: [1, 4], cats: ['ferraille', 'mini', 'perso'], place: 'port', bots: 3 },
   course: { nom: 'Course', desc: 'Chacun sa vue, chacun sa trajectoire, une seule ligne d\'arrivée.', vues: ['split'], n: [2, 4], cats: ['ferraille', 'mini', 'f1', 'legende', 'rallye', 'raid', 'perso'], place: 'port', bots: 8 },
-  foot: { nom: 'Football', desc: 'Les bleus contre les rouges, tout le terrain sous les yeux.', vues: ['meme', 'split'], n: [2, 4], place: 'stade', bots: 0 },
+  foot: { nom: 'Football, hockey', desc: 'Les bleus contre les rouges, sur l\'herbe ou sur la glace.', vues: ['meme', 'split'], n: [2, 4], place: 'stade', bots: 0 },
   demo: { nom: 'Démolition', desc: 'Une arène, aucun sens de circulation. La dernière voiture qui roule gagne.', vues: ['meme', 'split'], n: [2, 4], cats: ['arene'], place: 'cuve', bots: 4 },
   accel: { nom: 'Accélération', desc: 'Deux couloirs, un feu. Le premier à deux passages gagnés.', vues: ['meme', 'split'], n: [2, 2], place: 'piste', bots: 0 },
 };
@@ -28,13 +28,13 @@ export const CMD = {
 export const PAD_DIT = 'stick ou croix, gâchettes pour accélérer et freiner, X nitro, A tir, B mine';
 export const LVLS = ['Tranquilles', 'Appliqués', 'Féroces'];
 
-export const defMulti = () => ({ jeu: 'manches', place: 'port', vue: 'meme', pose: 'droit', sens: 'cote', joueurs: 2, bots: 0, lvl: 1, tours: 3, points: 5, dist: 300, duree: 120, armes: false, boost: true, egal: true, gaz: true, auto: false, camp: 'contre', J: ['fl', 'zq', 'm1', 'm2'].map((cmd) => ({ cmd, car: 'mistral' })) });
+export const defMulti = () => ({ jeu: 'manches', place: 'port', vue: 'meme', pose: 'droit', sens: 'cote', joueurs: 2, bots: 0, lvl: 1, tours: 3, points: 5, dist: 300, duree: 120, armes: false, boost: true, egal: true, gaz: true, auto: false, camp: 'contre', sol: 'pelouse', J: ['fl', 'zq', 'm1', 'm2'].map((cmd) => ({ cmd, car: 'mistral' })) });
 export function cleanMulti(m) {
   const d = defMulti(), o = { ...d, ...(m && typeof m === 'object' ? m : {}) }, un = (v, L, x) => (L.includes(v) ? v : x), G = JEUX_M[(o.jeu = un(o.jeu, Object.keys(JEUX_M), 'manches'))];
   o.pose = un(o.pose, ['droit', 'plat'], 'droit'); o.vue = un(o.vue, G.vues, G.vues[0]); if (o.jeu === 'accel') o.vue = o.pose === 'plat' ? 'split' : 'meme'; o.sens = un(o.sens, ['cote', 'haut'], 'cote');
   o.joueurs = o.pose === 'plat' ? 2 : clamp(Math.round(+o.joueurs) || 2, ...G.n); o.bots = clamp(Math.round(+o.bots) || 0, 0, o.jeu === 'manches' ? 4 - o.joueurs : G.bots); if (o.jeu === 'manches' && o.joueurs + o.bots < 2) o.bots = 1;
-  o.lvl = un(+o.lvl, [0, 1, 2], 1); o.tours = un(+o.tours, [1, 2, 3, 5, 8], 3); o.points = un(+o.points, [3, 5, 7, 10], 5); o.dist = un(+o.dist, [200, 300, 400], 300); o.duree = un(+o.duree, [60, 120, 180, 300], 120); o.armes = !!o.armes && (o.jeu === 'manches' || o.jeu === 'course' || o.jeu === 'demo'); o.egal = !!o.egal; o.boost = o.boost !== false || !['manches', 'course', 'demo'].includes(o.jeu); o.gaz = !!o.gaz; o.auto = !!o.auto; o.camp = un(o.camp, ['contre', 'ensemble'], 'contre');
-  const p = placeById(o.place); if (!G.cats) o.place = G.place; else if (!p || !G.cats.includes(p.cat) || (o.jeu === 'manches' && p.big)) o.place = G.place;
+  o.lvl = un(+o.lvl, [0, 1, 2], 1); o.tours = un(+o.tours, [1, 2, 3, 5, 8], 3); o.points = un(+o.points, [3, 5, 7, 10], 5); o.dist = un(+o.dist, [200, 300, 400], 300); o.duree = un(+o.duree, [60, 120, 180, 300], 120); o.armes = !!o.armes && (o.jeu === 'manches' || o.jeu === 'course' || o.jeu === 'demo'); o.egal = !!o.egal; o.boost = o.boost !== false || !['manches', 'course', 'demo'].includes(o.jeu); o.gaz = !!o.gaz; o.auto = !!o.auto; o.camp = un(o.camp, ['contre', 'ensemble'], 'contre'); o.sol = un(o.sol, ['pelouse', 'glace'], 'pelouse');
+  const p = placeById(o.place); if (!G.cats) o.place = o.jeu === 'foot' && o.sol === 'glace' ? 'glace' : G.place; else if (!p || !G.cats.includes(p.cat) || (o.jeu === 'manches' && p.big)) o.place = G.place;
   const pris = new Set(), libre = () => Object.keys(CMD).find((k) => !pris.has(k)); o.J = d.J.map((q, i) => { const e = Array.isArray(o.J) && o.J[i] ? o.J[i] : q; return { car: racerById(e.car) ? e.car : 'mistral', cmd: CMD[e.cmd] ? e.cmd : q.cmd }; }); for (const e of o.J) { if (pris.has(e.cmd)) e.cmd = libre(); pris.add(e.cmd); } return o;
 }
 // combien de vues à dessiner, et où : [x, y, largeur, hauteur] en parts d'écran, `tete` pour la vue d'en face
