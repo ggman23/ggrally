@@ -13,6 +13,7 @@ import { AffairesUI } from '../js/uiaffaires.js';
 import { PilotageUI } from '../js/uipilotage.js';
 import { ConfortUI } from '../js/uiconfort.js';
 import { DecorsUI } from '../js/uidecors.js';
+import { AideUI } from '../js/uiaide.js';
 import { Confort } from '../js/confort.js';
 import { GrandVoyage } from '../js/grandvoyage.js';
 import { MultiUI } from '../js/uimulti.js';
@@ -21,7 +22,7 @@ import { Parties } from '../js/parties.js';
 import { Chrono } from '../js/chrono.js';
 import { Voyage } from '../js/voyage.js';
 
-const L = [UI, ModesUI, PartiesUI, GarageUI, MissionsUI, ChronoUI, MondeUI, AffairesUI, PilotageUI, MultiUI, ConfortUI, DecorsUI], noms = (C) => Object.getOwnPropertyDescriptors(C.prototype);
+const L = [UI, ModesUI, PartiesUI, GarageUI, MissionsUI, ChronoUI, MondeUI, AffairesUI, PilotageUI, MultiUI, ConfortUI, DecorsUI, AideUI], noms = (C) => Object.getOwnPropertyDescriptors(C.prototype);
 
 test('aucun écran n\'écrase par mégarde une méthode d\'un autre', () => {
   // remplacements voulus : l'accueil et les listes de choix de la version précédente
