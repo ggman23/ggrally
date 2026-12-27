@@ -34,6 +34,7 @@ L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent d
 | Contre soi-même | Chaque tour bouclé reste en piste : ta propre voiture, bien solide, refait ton chemin en boucle. Trois vies |
 | Endurance | Météo changeante, pneus, essence et arrêts aux stands |
 | Course de côte | Cinq montagnes, du bas en haut, un seul passage. Neuf temps déjà affichés à battre |
+| Grand voyage | Une seule longue course en 4, 8 ou 12 étapes, contre quatre pilotes. Temps, carrosserie, nitro et argent se gardent d'un relais à l'autre |
 | Démolition | Aucun sens de circulation : le dernier qui roule a gagné |
 | Adresse | Dix parcours au chronomètre, médailles calculées pour chaque engin |
 | Football | De 1 contre 1 à 3 contre 3, avec un ballon de 3,50 m. Vue de tout le terrain, ou caméra qui suit la voiture |
@@ -41,6 +42,7 @@ L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent d
 | Dérapage | Des points selon l'angle, la vitesse et le mur frôlé, virage par virage, 1 à 4 joueurs |
 | Accélération | Une ligne droite, un départ au feu, des vitesses à passer au bon moment. Dix secondes par duel |
 | À plusieurs | Deux à quatre joueurs en même temps : même écran, écran partagé, ou téléphone posé à plat entre deux joueurs |
+| Monde miniature | Six circuits sur une table de cuisine, un bureau ou un établi. Au bord, il n'y a pas toujours de barrière |
 | Défi du jour | Une partie tirée au sort, la même toute la journée |
 | Surprends-moi | Le hasard choisit tout. Si la partie plaît, on la garde et on la rejoue |
 | Fabrique | But, lieu, engin, armes, police, trafic, météo et règles spéciales, au choix |
@@ -168,6 +170,32 @@ Une tuile de l'accueil, cinq jeux, et trois façons de s'installer.
 
 <img src="docs/aplat.jpg" width="270" alt="Football, téléphone posé à plat entre deux joueurs">
 
+## Grand voyage
+
+La Virée (4 étapes), le Grand Voyage (8) et la Boucle de Fer (12) traversent la Côte de Fer. Rien n'est réparé tout seul : ce qu'on casse suit la voiture jusqu'au bout.
+
+- **La route** : à chaque étape, deux itinéraires, avec leur longueur, leur revêtement, leurs radars et un temps annoncé. Le plus lent rapporte une prime de détour. Les carrefours du trajet sont obligatoires
+- **Les pneus** : route, mixtes ou crampons. Le temps annoncé change avec eux : au désert, l'écart dépasse vingt secondes
+- **Les rivaux** : les quatre mêmes du début à la fin, avec leur temps total et leurs bosses. Chacun choisit sa route et la parcourt vraiment
+- **Le relais** : réparer, remplir la nitro, monter une pièce. Il faut choisir, la bourse ne suffit pas à tout
+- **Les rencontres** : treize personnes au bord de la route, une par relais. Des œufs à ne pas casser, un pari, une valise que les gendarmes cherchent
+- **Les pépins** : une panne coûte 40 secondes, une baignade 15, une étape quittée en route 45. On peut s'arrêter à chaque relais et reprendre plus tard
+
+![Un relais, ses deux routes et sa rencontre](docs/voyage-relais.jpg)
+![Une étape au coucher du soleil](docs/voyage-etape.jpg)
+
+## Monde miniature
+
+Des voitures à remontoir, deux circuits par décor : la cuisine, le bureau, l'établi. On y joue à la course, à l'élimination, aux jetons ou au dernier sur la table.
+
+- **Le vide** : certains bords n'ont ni règle, ni crayon, ni spaghetti pour retenir la voiture. Une main la repose sur la route, avec 8 % de carrosserie en moins, et un tiers en démolition
+- **Pousser** : la chute d'un rival touché juste avant est à mettre à ton compte
+- **La vue** : de dessus, avec le flou d'une photo de maquette. Les autres caméras restent disponibles
+- Ces circuits servent aussi aux autres modes, dans la famille « Sur la table »
+
+![Le petit déjeuner](docs/miniature-cuisine.jpg)
+![L'établi](docs/miniature-etabli.jpg)
+
 ## Confort
 
 - **Vibrations** : un frémissement plus serré quand la voiture part en glisse, deux coups secs pour un tour en avance, une note longue pour un tour en retard, et un cœur qui bat de plus en plus vite quand la police approche. Le téléphone ou la manette. « Sentir », dans les options, les fait essayer
@@ -238,7 +266,7 @@ Une manette fonctionne aussi. Les options règlent la difficulté, la taille des
 
 ## Sauvegarde
 
-La partie est enregistrée sur l'appareil. Pour passer du téléphone au PC, ou l'inverse : « Ma partie », puis « Enregistrer dans un fichier ». Le fichier JSON contient la carrière, les primes, le garage, les améliorations, les championnats, les records et leurs fantômes, les formules gardées, les circuits dessinés et tout ce qui a été trouvé dans le pays. Sur l'autre appareil, « Charger un fichier ».
+La partie est enregistrée sur l'appareil. Pour passer du téléphone au PC, ou l'inverse : « Ma partie », puis « Enregistrer dans un fichier ». Le fichier JSON contient la carrière, les primes, le garage, les améliorations, les championnats, le voyage en cours, les records et leurs fantômes, les formules gardées, les circuits dessinés et tout ce qui a été trouvé dans le pays. Sur l'autre appareil, « Charger un fichier ».
 
 ## Développement
 
@@ -252,13 +280,13 @@ npm run build
 
 L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-tools 35.0.1). La clé de signature n'est pas dans le dépôt : une mise à jour doit être signée avec la même clé, sinon Android oblige à désinstaller l'ancienne version.
 
-`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/plusieurs.js`, `js/vibre.js`, `js/histoire.js`, `js/vision.js`, `js/touches.js`, `js/monstres.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js`, `js/uipilotage.js`, `js/uimulti.js` et `js/uiconfort.js`, le jeu à plusieurs dans `js/multi.js` et `js/commandes.js`, le son synthétisé dans `js/audio.js`.
+`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/plusieurs.js`, `js/vibre.js`, `js/histoire.js`, `js/etapes.js`, `js/enroute.js`, `js/bord.js`, `js/vision.js`, `js/touches.js`, `js/monstres.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js`, `js/uipilotage.js`, `js/uimulti.js`, `js/uiconfort.js` et `js/uidecors.js`, le jeu à plusieurs dans `js/multi.js` et `js/commandes.js`, le son synthétisé dans `js/audio.js`.
 
 ## Idées pour la suite
 
 `docs/dossier-jeux-de-voitures.html` : 815 jeux de voitures comparés au nôtre, un index de 4 463 titres, 112 idées à trier et le projet de mode poursuite.
 
-`docs/idees-le-point.html` : les mêmes idées et 20 autres après la version 4.4, avec en vert les 59 déjà faites. Les deux pages s'ouvrent dans un navigateur, sans serveur.
+`docs/idees-le-point.html` : les mêmes idées et 20 autres après la version 4.5, avec en vert les 61 déjà faites. Les deux pages s'ouvrent dans un navigateur, sans serveur.
 
 ## Crédits
 
