@@ -33,6 +33,9 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | Mode | Principe |
 |---|---|
 | Carrière | Combat de rue armé, billets, garage, 15 rivaux et un duel final |
+| La filière | Du karting à la monoplace, à l'endurance ou au rallye, sans armes : dix échelons, des écuries qui appellent, une cote et trois titres mondiaux |
+| Gendarmerie | Huit grades, des enquêtes à six suspects, cinq sortes de services, et une brigade à équiper |
+| Visite guidée | Neuf gestes, deux courses et une pièce à choisir : dix minutes pour qui n'a jamais joué |
 | La Côte de Fer | Tout le pays en roue libre : 35 km de routes, sept régions, et les missions, les circuits et les bonnes adresses au bord de la route |
 | Missions et permis | Une carte illustrée, 48 missions à trois étoiles, sept permis à passer et treize contrats qui relient tous les modes |
 | Poursuite | Tenir le temps demandé, semer la police, livrer un butin, ou jouer la police. Cinq niveaux de recherche, sur circuit ou dans un quartier ouvert |
@@ -84,7 +87,7 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 
 L'accueil range ces modes en six familles (Arcade, Simulation, Sports, À plusieurs, Aventure, Inventer), chacune avec son écran illustré, et garde les quatre derniers modes joués sous la main.
 
-![Les dix sports](docs/famille.jpg)
+![Les sports](docs/famille.jpg)
 
 ## Salle d'arcade
 
@@ -245,6 +248,17 @@ Une tuile de l'accueil, six jeux, et trois façons de s'installer.
 ![Le jeu sur la télé](docs/tele.jpg)
 
 L'application demande pour cela trois autorisations réseau (`INTERNET`, `CHANGE_WIFI_MULTICAST_STATE`, `WAKE_LOCK`). Elle n'accepte et n'ouvre de liaison que vers des adresses du réseau local. Le relais est dans `android/src/.../Salon.java` et `Trame.java` ; la prédiction des voitures distantes dans `js/reseau.js`.
+
+## Deux autres carrières
+
+Elles vivent à côté de la carrière armée : ni son argent, ni ses points, ni sa difficulté n'y passent.
+
+- **La filière** (`js/filiere.js`) : une saison compte quatre à six courses. Entre deux, une seule activité : simulateur, ingénieurs, sponsors ou journalistes. La cote compare la place obtenue à ce que valait la voiture, et décide des écuries qui appellent l'hiver suivant
+- **Gendarmerie** (`js/gendarme.js`, `js/services.js`) : chaque service réussi fait parler un témoin sur le véhicule, la couleur, l'adresse ou les traces. Quand il ne reste qu'un nom, il faut le rattraper. Le matériel se paie en points de dotation et compense des fuyards de plus en plus rapides
+- **La visite guidée** (`js/visite.js`) attend que chaque geste soit fait, et adapte ses consignes aux boutons tactiles, au clavier ou à la manette
+
+![Une saison de la filière](docs/filiere.jpg)
+![Le tableau de la brigade](docs/gendarme.jpg)
 
 ## Grand voyage
 

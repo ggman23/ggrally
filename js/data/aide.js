@@ -24,15 +24,15 @@ const ul = (L) => `<ul>${L.map((t) => `<li>${t}</li>`).join('')}</ul>`, ol = (L)
 const tab = (H, L, k = '') => `<div class="tw"><table class="${k}"><thead><tr>${H.map((t) => `<th>${t}</th>`).join('')}</tr></thead><tbody>${L.map((r) => `<tr>${r.map((t, i) => (i ? `<td>${t}</td>` : `<th scope="row">${t}</th>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
 const note = (t) => `<p class="note">${t}</p>`, fam = (k) => PLACES.filter((p) => p.cat === k).map((p) => p.name).join(', ');
 
-export const GROUPES = [['debut', 'Pour commencer'], ['carriere', 'La carrière'], ['arcade', 'Arcade'], ['simu', 'Simulation'], ['sports', 'Sports'], ['multi', 'À plusieurs'], ['pays', 'Aventure et garage'], ['inventer', 'Inventer'], ['reglages', 'Réglages et partie'], ['annexes', 'À garder sous la main']];
+export const GROUPES = [['debut', 'Pour commencer'], ['carriere', 'Les carrières'], ['arcade', 'Arcade'], ['simu', 'Simulation'], ['sports', 'Sports'], ['multi', 'À plusieurs'], ['pays', 'Aventure et garage'], ['inventer', 'Inventer'], ['reglages', 'Réglages et partie'], ['annexes', 'À garder sous la main']];
 
 // `m` : écrans du jeu dont le bouton « ? » ouvre ce chapitre. `i` : images de la version à lire. `f` : l'essentiel en une ligne par point.
 export const CHAPITRES = [
-  { id: 'demarrer', g: 'debut', t: 'Installer et démarrer', m: ['title'], i: [['accueil', 'L\'accueil. Quatre grandes tuiles, puis six familles de modes.'], ['famille', 'Une famille ouverte : les dix sports.']], h: `
+  { id: 'demarrer', g: 'debut', t: 'Installer et démarrer', m: ['title'], i: [['accueil', 'L\'accueil. Quatre grandes tuiles, puis six familles de modes.'], ['famille', 'Une famille ouverte : les sports.']], h: `
 <p>Le jeu existe en trois formes. C'est le même, et une partie passe de l'une à l'autre.</p>
 ${dl([['Sur Android', 'Installe le fichier <b>ferraille-royale.apk</b>. Android demande une fois l\'autorisation d\'installer depuis cette source. Une nouvelle version s\'installe par-dessus l\'ancienne et garde ta partie. L\'application n\'utilise pas Internet.'], ['Sur PC, sans rien installer', 'Ouvre le fichier <b>ferraille-royale.html</b> dans Chrome, Edge ou Firefox. Tout le jeu tient dans ce fichier.'], ['En ligne', 'La page claude.ai du jeu, sur PC ou sur téléphone.']])}
 <h3>Par quoi commencer ?</h3>
-${ul(['<b>Une vraie progression, avec des armes</b> : ((carriere|Carrière)).', '<b>Une course tout de suite</b> : ((libre|Combat libre)) avec des armes, ((gp|Grand Prix)) sans.', '<b>Apprendre à conduire</b> : ((permis|les permis)), des leçons de moins d\'une minute.', '<b>Se promener</b> : ((monde|La Côte de Fer)). Rien n\'y presse, rien n\'y casse.', '<b>Jouer avec quelqu\'un</b> : ((plusieurs|À plusieurs)), ou les jeux ((ensemble|chacun son tour)).', '<b>Aucune idée</b> : [[Surprends-moi]] choisit pour toi.'])}
+${ul(['<b>Tu n\'as jamais joué</b> : la ((visite|visite guidée)), dix minutes au volant.', '<b>Une vraie progression, avec des armes</b> : ((carriere|Carrière)).', '<b>Une course tout de suite</b> : ((libre|Combat libre)) avec des armes, ((gp|Grand Prix)) sans.', '<b>Apprendre à conduire</b> : ((permis|les permis)), des leçons de moins d\'une minute.', '<b>Se promener</b> : ((monde|La Côte de Fer)). Rien n\'y presse, rien n\'y casse.', '<b>Jouer avec quelqu\'un</b> : ((plusieurs|À plusieurs)), ou les jeux ((ensemble|chacun son tour)).', '<b>Aucune idée</b> : [[Surprends-moi]] choisit pour toi.'])}
 <h3>L'accueil, bouton par bouton</h3>
 <p>Six tuiles illustrées rangent les modes qui se ressemblent. Chacune ouvre son écran ; les boutons du haut passent à la famille d'avant ou d'après. En quittant un mode, tu retombes sur sa famille.</p>
 ${tab(['Bouton', 'Ce qu\'il ouvre'], [
@@ -41,6 +41,10 @@ ${tab(['Bouton', 'Ce qu\'il ouvre'], [
     ['Options', '((options|Tous les réglages)) : écran, boutons, conduite, caméra, son.'], ['Progression', '((progression|Tes temps)), essai après essai.'], ['Ma partie', '((partie|Enregistrer ou charger)) un fichier de sauvegarde.'], ['Commandes', 'Le rappel des touches.'], ['Aide', 'Cette aide. Le bouton <b>?</b> des autres écrans l\'ouvre au bon chapitre.'], ['Codes', '((codes|Les codes)) de triche.'], ['Plein écran', 'Passe en plein écran, ou en sort.'],
   ])}` },
 
+  { id: 'visite', g: 'debut', t: 'La visite guidée', m: ['visite', 'vtour'], f: [['Durée', 'une dizaine de minutes'], ['Étapes', '5'], ['Où', 'Aventure, ou [[Commandes]]'], ['À la fin', '2 000 ₣ pour Mon garage']], i: [['visite', 'Une consigne à la fois. Sur téléphone, le bouton à toucher s\'entoure de jaune.']], h: `
+<p>Pour qui ouvre le jeu la première fois, ou pour le prêter à quelqu'un. Un bandeau la propose sur l'accueil tant que tu n'as rien joué.</p>
+${ol(['<b>Prendre le volant</b> : neuf gestes, sur une piste vide. Le jeu attend que tu les fasses. [[Passer]] saute celui qui t\'ennuie.', '<b>Ta première course</b> : deux tours contre trois adversaires polis.', '<b>Une pièce pour ta voiture</b> : moteur, pneus ou blindage. Les barres montrent en rouge ce qu\'elle ajoute.', '<b>La revanche</b> : cinq adversaires, et ta pièce montée.', '<b>Le tour des modes</b> : les six familles, et quatre façons de commencer.'])}
+<p>Les consignes parlent de ce que tu as en main : boutons à l'écran, conduite à un pouce, clavier ou manette. Tu peux t'arrêter après une étape et reprendre plus tard. Rien n'y compte pour la carrière.</p>` },
   { id: 'commandes', g: 'debut', t: 'Les commandes', m: ['help', 'touches'], i: [['touches', 'Au téléphone. Chaque bouton peut être déplacé et agrandi.'], ['pouce', 'Conduite à un pouce, téléphone debout.']], h: `
 ${tab(['Action', 'Clavier', 'Téléphone', 'Manette'], [
     ['Accélérer', '{{↑}} ou {{Z}}', '▲', 'Gâchette droite'], ['Freiner, puis reculer', '{{↓}} ou {{S}}', '▼', 'Gâchette gauche'], ['Tourner', '{{←}} {{→}} ou {{Q}} {{D}}', '◀ ▶', 'Stick ou croix'], ['Tirer', '{{Espace}} ou {{Ctrl droit}}', 'Feu', 'A ou bouton haut droit'], ['Nitro, boost', '{{Maj}} ou {{N}}', 'Nitro ou Boost', 'X ou bouton haut gauche'], ['Arme spéciale', '{{X}} ou {{C}}', 'Le bouton au nom de l\'arme', 'B'],
@@ -120,6 +124,24 @@ ${dl([['Sponsors', 'Une promesse à tenir pendant quatre courses : monter sur le
 <h3>Les monstres</h3>
 <p>Un duel par série, ouvert après trois victoires dans la série, ou par le classement. La première victoire paie trois fois la prime. Les balles ne leur font rien, sauf au point faible.</p>
 ${tab(['Monstre', 'Série', 'Point faible'], [['Le Broyeur, une benne à ordures', 'Petite', 'La trémie, quand elle s\'ouvre à l\'arrière.'], ['Mille-Tonnes, un tombereau de carrière', 'Noire', 'Les deux réservoirs, un sur chaque flanc.'], ['Goliath, un porte-missiles à huit roues', 'Royale', 'Les grilles rougies, juste après chaque salve.']])}` },
+
+  { id: 'filiere', g: 'carriere', t: 'La filière', m: ['filiere'], f: [['Joueurs', '1'], ['Armes', 'non'], ['Se reprend', 'oui, entre deux courses'], ['À part', 'ni l\'argent ni la carrière armée n\'y touchent']], i: [['filiere', 'Une saison : les courses, ta semaine, et la prochaine manche.']], h: `
+<p>Une vie de pilote. Tu commences en karting, puis tu choisis ta voie, et tu peux en changer chaque hiver.</p>
+${tab(['Voie', 'Les échelons', 'Ce qui change'], [['Karting', 'Kart 125', 'quatre petites pistes, pour se faire remarquer'], ['Monoplace', 'Junior, Turbo, Formule reine', 'trois tours, des places qui se gagnent au freinage'], ['Endurance', 'Coupe GT, Mille kilomètres, Hypercar', '((endurance|pneus, essence et stands)) dès le deuxième échelon'], ['Rallye', 'Berlinette, Groupe B, Mondial', 'des ((rallye|spéciales)), seul contre la montre']])}
+<h3>Une saison</h3>
+${ol(['L\'hiver, des écuries t\'appellent. Une bonne voiture vient avec un objectif sévère, une mauvaise laisse le temps d\'apprendre. Un volant plus rapide s\'achète parfois.', 'Avant chaque course sauf la première, <b>une seule activité</b> : simulateur (trois places de mieux au départ, ou trois secondes en spéciale), ingénieurs (la voiture progresse pour toute la saison, contre de l\'argent), sponsors (un chèque) ou journalistes (ta cote monte).', 'Tu cours. La grille vient de ta voiture, ou de vraies qualifications si tu les choisis.', 'Le championnat se termine, ta cote bouge, et le téléphone sonne. Ou pas.'])}
+<h3>La cote</h3><p>De 0 à 100, c'est elle qui décide qui t'appelle. Elle compare ta place à ce que valait ta voiture : quatrième avec la pire voiture rapporte plus que deuxième avec la meilleure. Battre ton équipier aide aussi.</p>
+${note('Une course de la saison ne se recommence pas. Abandonner donne la dernière place.')}
+<p>Il y a trois titres mondiaux à prendre. Les avoir tous les trois, personne ne l'a encore fait.</p>` },
+  { id: 'gendarme', g: 'carriere', t: 'Gendarmerie', m: ['gendarme'], f: [['Joueurs', '1'], ['Grades', '8, d\'adjoint à colonel'], ['Affaires', '8, avec un coupable tiré au sort'], ['À part', 'elle a ses propres points']], i: [['gendarme', 'Le tableau de la brigade : les services, les témoins, les suspects.'], ['controle', 'Contrôle de vitesse. Garde la voiture dans l\'axe du capot une seconde.']], h: `
+<p>Tu passes du côté de la loi. Chaque affaire a six suspects et un seul coupable, et six services pour trouver lequel.</p>
+<h3>Mener l'enquête</h3>
+${ol(['Choisis un service au tableau. Chacun annonce le témoin qu\'il peut faire parler : véhicule, couleur, adresse ou traces.', 'Réussi, le témoin est précis. Raté, il se souvient surtout de ce que ce n\'était pas, ou de rien.', 'Touche les suspects que tu écartes.', 'Quand il en reste un, [[Arrêter]] lance la course-poursuite. Si ce n\'est pas la bonne personne, tu perds deux services et des points.'])}
+<h3>Les services</h3>
+${tab(['Service', 'Grade', 'Quoi faire'], [['Interception', 'adjoint', 'rattraper les fuyards : cogne, ou reste collé, jusqu\'à remplir la jauge'], ['Contrôle de vitesse', 'adjoint', 'garder une voiture dans l\'axe une seconde. Limite : 80 km/h. Se tromper coûte 4 secondes'], ['Filature', 'adjoint', 'ni trop près, ni trop loin'], ['Transport d\'urgence', 'gendarme', 'vite, sans secouer la glacière'], ['Escorte', 'maréchal des logis-chef', 'rester près du blindé et pousser dehors ceux qui l\'approchent']])}
+<h3>Le magasin</h3><p>Les services réussis et les affaires résolues donnent des <b>points de dotation</b>. Ils paient des véhicules, dont une moto et une électrique qu'on n'entend pas en filature, et du matériel : deux-tons, jumelles radar, pare-buffle, radio qui appelle un collègue, grappin, préparation moteur, hélicoptère.</p>
+<p>Plus tu montes en grade, plus les fuyards sont rapides. Le matériel sert à compenser.</p>
+${note('Quitter un service en route compte comme un service raté.')}` },
 
   { id: 'poursuite', g: 'arcade', t: 'Poursuite', m: ['pour'], f: [['Joueurs', '1'], ['Armes', 'au choix'], ['Où', 'un circuit, ou un quartier ouvert']], i: [['poursuite', 'De nuit, dans le Vieux-Port.']], h: `
 <h3>Quatre missions</h3>
