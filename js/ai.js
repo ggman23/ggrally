@@ -35,7 +35,7 @@ export function drive(race, c, dt) {
   const T = race.track, V = race.vie, LN = race.line, A = c.ai, ctl = c.ctl, n = T.n, i = c.i;
   const vf = c.vf, skill = c.skill ?? 0.9;
   A.think -= dt; A.fireT -= dt;
-  const P = race.player;
+  const P = race.meneur || race.player;
 
   if (A.think <= 0) {
     A.think = 0.14 + race.R() * 0.12;
@@ -146,7 +146,7 @@ export function drive(race, c, dt) {
 
 // Démolition : chacun choisit une proie, fonce dessus, recule, recommence ; les plus abîmés fuient.
 export function hunt(race, c, dt) {
-  const T = race.track, A = c.ai, ctl = c.ctl, me = race.player; A.think -= dt; A.fireT -= dt;
+  const T = race.track, A = c.ai, ctl = c.ctl, me = race.humains.length > 1 ? race.humains.reduce((a, b) => (b.dead ? a : !a || a.dead || Math.hypot(b.x - c.x, b.y - c.y) < Math.hypot(a.x - c.x, a.y - c.y) ? b : a)) : race.player; A.think -= dt; A.fireT -= dt;
   if (A.think <= 0) {
     A.think = 0.35 + race.R() * 0.5; const weak = c.hp / c.hpMax, prudent = weak < 0.3 && c.aggr < 0.85 && race.time < 150 && race.cars.filter((o) => !o.dead).length > 2; let best = null, bs = 1e9;
     for (const o of race.cars) { if (o === c || o.dead || o.out || o.npc === 'trafic' || race.friends(o, c)) continue; const d = Math.hypot(o.x - c.x, o.y - c.y), s = d * (0.8 + 0.5 * race.R()) - (1 - o.hp / o.hpMax) * 22 + (o === A.prey ? -9 : 0) + (o === me ? (1 - race.heat) * 16 : 0); if (s < bs) { bs = s; best = o; } }

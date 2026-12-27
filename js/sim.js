@@ -60,7 +60,7 @@ export class Race {
     this.rubber = opts.rubber ?? 1; this.g = 32; this.triche = null;
     this.assist = opts.assist ?? 0; this.heat = opts.heat ?? 1; // acharnement sur le joueur
     this.cars = entrants.map((e, i) => this.makeCar(e, i));
-    this.player = this.cars.find((c) => c.isPlayer) || null;
+    this.player = this.cars.find((c) => c.isPlayer) || null; this.humains = this.cars.filter((c) => c.isPlayer); // plusieurs au même endroit : tous sont des joueurs, le premier sert de repère
     this.racers = this.cars.filter((c) => !c.npc); this.order = this.racers.slice();
     this.tmp = { x: 0, y: 0 };
     this.lastBeep = 99;
@@ -439,7 +439,7 @@ export class Race {
       if (this.derby || this.jeu) return b.kills - a.kills || b.hp - a.hp;
       return b.prog - a.prog;
     });
-    this.order.forEach((c, i) => { c.pos = i + 1; });
+    this.order.forEach((c, i) => { c.pos = i + 1; }); if (this.humains.length > 1) this.meneur = this.order.find((c) => c.isPlayer && !c.dead && !c.out) || null;
     const alive = this.racers.filter((c) => !c.dead && !c.finished);
     if (!this.koDone && !this.jeu && this.racers.length > 1 && alive.length === 1 && !this.finishedCount) {
       this.koDone = true; this.emit('lastman', { car: alive[0] }); this.finish(alive[0]);

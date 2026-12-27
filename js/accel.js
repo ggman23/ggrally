@@ -35,7 +35,7 @@ const TIRAGE = { quart: 'Quart de finale', demi: 'Demi-finale', finale: 'Finale'
 export class Accel {
   // o : { dist, but: 'coupe' | 'essai' | 'deux', auto, names, force }
   constructor(R, o) {
-    this.R = R; const r = (this.r = R.r); this.o = o; this.dist = o.dist || 300; this.P = r.player; this.but = o.but || 'coupe'; this.rng = rng(r.seed0 || 5); r.soft = true; r.manuel = true; this.manche = 0; this.J = r.cars.map((c, i) => ({ c, m: new Moteur(c, { auto: c.isPlayer ? o.auto : false }), hum: c.isPlayer || (this.but === 'deux' && i === 1), i })); this.moi = this.J.find((j) => j.c.isPlayer); this.res = []; for (const j of this.J) { j.c.mot = j.m; j.c.guide = (q, c, dt) => this.pousser(j, dt); j.y = j.c.isPlayer ? COULOIR : -COULOIR; } this.elimines = this.J.filter((j) => !j.hum); this.manches();
+    this.R = R; const r = (this.r = R.r); this.o = o; this.dist = o.dist || 300; this.P = r.player; this.but = o.but || 'coupe'; this.rng = rng(r.seed0 || 5); r.soft = true; r.manuel = true; this.manche = 0; this.J = r.cars.map((c, i) => ({ c, m: new Moteur(c, { auto: c.isPlayer ? o.auto : false }), hum: c.isPlayer || (this.but === 'deux' && i === 1), i })); this.moi = this.J.find((j) => j.c.isPlayer); this.res = []; for (const j of this.J) { j.c.mot = j.m; j.c.guide = (q, c, dt) => this.pousser(j, dt); j.y = (this.but === 'deux' ? !j.i : j.c.isPlayer) ? COULOIR : -COULOIR; } this.elimines = this.J.filter((j) => !j.hum); this.manches();
   }
   manches() { const n = this.elimines.length; this.lui = this.but === 'essai' ? null : this.J.find((j) => j !== this.moi && (this.but === 'deux' || j === this.elimines[this.manche])); for (const j of this.J) { j.c.out = j !== this.moi && j !== this.lui; } this.tour = this.but === 'coupe' ? ['quart', 'demi', 'finale'][Math.max(0, 3 - n + this.manche)] : null; this.placer(); }
   get deux() { return [this.moi, this.lui].filter(Boolean); }
@@ -74,6 +74,6 @@ export class Accel {
   bilan2() { const a = this.moi; this.gagne = false; this.res.push({ tour: null, contre: null, t: null, faute: true, gagne: false, parfaits: 0, passages: 0 }); this.st = 'bilan'; this.t = 0; }
   hud() { const b = this.lui, d = b && this.st === 'course' ? this.moi.m.s - b.m.s : null; return [{ t: this.st === 'chauffe' ? 'Chauffe tes pneus' : this.st === 'place' ? 'En place' : this.st === 'feux' ? 'Attention au feu' : this.st === 'course' ? `${this.t.toFixed(1).replace('.', ',')} s` : this.st === 'faux' ? 'Faux départ' : this.gagne ? 'Gagné' : 'Perdu', sub: [TIRAGE[this.tour], b && (d === null ? `contre ${b.c.name}` : `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(0)} m`)].filter(Boolean).join(', '), big: true }]; }
   // tout ce qu'affiche le compte-tours
-  cadran() { const m = this.moi.m; return { st: this.st, rpm: m.rpm, g: m.parti ? m.g + 1 : 0, N: m.N, temp: m.temp, nitro: m.nitro / NITRO, feu: this.feu, q: m.dernier, p: m.s / this.dist, v: m.v, auto: m.auto, lance: !m.parti }; }
+  cadran(j = this.moi) { const m = j.m; return { st: this.st, rpm: m.rpm, g: m.parti ? m.g + 1 : 0, N: m.N, temp: m.temp, nitro: m.nitro / NITRO, feu: this.feu, q: m.dernier, p: m.s / this.dist, v: m.v, auto: m.auto, lance: !m.parti }; }
 }
 export const TIRAGES = TIRAGE;
