@@ -58,6 +58,18 @@ export const ARCADE = {
     opts: { tours: ['Tours', N(3, 4, 6)], n: ['Meute', N(5, 7, 9)] }, def: { tours: 4, n: 7 },
     garde: 'Le bouton des mines sert ton pouvoir : fûts, rochers ou missiles. Ton point faible, c\'est l\'arrière.',
   },
+  descente: {
+    nom: 'Descente en caisse à savon', court: 'Descente', go: 'Lâcher les cales', cats: ['cote'], place: 'c-vignes', car: 'cagette', cars: 'caisse', cam: true,
+    intro: 'Nos montagnes, à l\'envers, et sans moteur. Couché, tu files ; assis, tu tournes. Tout le métier est de savoir quand se relever.',
+    opts: { n: ['Adversaires', N(3, 5, 7)], pied: ['Coups de pied par terre', OUI] }, def: { n: 5, pied: true },
+    garde: 'L\'accélérateur te couche dans la caisse. Lâche-le un peu avant l\'épingle.',
+  },
+  avalanche: {
+    nom: 'L\'avalanche', court: 'Avalanche', go: 'Sauter dans la pente', cats: ['cote'], place: 'c-fourches', car: 'motoneige', cam: true,
+    intro: 'La même montagne sous la neige, et la moitié de la pente qui se décroche derrière toi. Elle va presque aussi vite que ton engin. Presque.',
+    opts: { n: ['Autres skieurs du dimanche', [[0, 'Personne'], [3, '3'], [5, '5']]] }, def: { n: 3 },
+    garde: 'Une erreur se rattrape, deux non. Et regarde ce qui roule en travers de la route.',
+  },
   trois: {
     nom: 'Les trois monstres', court: 'Trois monstres', go: 'Affronter le premier', cats: null, place: 'port', car: 'mistral', cars: 'ferraille', cam: true,
     intro: 'Le Broyeur, Mille-Tonnes et Goliath, l\'un après l\'autre, avec une seule voiture. Entre deux, personne ne redresse ta tôle.',

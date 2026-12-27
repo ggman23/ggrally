@@ -4,7 +4,7 @@ import { rng, clamp } from '../util.js';
 import { CARS, carStats } from './cars.js';
 
 // calage sur les vrais temps au tour : [accélération, adhérence, freins]
-const CAL = { f1: [0.45, 0.45, 0.65], endu: [0.42, 0.42, 0.6], gt: [0.42, 0.42, 0.6], route: [0.42, 0.4, 0.54], camion: [0.42, 0.42, 0.54], rallye: [0.46, 0.4, 0.58], raid: [0.46, 0.42, 0.58], insolite: [0.42, 0.42, 0.54], epoque: [0.42, 0.42, 0.54], kart: [0.42, 0.42, 0.54] };
+const CAL = { f1: [0.45, 0.45, 0.65], endu: [0.42, 0.42, 0.6], gt: [0.42, 0.42, 0.6], route: [0.42, 0.4, 0.54], camion: [0.42, 0.42, 0.54], rallye: [0.46, 0.4, 0.58], raid: [0.46, 0.42, 0.58], insolite: [0.42, 0.42, 0.54], epoque: [0.42, 0.42, 0.54], kart: [0.42, 0.42, 0.54], drole: [0.42, 0.42, 0.54], caisse: [1, 0.42, 0.54] };
 const V = (id, cls, body, name, maker, kmh, acc, grip, brk, df, mass, len, wid, off, blurb, x = {}) => ({ id, cls, body, name, maker, vmax: kmh / 6, acc: acc * CAL[cls][0], grip: grip * CAL[cls][1], brk: brk * CAL[cls][2], df, mass, len, wid, off, blurb, kmh: 6, hp: 100, price: 9000, race: true, ...x });
 export const RACERS = [
   V('mono', 'f1', 'formula', 'Monoplace 26', 'Hybride, ailerons actifs', 342, 35, 44, 66, 0.8, 0.9, 5.4, 2.05, 0, 'Plus elle va vite, plus elle colle. Le contraire de la raison.'),
@@ -18,6 +18,7 @@ export const RACERS = [
   V('clea', 'route', 'city', 'Cléa', 'Citadine cinq portes', 186, 14, 30, 33, 0, 0.9, 4.0, 1.9, 0.1, 'La petite française que tout le monde a conduite un jour.'),
   V('sept', 'route', 'suv', 'Sept-Mille', 'Familiale sept places', 204, 14.5, 28, 32, 0, 1.4, 4.7, 2.05, 0.25, 'Trois rangées de sièges, un coffre plein, et le chrono.'),
   V('route8', 'route', 'sedan', 'Grande Routière', 'Berline', 228, 17, 31, 36, 0, 1.2, 4.7, 2.0, 0.05, 'Confort, autoroute, et une surprise sous le pied droit.'),
+  V('electrique', 'route', 'elec', 'Silence', 'Berline électrique', 262, 27, 32, 39, 0, 1.9, 4.9, 2.05, 0.05, 'Zéro à cent le temps de lire cette phrase. Aucun bruit pour te prévenir.', { recent: true }),
   V('rs', 'route', 'rally', 'Compacte RS', 'Sportive de poche', 262, 22, 35, 42, 0.08, 1, 4.3, 2.0, 0.2, 'Une voiture normale le lundi, plus du tout le dimanche.'),
   V('deuche', 'route', 'deuche', 'Deux-Pattes', 'Populaire des champs', 118, 8.5, 24, 26, 0, 0.6, 3.8, 1.75, 0.6, 'Vingt-neuf chevaux. Penche beaucoup, tombe rarement.'),
   V('fourgon', 'route', 'van', 'Fourgon', 'Livraison express', 168, 11, 25, 29, 0, 1.7, 5.0, 2.1, 0.1, 'Le colis arrivera. Dans quel état, c\'est une autre question.'),
@@ -44,7 +45,25 @@ export const RACERS = [
   V('superkart', 'kart', 'superkart', 'Superkart 250', 'Carénage et aileron', 206, 26, 41, 46, 0.12, 0.55, 3.0, 1.8, 0, 'Un kart qui a lu les livres de la Formule 1.'),
   V('kartloc', 'kart', 'kartloc', 'Kart de location', 'Numéro 14', 160, 23, 42, 44, 0, 0.75, 2.8, 1.85, 0.2, 'Des pare-chocs tout autour, un volant qui tire à gauche, et un moteur qui en a vu.'),
   V('baignoire', 'kart', 'baignoire', 'La Baignoire', 'Fonte émaillée', 170, 21, 43, 42, 0, 0.95, 2.9, 1.7, 0.25, 'Pieds griffus d\'origine. L\'eau chaude est en option.'),
+  V('aeroglisseur', 'drole', 'aeroglisseur', 'Aéroglisseur', 'Zéro roue, une jupe', 158, 15, 20, 17, 0, 1.6, 5.2, 2.7, 1, 'Route, sable, neige ou boue : il ne voit pas la différence. Les virages non plus.', { sols: 'coussin', recent: true }),
+  V('motoneige', 'drole', 'motoneige', 'Motoneige', 'Deux skis, une chenille', 172, 25, 31, 32, 0, 0.5, 3.1, 1.3, 1, 'Chez elle dans la poudreuse. Sur le goudron, elle fait des étincelles et des regrets.', { sols: 'ski', recent: true }),
+  V('dameuse', 'drole', 'dameuse', 'Dameuse', 'Six mètres de chenilles', 86, 14, 31, 34, 0, 4.6, 6.4, 3.5, 1, 'Elle monte, elle descend, elle écrase. La nuit, d\'habitude.', { sols: 'chenille', recent: true }),
+  V('quad', 'drole', 'quad', 'Quad 700', 'Quatre pneus ballon', 142, 21, 32, 34, 0, 0.55, 2.3, 1.4, 0.9, 'Interdit sur la plage, dans la forêt, sur la route et au bord du lac. Il y va quand même.', { recent: true }),
+  V('agricole', 'drole', 'agricole', 'Tracteur des champs', 'Relevage et gyrophare', 94, 13, 27, 28, 0, 3.8, 4.5, 2.4, 0.95, 'Trois kilomètres de bouchon derrière lui, et la conscience tranquille.', { recent: true }),
+  V('tuktuk', 'drole', 'tuktuk', 'Tuk-tuk', 'Trois roues et des franges', 106, 11, 24, 26, 0, 0.8, 3.2, 1.6, 0.35, 'Le prix se négocie avant de monter. La trajectoire aussi.', { recent: true }),
+  V('golfette', 'drole', 'golfette', 'Voiturette de golf', 'Dix-huit trous', 88, 11.5, 28, 28, 0, 0.6, 2.8, 1.45, 0.45, 'Handicap : quarante-deux. Et encore, dans les descentes.', { recent: true }),
+  V('fenwick', 'drole', 'fenwick', 'Chariot élévateur', 'Cariste de compétition', 76, 13, 33, 34, 0, 3.4, 3.7, 1.6, 0.05, 'Il tourne par l\'arrière, freine sec, et la caisse devant toi est fragile.', { recent: true }),
+  V('tondeuse', 'drole', 'tondeuse', 'Tondeuse de course', 'Lames retirées', 80, 11, 28, 27, 0, 0.5, 2.5, 1.4, 0.6, 'Les voisins ne se plaignent plus du bruit. Ils parient.', { recent: true }),
   V('ailerons', 'epoque', 'fins', 'Grand Tourisme 59', 'Cabriolet deux tons', 188, 15, 24, 24, 0, 1.8, 5.6, 2.15, 0, 'Deux tonnes de chrome et des ailerons qui ne servent à rien.'),
+];
+// Caisses à savon : aucun moteur. caisse : [frottement, traînée assis, traînée couché, poussée au pied]. Elles ne servent qu'à la descente.
+const K = (id, name, maker, acc, grip, brk, mass, len, wid, caisse, blurb) => V(id, 'caisse', id, name, maker, 132, acc, grip, brk, 0, mass, len, wid, 0.35, blurb, { caisse, kmh: 4, price: 0 });
+export const CAISSES = [
+  K('cagette', 'La Cagette', 'Planches et landau', 9, 47, 34, 0.45, 2.5, 1.5, [0.26, 0.0055, 0.0035, 1.1], 'Six planches, une ficelle, quatre roues de landau. Le prototype est aussi le modèle de série.'),
+  K('cigare', 'Le Cigare', 'Profil en goutte d\'eau', 7.5, 40, 30, 0.4, 3.0, 1.3, [0.24, 0.0040, 0.0027, 0.9], 'Dessiné en soufflerie, dans la salle de bains. Rien ne va plus vite tout droit. Reste à tourner.'),
+  K('canape', 'Le Canapé', 'Trois places, une lampe', 6.5, 44, 31, 0.95, 2.4, 1.7, [0.2, 0.0053, 0.0036, 0.8], 'Lourd, donc rapide en bas. La télécommande est coincée dans les coussins.'),
+  K('tonneau', 'Le Tonneau', 'Chêne, vingt ans de cave', 8, 50, 33, 0.6, 2.4, 1.45, [0.27, 0.0052, 0.0036, 1], 'Le centre de gravité est bas. Celui du pilote aussi, depuis la dégustation.'),
+  K('lit', 'Le Lit à roulettes', 'Bonnet fourni', 10.5, 48, 38, 0.55, 2.5, 1.55, [0.28, 0.0059, 0.0033, 1.35], 'Personne ne se couche aussi bien. Il s\'agit de se réveiller au bon moment.'),
 ];
 // Les voitures de la Ferraille, désarmées, roulent aussi en course pure.
 export const FERRAILLE = CARS.map((c) => ({ ...c, cls: 'ferraille', kmh: 4.6, off: 0.3, brk: 46, df: 0, race: true, plain: c }));
@@ -53,13 +72,20 @@ export const ALL = [...RACERS, ...FERRAILLE];
 const GARAGE = new Map();
 export const setGarage = (L) => { GARAGE.clear(); for (const c of L) GARAGE.set(c.id, c); };
 export const garageCars = () => [...GARAGE.values()].filter((c) => c.pieces || c.carriere);
-export const racerById = (id) => GARAGE.get(id) || ALL.find((c) => c.id === id);
+export const racerById = (id) => GARAGE.get(id) || ALL.find((c) => c.id === id) || CAISSES.find((c) => c.id === id);
+// Ce que valent les sols pour un engin sans roues : [vitesse, tenue] par revêtement, à la place du réglage commun.
+const S = (route, terre, sable, neige, glace, boue, herbe) => { const q = ([v, g]) => ({ v, g }), R = q(route), T = q(terre), A = q(sable), N = q(neige), G = q(glace), B = q(boue), H = q(herbe); return [R, R, T, G, H, H, R, R, T, A, N, G, B, A, N]; };
+export const SOLS = {
+  coussin: S([1, 1], [1, 0.97], [0.98, 0.97], [1, 0.94], [1, 0.86], [0.97, 0.94], [0.94, 0.92]),
+  ski: S([0.66, 0.62], [0.8, 0.7], [0.78, 0.68], [1.08, 1], [1.04, 0.72], [0.8, 0.66], [0.8, 0.72]),
+  chenille: S([0.92, 0.86], [1, 0.96], [0.98, 0.94], [1.05, 1.02], [1, 0.8], [0.98, 0.92], [0.98, 0.92]),
+};
 // Effet des pièces montées sur les qualités d'origine.
 const regler = (s, k) => (k ? { ...s, vmax: s.vmax * k.v, acc: s.acc * k.a, grip: s.grip * k.g, brk: (s.brk || 46) * k.b, df: (s.df || 0) + k.df, hp: s.hp * k.hp, mass: s.mass * k.mass, off: k.off, nit: k.nit } : s);
 export const CLASSES = {
   f1: { name: 'Monoplaces', cat: ['f1', 'legende'] }, endu: { name: 'Endurance', cat: ['legende', 'f1'] }, gt: { name: 'GT', cat: ['legende', 'f1'] }, route: { name: 'De la rue', cat: ['f1', 'legende', 'rallye'] },
   camion: { name: 'Camions', cat: ['f1', 'legende'] }, rallye: { name: 'Rallye', cat: ['rallye'] }, raid: { name: 'Rallye-raid', cat: ['raid', 'rallye'] }, ferraille: { name: 'Ferraille', cat: ['ferraille', 'f1', 'legende'] },
-  insolite: { name: 'Insolites', cat: [] }, epoque: { name: 'D\'époque', cat: [] }, kart: { name: 'Karts', cat: ['kart'] },
+  insolite: { name: 'Insolites', cat: [] }, drole: { name: 'Drôles d\'engins', cat: [] }, epoque: { name: 'D\'époque', cat: [] }, kart: { name: 'Karts', cat: ['kart'] },
 };
 
 export const TUNE = {
@@ -79,7 +105,7 @@ function origine(car, up, big) {
   const e = up.engine || 0, t = up.tires || 0, b = up.brakes || 0, a = up.boost || 0;
   // les petits circuits sont à l'échelle du jeu d'origine : tout y est deux fois plus vif
   const m = big ? 1 : 2, q = big ? 1 : 1.55;
-  return { vmax: car.vmax * (1 + 0.014 * e), acc: car.acc * (1 + 0.04 * e) * m, grip: car.grip * (1 + 0.024 * t) * m, brk: car.brk * (1 + 0.05 * b) * q, df: car.df + (car.df ? 0.035 : 0.015) * a, mass: car.mass, hp: 100, gun: 0, gunDmg: 0, gunRate: 1, off: car.off };
+  return { vmax: car.vmax * (1 + 0.014 * e), acc: car.acc * (1 + 0.04 * e) * m, grip: car.grip * (1 + 0.024 * t) * m, brk: car.brk * (1 + 0.05 * b) * q, df: car.df + (car.df ? 0.035 : 0.015) * a, mass: car.mass, hp: 100, gun: 0, gunDmg: 0, gunRate: 1, off: car.off, sols: SOLS[car.sols], caisse: car.caisse };
 }
 
 // Même véhicule, mais avec de la tôle à perdre et parfois une mitrailleuse : combat, poursuite, règles.

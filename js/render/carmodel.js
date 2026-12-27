@@ -7,6 +7,7 @@ import { Mesher, mat, boxGeo, cylGeo } from './geom.js';
 import { lit } from './lit.js';
 import { buildFormula } from './formula.js';
 import { ODD, oddTrim, isBike, buildOdd } from './odd.js';
+import { ZONES_E } from './engins.js';
 import { PLUS, motifPlus, autocollants, neon } from './deco.js';
 import { MOTEURS } from '../data/pieces.js';
 
@@ -226,7 +227,7 @@ function decorer(G, car, o, { geos, zones, sill }) {
   if (l.neon) { n = neon(l.neon, L, W, sill); G.add(n); }
   u.dispose = () => { a?.userData.fin(); n?.userData.fin(); fin(); }; return G;
 }
-const nue = (G, car, o) => { const geos = []; if (o.look?.st?.length) G.userData.body.traverse((m) => m.isMesh && m.geometry.attributes.uv && m.material.isMeshStandardMaterial && m.material.map && geos.push(m.geometry)); return decorer(G, car, o, { geos, zones: ZONES_NUES[car.body.startsWith('formula') ? 'formula' : car.body], sill: car.body === 'torpedo' ? 0.42 : 0.2 }); };
+const nue = (G, car, o) => { const geos = []; if (o.look?.st?.length) G.userData.body.traverse((m) => m.isMesh && m.geometry.attributes.uv && m.material.isMeshStandardMaterial && m.material.map && geos.push(m.geometry)); return decorer(G, car, o, { geos, zones: ZONES_NUES[car.body.startsWith('formula') ? 'formula' : car.body] || ZONES_E[car.body], sill: car.body === 'torpedo' ? 0.42 : 0.2 }); };
 export function buildCar(car, o = {}) {
   if (car.body.startsWith('formula')) return nue(buildFormula(car, o), car, o); if (isBike(car.body)) return nue(buildOdd(car, o), car, o);
   if (car.body === 'police') o = { ...o, color: '#f1f2f4', color2: '#17202e', pattern: 'patrouille' }; if (car.body === 'blinde') o = { ...o, color: '#2b3038', color2: '#f1f2f4', pattern: 'patrouille' };
@@ -246,7 +247,7 @@ export function buildCar(car, o = {}) {
   for (const a of B.ax) { const top = Math.min(B.wr * 1.9, sh.sh(a) - 0.12), h = top - B.sill; if (h > 0) T.box(B.wr * 2.2, h, W * Math.min(0.7, B.waist * 0.8), '#0b0b0c', X(a), B.sill + h / 2, 0); }
   if (road) { T.box(0.14, 0.08, W * 0.6, dark, L / 2 - 0.03, B.sill + 0.1, 0); T.box(0.14, 0.1, W * 0.66, dark, -L / 2 + 0.02, B.sill + 0.14, 0); } else { T.box(0.16, 0.17, W * 0.8, dark, L / 2 + 0.01, B.sill + 0.14, 0); T.box(0.16, 0.17, W * 0.82, dark, -L / 2 - 0.01, B.sill + 0.16, 0); }
   for (const s of [-1, 1]) { T.box(L * 0.42, 0.09, 0.12, dark, 0, B.sill + 0.03, s * H * B.waist * 0.95); const mz = H * Math.min(0.95, B.cab.wb + 0.1), my = sh.sh(B.cab.b[1]) + 0.18, mx = X(B.cab.b[1] - 0.07); if (B.open || B.waist < 0.62 || B.pil === 0) continue; T.box(0.13, 0.11, 0.2, col, mx, my, s * mz); T.box(0.05, 0.04, 0.2, dark, mx, my - 0.05, s * (mz - 0.12), s * 0.5); }
-  const ex = B.bed ? 0.5 : 0.36; for (const s of [-1, 1]) if (s > 0 || car.price > 3000) T.cyl(0.07, 0.08, 0.34, '#a7a9ad', -L / 2 - 0.08, B.sill + 0.06, s * H * ex, 0, 0, Math.PI / 2, 10);
+  const ex = B.bed ? 0.5 : 0.36; for (const s of [-1, 1]) if (!B.muet && (s > 0 || car.price > 3000)) T.cyl(0.07, 0.08, 0.34, '#a7a9ad', -L / 2 - 0.08, B.sill + 0.06, s * H * ex, 0, 0, Math.PI / 2, 10);
   const wg0 = (x, y, z, r = B.wr * 0.94, w = B.ww * 0.8, rx = 0) => { T.cyl(r, r, w, '#17171a', x, y, z, rx, 0, 0, 18); T.cyl(r * 0.55, r * 0.55, w * 1.04, '#b9bcc2', x, y, z, rx, 0, 0, 12); };
   if (B.clad) for (const s of [-1, 1]) { T.box(L * 0.94, 0.16, 0.08, '#26272a', 0, B.sill + 0.08, s * H * 0.985); T.box((B.cab.r[1] - B.cab.r[0]) * L * 0.86, 0.05, 0.06, '#aeb2b7', X((B.cab.r[0] + B.cab.r[1]) / 2), B.cab.h + 0.01, s * H * B.cab.wr * 0.86); }
   if (B.round) for (const s of [-1, 1]) T.cyl(0.15, 0.17, 0.12, '#fff6df', X(0.955), sh.sh(0.95) + 0.03, s * H * 0.72, 0, 0, Math.PI / 2 - 0.5, 14);

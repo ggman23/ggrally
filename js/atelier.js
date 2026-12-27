@@ -7,7 +7,7 @@ import { ALL, FERRAILLE, racerById, raceStats, fightStats, kmhDe, setGarage } fr
 import { effets, cleanVie } from './carnet.js';
 
 export const PLACES_GARAGE = 12, PLACES_STOCK = 40;
-const SANS_AILE = ['formula', 'formula80', 'moto', 'sidecar', 'torpedo', 'gp12', 'gp36'], pc = (v) => Math.round(v / 10) * 10, N = (v, d) => (Number.isFinite(v) ? v : d);
+const SANS_AILE = ['formula', 'formula80', 'moto', 'sidecar', 'torpedo', 'gp12', 'gp36', 'aeroglisseur', 'motoneige', 'dameuse', 'quad', 'agricole', 'tuktuk', 'golfette', 'fenwick', 'tondeuse'], pc = (v) => Math.round(v / 10) * 10, N = (v, d) => (Number.isFinite(v) ? v : d);
 const base = (m) => ALL.find((c) => c.id === m);
 // les karts se louent au karting : ils ne s'achètent pas, et n'ont ni pièces ni atelier
 export const EN_VENTE = ALL.filter((c) => c.cls !== 'kart');
@@ -94,21 +94,24 @@ export const VENDEURS = {
 };
 export const jourDe = (d = new Date()) => Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5), semaineDe = (j) => Math.floor((j + 3) / 7);
 const LOTS = [['deuche', 'clea', 'puce', 'fourgon', 'remorque', 'glaces', 'torpedo', 'traction', 'sept'], ['route8', 'mistral', 'taureau', 'moto', 'sidecar', 'bus', 'moisson', 'ailerons', 'rs', 'patrouille', 'berlinette', 'pompier'], ['baronne', 'buggy', 'raid4', 'craid', 'tracteur', 'orage', 'junior', 'wrc', 'groupeb', 'gtv8', 'gtita', 'gt9'], ['bolide36', 'leviathan', 'groupec', 'hyper', 'turbo86', 'mono']];
+// les engins de la 5.3 n'arrivent dans les annonces qu'à partir du 4 janvier 2027 : celles d'avant ne bougent pas
+const NEUFS = [['golfette', 'tuktuk', 'tondeuse'], ['quad', 'agricole', 'fenwick', 'motoneige'], ['aeroglisseur', 'dameuse', 'electrique'], []], LUNDI = semaineDe(20457 + 365), LOTS2 = LOTS.map((L, i) => [...L, ...NEUFS[i]]), INEDITS = new Set(NEUFS.flat().filter((k) => k !== 'tondeuse'));
+const lots = (w) => (w >= LUNDI ? LOTS2 : LOTS), moteursDe = (w) => Object.keys(MOTEURS).filter((k) => w >= LUNDI || !INEDITS.has(k));
 const robe = (R) => ({ c1: R.pick(TEINTES), c2: R.pick(['#f3efe6', '#17181a', ...TEINTES]), pat: R() < 0.45 ? 'uni' : R.pick(Object.keys(MOTIFS)), num: R.int(1, 98), jante: R() < 0.7 ? '' : R.pick(Object.keys(JANTES)) });
-function annonce(id, R, lot) {
-  const m = R.pick(LOTS[lot]), vk = R.pick(Object.keys(VENDEURS)), V = VENDEURS[vk], c = neuve(m, robe(R)), age = R.range(0.25, 0.95), q = () => clamp(age + R.range(-0.18, 0.18), 0.12, 0.98); c.id = 'g-' + id; c.t = 0; c.tole = q();
+function annonce(id, R, lot, w) {
+  const m = R.pick(lots(w)[lot]), vk = R.pick(Object.keys(VENDEURS)), V = VENDEURS[vk], c = neuve(m, robe(R)), age = R.range(0.25, 0.95), q = () => clamp(age + R.range(-0.18, 0.18), 0.12, 0.98); c.id = 'g-' + id; c.t = 0; c.tole = q();
   for (const s of Object.keys(c.p)) c.p[s][1] = prixPiece(s, c.p[s][0]) ? q() : 1;
-  const greffe = R() < 0.34; if (greffe) { const L = Object.keys(MOTEURS).filter((k) => k !== m && k !== 'reacteur' && prixPiece('moteur', k) < PRIX[m] * 1.3 + 3000); c.p.moteur[0] = R.pick(L); if (R() < 0.5) c.p.roues[0] = R.pick(Object.keys(RAYON.roues)); if (c.p.aile && R() < 0.4) c.p.aile[0] = R.pick(['becquet', 'aileron']); }
+  const greffe = R() < 0.34; if (greffe) { const L = moteursDe(w).filter((k) => k !== m && k !== 'reacteur' && prixPiece('moteur', k) < PRIX[m] * 1.3 + 3000); c.p.moteur[0] = R.pick(L); if (R() < 0.5) c.p.roues[0] = R.pick(Object.keys(RAYON.roues)); if (c.p.aile && R() < 0.4) c.p.aile[0] = R.pick(['becquet', 'aileron']); }
   // l'annonce peut mentir : l'état annoncé n'est pas toujours l'état réel
   const dit = { tole: c.tole, ...Object.fromEntries(Object.entries(c.p).map(([s, e]) => [s, e[1]])) }, vices = []; if (R() < V.vice) { const s = R.pick(['moteur', 'moteur', 'freins', 'roues']), faux = clamp(dit[s] + R.range(0.1, 0.3), 0.7, 0.96); c.p[s][1] = R.range(0.08, 0.3); dit[s] = faux; vices.push(s); }
   const vu = { ...c, p: Object.fromEntries(Object.entries(c.p).map(([s, e]) => [s, [e[0], dit[s]]])) };
   return { id, v: vk, car: c, dit, vices, greffe, prix: Math.max(300, pc(cote(vu) * R.range(...V.m))), mot: R.pick(V.dit) };
 }
-export function epave(id, R, lot) { const c = neuve(R.pick(LOTS[lot]), robe(R)); c.id = 'g-' + id; c.t = 0; c.tole = R.range(0.06, 0.3); for (const s of Object.keys(c.p)) if (prixPiece(s, c.p[s][0])) c.p[s][1] = R.range(0.08, 0.55); if (R() < 0.55) c.p.moteur = null; if (R() < 0.4) c.p.roues = null; return { id, v: 'casse', car: c, dit: null, vices: [], prix: Math.max(200, pc(cote(c) * R.range(0.76, 0.94))), mot: R.pick(['Elle a dormi dans un étang. Trois étés.', 'Le compteur est faux, le reste aussi.', 'Une poule y a élu domicile. Elle part avec.', 'Il manque des choses. On ne sait plus lesquelles.', 'Roulait encore au siècle dernier.']) }; }
+export function epave(id, R, lot, w = 0) { const c = neuve(R.pick(lots(w)[lot]), robe(R)); c.id = 'g-' + id; c.t = 0; c.tole = R.range(0.06, 0.3); for (const s of Object.keys(c.p)) if (prixPiece(s, c.p[s][0])) c.p[s][1] = R.range(0.08, 0.55); if (R() < 0.55) c.p.moteur = null; if (R() < 0.4) c.p.roues = null; return { id, v: 'casse', car: c, dit: null, vices: [], prix: Math.max(200, pc(cote(c) * R.range(0.76, 0.94))), mot: R.pick(['Elle a dormi dans un étang. Trois étés.', 'Le compteur est faux, le reste aussi.', 'Une poule y a élu domicile. Elle part avec.', 'Il manque des choses. On ne sait plus lesquelles.', 'Roulait encore au siècle dernier.']) }; }
 const memo = new Map(), garder = (k, f) => { if (!memo.has(k)) { if (memo.size > 24) memo.clear(); memo.set(k, f()); } return memo.get(k); };
 // Six annonces par semaine, plus l'arrivage du jour. Chez le ferrailleur : trois épaves et dix pièces.
-export const annonces = (j = jourDe()) => { const w = semaineDe(j); return [garder('j' + j, () => { const R = rng(hashStr('arrivage/' + j)); return { ...annonce('j' + j, R, R.pick([0, 1, 1, 2, 2, 3])), jour: true }; }), ...garder('w' + w, () => [0, 0, 1, 1, 2, 3].map((lot, i) => annonce(`w${w}-${i}`, rng(hashStr(`occasion/${w}/${i}`)), lot)))]; };
-export const casse = (j = jourDe()) => { const w = semaineDe(j); return garder('c' + w, () => { const R = rng(hashStr('casse/' + w)), E = [0, 1, 2].map((lot, i) => epave(`e${w}-${i}`, rng(hashStr(`epave/${w}/${i}`)), lot)), Q = Array.from({ length: 10 }, (_, i) => { const s = i < 5 ? 'moteur' : R.pick(['roues', 'roues', 'freins', 'aile', 'blinde', 'nitro']), L = s === 'moteur' ? (i === 4 ? CURIEUX : Object.keys(MOTEURS)) : Object.keys(RAYON[s]).filter((k) => RAYON[s][k].prix > 250), k = R.pick(L), u = R.range(0.2, 0.9); return { id: `q${w}-${i}`, s, k, u, prix: Math.max(60, pc(valPiece(s, [k, u]) * 1.25)) }; }); return { E, Q }; }); };
+export const annonces = (j = jourDe()) => { const w = semaineDe(j); return [garder('j' + j, () => { const R = rng(hashStr('arrivage/' + j)); return { ...annonce('j' + j, R, R.pick([0, 1, 1, 2, 2, 3]), w), jour: true }; }), ...garder('w' + w, () => [0, 0, 1, 1, 2, 3].map((lot, i) => annonce(`w${w}-${i}`, rng(hashStr(`occasion/${w}/${i}`)), lot, w)))]; };
+export const casse = (j = jourDe()) => { const w = semaineDe(j); return garder('c' + w, () => { const R = rng(hashStr('casse/' + w)), E = [0, 1, 2].map((lot, i) => epave(`e${w}-${i}`, rng(hashStr(`epave/${w}/${i}`)), lot, w)), Q = Array.from({ length: 10 }, (_, i) => { const s = i < 5 ? 'moteur' : R.pick(['roues', 'roues', 'freins', 'aile', 'blinde', 'nitro']), L = s === 'moteur' ? (i === 4 ? CURIEUX : moteursDe(w)) : Object.keys(RAYON[s]).filter((k) => RAYON[s][k].prix > 250), k = R.pick(L), u = R.range(0.2, 0.9); return { id: `q${w}-${i}`, s, k, u, prix: Math.max(60, pc(valPiece(s, [k, u]) * 1.25)) }; }); return { E, Q }; }); };
 
 const suivi = (p, id) => (p.nego[id] ||= { n: 0 });
 export const estVendue = (p, id) => !!p.nego[id]?.vendu, prixDe = (p, a) => p.nego[a.id]?.prix ?? a.prix, plancher = (a) => a.prix * VENDEURS[a.v].sol * rng(hashStr('sol/' + a.id)).range(0.97, 1.03);

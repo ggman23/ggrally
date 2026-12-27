@@ -6,6 +6,7 @@ import { cv, tex, hex } from './textures.js';
 import { glow, PT } from './fx.js';
 import { FILES } from '../data/arcade.js';
 import { EL } from '../elec.js';
+import { avalanche, effetNeige } from './avalanche.js';
 
 const ADD = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }, plat = (g) => g.rotateX(-Math.PI / 2), C = (c, k = 1) => new THREE.Color(c).multiplyScalar(k), X = new THREE.Matrix4(), Q = new THREE.Quaternion(), P0 = new THREE.Vector3(), S0 = new THREE.Vector3(), HAUT = new THREE.Vector3(0, 1, 0);
 // repères de sol que cette vue dessine elle-même
@@ -14,7 +15,7 @@ export const REPERES = new Set(['zone', 'base', 'drapeau', 'radar']);
 export class ArcadeVue {
   constructor(ex, G) {
     this.ex = ex; this.G = G; this.V = ex.v; this.T = ex.v.T; this.g = new THREE.Group(); ex.G.add(this.g); this.junk = []; this.pas = []; this.t = 0; const r = ex.race;
-    if (G.sol) this.peinture(); if (G.z) this.zone(); if (G.D && G.B) this.drapeaux(); if (r.marks.some((m) => m.kind === 'radar')) this.radars(); if (G.pneus) this.karts(); if (r.elec) this.rails(); if (G.pieces) this[['ruee', 'dalles', 'balai'][G.k]]();
+    if (G.sol) this.peinture(); if (G.z) this.zone(); if (G.D && G.B) this.drapeaux(); if (r.marks.some((m) => m.kind === 'radar')) this.radars(); if (G.boules && G.bord) avalanche(this); if (G.pneus) this.karts(); if (r.elec) this.rails(); if (G.pieces) this[['ruee', 'dalles', 'balai'][G.k]]();
   }
   J(x) { this.junk.push(x); return x; }
   add(geo, m, o = {}) { const q = new THREE.Mesh(this.J(geo), m); Object.assign(q, o); (o.dans || this.g).add(q); return q; }
@@ -108,6 +109,7 @@ export class ArcadeVue {
   }
 
   effet(e, V, near) {
+    if (e.type === 'enseveli' || e.type === 'eclateboule') return effetNeige(e, V, near);
     const { fx, world } = V, moi = e.car === V.race.player; switch (e.type) {
       case 'tirage': fx.burst(e.car.x, e.car.y, [2.4, 1.6, 0.3], PT.DOT, 14); fx.shards(e.car.x, 1, e.car.y, 8, [0.8, 0.55, 0.12], 7); break;
       case 'elan': fx.add({ x: e.x, y: 0.5, z: e.y, life: 0.3, s0: 0.6, s1: 5, cell: PT.RING, r: 0.5, g: 1.6, b: 3.4, a: 0.9, add: 1 }); break;

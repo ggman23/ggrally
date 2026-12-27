@@ -1,6 +1,6 @@
 // La salle d'arcade : prépare chaque partie (qui joue, avec quoi, où) et dit ce qu'elle rapporte. Rien ici ne touche à l'écran.
 import { rng, clamp } from './util.js';
-import { ALL, RACERS, racerById, fightStats, raceStats } from './data/race.js';
+import { ALL, RACERS, CAISSES, racerById, fightStats, raceStats, kmhDe } from './data/race.js';
 import { CARS, carStats } from './data/cars.js';
 import { placeById, placesOf } from './data/places.js';
 import { ARCADE, CAMPS, EQUIPES, COUPE, PTS_COUPE, FILES } from './data/arcade.js';
@@ -17,7 +17,7 @@ export const MANCHES_P = ['piege-ruee', 'piege-dalles', 'piege-balai'], ROUTE_M 
 // où peut-on jouer ? Les circuits dessinés à la main comptent aussi, tant qu'ils existent encore
 export function lieuxDe(id) { const S = ARCADE[id]; return S.cats ? S.cats.flatMap((c) => (c === 'perso' ? [] : placesOf(c))).filter((p) => !p.arena?.sport && !p.arena?.goal && !p.arena?.lane && !p.arena?.drag) : []; }
 export const lieuBon = (id, place) => { const S = ARCADE[id], p = placeById(place); if (!S.cats || !p) return false; return S.cats.includes('perso') && p.cat === 'perso' || lieuxDe(id).some((q) => q.id === place); };
-export const enginsDe = (id) => { const k = ARCADE[id].cars; return k === 'kart' ? KARTS_A : k === 'monstre' ? BOSS_IDS.map((b) => 'boss-' + b) : k === 'ferraille' ? CARS.map((c) => c.id) : k === 'aucun' ? [] : null; };
+export const enginsDe = (id) => { const k = ARCADE[id].cars; return k === 'kart' ? KARTS_A : k === 'monstre' ? BOSS_IDS.map((b) => 'boss-' + b) : k === 'ferraille' ? CARS.map((c) => c.id) : k === 'caisse' ? CAISSES.map((c) => c.id) : k === 'aucun' ? [] : null; };
 
 // réglages complets et sûrs, quoi qu'on ait enregistré
 export function cleanArcade(j) {
@@ -35,6 +35,9 @@ function peloton(car, n, lvl, seed, big) { const [a, b] = ADR[lvl], L = adversai
 // ta place sur la grille : derrière le milieu, il faut bien doubler quelqu'un
 const grille = (E, P, f = 0.62) => { const L = E.slice().sort((a, b) => b.skill - a.skill); L.splice(Math.round(L.length * f), 0, P); return L.map((e, i) => ({ ...e, slot: i })); };
 
+// départ du sommet : les places se comptent en remontant depuis l'arrivée de la course de côte
+const haut = (E) => E.map((e) => ({ ...e, haut: e.slot }));
+
 export function buildArcade(j0, me, seed = 1) {
   const j = Object.assign(j0, cleanArcade(j0)), S = ARCADE[j.jeu], p = placeById(j.place), big = !!p?.big, R = rng(seed), rules = { goal: 'course', arcade: { ...j, jeu: j.jeu } }, base = { soft: true, unarmed: true, special: false, seed, rules, rubber: [0.7, 1, 1.15][j.lvl] };
   const out = (E, opts, x = {}) => ({ track: j.place, E, opts: { ...base, ...opts }, laps: j.tours || 1, ...x });
@@ -49,6 +52,12 @@ export function buildArcade(j0, me, seed = 1) {
       return out(E, { mode: 'jeu', countdown: 3, special: j.jeu !== 'peinture', power: j.jeu !== 'peinture' }, { track: j.place, E: j.jeu === 'peinture' ? E : E.map((e) => ({ ...e, arme: 'onde', mines: 1 })) });
     }
     case 'radars': { const car = racerById(j.car), E = peloton(car, j.n, j.lvl, seed, big); return out(grille(E, moi(me, car, UP_A, fightStats(car, UP_A, big)), 0.5), { mode: 'combat' }); }
+    case 'descente': {
+      const car = racerById(j.car), st = raceStats(car, {}, true), D = adversaires(racerById('deuche'), j.n, j.lvl, seed, true), [a, b] = ADR[j.lvl], Q = rng(seed + 3), f = [0.88, 0.97, 1.05][j.lvl];
+      const E = D.map((e, i) => { const c = Q.pick(CAISSES), s = raceStats(c, {}, true), k = f * (0.97 + (0.05 * i) / j.n); s.grip = (s.grip * 0.4 + st.grip * 0.6) * k; s.caisse = c.caisse.map((v, q) => (v * 0.4 + car.caisse[q] * 0.6) / (q < 3 ? k : 1 / k)); return { ...e, car: c, stats: s, up: {}, skill: a + ((b - a) * (i + 0.5)) / j.n }; });
+      return { ...out(haut(grille(E, moi(me, car, {}, st), 0.7)), { mode: 'course', sansBoost: !j.pied, rubber: 0 }), reverse: true, laps: 1 };
+    }
+    case 'avalanche': { const car = racerById(j.car), P = moi(me, car, UP_A, fightStats(car, UP_A, true)), E = j.n ? peloton(car, j.n, j.lvl, seed, true) : []; return { ...out(haut(grille(E, P, 0.5)), { mode: 'course', rubber: 0, bonus: false }), track: `${j.place}~blanc`, reverse: true, laps: 1 }; }
     case 'relais': {
       const L = (j.engins = Array.isArray(j.engins) && j.engins.length === j.tours && j.engins.every(racerById) && j.liste === 'meme' ? j.engins : listeRelais(j.tours, rng(j.liste === 'meme' ? j.tours * 77 + 5 : seed))), car = racerById(L[0]), f = VIT[j.lvl], st = fightStats(car, UP_A, big), [a, b] = ADR[j.lvl];
       const E = adversaires(car, j.n, j.lvl, seed, big).map((e, i) => { const k = f * (0.95 + (0.05 * i) / j.n), s = { ...st }; for (const q of ['vmax', 'acc', 'grip']) s[q] *= k; return { ...e, car, stats: s, fac: k, skill: a + ((b - a) * (i + 0.5)) / j.n }; });
@@ -79,9 +88,9 @@ export function buildArcade(j0, me, seed = 1) {
 
 // --- bilan : place, prime, records -------------------------------------------------------------
 const PLACE = [1, 0.62, 0.42, 0.3, 0.22, 0.16, 0.12, 0.1];
-export const cleArcade = (j) => ({ radars: `a/radars/${j.place}/${j.tours}`, trois: `a/trois/${j.prepa}`, peinture: `a/peinture/${j.place}/${j.camp}/${j.n}/${j.duree}`, elec: `a/elec/${j.place}` })[j.jeu] || null;
+export const cleArcade = (j) => ({ radars: `a/radars/${j.place}/${j.tours}`, trois: `a/trois/${j.prepa}`, peinture: `a/peinture/${j.place}/${j.camp}/${j.n}/${j.duree}`, elec: `a/elec/${j.place}`, descente: `a/descente/${j.place}/${j.pied ? 'pied' : 'pur'}`, avalanche: `a/avalanche/${j.place}/${j.lvl}` })[j.jeu] || null;
 // le record d'une partie : points, pour cent, ou temps (le plus petit gagne)
-const bat = (j, a, b) => (j.jeu === 'trois' || j.jeu === 'elec' ? a < b : a > b);
+const bat = (j, a, b) => (j.jeu === 'trois' || j.jeu === 'elec' || j.jeu === 'descente' ? a < b : a > b);
 export function bilanArcade(pro, j, r) {
   const g = r.rules.game, D = r.rules.done, P = r.player, fini = !P.gone && (!!D || P.finished), n = r.racers.length, st = ((pro.arcade ||= {})[j.jeu] ||= { n: 0, v: 0 }), f = 0.7 + 0.3 * j.lvl, o = { fini, pos: P.pos, n, win: false, prize: 0, table: r.order.map((c) => ({ did: c.did, name: c.name, moi: c === P, score: c.score, dead: c.dead, car: c.car.name, camp: c.camp, col: c.color, t: c.finished && !c.perdu ? c.finishTime : null, touches: c.touches || 0, sorties: c.sorties || 0, best: c.bestLap < 1e9 ? c.bestLap : null })) }; if (!fini) return o; st.n++;
   const place = (m) => arr(m * f * (PLACE[P.pos - 1] ?? 0.08) * (0.6 + (0.4 * n) / 9)), rec = (v) => { const k = cleArcade(j); if (!k || v === undefined) return; const old = pro.best[k]?.v; o.old = old; o.val = v; if (old === undefined || bat(j, v, old)) { o.rec = old !== undefined; pro.best[k] = { v, t: 'points', d: Date.now(), ok: true }; } };
@@ -91,6 +100,8 @@ export function bilanArcade(pro, j, r) {
     case 'peinture': case 'zones': case 'drapeau': { const eq = j.jeu === 'drapeau' || j.camp === 'deux'; o.win = !!D?.win; o.equipes = eq ? [0, 1].map((k) => ({ nom: EQUIPES[k][1], col: EQUIPES[k][0], s: j.jeu === 'peinture' ? Math.round(g.part(k) * 10) / 10 : Math.floor(g.S[k]), moi: P.camp === k })) : null; o.unite = j.jeu === 'peinture' ? '%' : j.jeu === 'zones' ? 'pts' : ''; o.prize = eq ? arr((o.win ? 2100 : 600) * f) : place(2600); if (j.jeu === 'peinture') rec(Math.round(g.part(P.camp) * 10) / 10); break; }
     case 'radars': o.win = P.pos === 1; o.radars = g.L.map((q) => ({ moi: q.moi, best: q.best, qui: q.qui === P ? 'Toi' : q.qui?.name })); o.prize = place(2600 * (0.6 + 0.2 * j.tours)); rec(P.score); break;
     case 'relais': o.win = P.pos === 1; o.engins = g.L.map((c, i) => ({ nom: c.name, t: P.laps[i] ?? null })); o.prize = place(2800 * (0.5 + 0.15 * j.tours)); break;
+    case 'descente': o.win = P.pos === 1; o.sorties = g.sorties; o.top = Math.round(g.top * kmhDe(P.car, true)); o.prize = place(2300); rec(P.finishTime); break;
+    case 'avalanche': o.win = P.finished && !P.dead; o.pris = g.pris; o.part = clamp((P.prog - g.dep) / (r.track.len - g.dep), 0, 1); o.avance = o.win ? Math.round(g.final * 10) / 10 : 0; o.mini = Math.max(0, Math.round(g.mini * 10) / 10); o.prize = o.win ? arr((1500 + 90 * n) * f * [0.8, 1, 1.4][j.lvl] * r.track.len / 3000) : arr(300 * o.part * f); if (o.win) rec(o.avance); break;
     case 'elec': o.win = P.pos === 1; o.sorties = P.sorties; o.prize = place(1900); if (P.bestLap < 1e9) rec(P.bestLap); break;
     case 'piege': o.rang = g.rang || n; o.win = j.manche === 2 && !!D?.win; o.passe = j.manche < 2 && !!D?.win; o.suite = o.passe ? { ...j, manche: j.manche + 1, reste: g.pris } : null; o.prize = o.win ? arr(6000 * f) : o.passe ? 0 : arr([400, 1100, 2200][j.manche] * f); break;
     case 'monstre': o.tues = g.tues; o.tours = j.tours; o.sauf = !P.dead; o.m = P.dead ? -1 : o.tues >= n - 1 ? 0 : o.tues >= Math.ceil((n - 1) / 2) ? 1 : 2; o.win = o.m >= 0; o.prize = P.dead ? arr(180 * o.tues * f) : arr((900 + 420 * o.tues + (o.m === 0 ? 1200 : 0)) * f); break;

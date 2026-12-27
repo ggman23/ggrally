@@ -22,26 +22,28 @@ export const tracer = (def) => { const P = lacets(def.lacets), k = 3; return [..
 
 // --- relief ----------------------------------------------------------------------
 // Pose une altitude à chaque point de la route, puis un champ lisse pour la montagne autour.
+// À l'envers (descente), la route est numérotée depuis le bas elle aussi : `W(k)` rend l'indice du k-ième point en montant.
 export function relief(T) {
-  const { def, n, ds, px, py } = T, g = def.lacets, M = def.mont, R = rng(def.seed + 77); let y0 = 1e9, y1 = -1e9; for (let i = 0; i < n; i++) { y0 = Math.min(y0, py[i]); y1 = Math.max(y1, py[i]); }
+  const { def, n, ds } = T, rev = !!T.reverse, W0 = (k) => (rev ? (n - k) % n : k), px = rev ? T.px.map((_, k) => T.px[W0(k)]) : T.px, py = rev ? T.py.map((_, k) => T.py[W0(k)]) : T.py, g = def.lacets, M = def.mont, R = rng(def.seed + 77); let y0 = 1e9, y1 = -1e9; for (let i = 0; i < n; i++) { y0 = Math.min(y0, py[i]); y1 = Math.max(y1, py[i]); }
   // l'arrivée : la fin de la dernière traversée, avant le virage du sommet
   let fin = 0; for (let i = Math.round(n * 0.4); i < n; i++) if (py[i] < y0 + 24 && px[i] < -g.l * 0.62) { fin = i; break; } fin -= Math.round(26 / ds); const tour = Math.min(n - 1, fin + Math.round(70 / ds)), el = new Float32Array(n), pente = new Float32Array(n);
   { const p = new Float32Array(tour + 1); let s = 0; for (let i = 0; i <= tour; i++) { const q = i * ds; s += p[i] = smooth(10, 80, q) * (0.45 + 1.1 * vnoise(q / 170, 4.4, def.seed)) * (1 - smooth(-60, 40, q - fin * ds)); } let e = 0; for (let i = 0; i <= tour; i++) { e += p[i] / s; el[i] = e * M.haut; } }
   // le retour redescend avec la montagne : il suit son ordonnée
   const plan = (y) => M.haut * clamp01((y1 - 18 - y) / (y1 - 18 - (y0 + 16))); for (let i = tour + 1; i < n; i++) { const f = smooth(0, 60, (i - tour) * ds); el[i] = lerp(M.haut, plan(py[i]), f); }
-  const lisse = (A, it) => { for (; it > 0; it--) { let p = A[n - 1]; const z = A[0]; for (let i = 0; i < n; i++) { const c = A[i], q = i === n - 1 ? z : A[i + 1]; A[i] = (p + 2 * c + q) / 4; p = c; } } }; lisse(el, 30); const e0 = el[0]; for (let i = 0; i < n; i++) el[i] = Math.max(0, el[i] - e0); for (let i = 0; i < n; i++) pente[i] = (el[(i + 1) % n] - el[(i + n - 1) % n]) / (2 * ds);
+  const lisse = (A, it) => { for (; it > 0; it--) { let p = A[n - 1]; const z = A[0]; for (let i = 0; i < n; i++) { const c = A[i], q = i === n - 1 ? z : A[i + 1]; A[i] = (p + 2 * c + q) / 4; p = c; } } }; lisse(el, 30); const e0 = el[0]; for (let i = 0; i < n; i++) el[i] = Math.max(0, el[i] - e0); 
   // montagne : le plan général, corrigé par l'écart de chaque morceau de route voisin
   const G = 7, D = 60, X0 = T.x0 - 60, Y0 = T.y0 - 100, W = Math.ceil((T.x1 - T.x0 + 120) / G) + 1, H = Math.ceil((T.y1 - T.y0 + 200) / G) + 1, A = new Float32Array(W * H), base = (x, y) => plan(y) + Math.max(0, y0 - 4 - y) * 0.75 - Math.max(0, y - y1 - 6) * 0.34 + (fbm(x / 90 + 7, y / 90 + 3, 3, def.seed) - 0.5) * 16 * smooth(20, 90, Math.min(Math.abs(y - y0) + 40, y0 - y > 0 ? y0 - y : 0));
   const S = 4, N = [], CC = 30, K = new Map(); for (let i = 0; i < n; i += S) { const k = Math.floor(px[i] / CC) * 65536 + Math.floor(py[i] / CC); (K.get(k) || K.set(k, []).get(k)).push(i); N.push(i); }
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = X0 + i * G, y = Y0 + j * G, a = Math.floor(x / CC), b = Math.floor(y / CC), B = base(x, y); let s = 0, t = 0; for (let u = a - 2; u <= a + 2; u++) for (let v = b - 2; v <= b + 2; v++) { const L = K.get(u * 65536 + v); if (L) for (const q of L) { const d2 = (px[q] - x) ** 2 + (py[q] - y) ** 2; if (d2 > D * D) continue; const w = (1 - Math.sqrt(d2) / D) ** 2 / (d2 * d2 + 40); s += w; t += w * (el[q] - base(px[q], py[q])); } } A[j * W + i] = B + (s ? (t / s) * Math.min(1, s * 4e5) : 0); }
   const champ = (x, y) => { const u = clamp((x - X0) / G, 0, W - 1.001), v = clamp((y - Y0) / G, 0, H - 1.001), i = u | 0, j = v | 0, f = u - i, h = v - j, k = j * W + i; return lerp(lerp(A[k], A[k + 1], f), lerp(A[k + W], A[k + W + 1], f), h); };
-  const auPlus = (i, x, y) => { const u = clamp(((x - px[i]) * T.tx[i] + (y - py[i]) * T.ty[i]) / ds, -1, 1), j = (i + (u < 0 ? -1 : 1) + n) % n; return lerp(el[i], el[j], Math.abs(u)); };
+  if (rev) el.set(Float32Array.from(el, (_, i) => el[W0(i)])); for (let i = 0; i < n; i++) pente[i] = (el[(i + 1) % n] - el[(i + n - 1) % n]) / (2 * ds);
+  const auPlus = (i, x, y) => { const u = clamp(((x - T.px[i]) * T.tx[i] + (y - T.py[i]) * T.ty[i]) / ds, -1, 1), j = (i + (u < 0 ? -1 : 1) + n) % n; return lerp(el[i], el[j], Math.abs(u)); };
   T.el = el; T.pente = pente; T.grav = 26; T.elAt = auPlus; T.butS = fin * ds;
-  T.mont = { fin, bas: M.alt[0], haut: M.alt[1], den: M.haut, neige: M.neige * M.haut, arbres: (M.arbres ?? 9) * M.haut, alt: (x, y, w = T.wallAt(x, y)) => { if (w > 14) return champ(x, y); const i = T.close(x, y); return i < 0 ? champ(x, y) : lerp(auPlus(i, x, y), champ(x, y), smooth(1.5, 13, w)); }, metres: (e) => lerp(M.alt[0], M.alt[1], e / M.haut), air: (e) => 1 - clamp01((lerp(M.alt[0], M.alt[1], e / M.haut) - 600) / 12000) };
+  T.mont = { fin, idx: W0, rev, dep: rev ? n - fin : 0, yh: y0, yb: y1, bas: M.alt[0], haut: M.alt[1], den: M.haut, neige: M.neige * M.haut, arbres: (M.arbres ?? 9) * M.haut, alt: (x, y, w = T.wallAt(x, y)) => { if (w > 14) return champ(x, y); const i = T.close(x, y); return i < 0 ? champ(x, y) : lerp(auPlus(i, x, y), champ(x, y), smooth(1.5, 13, w)); }, metres: (e) => lerp(M.alt[0], M.alt[1], e / M.haut), air: (e) => 1 - clamp01((lerp(M.alt[0], M.alt[1], e / M.haut) - 600) / 12000) };
   return T;
 }
 // revêtement qui change avec l'altitude ; appelé par buildBig, avant les calculs de vitesse
-export function enHaut(T, sol) { const { def, n, el, mont } = T; if (!def.mixHaut || !(def.mixHaut[0] in sol)) return; for (let i = 0; i < Math.min(n, mont.fin + 60); i++) if (el[i] / mont.den + (vnoise(i * T.ds / 90, 1.5, def.seed + 3) - 0.5) * 0.2 > def.mixHaut[1]) T.rs[i] = sol[def.mixHaut[0]]; }
+export function enHaut(T, sol) { const { def, n, el, mont } = T; if (!def.mixHaut || !(def.mixHaut[0] in sol)) return; for (let k = 0; k < Math.min(n, mont.fin + 60); k++) { const i = mont.idx(k); if (el[i] / mont.den + (vnoise(k * T.ds / 90, 1.5, def.seed + 3) - 0.5) * 0.2 > def.mixHaut[1]) T.rs[i] = sol[def.mixHaut[0]]; } }
 
 // --- temps de référence ------------------------------------------------------------
 // ce que met un pilote de ce niveau, du départ arrêté à l'arrivée. Rend [temps, temps aux postes].

@@ -77,10 +77,11 @@ export class Race {
   }
 
   makeCar(e, i) {
+    if (e.haut !== undefined && this.track.mont?.rev) { const T = this.track, k = e.haut; e = { ...e, s0: T.mont.dep * T.ds - k * 5.4, o0: (k % 2 ? 1 : -1) * Math.min(2.3, T.hw[T.mont.dep] * 0.5) }; } // départ du sommet
     const st = e.stats, ech = e.ech || 1, lg = e.car.len * ech, la = e.car.wid * ech, g = e.s0 !== undefined ? this.track.at(((e.s0 % this.track.len) + this.track.len) % this.track.len, e.o0 || 0) : e.at ? { i: this.track.nearestIdx(e.at.x, e.at.y), ...e.at } : this.derby ? this.ring(e.slot ?? i) : this.track.grid(e.slot ?? i), gs = this.track.big ? 8 + (e.slot ?? i) * 6.6 : 7 + (e.slot ?? i) * 5.2;
     const c = {
       ...e, id: i, st, x: g.x, y: g.y, a: g.a, px: g.x, py: g.y, pa: g.a, vx: 0, vy: 0, w: 0, spin: 0,
-      z: 0, vz: 0, air: false, pz: 0, i: g.i, prog: -gs, base: -gs, lap: 0, el: 0, gm: 1, aff: Math.max(e.car.off || 0, e.stats?.off || 0), hist: new Float32Array(512), hk: 0, laps: [], draft: 0, pos: i + 1,
+      z: 0, vz: 0, air: false, pz: 0, i: g.i, prog: -gs, base: -gs, lap: 0, el: this.track.mont ? this.track.elAt(g.i, g.x, g.y) : 0, gm: 1, aff: Math.max(e.car.off || 0, e.stats?.off || 0), hist: new Float32Array(512), hk: 0, laps: [], draft: 0, pos: i + 1,
       hpMax: st.hp * (this.derby ? 2.4 + this.count * 0.06 : 1) * (e.life ?? 1), hp: st.hp * (this.derby ? 2.4 + this.count * 0.06 : e.health ?? 1) * (e.life ?? 1), nitro: 60, ammo: 100, mines: e.mines || 0, spikes: !!e.spikes,
       fuel: !!e.fuel, kit: !!e.kit, cd: 0, mineCd: 0, hitCd: 0, dead: false, finished: false, finishTime: 0,
       ech, len: lg, wid: la, r: la * 0.5, off: (lg - la) * 0.5,
@@ -151,14 +152,15 @@ export class Race {
     let ca = Math.cos(c.a), sa = Math.sin(c.a);
     let vf = c.vx * ca + c.vy * sa, vl = -c.vx * sa + c.vy * ca;
     const surf = T.surfaceAt(c.x, c.y, c.i); c.surf = surf;
-    let S = SURFACE[surf]; if (S.off && c.aff) S = { v: S.v + (1 - S.v) * 0.78 * c.aff, g: S.g + (1 - S.g) * 0.47 * c.aff };
+    const zs = st.sols && st.sols[surf]; let S = zs || SURFACE[surf]; if (S.off && c.aff) S = { v: S.v + (1 - S.v) * 0.78 * c.aff, g: S.g + (1 - S.g) * 0.47 * c.aff };
     const hurt = c.hp < c.hpMax * 0.25 ? 0.93 : 1, abri = T.abri ? T.abri[c.i] : 0, gm = abri ? c.gm : c.gm * (1 - 0.16 * (c.eau ?? this.wet)) * (c.adh ?? 1);
-    let vmax = st.vmax * S.v * hurt * (c.band || 1) * (abri ? 1 : c.vsol ?? 1), acc = st.acc, grip = st.grip * S.g * gm * (abri ? 1 : this.glace); const mb = T.rs && surf > 7 ? meuble(surf, c.aff) : null; if (mb) { vmax *= mb[0]; grip *= mb[1]; acc *= mb[2]; }
+    let vmax = st.vmax * S.v * hurt * (c.band || 1) * (abri ? 1 : c.vsol ?? 1), acc = st.acc, grip = st.grip * S.g * gm * (abri ? 1 : this.glace); const mb = T.rs && surf > 7 && !zs ? meuble(surf, c.aff) : null; if (mb) { vmax *= mb[0]; grip *= mb[1]; acc *= mb[2]; }
     if (T.mont) acc *= T.mont.air(c.el || 0); if (c.flat > 0) { vmax *= 0.72; grip *= 0.7; } if (c.oil > 0) grip *= 0.3; if (c.ram > 0) { vmax *= 1.18; acc *= 1.9; } const kx = c.kx; if (kx) { vmax *= kx[0]; acc *= kx[1]; grip *= kx[2]; } // ce que les règles font à cette voiture : [vitesse, reprises, tenue, freins]
     const fk = c.fk; if (fk) { vmax *= fk[0]; acc *= fk[1]; grip *= fk[2]; }
     if (st.df) grip *= 1 + st.df * Math.min(1.2, Math.max(0, vf) / st.vmax) ** 2;
-    if (this.mode === 'course') { // aspiration derrière une voiture
-      let d = 0; if (vf > 20 && !c.finished) for (const o of this.cars) { if (o === c || o.pit || o.out) continue; const dx = o.x - c.x, dy = o.y - c.y, u = dx * ca + dy * sa; if (u < 3 || u > 30) continue; if (Math.abs(-dx * sa + dy * ca) < 2.1 && o.vf > 15) d = Math.max(d, 1 - u / 34); }
+    const cs = st.caisse, plat = cs && ctl.gas > 0 && vf > 6; if (plat) grip *= 0.86; // couché, on file ; assis, on tourne
+    if (this.mode === 'course' || this.aspire) { // aspiration derrière une voiture
+      let d = 0; const vd = cs ? 9 : 20; if (vf > vd && !c.finished) for (const o of this.cars) { if (o === c || o.pit || o.out) continue; const dx = o.x - c.x, dy = o.y - c.y, u = dx * ca + dy * sa; if (u < 3 || u > 30) continue; if (Math.abs(-dx * sa + dy * ca) < 2.1 && o.vf > vd * 0.75) d = Math.max(d, 1 - u / 34); }
       c.draft += clamp(d - c.draft, -1.4 * dt, 2.2 * dt); vmax *= 1 + 0.05 * c.draft; acc *= 1 + 0.25 * c.draft;
     }
     if (c.tank !== undefined) { acc *= 1 - 0.1 * c.tank; if (c.tank <= 0) { vmax *= 0.34; acc *= 0.4; } }
@@ -167,18 +169,20 @@ export class Race {
     if (!c.air && !c.dead) {
       if (ctl.turbo && c.nitro > 0 && !c.finished) {
         c.boosting = true; c.nitro = Math.max(0, c.nitro - dt * (c.fuel ? 14 : 27) * (c.st.nit || 1));
-        if (this.pure) { vmax *= 1.075; acc *= 1.4; } else { vmax *= 1.27; acc *= 1.75; }
+        if (cs) vf += 5 * dt * clamp01(1.4 - vf / 20); // un coup de pied par terre
+        else if (this.pure) { vmax *= 1.075; acc *= 1.4; } else { vmax *= 1.27; acc *= 1.75; }
         if (c.fuel && c.hp > c.hpMax * 0.15) c.hp -= dt * 1.1;
       } else if (!this.sansBoost && (!this.merite || c.npc)) c.nitro = Math.min(100, c.nitro + dt * (this.pure ? (ctl.brake > 0 && vf > 12 ? 13 : 3.4) : 1.6));
       const gas = c.boosting ? 1 : ctl.gas;
-      if (gas > 0 && vf < vmax) vf += acc * gas * dt * clamp01(1.12 - (Math.max(0, vf) / vmax) ** 2.2);
+      if (cs) { if (gas > 0 && vf > -2 && vf < 7) vf += acc * cs[3] * gas * dt * (1 - vf / 7.5); vf -= Math.sign(vf) * Math.min(Math.abs(vf), (cs[0] * (1 + (1 - S.v) * (S.off ? 14 : 5)) + cs[plat ? 2 : 1] * vf * vf * (1 - 0.42 * c.draft)) * dt); }
+      else if (gas > 0 && vf < vmax) vf += acc * gas * dt * clamp01(1.12 - (Math.max(0, vf) / vmax) ** 2.2);
       if (vf > vmax) vf -= (vf - vmax) * 2.4 * dt;
       if (ctl.brake > 0) {
         if (vf > 0.6) vf = Math.max(0, vf - (st.brk || 46) * S.g * (mb ? mb[1] : 1) * gm * (st.df ? 1 + 0.5 * st.df * (vf / st.vmax) ** 2 : 1) * ctl.brake * (kx ? kx[3] : 1) * (fk ? fk[3] : 1) * dt);
         else if (vf > -11) vf -= acc * 0.7 * ctl.brake * dt;
-      } else if (!gas) vf -= vf * 0.55 * dt;
-      vf -= vf * 0.04 * dt;
-      if (T.pente) vf -= (T.grav || 8) * T.pente[c.i] * (ca * T.tx[c.i] + sa * T.ty[c.i]) * dt; // la rampe d'un pont se sent
+      } else if (!gas && !cs) vf -= vf * 0.55 * dt;
+      if (!cs) vf -= vf * 0.04 * dt;
+      if (T.pente) vf -= (T.grav || 8) * (cs ? 3 : 1) * T.pente[c.i] * (ca * T.tx[c.i] + sa * T.ty[c.i]) * dt; // la rampe d'un pont se sent
       else if (T.libre) { T.sol(c.x, c.y, PENTE); vf -= 8 * (ca * PENTE[0] + sa * PENTE[1]) * dt; } // les côtes aussi
       // adhérence latérale : la voiture glisse un peu, puis franchement au-delà
       const drift = ctl.brake > 0 && Math.abs(ctl.steer) > 0.3 && vf > 14 ? 0.72 : 1;

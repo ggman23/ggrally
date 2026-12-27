@@ -8,4 +8,10 @@ export const COTES = [
   C('c-volcan', 'Le Volcan', 'Île du Sud', 'cvolcan', 'terre', 'terre', 5.4, 38, [8, 142, 55, 14], { haut: 150, alt: [640, 2680], neige: 9, arbres: 0.4 }, 'Cendre noire et pierre ponce. Ça fume encore un peu, là-haut.', { jumps: 3 }),
   C('c-nuages', 'La Montagne aux Nuages', 'Hautes Terres', 'cnuages', 'bitume', 'terre', 5.4, 52, [10, 148, 56, 13], { haut: 210, alt: [2860, 4300], neige: 0.76, arbres: 0.55 }, 'Départ dans les pins, arrivée dans le ciel. Le moteur manque d\'air, le pilote aussi.', { mix: [['terre', 0.4, 420]], mixHaut: ['terre', 0.82] }),
 ];
+// La même montagne sous la neige (ou sous la cendre, pour le volcan) : « c-foret~blanc ». Sert à l'avalanche.
+const BLANCS = new Map();
+export function lieuBlanc(id, trouver) {
+  if (typeof id !== 'string' || !id.endsWith('~blanc')) return undefined; if (BLANCS.has(id)) return BLANCS.get(id); const p = trouver(id.slice(0, -6)); if (p?.cat !== 'cote') return undefined; const v = p.id === 'c-volcan';
+  const d = { ...p, id, jumps: 0, mixHaut: undefined, ...(v ? { nuee: true, hw: p.hw + 0.5 } : { surf: 'neige', run: 'neige', theme: 'cblanc', hw: p.hw + 0.5, mix: [['glace', 0.07, 110]], mont: { ...p.mont, neige: -9 } }) }; BLANCS.set(id, d); return d;
+}
 export const coteById = (id) => COTES.find((c) => c.id === id);
