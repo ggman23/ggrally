@@ -9,6 +9,7 @@ import { stepThings } from './things.js';
 import { Rules } from './rules.js';
 import { Balade } from './balade.js';
 import { Vie, heurter, dist } from './vie.js';
+import { Bord } from './bord.js';
 import { ailleurs, ETAGE } from './ouvrages.js';
 import { Merite, glisser } from './style.js';
 
@@ -67,7 +68,7 @@ export class Race {
     if (opts.endurance) this.endu = new Endurance(this, opts.endurance);
     if (opts.balade) this.rules = new Balade(this, opts.balade); else if (opts.rules) this.rules = new Rules(this, opts.rules);
     if (opts.merite) { this.merite = new Merite(this); for (const p of this.pickups) if (p.kind === 'nitro') p.kind = this.unarmed ? 'fix' : 'ammo'; }
-    if (opts.vie) this.vie = new Vie(this, { seed: opts.seed || 1, ...opts.vie });
+    if (this.track.vide) this.bord = new Bord(this); if (opts.vie) this.vie = new Vie(this, { seed: opts.seed || 1, ...opts.vie });
     this.rank();
   }
 
@@ -113,7 +114,7 @@ export class Race {
       if (c.guide) { if (live) c.guide(this, c, dt); continue; } // la voiture est menée par un jeu, pas par la route
       if (!live) { c.ctl.gas = c.isPlayer ? c.ctl.gas : 1; continue; }
       if (c.pit) { this.endu.stepPit(c, dt); continue; }
-      if (c.trou > 0) { (this.rules?.sortir ? this.rules : this.vie).sortir(c, dt); continue; }
+      if (c.trou > 0) { (this.rules?.sortir ? this.rules : c.chu ? this.bord : this.vie).sortir(c, dt); continue; }
       if (c.dead) { c.ctl.steer = 0; c.ctl.gas = 0; c.ctl.brake = 0; c.ctl.fire = c.ctl.turbo = c.ctl.mine = false; }
       else if (this.halt) { c.ctl.gas = c.ctl.steer = 0; c.ctl.brake = c.vf > 0.5 ? 1 : 0; c.ctl.fire = c.ctl.turbo = c.ctl.mine = false; }
       else if (!c.isPlayer || c.finished || c.auto) (c.brain || (this.derby ? hunt : drive))(this, c, dt);
@@ -121,7 +122,7 @@ export class Race {
     }
     if (this.triche && this.player) { const P = this.player, t = this.triche; if (t.nitro) P.nitro = 100; if (t.munitions) { P.ammo = 100; if (this.special) P.mines = Math.max(P.mines, 3); } if (t.invincible && !P.dead) P.hp = Math.max(P.hp, 1); }
     if (live) {
-      if (this.endu) this.endu.step(dt); if (this.vie) this.vie.step(dt); if (this.merite) this.merite.step(dt);
+      if (this.endu) this.endu.step(dt); if (this.vie) this.vie.step(dt); if (this.bord) this.bord.step(); if (this.merite) this.merite.step(dt);
       if (this.time > this.heatAt) this.overheat(dt);
       this.collideCars();
       this.stepBullets(dt);

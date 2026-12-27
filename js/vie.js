@@ -214,17 +214,10 @@ export class Vie {
     const r = this.r, T = this.T, L = r.racers.filter((o) => o !== c && !o.dead && !o.finished); if (!L.length) return null; const dev = L.filter((o) => o.prog > c.prog).sort((a, b) => a.prog - b.prog)[0] || L.sort((a, b) => b.prog - a.prog)[0], v = Math.max(15, dev.vf); for (let k = 0; k < 4; k++) { const j = (dev.i + Math.round((v * (1.25 + k * 0.26)) / T.ds)) % T.n, m = T.hw[j] - 1.4, p = T.at(j * T.ds, clamp((r.line || T.line)[j] + (this.R() - 0.5) * 7, -m, m)); r.things.push(thing(k === 1 ? 'fut' : 'rocher', p.x, p.y, { fall: 1.05 + k * 0.12, z: 50, mort: r.time + 40, deg: 0.2 })); } r.emit('piege', { car: c, cible: dev }); return dev;
   }
 
-  // --- bord de la table : on tombe par terre, et une main vous repose sur la route ---------------
-  verser(c) { c.trou = 1.7; c.trouE = null; c.ctl.gas = c.ctl.steer = 0; c.vz = 0; this.r.emit('verse', { car: c, x: c.x, y: c.y }); if (!this.r.pure) this.r.damage(c, c.hpMax * 0.08, null, 'trou'); }
-  relever(c, dt) {
-    const T = this.T; c.trou -= dt; const f = Math.exp(-0.5 * dt); c.vx *= f; c.vy *= f; c.vf *= f; c.x += c.vx * dt; c.y += c.vy * dt; c.vz -= 26 * dt; c.z += c.vz * dt; c.a += c.w * dt; c.boosting = false; c.slip = 0; if (c.dead) { c.trou = Math.max(c.trou, 0.4); if (c.z < -40) c.z = -40; return; }
-    if (c.trou <= 0) { const i = c.i, p = T.at(i * T.ds, 0); c.x = c.px = p.x; c.y = c.py = p.y; c.a = c.pa = p.a; c.vx = c.vy = c.w = c.spin = c.vf = c.vl = c.vz = 0; c.z = c.pz = 0; c.air = false; c.trou = 0; c.verse = (c.verse || 0) + 1; this.r.emit('reset', { car: c, x: p.x, y: p.y }); }
-  }
-
   // --- chute dans un trou --------------------------------------------------------------------
   tomber(c, e) { c.trou = 1.35; c.trouE = e; c.ctl.gas = c.ctl.steer = 0; this.r.emit('tombe', { car: c, x: c.x, y: c.y }); if (!this.r.pure) this.r.damage(c, c.hpMax * 0.2, null, 'trou'); }
   sortir(c, dt) {
-    if (!c.trouE) { this.relever(c, dt); return; } const e = c.trouE, T = this.T; c.trou -= dt; const f = Math.exp(-5 * dt); c.vx *= f; c.vy *= f; c.x += c.vx * dt + (e.x - c.x) * 2.2 * dt; c.y += c.vy * dt + (e.y - c.y) * 2.2 * dt; c.vf *= f; c.z = Math.max(-2.7, c.z - (1 + (1.35 - c.trou) * 9) * dt * 1.6); c.a += c.w * dt * 0.4; c.boosting = false; c.slip = 0; if (c.dead) { c.trou = 1; return; }
+    const e = c.trouE, T = this.T; c.trou -= dt; const f = Math.exp(-5 * dt); c.vx *= f; c.vy *= f; c.x += c.vx * dt + (e.x - c.x) * 2.2 * dt; c.y += c.vy * dt + (e.y - c.y) * 2.2 * dt; c.vf *= f; c.z = Math.max(-2.7, c.z - (1 + (1.35 - c.trou) * 9) * dt * 1.6); c.a += c.w * dt * 0.4; c.boosting = false; c.slip = 0; if (c.dead) { c.trou = 1; return; }
     if (c.trou <= 0) { const s = e.i * T.ds + e.rx + 7, p = T.at(s, -e.s * Math.min(3, T.hw[e.i] * 0.4)), was = c.i; c.x = c.px = p.x; c.y = c.py = p.y; c.a = c.pa = p.a; c.vx = c.vy = c.w = c.spin = c.vf = c.vl = 0; c.z = c.pz = 0; c.air = false; c.trou = 0; c.i = p.i; let d = p.i - was; if (d > T.n / 2) d -= T.n; if (d < -T.n / 2) d += T.n; this.r.advance(c, d, dt || 1e-3); this.r.emit('reset', { car: c, x: p.x, y: p.y }); }
   }
 
@@ -239,7 +232,6 @@ export class Vie {
     if (!dt) return; this.stepCiel(dt); if (this.vx || this.vy) this.souffler(dt); if (this.use) { this.entretien(dt); for (const c of r.cars) this.passer(c, dt); } for (const c of r.cars) this.toucher(c);
     if (this.evts.length) this.stepEvts(dt, P); if (this.train) this.stepTrain(dt);
     if (this.porte) { const p = this.porte; p.k += clamp(p.but - p.k, -dt / 1.6, dt / 1.6); for (const g of p.L) g.b.on = p.k < 0.75; }
-    if (T.vide) for (const c of r.cars) if (!c.out && !(c.trou > 0) && !c.air && c.z < 0.3 && T.vide(c.x, c.y) > 0.35) this.verser(c);
     for (const e of this.trous) for (const c of r.cars) { if (c.out || c.pit || c.trou > 0 || c.z > 0.3 || c.air) continue; const dx = c.x - e.x, dy = c.y - e.y, ca = Math.cos(e.a), sa = Math.sin(e.a), u = (dx * ca + dy * sa) / e.rx, v = (-dx * sa + dy * ca) / e.ry; if (u * u + v * v < 0.62) this.tomber(c, e); }
     if (r.things.length) for (let i = r.things.length - 1; i >= 0; i--) if (r.things[i].mort < r.time) r.things.splice(i, 1);
   }
