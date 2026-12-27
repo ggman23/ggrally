@@ -223,8 +223,12 @@ class App {
   }
   loadFile() {
     const take = (t) => { const d = t && readAll(t); if (!d) { this.sound.ui('no'); this.ui.files('Ce fichier n\'est pas une sauvegarde de Ferraille Royale.'); return; } this.ui.pending = d; this.ui.files(); };
+    this.choisirFichier('.json,application/json', take);
+  }
+  // le contenu d'un fichier choisi par le joueur ; « ? » quand il est illisible
+  choisirFichier(types, take) {
     if (NATIVE) { globalThis.frImport = (ok) => { const t = NATIVE.importe(); if (t) take(t); else if (ok) take('?'); }; NATIVE.importer(); return; }
-    const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { const f = i.files[0]; if (f) take(await f.text()); }; i.click();
+    const i = document.createElement('input'); i.type = 'file'; i.accept = types; i.onchange = async () => { const f = i.files[0]; if (f) take(await f.text()); }; i.click();
   }
   async applyFile(d) { if (!d) return; for (const [k, v] of Object.entries(d.ghosts)) await vault.put(k, v); if (d.career) { this.career = d.career; this.save(); } this.pro = d.pro; this.savePro(); const o = this.opts, keep = { quality: o.quality, size: o.size, swap: o.swap, autoGas: o.autoGas, pouce: o.pouce }; Object.assign(o, d.options, keep); this.applyOptions(); }
 

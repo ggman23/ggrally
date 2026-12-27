@@ -1,5 +1,5 @@
 // Accueil : quatre grandes portes, des familles de modes qui ouvrent chacune leur écran, et les derniers modes joués.
-import { AilleursUI } from './uiailleurs.js';
+import { TrajetUI } from './uitrajet.js';
 import { esc, money, ordinal } from './util.js';
 import * as C from './career.js';
 import * as E from './etapes.js';
@@ -26,7 +26,7 @@ const ETAT = {
   trophees: (p) => { const n = nbSucces(p); return n && `${n} sur ${SUCCES.length} succès`; }, 'm-moments': (p) => { const n = Object.values(p.moments || {}).filter((v) => v & 1).length; return n && `${n}/${MOMENTS.length} réussis`; }, 'm-rallye': (p) => p.rallye && `En cours, spéciale ${p.rallye.k + 1} sur 6`,
   defi: (p) => p.defi?.key === dayKey() && p.defi.best?.ok && 'Réussi, reviens demain', formules: (p) => (p.mixes.length ? `${pl(p.mixes.length, 'gardée')}` : 'Aucune pour l\'instant'), atelier: (p) => p.tracks.length && `${pl(p.tracks.length, 'dessiné')}`,
 };
-export class AccueilUI extends AilleursUI {
+export class AccueilUI extends TrajetUI {
   constructor(app) { super(app); this.fa = null; this.versFa = null; }
   dire(m, f) { return ETAT[m.a]?.(this.app.pro, this, f) || m.t; }
   tuile(m, x = '', f = null) { return `<button class="tile v v-${image(m.a)} ${x}" data-a="${m.a}"><b>${m.nom}</b><span>${this.dire(m, f)}</span></button>`; }

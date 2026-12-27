@@ -7,6 +7,8 @@ import { glow, PT } from './fx.js';
 import { FILES } from '../data/arcade.js';
 import { EL } from '../elec.js';
 import { avalanche, effetNeige } from './avalanche.js';
+import { buildCar } from './carmodel.js';
+import { TAILLE_VRAIE } from '../data/jouets.js';
 
 const ADD = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }, plat = (g) => g.rotateX(-Math.PI / 2), C = (c, k = 1) => new THREE.Color(c).multiplyScalar(k), X = new THREE.Matrix4(), Q = new THREE.Quaternion(), P0 = new THREE.Vector3(), S0 = new THREE.Vector3(), HAUT = new THREE.Vector3(0, 1, 0);
 // repères de sol que cette vue dessine elle-même
@@ -15,7 +17,7 @@ export const REPERES = new Set(['zone', 'base', 'drapeau', 'radar']);
 export class ArcadeVue {
   constructor(ex, G) {
     this.ex = ex; this.G = G; this.V = ex.v; this.T = ex.v.T; this.g = new THREE.Group(); ex.G.add(this.g); this.junk = []; this.pas = []; this.t = 0; const r = ex.race;
-    if (G.sol) this.peinture(); if (G.z) this.zone(); if (G.D && G.B) this.drapeaux(); if (r.marks.some((m) => m.kind === 'radar')) this.radars(); if (G.boules && G.bord) avalanche(this); if (G.pneus) this.karts(); if (r.elec) this.rails(); if (G.pieces) this[['ruee', 'dalles', 'balai'][G.k]]();
+    if (G.sol) this.peinture(); if (G.z) this.zone(); if (G.D && G.B) this.drapeaux(); if (r.marks.some((m) => m.kind === 'radar')) this.radars(); if (G.boules && G.bord) avalanche(this); if (G.pneus) this.karts(); if (r.elec) this.rails(); if (G.jouet) this.jouet(); if (G.pieces) this[['ruee', 'dalles', 'balai'][G.k]]();
   }
   J(x) { this.junk.push(x); return x; }
   add(geo, m, o = {}) { const q = new THREE.Mesh(this.J(geo), m); Object.assign(q, o); (o.dans || this.g).add(q); return q; }
@@ -56,6 +58,13 @@ export class ArcadeVue {
     const M = new Mesher(); M.add(new THREE.TorusGeometry(0.62, 0.34, 12, 26), '#1b1b1e', mat(0, 0, 0)); M.cyl(0.42, 0.42, 0.3, '#ffc21a', 0, 0, 0, Math.PI / 2, 0, 0, 20); M.cyl(0.18, 0.18, 0.36, '#d9280f', 0, 0, 0, Math.PI / 2, 0, 0, 14); this.gP = this.J(M.build()); this.pn = []; this.bu = []; this.gB = this.J(new THREE.SphereGeometry(1, 28, 18)); this.mB = this.J(new THREE.MeshStandardMaterial({ color: '#9fe6ff', transparent: true, opacity: 0.3, roughness: 0.03, metalness: 0.1, envMapIntensity: 2.4, emissive: '#2aa8e8', emissiveIntensity: 0.35, depthWrite: false }));
     const D = new Mesher(), j = '#ffb300', n = '#17181b'; D.box(3.2, 0.5, 1.6, j, -0.1, 0.62, 0); D.box(1.0, 0.95, 1.5, j, 0.7, 1.3, 0); D.box(0.06, 0.55, 1.3, '#bfe4f2', 1.22, 1.45, 0, 0, 0, -0.16); D.box(1.0, 0.45, 1.44, j, 1.4, 0.9, 0); D.box(0.2, 0.4, 1.7, n, 1.95, 0.55, 0); for (let i = 0; i < 6; i++) D.box(0.22, 0.4, 0.14, i % 2 ? j : '#f3ecd8', 1.96, 0.55, -0.7 + i * 0.28); D.box(1.9, 0.12, 0.18, '#d9280f', -1.0, 1.5, 0, 0, 0, -0.5); D.cyl(0.05, 0.05, 0.9, n, -1.85, 1.55, 0, 0, 0, 0, 8); for (const s of [-1, 1]) { D.cyl(0.14, 0.14, 0.24, '#ff7a1a', 0.7, 1.9, s * 0.45, 0, 0, 0, 12); for (const x of [1.15, -1.1]) D.cyl(0.44, 0.44, 0.34, n, x, 0.44, s * 0.78, Math.PI / 2, 0, 0, 18); } this.gD = this.J(D.build()); this.dp = [];
     this.pas.push((dt, al) => { const G = this.G; while (this.pn.length < G.pneus.length) { const o = new THREE.Group(), m = new THREE.Mesh(this.gP, this.ex.M.vc); m.castShadow = true; o.add(m); this.g.add(o); this.pn.push(o); } this.pn.forEach((o, i) => { const q = G.pneus[i]; o.visible = !!q; if (!q) return; const x = lerp(q.px ?? q.x, q.x, al), z = lerp(q.py ?? q.y, q.y, al); o.position.set(x, 0.95 + (q.el || 0), z); o.rotation.y = -Math.atan2(q.vy, q.vx); o.children[0].rotation.z = -this.t * 26; if (Math.random() < 0.6) this.V.fx.tire(x, z, q.vx * 0.2, q.vy * 0.2, [0.4, 0.4, 0.42], 0.35); }); });
+  }
+  // --- la vraie voiture, garée contre le mur du fond, et l'aspirateur-robot
+  jouet() {
+    const A = this.T.def.auto, c = this.G.P; if (A) { const g = buildCar(c.car, { color: c.color, color2: c.color2, pattern: c.pattern, num: c.num, look: c.look, name: c.name, up: c.up }), k = TAILLE_VRAIE / c.car.len; g.scale.setScalar(k); g.position.set(A[0], 0.02, A[1]); g.rotation.y = -A[2]; this.g.add(g); }
+    if (!this.G.aspi) return; const M = new Mesher(), n = '#26282d', G = new THREE.Group(); M.cyl(3, 3.1, 1.3, n, 0, 0.95, 0, 0, 0, 0, 44); M.cyl(2.86, 3, 0.16, '#3a3e45', 0, 1.66, 0, 0, 0, 0, 44); M.cyl(1.1, 1.1, 0.5, '#15161a', -0.6, 1.9, 0, 0, 0, 0, 26); M.cyl(0.9, 0.9, 0.06, '#d9280f', -0.6, 2.17, 0, 0, 0, 0, 26); M.box(0.5, 0.06, 1.5, '#f3ecd8', 1.7, 1.76, 0); for (const s of [-1, 1]) M.cyl(0.4, 0.4, 0.5, '#111', 0, 0.4, s * 2.3, Math.PI / 2, 0, 0, 14); const p = this.vc(M); p.removeFromParent(); G.add(p);
+    const B = new Mesher(); for (let i = 0; i < 3; i++) { const a = i * 2.094; B.box(1.7, 0.05, 0.22, '#f3ecd8', Math.cos(a) * 0.85, 0.12, Math.sin(a) * 0.85, -a); } const br = [-1, 1].map((s) => { const q = this.add(B.build(), this.ex.M.vc, { dans: G }); q.position.set(2.2, 0, s * 1.9); return q; }), led = this.basic('#4ad8ff', 3), an = this.add(new THREE.TorusGeometry(2.96, 0.09, 6, 44), led, { dans: G }); an.rotation.x = Math.PI / 2; an.position.y = 1.6; const h = this.add(plat(new THREE.PlaneGeometry(1, 1)), this.basic('#4ad8ff', 0.7, { map: glow(), ...ADD, opacity: 0.45 }), { dans: G, renderOrder: 5 }); h.scale.set(16, 1, 16); h.position.y = 0.09; this.g.add(G); let a = this.G.aspi.a;
+    this.pas.push((dt, al) => { const q = this.G.aspi, d = Math.atan2(Math.sin(q.a - a), Math.cos(q.a - a)); a += d * Math.min(1, 6 * dt); G.position.set(lerp(q.px, q.x, al), 0, lerp(q.py, q.y, al)); G.rotation.y = -a; br.forEach((b, i) => { b.rotation.y = this.t * (i ? -11 : 11); }); });
   }
   // --- circuit électrique : quatre rainures, deux lames de cuivre chacune
   rails() {
@@ -128,6 +137,7 @@ export class ArcadeVue {
       case 'carton': for (let i = 0; i < 26; i++) fx.shards(e.x, 0.6 + Math.random() * 1.8, e.y + (Math.random() - 0.5) * 2 * e.h, 1, i % 2 ? [0.9, 0.26, 0.17] : [0.96, 0.93, 0.87], 12); if (moi) V.shake = Math.max(V.shake, 0.4); break;
       case 'cogne': fx.sparks(e.x, 0.8, e.y, Math.min(18, 4 + e.v), 9); if (e.dur) fx.shards(e.x, 0.8, e.y, 5, [0.35, 0.34, 0.33], 8); if (moi) { V.shake = Math.max(V.shake, clamp(e.v / 26, 0.2, 0.8)); V.hurt = Math.max(V.hurt, 0.25); } break;
       case 'verse': fx.sparks(e.x, 0.3, e.y, 6, 5); if (moi) V.shake = Math.max(V.shake, 0.4); break; case 'fend': fx.shards(e.x, 0.2, e.y, 3, [1, 0.7, 0.2], 4); break; case 'dalle': for (let i = 0; i < 3; i++) fx.tire(e.x + (Math.random() - 0.5) * 4, e.y + (Math.random() - 0.5) * 4, 0, 0, [0.4, 0.42, 0.5], 0.35); break;
+      case 'cle': fx.burst(e.x, e.y, [2.8, 1.9, 0.3], PT.DOT, 16); fx.add({ x: e.x, y: 0.5, z: e.y, life: 0.3, s0: 0.6, s1: 5, cell: PT.RING, r: 2.6, g: 1.7, b: 0.3, a: 0.8, add: 1 }); break;
       case 'corne': V.shake = Math.max(V.shake, 0.3); break;
     }
   }

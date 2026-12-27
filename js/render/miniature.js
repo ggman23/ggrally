@@ -7,6 +7,7 @@ import { lit } from './lit.js';
 import { PROPS } from './props.js';
 import { THEMES, LOOKS } from './themes.js';
 import * as TX from './textures.js';
+import { solGarage, decorGarage, PROFILS_G, TEINTE_G } from './solgarage.js';
 
 const TAU = Math.PI * 2, H2 = Math.PI / 2, SOL = -42;
 // --- lumières et matières -----------------------------------------------------------
@@ -62,6 +63,7 @@ export const TEINTE = {
   regle: (i, j, s) => { const f = s % 1.143, u = Math.floor(s / 1.143) % 5; return j === 1 ? '#b98436' : f < 0.1 && (j !== 1) ? (u ? '#5e3d14' : '#b3261a') : '#e6b657'; }, crayons: (i, j, s) => { const f = s % 10.4, c = CRAYONS[Math.floor(s / 10.4) % 8]; return f < 0.35 ? '#2b2b30' : f < 1.5 ? '#e9c48c' : f > 9.9 ? '#e58a9a' : f > 9.4 ? '#c9ccd2' : j % 2 ? c : TX.shade(c, 0.84); },
   metre: (i, j, s) => { const f = s % 0.6, u = Math.floor(s / 0.6) % 10, p = s % 12; return p < 0.5 ? '#9ca0a6' : j === 1 ? '#d9a912' : f < 0.09 ? '#1b1b1d' : u === 0 && f < 0.6 ? '#cc2a1a' : '#f5cf2a'; }, tige: (i, j, s) => (s % 9 < 0.5 ? '#7b8088' : j % 2 ? '#c9cdd3' : '#a9aeb6'),
 };
+Object.assign(PROFILS, PROFILS_G); Object.assign(TEINTE, TEINTE_G);
 export const METAL = { tige: 1 };
 
 // --- objets ---------------------------------------------------------------------------
@@ -136,6 +138,7 @@ Object.assign(PROPS, {
 export function matieres(W) { const M = W.M, std = (o, l) => W.keep(lit(new THREE.MeshStandardMaterial(o), l)); M.net = std({ vertexColors: true, roughness: 0.28, metalness: 0, side: THREE.DoubleSide }, { grunge: 0.04, key: 'net' }); M.chrome = std({ vertexColors: true, roughness: 0.3, metalness: 0.72 }, { grunge: 0.08, key: 'chrome' }); if (W.T.def.theme === 'bureau') M.livres = std({ map: W.keep(affiche('livres')), roughness: 0.7 }, { grunge: 0.06, key: 'couv' }); if (W.T.def.theme === 'cuisine') M.boite = std({ map: W.keep(affiche('boite')), roughness: 0.6 }, { grunge: 0.05, key: 'couv' }); }
 // plateau, chant du meuble, nappe et sol de la pièce, soixante-quinze centimètres plus bas
 export function plateau(W, m) {
+  if (W.T.def.theme === 'garage') { solGarage(W, m); return; }
   const [x0, y0, x1, y1] = W.T.table, th = W.th, w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, g = W.keep(new THREE.PlaneGeometry(w, h, 24, 24)); g.rotateX(-H2); const q = new THREE.Mesh(g, m); q.position.set(cx, 0, cy); q.receiveShadow = true; W.scene.add(q);
   const M = new Mesher(), e = th.nappe ? 1.4 : 3, c = th.bord; for (const s of [-1, 1]) { M.box(w + 0.7, e, 0.7, c, cx, -e / 2 - 0.01, cy + (s * (h + 0.02)) / 2); M.box(0.7, e, h + 0.7, c, cx + (s * (w + 0.02)) / 2, -e / 2 - 0.01, cy); for (const u of [-1, 1]) M.box(3.4, -SOL, 3.4, TX.shade(c, 0.7), cx + s * (w / 2 - 6), SOL / 2 - 2, cy + u * (h / 2 - 6)); } const b = new THREE.Mesh(W.keep(M.build()), W.M.vc); b.castShadow = true; W.scene.add(b);
   if (th.nappe) { const t = TX.ground('toile'), nm = W.keep(new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, side: THREE.DoubleSide, color: '#e6e2da' })), P = [], U = [], N = [], I = [], S = [[x0, y0, x1, y0, 0, -1], [x1, y0, x1, y1, 1, 0], [x1, y1, x0, y1, 0, 1], [x0, y1, x0, y0, -1, 0]]; for (const [a, d, a2, d2, nx, ny] of S) { const L = Math.hypot(a2 - a, d2 - d), n = Math.ceil(L / 2.2); for (let i = 0; i <= n; i++) { const f = i / n, X = lerp(a, a2, f), Y = lerp(d, d2, f), o = P.length / 3; for (let j = 0; j <= 4; j++) { const v = j / 4, k = v * (1.1 + Math.sin(f * L * 0.42) * 1 + Math.sin(f * L * 0.17 + 1) * 0.5); P.push(X + nx * (0.4 + k), -v * 11, Y + ny * (0.4 + k)); N.push(nx, 0.3, ny); U.push((f * L) / 8.6, (v * 11) / 8.6); } if (i < n) for (let j = 0; j < 4; j++) I.push(o + j, o + j + 5, o + j + 1, o + j + 1, o + j + 5, o + j + 6); } } const G = W.keep(new THREE.BufferGeometry()); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setIndex(I); W.scene.add(new THREE.Mesh(G, nm)); }
@@ -147,6 +150,7 @@ export function plateau(W, m) {
 function chat(W, x, y) { const M = new Mesher(), c = '#c9772e', b = '#f3e4cc', S = (r, X, Y, Z, sx, sy, sz, col = c, a = 0) => M.add(sphGeo(1, 18, 12), col, mat(X, Y, Z, 0, a, 0, r * sx, r * sy, r * sz)); S(12, 0, 7, 0, 1, 0.62, 1.55); for (let i = -3; i < 4; i++) S(12, 0, 7.5, i * 3.6, 1.0 - i * i * 0.022, 0.63, 0.07, '#8f4a16'); S(5.6, -2, 10, 19, 1, 0.9, 1); S(2.4, -2.6, 8.4, 23.6, 1.1, 0.8, 0.9, b); for (const s of [-1, 1]) { M.cyl(0.1, 2, 4, c, -2 + s * 3.4, 16, 18, 0, 0, s * -0.25, 4); S(0.9, -2 + s * 2.1, 11.4, 23.6, 1, 0.35, 0.5, '#2a1a10'); S(2.6, s * 6 - 2, 2.6, 21, 0.9, 0.8, 1.9, b); } for (let i = 0; i < 12; i++) { const a = 2.6 + i * 0.2; S(2, Math.cos(a) * 15 + 2, 2.4, Math.sin(a) * 15 - 16, 1, 1, 1, i % 3 ? c : '#8f4a16'); } const q = new THREE.Mesh(W.keep(M.build()), W.M.vc); q.position.set(x, SOL, y); q.rotation.y = -0.5; W.scene.add(q); }
 
 export function miniature(W) {
+  if (W.T.def.theme === 'garage') { decorGarage(W); return; }
   const { T, R, th, pockets: P } = W, k = T.def.theme, sc = (n, r, a, b, f, o) => W.scatter(n, r, a, b, f, o), any = () => R() * TAU;
   // un objet haut ne doit pas cacher la route : la caméra regarde un peu depuis le sud
   const degage = (x, y, h) => { for (let q = 3; q < h * 0.9 + 3; q += 2.5) if (T.wallAt(x, y - q) < 1) return false; return true; }, haut = (n, r, h, a, b, f) => sc(n * 3, r, a, b, (x, y, i) => { if (degage(x, y, h) && n > 0) { n--; f(x, y, i); } else W.occ.pop(); }, { tries: 60 }), pose = (t, x, y, a, o = {}) => W.put(t, x, y, a, o.s || 1, { v: o.v || 0, ao: o.ao ?? 1 }), boite = (t, x, y, a, w, d, o = {}) => { pose(t, x, y, a, { ...o, ao: 0 }); W.aoBox(x, y, w, d, a, 0.5); };

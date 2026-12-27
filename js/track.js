@@ -250,7 +250,7 @@ export function buildTrack(def, opts = {}) {
     T.iceAt = (x, y) => T.iceSpots.some((q) => (x - q.x) ** 2 + (y - q.y) ** 2 < q.r * q.r * 0.8);
   }
   if (!ar && def.cat !== 'elec' && def.cat !== 'kart' && (def.theme === 'refinery' || def.theme === 'port' || def.table)) {
-    T.iceSpots = []; const c = def.theme === 'port' ? 3 : def.table ? 4 : 6;
+    T.iceSpots = []; const c = def.theme === 'port' ? 3 : def.flaques || (def.table ? 4 : 6);
     for (let i = 0; i < c; i++) { const s = (0.12 + i * 0.86 / c + R() * 0.05) * len, p = T.at(s, R.range(-3.5, 3.5)); T.iceSpots.push({ x: p.x, y: p.y, r: R.range(2, 3), a: p.a }); }
     T.iceAt = (x, y) => T.iceSpots.some((q) => (x - q.x) ** 2 + (y - q.y) ** 2 < q.r * q.r * 0.8);
   }

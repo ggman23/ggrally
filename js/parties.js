@@ -67,9 +67,9 @@ export const Parties = {
 
   // une partie d'arcade : les courses se terminent pour tout le monde, puis on compte
   endArcade(o) {
-    const r = this.race, p = r.player, j = o.jeu, pro = this.pro, t0 = performance.now(); if (!p.gone && ['karts', 'radars', 'relais', 'elec', 'descente', 'avalanche'].includes(j.jeu)) { for (let i = 0; i < 120 * 90 && !r.over && r.racers.some((c) => !c.finished && !c.dead) && performance.now() - t0 < 800; i++) { r.step(H); r.events.length = 0; } r.rank(); }
-    const b = bilanArcade(pro, j, r); pro.stats.races++; if (b.win) pro.stats.wins++; if (b.fini && ['karts', 'radars', 'elec'].includes(j.jeu) && p.bestLap < 1e9) this.inscrire(...(j.jeu === 'radars' ? ['s', o.track, 'radars', b.val, j.tours] : ['k', o.track, j.jeu === 'elec' ? 'elec' : p.car.id, p.bestLap, '']));
-    this.savePro(); this.ui.gameResults(o, r, b); this.suivre({ mode: j.jeu, lieu: o.track, car: j.car, pos: ['karts', 'radars', 'relais', 'elec', 'descente'].includes(j.jeu) ? this.rangDe('course', false) : 0, gagne: !!b.win, fini: b.fini, medaille: b.m ?? -1 });
+    const r = this.race, p = r.player, j = o.jeu, pro = this.pro, t0 = performance.now(); if (!p.gone && ['karts', 'radars', 'relais', 'elec', 'descente', 'avalanche', 'jouet'].includes(j.jeu)) { for (let i = 0; i < 120 * 90 && !r.over && r.racers.some((c) => !c.finished && !c.dead) && performance.now() - t0 < 800; i++) { r.step(H); r.events.length = 0; } r.rank(); }
+    const b = bilanArcade(pro, j, r); pro.stats.races++; if (b.win) pro.stats.wins++; if (b.fini && ['karts', 'radars', 'elec', 'jouet'].includes(j.jeu) && p.bestLap < 1e9) this.inscrire(...(j.jeu === 'radars' ? ['s', o.track, 'radars', b.val, j.tours] : ['k', o.track, j.jeu === 'elec' ? 'elec' : p.car.id, p.bestLap, '']));
+    this.savePro(); this.ui.gameResults(o, r, b); this.suivre({ mode: j.jeu, lieu: o.track, car: j.car, pos: ['karts', 'radars', 'relais', 'elec', 'descente', 'jouet'].includes(j.jeu) ? this.rangDe('course', false) : 0, gagne: !!b.win, fini: b.fini, medaille: b.m ?? -1 });
   },
 
   // --- école et missions
@@ -157,6 +157,7 @@ export const Parties = {
       case 'drapeau': { const n = me.camp === e.camp, eq = EQUIPES[e.camp][1].toLowerCase(); if (e.k === 'marque') { S(e.car === me ? 'Drapeau rapporté !' : n ? `${e.car.name} marque pour toi` : 'Ils ont marqué', n ? 'gold' : 'bad', 1900); this.input.buzz(n ? 160 : 60); } else if (e.k === 'pris') { if (e.car === me) { S('Rentre à ta base !', 'gold', 1600); this.input.buzz(90); } else if (n) S(`${e.car.name} vole ton drapeau`, 'bad', 1500); else this.feed(`${e.car.name} a leur drapeau`); } else if (e.k === 'lache') { if (e.car === me) { S('Drapeau perdu !', 'bad', 1300); this.input.buzz(200); } else this.feed(`${e.car.name} lâche le drapeau des ${eq}`); } else this.feed(`Le drapeau des ${eq} est rentré`); break; }
       case 'radar': if (e.car === me) { S(`${e.v} km/h`, e.rec ? 'gold' : '', 1100); this.input.buzz(e.rec ? 60 : 25); } else if (e.rec && r.time > 5) this.feed(`${e.car.name} : ${e.v} km/h au radar ${e.k + 1}`); break;
       case 'engin': if (e.car === me && !e.muet) { S(me.car.name, 'gold', 1500); this.input.buzz(80); this.hudCache.spd = null; } break;
+      case 'detendu': S('Ressort à plat', 'bad', 1300); this.input.buzz(120); break; case 'cle': if (e.car === me) this.input.buzz(30); break;
       case 'derail': if (e.car === me) { S('Dans le décor !', 'bad', 1400); this.input.buzz(280); } else this.feed(`${e.car.name} sort du rail`); break; case 'cogne': if (e.car === me) this.input.buzz(e.dur ? 160 : 60); break; case 'pot': if (e.car === me) S('Splash !', 'gold', 900); break;
       case 'fin': if (e.title && !me.dead) S(e.title, e.win ? 'gold' : 'bad', 2600); break;
     }

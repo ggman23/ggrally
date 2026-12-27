@@ -12,6 +12,7 @@ export const KINDS = {
   bille: { r: 1.35, m: 0.35, ball: true, lift: 0, drag: 0.32, e: 0.8, ec: 0.93 },
   cochonnet: { r: 0.55, m: 0.05, drag: 1.3, e: 0.3 },
   rocher: { r: 1.35, m: 2.6, drag: 3.5, e: 0.15 },
+  aspi: { r: 3, m: 9, drag: 9, e: 0.35, h: 1.4 },
   fut: { r: 0.62, m: 0.35, drag: 0.5, e: 0.4, rolls: true },
 };
 export function thing(kind, x, y, o = {}) { const K = KINDS[kind]; return { kind, x, y, z: 0, px: x, py: y, pz: 0, vx: 0, vy: 0, vz: 0, ...K, down: false, live: false, spin: 0, a: 0, x0: x, y0: y, ...o }; }

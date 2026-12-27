@@ -53,8 +53,8 @@ export function drive(race, c, dt) {
       for (const p of race.pickups) {
         if (!p.on || p.big) continue;
         const dx = p.x - c.x, dy = p.y - c.y, ahead = dx * Math.cos(c.a) + dy * Math.sin(c.a);
-        if (ahead < 5 || ahead > 34) continue;
-        const want = p.kind === 'fix' ? 1.6 - (c.hp / c.hpMax) * 1.4 : p.kind === 'ammo' ? 1 - c.ammo / 100 : p.kind === 'nitro' ? 0.7 - c.nitro / 160 : 0.45;
+        if (ahead < 5 || ahead > (p.kind === 'cle' ? 58 : 34)) continue;
+        const want = p.kind === 'cle' ? 1.7 - (c.ressort ?? 1) * 1.6 : p.kind === 'fix' ? 1.6 - (c.hp / c.hpMax) * 1.4 : p.kind === 'ammo' ? 1 - c.ammo / 100 : p.kind === 'nitro' ? 0.7 - c.nitro / 160 : 0.45;
         const pi = Math.round(p.s / T.ds) % n; if (T.ouv && ((pi - i + n) % n) * T.ds > 60) continue; const o = T.offsetAt(pi, p.x, p.y), cost = Math.abs(o - LN[pi]) / 9;
         const sc = want - cost;
         if (sc > bs) { bs = sc; lane = o - LN[pi]; }

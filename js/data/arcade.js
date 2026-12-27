@@ -70,6 +70,12 @@ export const ARCADE = {
     opts: { n: ['Autres skieurs du dimanche', [[0, 'Personne'], [3, '3'], [5, '5']]] }, def: { n: 3 },
     garde: 'Une erreur se rattrape, deux non. Et regarde ce qui roule en travers de la route.',
   },
+  jouet: {
+    nom: 'Ta voiture en jouet', court: 'Jouets', go: 'Poser par terre', cats: ['jouet'], place: 'j-carton', car: 'mistral', cam: true,
+    intro: 'Le même garage, la même voiture, mais elle tient dans la main. La vraie dort au fond, contre le mur, et regarde passer les roues avant.',
+    opts: { tours: ['Tours', N(3, 4, 6)], n: ['Adversaires', N(5, 7, 9)], ressort: ['Moteur', [[true, 'À ressort'], [false, 'Ordinaire']]], aspi: ['Aspirateur-robot', [[true, 'Il fait sa ronde'], [false, 'Rangé']]], boost: ['Boost', [[true, 'Autorisé'], [false, 'Interdit']]] }, def: { tours: 4, n: 7, ressort: true, aspi: true, boost: true },
+    garde: 'Le ressort se détend en roulant. Passe sur les clés dorées pour le remonter, même si elles sont loin de la corde.',
+  },
   trois: {
     nom: 'Les trois monstres', court: 'Trois monstres', go: 'Affronter le premier', cats: null, place: 'port', car: 'mistral', cars: 'ferraille', cam: true,
     intro: 'Le Broyeur, Mille-Tonnes et Goliath, l\'un après l\'autre, avec une seule voiture. Entre deux, personne ne redresse ta tôle.',

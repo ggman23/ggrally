@@ -203,4 +203,23 @@ export class Geant extends Jeu {
   }
   hud() { const P = this.P, n = this.r.racers.length - 1; return [{ t: `${this.tues}/${n}`, sub: 'Épaves', big: true }, { t: POUVOIR[this.id][0], p: P.mines ? 1 : P.recharge / POUVOIR[this.id][1], or: P.mines > 0 }]; }
 }
-export const JEUX_A = { karts: Karts, peinture: Peinture, zones: Zones, drapeau: Drapeau, radars: Radars, relais: Relais, monstre: Geant };
+// --- ta voiture en jouet : un ressort à remonter, un aspirateur-robot qui tourne à l'envers -----------------------
+const DUREE_R = 35;
+export class Jouet extends Jeu {
+  constructor(R, o) {
+    super(R, o); const r = this.r, T = r.track; this.jouet = true; r.pickups = r.pickups.filter((p) => p.kind === 'nitro'); for (const c of r.racers) { c.kx = NEUTRE.slice(); c.ressort = 1; c.cles = 0; }
+    // les clés par deux, une de chaque côté : jamais tout à fait sur la bonne trajectoire
+    if (o.ressort) { const n = clamp(Math.round(T.len / 135), 4, 8); for (let k = 0; k < n; k++) { const i = Math.floor(((k + 0.55) / n) * T.n) % T.n, m = T.hw[i] - 2, s = i * T.ds; for (const e of [-1, 1]) { const p = T.at(s + e * 2, e * m * (0.62 + 0.3 * r.R())); r.pickups.push({ kind: 'cle', on: true, t: 0, x: p.x, y: p.y, i: p.i, s }); } } r.pickups = r.pickups.filter((p) => p.kind === 'cle' || !r.pickups.some((q) => q.kind === 'cle' && Math.hypot(p.x - q.x, p.y - q.y) < 6)); }
+    if (o.aspi) { this.as = T.len * 0.5; this.av = [4.4, 5.6, 6.8][o.lvl ?? 1]; const p = T.at(this.as, 0); this.aspi = thing('aspi', p.x, p.y, { fixe: true, a: p.a + Math.PI, i: p.i }); r.things.push(this.aspi); this.chocA = 0; }
+  }
+  take(p, c) { if (p.kind !== 'cle') return 0; p.t = 1.8 + this.r.R(); c.cles++; c.ressort = Math.min(1, c.ressort + 0.55); this.r.emit('cle', { car: c, x: c.x, y: c.y }); return 0; }
+  step(dt) {
+    const r = this.r, T = r.track; this.t += dt; const roule = r.countdown <= 0;
+    if (this.o.ressort) for (const c of r.racers) { if (roule && !c.finished) { const vide = c.ressort <= 0; c.ressort = Math.max(0, c.ressort - (dt / DUREE_R) * (0.35 + 0.65 * clamp(Math.hypot(c.vx, c.vy) / c.st.vmax, 0, 1.2)) * (c.isPlayer ? 1 : [0.8, 0.88, 0.95][this.o.lvl ?? 1])); if (!vide && c.ressort <= 0 && c.isPlayer) r.emit('detendu', { car: c }); } const e = c.ressort, x = c.kx; x[0] = 0.75 + 0.29 * Math.min(1, e * 1.7) ** 0.8; x[1] = 0.62 + 0.55 * Math.min(1, e * 1.6); }
+    const q = this.aspi; if (q && roule) { this.as = (this.as - this.av * dt + T.len) % T.len; const j = Math.floor(this.as / T.ds) % T.n, p = T.at(this.as, Math.sin(this.t * 0.42) * Math.max(0, T.hw[j] - q.r - 1.2)); q.vx = q.vy = 0; q.live = false; q.x = p.x; q.y = p.y; q.i = p.i; q.a = Math.atan2(q.y - q.py, q.x - q.px); this.chocA = Math.max(0, this.chocA - dt); }
+  }
+  carte() { const q = this.aspi; return q ? [[q.x, q.y, 6, '#36c6ff', '#17181a', 2.5]] : []; }
+  hud() { const P = this.P; if (P.finished || !this.o.ressort) return []; const e = P.ressort; return [{ t: e <= 0 ? 'À plat !' : e < 0.28 ? 'Presque à plat' : 'Ressort', p: e, warn: e < 0.28, sub: e < 0.28 ? 'Cherche une clé' : '' }]; }
+}
+
+export const JEUX_A = { jouet: Jouet, karts: Karts, peinture: Peinture, zones: Zones, drapeau: Drapeau, radars: Radars, relais: Relais, monstre: Geant };
