@@ -1,7 +1,7 @@
 // L'aide complète : une seule source pour l'écran « Aide » du jeu, la page HTML et le PDF.
 // Trois signes : [[Bouton]], {{Touche}}, ((chapitre|texte du lien)). Le reste est du HTML simple.
 import { CODES } from '../codes.js';
-import { ALL, CLASSES, racerById } from './race.js';
+import { ALL, CLASSES, CAISSES, racerById } from './race.js';
 import { ARMS, powerOf } from '../arms.js';
 import { PLACES, CATS } from './places.js';
 import { OBJETS } from './arcade.js';
@@ -12,6 +12,10 @@ import { RALLYES, PNEUS, PARCS, TRAVAUX } from '../rallye.js';
 import { TALENTS } from '../carnet.js';
 import { SUCCES, PRIMES } from './trophees.js';
 import { PALIERS as ECHELLE } from '../cent.js';
+import { FAMILLES, image } from './accueil.js';
+import { TRAVERSEES, SEC } from './traversees.js';
+import { COURSES_FETE, QUAND, CHAPEAUX } from './fetes.js';
+import { FETES } from '../saisons.js';
 
 const dl = (L) => `<dl class="qoi">${L.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
 const ul = (L) => `<ul>${L.map((t) => `<li>${t}</li>`).join('')}</ul>`, ol = (L) => `<ol>${L.map((t) => `<li>${t}</li>`).join('')}</ol>`;
@@ -31,9 +35,7 @@ ${ul(['<b>Une vraie progression, avec des armes</b> : ((carriere|Carrière)).', 
 <p>Six tuiles illustrées rangent les modes qui se ressemblent. Chacune ouvre son écran ; les boutons du haut passent à la famille d'avant ou d'après. En quittant un mode, tu retombes sur sa famille.</p>
 ${tab(['Bouton', 'Ce qu\'il ouvre'], [
     ['Carrière', '((carriere|Ta carrière armée)). Le texte sous le titre indique où tu en es.'], ['La Côte de Fer', '((monde|Le pays entier)), en roue libre.'], ['Missions et permis', '((missions|Une carte de missions)), ((permis|une école)) et ((contrats|des contrats)).'], ['Mon garage', '((garage|Acheter, monter, régler, peindre)) tes propres voitures.'],
-    ['Arcade', '((poursuite|Poursuite)), ((libre|Combat libre)), ((elimination|Élimination)), ((demolition|Démolition)), ((mini|Monde miniature)), ((froussard|Le froussard)), ((soi|Contre soi-même)), ((derive|Dérapage)).'], ['Simulation', '((gp|Grand Prix)), ((champ|Championnat)), ((chrono|Chrono)), ((endurance|Endurance)), ((cote|Course de côte)), ((accel|Accélération)), ((adresse|Adresse)).'],
-    ['Sports', '((foot|Football)), ((hockey|Hockey sur glace)), ((tirs|Tirs au but)), ((quilles|Bowling)), ((petanque|Pétanque)), ((curling|Curling)), ((golf|Mini-golf)), ((billard|Billard)), ((flipper|Flipper)), ((tir|Stand de tir)).'], ['À plusieurs', '((plusieurs|Même écran)), et tous les jeux ((ensemble|chacun son tour)).'],
-    ['Aventure', '((monde|La Côte de Fer)), ((voyage|Grand voyage)), ((missions|Missions et permis)), ((defi|Défi du jour)).'], ['Inventer', '((surprise|Surprends-moi)), ((fabrique|Fabrique)), ((formules|Mes formules)), ((circuits|Mes circuits)).'], ['Tes derniers modes', 'Les quatre derniers modes ouverts, pour y revenir d\'un geste.'],
+    ...FAMILLES.map((f) => [f.nom, `@${f.id}@`]), ['Tes derniers modes', 'Les quatre derniers modes ouverts, pour y revenir d\'un geste.'],
     ['Options', '((options|Tous les réglages)) : écran, boutons, conduite, caméra, son.'], ['Progression', '((progression|Tes temps)), essai après essai.'], ['Ma partie', '((partie|Enregistrer ou charger)) un fichier de sauvegarde.'], ['Commandes', 'Le rappel des touches.'], ['Aide', 'Cette aide. Le bouton <b>?</b> des autres écrans l\'ouvre au bon chapitre.'], ['Codes', '((codes|Les codes)) de triche.'], ['Plein écran', 'Passe en plein écran, ou en sort.'],
   ])}` },
 
@@ -145,6 +147,17 @@ ${ul(['Frappe avec l\'avant : tu fais plus mal, et tu prends presque moitié moi
 <p>Des voitures à remontoir sur une table. Certains bords n'ont ni règle ni crayon pour te retenir : derrière, c'est le vide.</p>
 ${dl([['Course', 'Premier à l\'arrivée.'], ['Élimination', 'Le dernier sort.'], ['Chasse aux jetons', 'Éparpillés partout. Le premier au compte gagne.'], ['Dernier sur la table', 'Le dernier qui roule. Une chute y coûte un tiers de la carrosserie.']])}
 ${ul(['Tomber : une main te repose sur la route, avec 8 % de carrosserie en moins.', 'Pousser un rival dans le vide compte pour toi si tu l\'as touché juste avant.', 'Ces circuits servent aussi ailleurs, dans la famille « Sur la table ».'])}` },
+
+  { id: 'avalanche', g: 'arcade', t: 'L\'avalanche', m: ['avalanche'], f: [['Joueurs', '1, avec 0 à 5 autres'], ['Où', 'les cinq montagnes'], ['Records', 'les secondes d\'avance en bas']], i: [['avalanche', 'Une boule est partie du front, à gauche. Il reste sept secondes d\'avance.']], h: `
+<p>La montagne sous la neige, et la moitié de la pente qui se décroche derrière toi. Arrive en bas avant elle.</p>
+${dl([['Le compteur', 'En haut de l\'écran, tes <b>secondes d\'avance</b>. Sous cinq, fonce. À zéro, c\'est fini.'], ['Le front', 'Il va presque aussi vite qu\'un bon pilote dans le même engin. Il accélère si tu le sèmes, et te laisse respirer s\'il te frôle.'], ['Les boules', 'Elles partent du front et coupent la route devant toi. Regarde où elles vont, pas où elles sont.'], ['Le Volcan', 'Là, ce n\'est pas de la neige : c\'est une nuée ardente. La cendre glisse, et la motoneige y est très mauvaise.']])}
+${ul(['Une erreur se rattrape. Deux, non.', 'La <b>Motoneige</b> et la <b>Dameuse</b> sont chez elles. Le rallye s\'en sort bien.', 'Les autres se font prendre aussi, et bloquent parfois le virage juste devant toi.'])}` },
+
+  { id: 'jouet', g: 'arcade', t: 'Ta voiture en jouet', m: ['jouet'], f: [['Joueurs', '1, contre 5 à 9 jouets'], ['Tours', '3, 4 ou 6'], ['Où', '4 circuits sur le sol du garage']], i: [['jouet', 'L\'aspirateur-robot remonte la piste. Les clés dorées sont juste derrière lui.']], h: `
+<p>Ta voiture tient dans la main, et court sur le sol de ton propre garage. La vraie, grandeur nature, est garée au milieu du décor.</p>
+${dl([['Le ressort', 'Pas d\'essence : un ressort qui se détend en roulant. À plat, la voiture se traîne.'], ['Les clés dorées', 'Passe dessus pour remonter le ressort. Elles vont par deux, une de chaque côté, jamais tout à fait sur la bonne trajectoire.'], ['L\'aspirateur-robot', 'Il remonte la piste à contresens, sans méchanceté et sans freiner. Le rond bleu sur la carte, c\'est lui.'], ['Moteur ordinaire', 'Sans ressort ni clés : une course normale, en tout petit.']])}
+${tab(['Circuit', 'Ce qui traîne par terre'], PLACES.filter((p) => p.cat === 'jouet').map((p) => [p.name, p.blurb]))}
+<p>Toutes tes voitures de ((garage|Mon garage)) rétrécissent, avec leurs couleurs et leurs pièces. La première fois, le jeu prend la tienne.</p>` },
 
   { id: 'froussard', g: 'arcade', t: 'Le jeu du froussard', m: ['froussard'], f: [['Joueurs', '1 à 4'], ['Partie', '3 ou 5 manches'], ['Seul', 'contre trois robots']], i: [['froussard', 'Les traits au sol disent combien de mètres il reste.']], h: `
 <p>Tout le monde fonce vers le bout du quai. Il faut s'arrêter le plus près possible du bord, sans tomber à l'eau.</p>
@@ -293,6 +306,13 @@ ${dl([['Officielle', 'Un seul passage. Quitter en route compte comme un abandon.
 ${tab(['Montagne', 'Arrivée', 'Le caractère'], [['La Côte des Vignes', '540 m', 'Goudron et murets. Pour apprendre.'], ['Le Raidillon des Bûcherons', '860 m', 'De la terre, des sapins et des ornières.'], ['Le Col des Fourches', '2 360 m', 'Onze épingles. Sec en bas, neige en haut.'], ['Le Volcan', '2 680 m', 'De la cendre noire qui glisse.'], ['La Montagne aux Nuages', '4 300 m', 'L\'air manque, et la fin est en terre.']])}
 ${ul(['Plus on monte, moins l\'air porte le moteur : il perd de sa force. Une voiture puissante garde de la marge.', 'La montée retient la voiture : freine plus tard que d\'habitude, et ne laisse jamais retomber la vitesse dans une épingle.', 'À plusieurs, chacun fait sa montée et entre dans le même classement que les neuf autres.'])}` },
 
+  { id: 'descente', g: 'simu', t: 'Caisse à savon', m: ['descente'], f: [['Joueurs', '1, contre 3 à 7 caisses'], ['Où', 'les cinq montagnes de la ((cote|course de côte)), à l\'envers'], ['Records', 'oui, avec et sans coups de pied']], i: [['descente', 'Couché dans la ligne droite. Il faudra se relever avant le virage.']], h: `
+<p>Du sommet à la vallée, sans moteur. La pente fait tout le travail, et tes mains tout le reste.</p>
+${dl([['Accélérateur tenu', '<b>Couché.</b> L\'air passe au-dessus : tu files. Mais tu tournes mal.'], ['Accélérateur lâché', '<b>Assis.</b> Tu freines au vent, et la caisse tourne.'], ['Frein', 'Les talons par terre. Ça use les chaussures, pas la caisse.'], ['Boost', 'Un coup de pied par terre. Il ne sert qu\'à basse vitesse : au départ, à la sortie d\'une épingle, sur un replat.']])}
+<h3>Le métier</h3>
+${ul(['Relève-toi un peu <b>avant</b> le virage, pas dedans.', 'Chaque coup de frein se paie jusqu\'en bas : il n\'y a pas de moteur pour reprendre la vitesse perdue.', 'Dans la file, reste derrière un autre : il coupe le vent pour toi.'])}
+${tab(['Caisse', 'Pour quoi'], CAISSES.map((c) => [c.name, c.blurb]))}` },
+
   { id: 'accel', g: 'simu', t: 'Accélération', m: ['accel'], f: [['Joueurs', '1, ou 2 dans À plusieurs'], ['Durée', 'une dizaine de secondes par duel'], ['Touche à part', '{{Espace}} ou bouton Vitesse']], i: [['accel', 'L\'aiguille est dans le vert : c\'est le moment de passer.']], h: `
 <h3>Un passage, en quatre temps</h3>
 ${ol(['<b>Chauffer la gomme.</b> Garde l\'accélérateur jusqu\'à la zone verte de la jauge. Trop froide, elle patine ; trop chaude, elle fond.', '<b>Tenir le régime.</b> Devant le feu, joue de l\'accélérateur pour garder l\'aiguille dans le vert.', '<b>Partir.</b> Au feu vert, {{Espace}} ou [[Vitesse]] lâche l\'embrayage. Avant le vert, c\'est perdu.', '<b>Passer les vitesses.</b> Le même bouton, quand l\'aiguille entre dans le vert. Trop tôt, le moteur retombe ; trop tard, il s\'abîme.'])}
@@ -384,6 +404,14 @@ ${dl([['Les deux routes', 'Longueur, revêtement, radars et temps annoncé. La p
 <h3>Sur la route</h3>
 ${ul(['Suis le tracé au sol. Les carrefours du trajet sont obligatoires : couper à travers champs ne sert à rien.', 'Rien ne se répare tout seul. Une bosse au premier jour se paie au dernier.', 'Pénalités : une panne coûte 40 secondes, une baignade 15, quitter une étape en route 45.', 'On part avec 1 500 ₣. La bourse ne suffit pas à tout : la carrosserie d\'abord.'])}` },
 
+  { id: 'traversee', g: 'pays', t: 'La grande traversée', m: ['traversee', 'traverseefin'], f: [['Joueurs', '1'], ['Trajets', String(TRAVERSEES.length)], ['Niveaux', '3']], i: [['traversee', 'Un barrage, au loin. En haut, l\'écran dit de quel côté passer.']], h: `
+<p>Le pays d'un bout à l'autre contre un compte à rebours. Chaque relais te redonne du temps ; entre deux, tu passes par où tu veux.</p>
+${tab(['Trajet', 'Ce qui t\'attend'], TRAVERSEES.map((t) => [t.nom, t.txt]))}
+<h3>Les secondes</h3>
+${dl([['Frôler une voiture', `Vite, et sans la toucher : +${String(SEC.frole).replace('.', ',')} s en la doublant, +${SEC.face} s en la croisant de face.`], ['Semer les gendarmes', `+${SEC.seme} s.`], ['Se faire arrêter', `−${SEC.pris} s.`], ['Casser la voiture', `−${SEC.panne} s, le temps de la remorquer.`], ['Finir à l\'eau', `−${SEC.plouf} s.`], ['Arriver en avance au relais', 'On garde une partie de l\'avance, pas tout : inutile de tout gagner au début.']])}
+<h3>Bien choisir</h3>
+${ul(['Le temps donné dépend de ta voiture : une lente a plus de temps, une rapide moins. Prends celle que tu aimes.', 'Attention aux monoplaces : il y a du sable et de la terre. Coupe par la route, ou change d\'engin.', '<b>Vacances</b> laisse respirer. <b>Pressé</b> ajoute des barrages. <b>En retard</b> ne pardonne presque rien.', 'Aux barrages, l\'écran dit de quel côté passer.', 'L\'heure avance en route : on peut partir au jour et arriver de nuit.'])}` },
+
   { id: 'missions', g: 'pays', t: 'Missions', m: ['missions', 'mission'], f: [['Joueurs', '1'], ['Missions', '48, trois étoiles chacune'], ['Voiture', 'fournie']], i: [['missions', 'Sept régions, à ouvrir une par une.']], h: `
 <p>Des missions d'une à trois minutes. Touche un lieu de la carte, lis les trois conditions, pars. Chaque condition remplie vaut une étoile, et elles peuvent se gagner en plusieurs fois.</p>
 ${tab(['Région', 'S\'ouvre avec le permis', 'ou avec'], [['Le Port', 'ouverte', ''], ['La Plaine des Circuits', 'circuit', '8 étoiles'], ['Les Grands Bois', 'terre', '8 étoiles'], ['Les Cimes', 'neige et pluie', '20 étoiles'], ['Les Hauts-Fourneaux', 'poids lourd', '20 étoiles'], ['Les Terres sans loi', 'de combat', '32 étoiles'], ['L\'île du Phare', 'super-licence', 'rien d\'autre']])}
@@ -398,6 +426,16 @@ ${ul(['Une leçon réussie donne au moins le bronze. Toutes les leçons réussie
 ${ul(['Un contrat fermé dit ce qu\'il faut faire pour l\'ouvrir.', 'Ouvert, il donne un ou plusieurs objectifs. Il suffit de jouer normalement : ils se cochent seuls.', 'À la fin : une prime, et une pièce ou une voiture pour ton garage.', 'La carrière compte aussi, mais elle ne reçoit rien : sa difficulté ne change pas.'])}` },
 
   { id: 'defi', g: 'pays', t: 'Défi du jour', m: ['defi'], f: [['Joueurs', '1, chacun sur son appareil'], ['Change', 'à minuit']], h: `<p>Une partie tirée au sort, la même pour tout le monde jusqu'à minuit. Autant d'essais que tu veux, le meilleur compte. Pour jouer à distance : même jour, même défi, et on compare les résultats. [[Garder]] la range dans ((formules|Mes formules)), pour la rejouer plus tard.</p>` },
+
+  { id: 'fetes', g: 'pays', t: 'Courses de fête', m: ['fete'], f: [['Joueurs', '1'], ['Courses', '8, deux par fête'], ['À gagner', '4 chapeaux']], i: [['fetes', 'La glissade : du verglas, des guirlandes, et un bonnet sur chaque toit.']], h: `
+<p>Quatre fêtes, deux courses chacune. Elles se courent toute l'année, avec leur décor.</p>
+${tab(['Course', 'Fête', 'Le principe'], COURSES_FETE.map((c) => [c.nom, FETES[c.fete], c.t]))}
+<h3>Les chapeaux</h3>
+<p>Gagne les deux courses d'une fête, et son chapeau est à toi : ${Object.values(CHAPEAUX).map((c) => c.toLowerCase()).join(', ')}. Ta voiture le porte dans tous les modes. Il se change ou s'enlève en bas de l'écran des courses de fête.</p>
+<h3>Les vrais jours de fête</h3>
+<p>Au bon moment, tous les circuits se décorent, et toutes les voitures se coiffent.</p>
+${dl(Object.entries(QUAND).map(([k, t]) => [FETES[k], t.charAt(0).toUpperCase() + t.slice(1) + '.']))}
+<p>Tu n'aimes pas ? Options, Décor, Jours de fête, « Jamais ». Tu adores ? La même option garde une fête allumée toute l'année.</p>` },
 
   { id: 'garage', g: 'pays', t: 'Mon garage', m: ['garage', 'annonce', 'poste0', 'poste1', 'peinture', 'rouler'], f: [['Places', '12 voitures, 40 pièces en réserve'], ['Caisse', '6 000 ₣ au départ, puis tes primes']], i: [['garage', 'Chaque pièce affiche son usure et son effet avant l\'achat.'], ['occasions', 'Une annonce. Ce que dit le vendeur n\'engage que lui.']], h: `
 <p>Les 39 engins sont prêtés partout. Le garage sert à avoir le sien, monté comme tu veux, et à s'en servir dans tous les modes.</p>
@@ -439,11 +477,20 @@ ${dl([['Court, Moyen, Grand', 'Court : vu du dessus et nerveux, idéal pour le c
 <p>Le circuit apparaît ensuite dans la famille « Mes circuits » de presque tous les modes, avec records et fantômes.</p>
 ${note('Si le tracé est refusé, il est trop serré ou se touche lui-même : fais des boucles plus larges.')}` },
 
+  { id: 'trajet', g: 'inventer', t: 'Ton trajet devient un circuit', m: ['trajet', 'trajetvue'], f: [['Fichiers', 'GPX, TCX, KML, GeoJSON'], ['Longueurs', 'trois au choix, et la taille réelle quand c\'est possible'], ['Vie privée', 'rien ne quitte l\'appareil']], i: [['trajet', 'En pointillé, la vraie balade. En dessous, le circuit.']], h: `
+<p>Une sortie à vélo, une randonnée, la route du travail : si un téléphone ou une montre l'a enregistrée, tu peux courir dessus.</p>
+${ol(['Dans ton application (Strava, Garmin Connect, Komoot, Visorando…), ouvre la sortie, puis <b>Exporter en GPX</b>.', 'Dans le jeu : [[Inventer]], [[Ton trajet, ton circuit]], puis [[Choisir un fichier]].', 'Choisis la longueur du tour, la largeur, le décor et le sens. Puis [[Enregistrer]].'])}
+${dl([['La boucle', 'Si tu reviens à ton départ, elle est gardée. Sinon, le retour passe à côté de l\'aller.'], ['Les croisements', 'Le jeu démêle le tracé et écarte les morceaux trop proches.'], ['Retoucher', 'Ouvre le tracé dans ((circuits|l\'éditeur)), avec tes routes en pointillé dessous.'], ['Pas de fichier ?', '[[Essayer avec un exemple]], ou colle une liste de positions, une par ligne.']])}
+<p>Le circuit rejoint ensuite « Mes circuits », pour tous les modes.</p>
+${note('Le fichier est lu sur ton appareil et n\'est envoyé nulle part. Le jeu n\'en garde que la forme, sans les positions.')}` },
+
   { id: 'options', g: 'reglages', t: 'Options', m: ['options'], i: [['soleil', 'Affichage plein soleil.']], h: `
 <h3>Lire l'écran</h3>
 ${dl([['Affichage plein soleil', 'Image éclaircie, textes blancs sur fond noir, boutons pleins. Pour jouer dehors.'], ['Couleurs', 'Normales, ou deux jeux pour les daltoniens : rouge et vert, ou bleu et jaune.'], ['Opacité des infos', 'Plus ou moins transparentes pendant la course.'], ['Graphismes', '<b>Automatiques</b> s\'adapte à l\'appareil. Si ça saccade ou si le téléphone chauffe, passe en <b>Légers</b>.'], ['Trajectoire conseillée', 'Une ligne au sol, verte où l\'on accélère, rouge où il faut freiner.'], ['Afficher les fantômes', 'En chrono.'], ['Noms des adversaires', 'Au-dessus de leur voiture.']])}
 <h3>Boutons et vibrations</h3>
 ${dl([['Taille des touches', 'Toutes à la fois.'], ['Touches pour gaucher', 'Échange les deux côtés.'], ['Placer les boutons un par un', 'Fais glisser chaque bouton où tu veux, puis − et + pour sa taille. Écran couché et écran debout ont chacun leur disposition. [[D\'usine]] remet tout en place.'], ['Vibrations', '<b>Jamais</b>, <b>Chocs seulement</b>, ou <b>Elles renseignent</b>.'], ['Sentir', 'Essaie chaque signal : la voiture glisse (frémissement), tour en avance (deux coups secs), tour en retard (une note longue), police proche (un cœur qui bat de plus en plus vite).']])}
+<h3>Décor</h3>
+${dl([['Saison des circuits', 'Celle du calendrier : neige en hiver, arbres en fleur au printemps, feuilles rousses en automne. Ou toujours la même, ou aucune. C\'est du décor : l\'adhérence et les records ne changent pas. Au désert et sous les tropiques, rien ne bouge.'], ['Jours de fête', 'À leur date, jamais, ou toujours la même. Voir ((fetes|Courses de fête)).']])}
 <h3>Conduire</h3>
 ${dl([['Difficulté', '<b>Détendue</b>, <b>Normale</b> ou <b>Coriace</b>. Elle vaut pour tout le jeu : force des adversaires, dégâts reçus, aide au volant.'], ['Nitro', 'Se recharge seule, ou ((conduire|se gagne en pilotant)).'], ['Tir automatique', 'Au doigt, toujours ou jamais.'], ['Accélération automatique', 'Au téléphone, la voiture accélère seule. Il reste à tourner et à freiner.'], ['Conduite à un pouce', 'Au téléphone, couché ou debout. Voir ((commandes|Les commandes)).'], ['Copilote', 'Annonce les virages : jamais, en rallye ou partout.'], ['Le copilote parle', 'À voix haute, en plus des flèches.']])}
 <h3>Caméra et son</h3>
@@ -468,14 +515,16 @@ ${tab(['Code', 'Effet'], CODES.map((c) => [`<code>${c.mot}</code>`, `<b>${c.nom}
 <p>Les ${ALL.filter((c) => c.cls !== 'kart').length} engins roulent partout, et les quatre karts entre eux. Le <b>pouvoir</b> est l'arme spéciale de l'engin, si tu choisis « Pouvoir du véhicule ».</p>
 ${tab(['Famille', 'Engins, et leur pouvoir'], Object.keys(CLASSES).filter((k) => ALL.some((c) => c.cls === k)).map((k) => [CLASSES[k].name, ALL.filter((c) => c.cls === k).map((c) => `${c.name} <i>(${ARMS[powerOf(c)].name.toLowerCase()})</i>`).join(', ')]))}
 <h3>Lequel choisir ?</h3>
-${ul(['<b>Bitume rapide</b> : monoplaces et voitures d\'endurance. Plus elles vont vite, plus elles collent à la route.', '<b>Terre et neige</b> : le rallye.', '<b>Dunes</b> : le rallye-raid.', '<b>Démolition et quilles</b> : les camions, le bus, la Taureau 57.', '<b>Petits passages</b> : la moto, la Puce, la Compacte RS.'])}` },
+${ul(['<b>Bitume rapide</b> : monoplaces et voitures d\'endurance. Plus elles vont vite, plus elles collent à la route.', '<b>Terre et neige</b> : le rallye. La motoneige et la dameuse, si c\'est vraiment de la neige.', '<b>Partout, sauf dans les virages</b> : l\'aéroglisseur. Aucun sol ne le ralentit, aucun ne le retient.', '<b>Dunes</b> : le rallye-raid.', '<b>Démolition et quilles</b> : les camions, le bus, la Taureau 57.', '<b>Petits passages</b> : la moto, la Puce, la Compacte RS.'])}` },
 
   { id: 'lieux', g: 'annexes', t: 'Tous les lieux', h: `
-${tab(['Famille', 'Circuits'], ['ferraille', 'arene', 'quartier', 'f1', 'legende', 'rallye', 'raid', 'cote', 'mini', 'kart', 'fourche', 'elec', 'piege'].map((k) => [CATS[k], fam(k)]).concat([['Réservés à leur jeu', fam('jeu')]]))}` },
+${tab(['Famille', 'Circuits'], ['ferraille', 'arene', 'quartier', 'f1', 'legende', 'rallye', 'raid', 'cote', 'mini', 'kart', 'fourche', 'elec', 'piege', 'jouet'].map((k) => [CATS[k], fam(k)]).concat([['Réservés à leur jeu', fam('jeu')]]))}` },
 
   { id: 'questions', g: 'annexes', t: 'Une question ?', h: `
 ${dl([['Ça saccade, ou le téléphone chauffe', 'Options, Graphismes, [[Légers]]. Moins de voitures au départ aide aussi.'], ['Je ne vois rien dehors', 'Options, [[Affichage plein soleil]], et la luminosité du téléphone au maximum.'], ['C\'est trop dur', 'Options, Difficulté, [[Détendue]]. Puis « Tranquille » dans les réglages du mode.'], ['C\'est trop facile', 'L\'inverse, et la nitro au mérite.'], ['Je pars toujours en tête-à-queue', 'Lâche les gaz avant de tourner, et le frein dès que la voiture tourne.'], ['Je n\'ai plus d\'argent en carrière', 'La Petite série se gagne avec une voiture à 35 %. Au pire, le code <code>money</code>.'], ['La voiture n\'avance plus en endurance', 'Panne sèche. Appelle le stand, et rentre doucement.'], ['Le stand ne répond pas', 'C\'est le dernier tour : il est fermé. Ou bien l\'entrée est déjà passée, et l\'arrêt se fera au tour suivant.'], ['Un bouton est grisé', 'Il manque de l\'argent, de la place, ou ça n\'a pas de sens avec les autres réglages.'], ['Où sont passées mes améliorations ?', 'En chrono, choisis « Avec mes améliorations ». En carrière, elles restent sur l\'ancienne voiture quand tu en changes.'], ['Le copilote ne parle pas', 'Sur PC, le navigateur doit avoir une voix française. Sur Android, c\'est la synthèse vocale du téléphone.'], ['La manette ne marche pas', 'Appuie sur un de ses boutons, jeu ouvert : le navigateur attend ce geste pour la voir.'], ['Android refuse d\'installer la mise à jour', 'Elle doit venir du même endroit que la première. Enregistre ta partie dans un fichier avant de désinstaller quoi que ce soit.']])}` },
 ];
+// dans le tableau de l'accueil, chaque mode renvoie à son chapitre
+{ const c = CHAPITRES.find((q) => q.id === 'demarrer'); for (const f of FAMILLES) c.h = c.h.replace(`@${f.id}@`, f.modes.map((m) => { const k = CHAPITRES.find((q) => q.m?.includes(image(m.a))); return k ? `((${k.id}|${m.nom}))` : m.nom; }).join(', ') + '.'); }
 export const chapitre = (id) => CHAPITRES.find((c) => c.id === id);
 export const chapitreDe = (ecran) => CHAPITRES.find((c) => c.m?.includes(ecran))?.id || null;
 // met en forme les trois signes ; `lien` fabrique le renvoi vers un autre chapitre

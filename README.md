@@ -46,6 +46,11 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | Moments de légende | Dix-huit fins de course, prises là où tout se joue. Un objectif, et un exploit |
 | Vrai rallye | Six spéciales dans la journée, une seule voiture, et un mécano qui n'a que quelques minutes |
 | Court ou long ? | Des circuits où la route se sépare : la grande, sûre, ou la petite, plus courte et mal pavée |
+| Caisse à savon | Les cinq montagnes à l'envers, sans moteur. Couché on file, assis on tourne |
+| L'avalanche | La même pente sous la neige, et la moitié qui se décroche derrière toi |
+| Ta voiture en jouet | Une course à ressort sur le sol de ton garage, entre les boulons et l'aspirateur-robot |
+| La grande traversée | Le pays d'un bout à l'autre contre un compte à rebours, avec circulation, gendarmes et barrages |
+| Courses de fête | Halloween, Noël, 1er avril, feux d'artifice : huit courses, quatre chapeaux à gagner |
 | Contre soi-même | Chaque tour bouclé reste en piste : ta propre voiture, bien solide, refait ton chemin en boucle. Trois vies |
 | Endurance | Météo changeante, pneus, essence et arrêts aux stands |
 | Course de côte | Cinq montagnes, du bas en haut, un seul passage. Neuf temps déjà affichés à battre |
@@ -276,6 +281,19 @@ Au chrono, un **entraîneur** écrit ou parlé donne un conseil avant chaque vir
 ![1912](docs/aide-epoques.jpg)
 ![L'assistance du rallye](docs/aide-assistance.jpg)
 ![Court ou long ?](docs/aide-fourche.jpg)
+
+## Ton trajet, les saisons et les fêtes
+
+**Ton trajet devient un circuit** : charge une sortie enregistrée (GPX, TCX, KML ou GeoJSON), choisis la longueur, la route et le décor, et cours dessus. Le fichier est lu sur l'appareil, rien n'est envoyé, et seule la forme est gardée.
+
+**Les saisons** suivent la vraie date : neige en hiver, arbres en fleur au printemps, feuilles rousses en automne. Du décor seulement, l'adhérence ne change pas. **Les jours de fête** décorent tous les circuits et coiffent toutes les voitures. Les deux se règlent dans Options, Décor.
+
+Dix engins de plus roulent partout : aéroglisseur, motoneige, dameuse, quad, tracteur, tuk-tuk, voiturette de golf, chariot élévateur, tondeuse et voiture de patrouille.
+
+![La glissade](docs/fetes.jpg)
+![L'avalanche](docs/avalanche.jpg)
+![La grande traversée](docs/traversee.jpg)
+![Un trajet devenu circuit](docs/trajet.jpg)
 
 ## Carnet de bord et trophées
 

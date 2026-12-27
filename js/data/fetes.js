@@ -1,7 +1,7 @@
 // Les courses de fête : deux par fête, jouables toute l'année. Des règles de la fabrique, dans l'air du jour dit.
 export const COURSES_FETE = [
   { id: 'citrouilles', fete: 'halloween', nom: 'La nuit des citrouilles', t: 'Le dernier sort à chaque passage. Et la brume ne se lève pas.', mix: { place: 'bois', goal: 'elim', n: 7, nuit: true, meteo: 'brume', arme: 'mine' } },
-  { id: 'fantome', fete: 'halloween', nom: 'Le revenant', t: 'Ton propre fantôme refait ton chemin, de plus en plus vite. Dans un cimetière d\'avions, sans un lampadaire.', mix: { place: 'epaves', goal: 'course', laps: 5, n: 5, nuit: true, noir: true, chasseur: true, arms: false, arme: 'aucune' } },
+  { id: 'fantome', fete: 'halloween', nom: 'Le revenant', t: 'Ton propre fantôme refait ton chemin, de plus en plus vite. Dans un cimetière d\'avions, sans un lampadaire.', mix: { place: 'epaves', goal: 'course', laps: 5, n: 5, noir: true, chasseur: true, arms: false, arme: 'aucune' } },
   { id: 'tournee', fete: 'noel', nom: 'La tournée', t: 'Six cadeaux fragiles, six adresses, et une vieille ville pleine de neige.', mix: { place: 'vieilleville', goal: 'colis', laps: 6, n: 0, colis: 'fragile', heure: 'soir', trafic: 1, arms: false, arme: 'aucune' } },
   { id: 'glissade', fete: 'noel', nom: 'La glissade', t: 'Du verglas sous les remparts. Celui qui freine tôt a déjà gagné.', mix: { place: 'remparts', goal: 'course', laps: 4, n: 7, nuit: true, meteo: 'verglas', arms: false, arme: 'aucune' } },
   { id: 'envers', fete: 'avril', nom: 'Tout à l\'envers', t: 'La gauche est à droite, et le moindre contact renvoie à l\'autre bout de la piste.', mix: { place: 'port', goal: 'course', laps: 4, n: 7, inverse: true, rebond: true, arms: false, arme: 'aucune' } },
