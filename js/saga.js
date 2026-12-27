@@ -47,10 +47,10 @@ export const Saga = {
   nouveauRallye(j) { this.pro.rallye = R.nouveau(j.id, j.car, j.lvl, hasard()); this.savePro(); },
   startSpeciale() {
     const o = this.pro.rallye, s = R.speciale(o), T = this.track(s.track, s.reverse), seed = o.seed + o.k, st = R.statsR(o.car, o.pneus, T, s.weather);
-    return this.launch({ kind: 'saga', saga: { m: 'rallye', k: o.k }, track: s.track, reverse: s.reverse, car: o.car, laps: 1, nuit: s.heure === 'nuit', pose: (r) => { Object.assign(r.player.dg, o.dg); this.postes = [0.25, 0.5, 0.75].map((f) => f * T.len); this.feuille = R.chronos(o, T).sort((a, b) => a.t - b.t); this.kP = 0; } }, [{ ...this.mine(o.car, {}, true, { slot: 0 }), stats: st }], { mode: 'chrono', seed, rubber: 0, countdown: 3, wet: s.weather === 'pluie' ? 0.75 : 0, fin: { degats: true }, vie: vivant({ heure: ['soir', 'aube'].includes(s.heure) ? s.heure : null, ciel: VENT[s.weather] }, seed) });
+    return this.launch({ kind: 'saga', saga: { m: 'rallye', k: o.k }, track: s.track, reverse: s.reverse, car: o.car, laps: 1, nuit: s.heure === 'nuit', pose: (r) => { Object.assign(r.player.dg, o.dg); this.postes = [0.25, 0.5, 0.75].map((f) => f * T.len); this.feuille = R.chronos(o, T).sort((a, b) => a.t - b.t); this.parts = R.parts(T, st); this.kP = 0; } }, [{ ...this.mine(o.car, {}, true, { slot: 0 }), stats: st }], { mode: 'chrono', seed, rubber: 0, countdown: 3, wet: s.weather === 'pluie' ? 0.75 : 0, fin: { degats: true }, vie: vivant({ heure: ['soir', 'aube'].includes(s.heure) ? s.heure : null, ciel: VENT[s.weather] }, seed) });
   },
   // au quart, à la moitié et aux trois quarts : l'écart avec le meilleur
-  posteR() { const p = this.race.player, f = this.feuille; if (!f || this.kP > 2 || p.prog < this.postes[this.kP]) return; const q = (this.kP + 1) / 4, t = this.race.time, d = t - f[0].t * (q + 0.004), pl = 1 + f.filter((e) => e.t * (q + 0.004) < t).length; this.kP++; this.msg(`${gapTxt(d)}, ${pl}${pl === 1 ? 'er' : 'e'}`, d < 0 ? 'gold' : '', 1900); this.input.buzz(d < 0 ? 50 : 20); },
+  posteR() { const p = this.race.player, f = this.feuille; if (!f || this.kP > 2 || p.prog < this.postes[this.kP]) return; const q = this.parts[this.kP], t = this.race.time, d = t - f[0].t * q, pl = 1 + f.filter((e) => e.t * q < t).length; this.kP++; this.msg(`${gapTxt(d)}, ${pl}${pl === 1 ? 'er' : 'e'}`, d < 0 ? 'gold' : '', 1900); this.input.buzz(d < 0 ? 50 : 20); },
 
   // --- routes à embranchements ------------------------------------------------------------------------
   startFourche(j) {

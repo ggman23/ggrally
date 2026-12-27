@@ -44,6 +44,8 @@ export const essais = (T, car, ciel) => Object.keys(PNEUS).map((k) => ({ k, t: l
 // ce que met un équipage du départ arrêté à l'arrivée ; `CALE` ramène le calcul à ce qu'on voit rouler
 const CALE = { mille: 0.985, lac: 0.995, finlande: 1.02, galles: 1.055, vignes: 1, lacets: 0.975, suede: 1.005, safari: 1.005 }, ELAN = 1.6;
 export const tempsRef = (T, st, skill) => lapTime(T, st, skill) * (CALE[T.def.id] ?? 1) + ELAN;
+// la part du temps déjà passée au quart, à la moitié et aux trois quarts : une route n'est pas régulière
+export function parts(T, st) { const J = [], t = lapTime(T, st, 0.95, J) + ELAN; return [1, 2, 3].map((q) => (J[Math.floor((q * T.n) / 4)] + ELAN) / t); }
 const PEPINS = ['Tout droit au carrefour', 'Crevaison', 'Tête-à-queue', 'Boîte bloquée en troisième', 'Une vache sur la route', 'Essuie-glace envolé'];
 // la feuille de temps de la spéciale k pour les neuf autres ; toujours la même pour un rallye donné
 export function chronos(o, T, k = o.k) {
