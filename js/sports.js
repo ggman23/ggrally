@@ -27,7 +27,7 @@ class Tour {
 // --- tirs au but ----------------------------------------------------------------------
 export class Tirs extends Tour {
   constructor(R, o) {
-    super(R, o); const A = this.r.track.arena; this.gx = A.goal[0]; this.gw = A.goal[1]; this.n = o.tirs || 5; this.robot = this.r.cars.find((c) => !c.isPlayer); this.duel = this.names.length < 2; this.S = this.duel ? [[], []] : this.names.map(() => []); this.b = thing('ballon', 0, 0, { live: true, lift: 0.17 }); this.ball = this.b; this.r.things.push(this.b); this.k = 0; this.placer();
+    super(R, o); const A = this.r.track.arena; this.gx = A.goal[0]; this.gw = A.goal[1]; this.n = o.tirs || 5; this.robot = this.r.cars.find((c) => !c.isPlayer); this.duel = this.names.length < 2 && !o.seul; this.S = this.duel ? [[], []] : this.names.map(() => []); this.b = thing('ballon', 0, 0, { live: true, lift: 0.17 }); this.ball = this.b; this.r.things.push(this.b); this.k = 0; this.placer();
   }
   // en duel, on alterne : je tire, il tire ; à plusieurs, le robot garde pour tout le monde
   get tireur() { return this.duel && this.k % 2 ? this.robot : this.P; } get gardien() { return this.tireur === this.P ? this.robot : this.P; }

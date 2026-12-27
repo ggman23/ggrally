@@ -42,16 +42,28 @@ export class Doubles {
   futur(d, t) { const tot = d.t[d.n]; let u = (d.u + t * d.e * d.sens) % tot; if (u < 0) u += tot; let a = 0, b = d.n; while (b - a > 1) { const m = (a + b) >> 1; if (d.t[m] <= u) a = m; else b = m; } return { x: d.X[a], y: d.Y[a] }; }
   // deux carrosseries se touchent : distance entre leurs axes
   touche(d) { const P = this.P; if (ailleurs(P, d)) return false; const l = P.off * 0.96, r = P.r * 0.9, ca = Math.cos(P.a), sa = Math.sin(P.a), cb = Math.cos(d.a), sb = Math.sin(d.a); if (Math.hypot(P.x - d.x, P.y - d.y) > 2 * (l + r) + 1) return false; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) if (Math.hypot(P.x + ca * l * i - d.x - cb * l * j, P.y + sa * l * i - d.y - sb * l * j) < 2 * r) return true; return false; }
+  bravo(lap) { return ['Tu t\'es semé !', `${lap} tours en ${fmtTime(this.r.time)}`]; }
   perdre(why, d) { const r = this.r, P = this.P; this.vies--; this.inv = 2; if (d) { const q = this.J[d.k - 1]; if (q) q.choc++; } else this.lent = (this.lent || 0) + 1; r.emit('double', { k: why, n: this.vies, x: d ? (P.x + d.x) / 2 : P.x, y: d ? (P.y + d.y) / 2 : P.y, car: P, tour: d?.k, teinte: d?.teinte }); if (this.vies <= 0) { this.vies = 0; this.g.end(false, why === 'temps' ? 'Trop lent' : 'Rattrapé par toi-même', `${this.n} tour${this.n > 1 ? 's' : ''} bouclé${this.n > 1 ? 's' : ''}${d ? `, arrêté par ton tour ${d.k}` : ''}`); return true; } return false; }
   step(dt) {
     const r = this.r, P = this.P, T = this.T; this.inv = Math.max(0, this.inv - dt); this.reste -= dt; if (P.prog >= this.sp) this.noter();
     for (const d of this.L) { d.px = d.x; d.py = d.y; d.pa = d.a; this.avancer(d, dt); d.i = T.track ? T.track(d.i, d.x, d.y) : d.i; if (T.el) d.el = T.elAt(d.i, d.x, d.y); if (d.off > 0) { if ((d.off -= dt) <= 0) { if (Math.hypot(d.x - P.x, d.y - P.y) < 70) d.off = 0.4; else { d.on = true; d.neuf = 1.2; } } continue; } d.neuf = Math.max(0, d.neuf - dt); if (d.sens < 0) { const ux = d.x - P.x, uy = d.y - P.y, l = Math.hypot(ux, uy), v = Math.max(0, P.vf) + d.v; if (l < v * 1.7 && l > 6 && (ux * Math.cos(P.a) + uy * Math.sin(P.a)) / l > 0.75) { if (!d.gare) { d.gare = true; r.emit('gare', { x: d.x, y: d.y, d }); } } else if (l > 90) d.gare = false; } if (!d.neuf && !this.inv && !P.finished && P.z < 1.2 && this.touche(d)) { d.on = false; d.off = 7; const v = Math.hypot(P.vx - Math.cos(d.a) * d.v, P.vy - Math.sin(d.a) * d.v); P.vx *= 0.42; P.vy *= 0.42; P.spin += (r.R() - 0.5) * 4; r.emit('crash', { x: (P.x + d.x) / 2, y: (P.y + d.y) / 2, v, car: P }); if (this.perdre('choc', d)) return; } }
     if (this.reste <= 0) { if (this.perdre('temps')) return; this.reste = 10; }
     const lap = Math.floor((P.prog + 1e-6) / T.len); if (lap > this.n) {
-      const t = r.time - this.t0; this.t0 = r.time; this.der = t; this.top = Math.min(this.top ?? 1e9, t); this.n = lap; this.J.push({ n: lap, t, sens: 0, choc: 0, teinte: null }); if (this.but && lap >= this.but) { this.g.end(true, 'Tu t\'es semé !', `${lap} tours en ${fmtTime(r.time)}`); return; }
+      const t = r.time - this.t0; this.t0 = r.time; this.der = t; this.top = Math.min(this.top ?? 1e9, t); this.n = lap; this.J.push({ n: lap, t, sens: 0, choc: 0, teinte: null }); if (this.but && lap >= this.but) { this.g.end(true, ...this.bravo(lap, t)); return; }
       if (lap % 5 === 0 && this.vies < VIES) { this.vies++; r.emit('vie', { n: this.vies, tour: lap }); }
       const d = this.creer(this.S, lap); this.neuf(); this.reste = this.max; if (d) { if (this.L.length >= MAX) this.L.shift(); this.L.push(d); Object.assign(this.J[lap - 1], { sens: d.sens, teinte: d.teinte }); this.place(d); } r.emit('tourdouble', { n: lap, t, d });
     }
   }
   hud() { const r = this.r; return [{ vies: this.vies, sur: VIES, t: '', sub: this.vies > 1 ? `${this.vies} vies` : 'Dernière vie', warn: this.vies < 2 }, { t: this.but ? `${Math.min(this.but, this.n + 1)}/${this.but}` : `${this.n + 1}`, sub: this.L.length ? `${this.L.length} double${this.L.length > 1 ? 's' : ''}` : 'La voie est libre', big: true }, { t: Math.max(0, this.reste).toFixed(this.reste < 10 ? 1 : 0).replace('.', ','), sub: 's pour boucler', warn: this.reste < 6 && r.time > 1 }]; }
+}
+
+// Contre nous-mêmes : un seul tour, au milieu de tous ceux que les autres ont déjà bouclés. Un contact coûte du temps, jamais la partie.
+export class Nous extends Doubles {
+  constructor(regles, o) {
+    super(regles, o); this.max = this.reste = 1e9; this.C2 = []; o.nous.T.forEach((q, k) => { const d = this.creer(q.S, k + 1); if (!d) return; const j = o.nous.J[q.j]; Object.assign(d, { teinte: j.col, nom: j.nom, moi: q.j === o.nous.q, src: k }); this.L.push(d); this.place(d); d.neuf = 0; });
+  }
+  perdre(why, d) { this.inv = 1.4; if (!d) return false; const e = this.C2.find((q) => q.k === d.src); if (e) e.n++; else this.C2.push({ k: d.src, n: 1 }); this.r.emit('double', { k: why, n: 9, x: (this.P.x + d.x) / 2, y: (this.P.y + d.y) / 2, car: this.P, teinte: d.teinte, nom: d.nom, moi: d.moi }); return false; }
+  bravo(lap, t) { const c = this.contacts; return [c ? 'Tour bouclé' : 'Tour propre !', `${fmtTime(t)}${c ? `, et ${c * 2} s pour ${c} contact${c > 1 ? 's' : ''}` : ''}`]; }
+  get contacts() { return this.C2.reduce((a, b) => a + b.n, 0); }
+  hud() { const c = this.contacts; return [{ t: fmtTime(this.r.time), sub: 'Ton tour', big: true }, { t: c ? `+${c * 2} s` : 'Propre', sub: c ? `${c} contact${c > 1 ? 's' : ''}` : 'Aucun contact', warn: c > 0 }, { t: `${this.L.length}`, sub: this.L.length > 1 ? 'doubles en piste' : 'double en piste' }]; }
 }

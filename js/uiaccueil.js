@@ -1,5 +1,5 @@
 // Accueil : quatre grandes portes, des familles de modes qui ouvrent chacune leur écran, et les derniers modes joués.
-import { FeteUI } from './uifete.js';
+import { AmisUI } from './uiamis.js';
 import { feteDe, FETES } from './saisons.js';
 import { COURSES_FETE } from './data/fetes.js';
 import { esc, money, ordinal } from './util.js';
@@ -29,7 +29,7 @@ const ETAT = {
   'm-fete': (p) => { const n = Object.keys(p.fetes || {}).length, f = feteDe(); return f ? `C'est ${f === 'avril' ? 'le premier avril' : f === 'artifice' ? 'soir de feu d\'artifice' : FETES[f]} !` : n && `${n}/${COURSES_FETE.length} gagnées`; },
   defi: (p) => p.defi?.key === dayKey() && p.defi.best?.ok && 'Réussi, reviens demain', formules: (p) => (p.mixes.length ? `${pl(p.mixes.length, 'gardée')}` : 'Aucune pour l\'instant'), atelier: (p) => p.tracks.length && `${pl(p.tracks.length, 'dessiné')}`,
 };
-export class AccueilUI extends FeteUI {
+export class AccueilUI extends AmisUI {
   constructor(app) { super(app); this.fa = null; this.versFa = null; }
   dire(m, f) { return ETAT[m.a]?.(this.app.pro, this, f) || m.t; }
   tuile(m, x = '', f = null) { return `<button class="tile v v-${image(m.a)} ${x}" data-a="${m.a}"><b>${m.nom}</b><span>${this.dire(m, f)}</span></button>`; }

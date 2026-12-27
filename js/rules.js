@@ -5,7 +5,7 @@ import { thing } from './things.js';
 import { Police, Traffic, Runner, Streets, clear } from './cops.js';
 import { Foot, Quilles, Adresse } from './games.js';
 import { Lecon } from './lecon.js';
-import { Doubles } from './doubles.js';
+import { Doubles, Nous } from './doubles.js';
 import { Monstre } from './monstres.js';
 import { Derive } from './style.js';
 import { Accel } from './accel.js';
@@ -37,7 +37,7 @@ export class Rules {
     if (this.goal === 'butin') { this.bags = o.bags || 3; this.got = 0; this.cargo = 0; this.stash = { kind: 'planque', x: 0, y: 0 }; this.bag = { kind: 'sac', on: true, t: 0, x: 0, y: 0 }; r.pickups.push(this.bag); this.spot(this.bag, 60, 130); }
     if (this.goal === 'colis') { this.stops = o.stops || 3; this.got = 0; this.loot = 0; this.etat = 1; this.clock = 4; this.dest = { kind: 'planque', on: true, x: P.x, y: P.y }; r.marks.push(this.dest); this.adresse(); }
     if (this.goal === 'duel') { this.rival = r.racers.find((c) => c !== P); this.jp = this.jr = 1; }
-    if (this.goal === 'soi') this.soi = new Doubles(this, { tours: o.stops, sens: o.sens, lvl: o.lvl });
+    if (this.goal === 'soi') this.soi = o.nous ? new Nous(this, { tours: 1, sens: o.sens, lvl: o.lvl, nous: o.nous }) : new Doubles(this, { tours: o.stops, sens: o.sens, lvl: o.lvl });
     if (o.chasseur) { this.path = [{ x: P.x, y: P.y, a: P.a, s: 0 }]; this.hs = -40; this.hk = 0; this.heat = 0.74; }
     if (o.bombe) this.bt = 5; this.trap = 6; if (o.pieges) this.traps = []; if (EXTRA_K.some((k) => o[k])) this.extra = new Extra(this, o);
   }

@@ -26,6 +26,7 @@ import { Simu } from './simu.js';
 import { Saga } from './saga.js';
 import { Progres } from './progres.js';
 import { GrandeTraversee } from './grandetraversee.js';
+import { Tablee } from './tablee.js';
 import { Temoin } from './temoin.js';
 import { AIR } from './render/saison.js';
 import { airDuTemps } from './saisons.js';
@@ -125,7 +126,7 @@ class App {
   resume() { this.cm?.lacher(); this.paused = false; this.input.enabled = true; this.ui.clear(); this.last = performance.now(); this.touchMode(this.input.isTouch); }
   takeLater() { if (this.later) { this.career = this.later; this.later = null; } }
   quit() {
-    this.takeLater(); const k = this.offer.kind, p = this.race.player; this.paused = false; this.hush(); if (k === 'monde') { this.quitterMonde(); return; } if (k === 'saga') { this.quitterSaga(); return; } if (this.unique(this.offer.jeu)) { this.race.rules.game.abandon(); p.gone = false; this.finishRace(); return; } if (k === 'multi') { this.poserMulti(false); this.swap(() => { this.ensureGarage(); this.ui.setup('multi'); }); return; } if (k === 'mix' || k === 'jeu') { p.gone = true; this.swap(() => { this.ensureGarage(); this.ui.retour(this.offer); }); return; } if (k === 'qualif') { this.tt = null; this.toModes(this.offer.of, this.offer.of === 'champ'); return; } if (k === 'virage') { this.finVirage(); return; } if (k === 'tt' || k === 'chrono') { this.endRun(); return; } if (k === 'champ') { p.gone = true; this.finishRace(); return; } if (k !== 'career') { this.toModes(k); return; }
+    this.takeLater(); const k = this.offer.kind, p = this.race.player; this.paused = false; this.hush(); if (this.offer.passe) { p.gone = true; this.finishRace(); return; } if (k === 'monde') { this.quitterMonde(); return; } if (k === 'saga') { this.quitterSaga(); return; } if (this.unique(this.offer.jeu)) { this.race.rules.game.abandon(); p.gone = false; this.finishRace(); return; } if (k === 'multi') { this.poserMulti(false); this.swap(() => { this.ensureGarage(); this.ui.setup('multi'); }); return; } if (k === 'mix' || k === 'jeu') { p.gone = true; this.swap(() => { this.ensureGarage(); this.ui.retour(this.offer); }); return; } if (k === 'qualif') { this.tt = null; this.toModes(this.offer.of, this.offer.of === 'champ'); return; } if (k === 'virage') { this.finVirage(); return; } if (k === 'tt' || k === 'chrono') { this.endRun(); return; } if (k === 'champ') { p.gone = true; this.finishRace(); return; } if (k !== 'career') { this.toModes(k); return; }
     p.dead = true; p.deadT = this.race.time; p.hp = Math.max(1, p.hp); const h = p.hp / p.hpMax; this.race.rank(); C.applyResult(this.career, this.offer, this.race); this.career.health = h; this.career.stats.wrecked--; this.save(); this.toHub(); }
   // ce qui attend le joueur en piste, dit au départ
   annoncer(o, E) {
@@ -139,7 +140,7 @@ class App {
   }
   finishRace() { try { this.bilan(); } catch (e) { this.secours(e); } }
   bilan() {
-    this.takeLater(); this.done = true; this.input.enabled = false; this.touchMode(this.input.isTouch); this.hud(false); this.hush(); const o = this.offer; let r; if (o.multi) { this.finMulti(o); return; } if (o.kind === 'saga') { this.finSaga(o); return; } if (o.kind === 'mix') { this.endMix(o); return; } if (o.kind === 'jeu') { this.endGame(o); return; } if (o.kind === 'qualif') { this.endQualif(o); return; } if (o.kind === 'tt' || o.kind === 'chrono') { this.endRun(); return; } if (o.kind !== 'career') { this.endPure(o); return; }
+    this.takeLater(); this.done = true; this.input.enabled = false; this.touchMode(this.input.isTouch); this.hud(false); this.hush(); const o = this.offer; let r; if (o.passe) { this.finPasse(o); return; } if (o.multi) { this.finMulti(o); return; } if (o.kind === 'saga') { this.finSaga(o); return; } if (o.kind === 'mix') { this.endMix(o); return; } if (o.kind === 'jeu') { this.endGame(o); return; } if (o.kind === 'qualif') { this.endQualif(o); return; } if (o.kind === 'tt' || o.kind === 'chrono') { this.endRun(); return; } if (o.kind !== 'career') { this.endPure(o); return; }
     if (o.pari) { const r = this.race, t0 = performance.now(); while (!r.racers.some((q) => q.finished) && r.racers.some((q) => !q.dead) && r.time < 900 && performance.now() - t0 < 900) { r.step(H); r.events.length = 0; } } // un pari se règle à l'arrivée du premier, même si tu n'y es plus
     r = C.applyResult(this.career, o, this.race); this.save(); if (this.race.player.bestLap < Infinity) { this.inscrire('k', o.track, 'c-' + this.career.car, this.race.player.bestLap, '', !!o.reverse); this.savePro(); } this.ui.results(o, r, this.race); const p = this.race.player; this.suivre({ mode: 'career', but: this.race.derby ? 'derby' : 'course', lieu: o.track, car: 'c-' + this.career.car, pos: r.dead ? 0 : r.place, gagne: r.place === 1 && !r.dead, fini: !r.dead && p.finished, meteo: o.weather, heure: o.heure, vif: +(o.piste > 1) }); }
 
@@ -171,7 +172,7 @@ class App {
   startChampRace() { const c = this.pro.champ, track = c.places[c.round]; return this.startPure({ kind: 'champ', track, reverse: false, laps: M.raceLaps(track, c.laps), car: c.car, champ: c, boost: c.boost, qualif: !!c.qualif, seed: M.seedOf(c.seed, c.round) || 1, ...(c.vif ? tirage(M.seedOf(c.seed, c.round)) : {}) }); }
   async startTT(o) { const big = !!placeById(o.track).big, up = o.tuned ? M.tuneOf(this.pro, o.car) : {}, c = this.pro.chrono, who = o.kind === 'chrono' && c.players.length > 1 ? c.players[c.turn] : null; await this.launch(o, [this.mine(o.car, up, big, who ? { name: who.name, color: who.tint, slot: 0 } : { slot: 0 })], { mode: 'chrono', seed: 1, rubber: 0, countdown: 3, sansBoost: o.boost === false }); }
   startChrono() { return this.startTT(M.chronoOffer(this.pro.chrono)); }
-  redo() { const o = this.offer; if (this.busy || o.saga?.m === 'rallye') return; this.paused = false; this.hush(); if (o.multi) { this.startMulti(o.multi); return; } if (o.kind === 'saga') { this.refaireSaga(); return; } if (o.kind === 'monde') { if (o.trav) this.startTraversee(o.trav); else if (o.etape) this.startEtape(); else this.startMonde(); return; } if (o.kind === 'tt' || o.kind === 'chrono') this.startTT(o); else if (o.kind === 'virage') this.startVirage(o); else if (o.kind === 'mix') this.startMix(o.mix, o.x); else if (o.kind === 'jeu') this.startGame(o.jeu); else if (o.kind === 'qualif') this.startQualif({ ...o, kind: o.of, laps: o.but }); else this.startPure({ ...o }); }
+  redo() { const o = this.offer; if (this.busy || o.saga?.m === 'rallye' || o.passe) return; this.paused = false; this.hush(); if (o.multi) { this.startMulti(o.multi); return; } if (o.kind === 'saga') { this.refaireSaga(); return; } if (o.kind === 'monde') { if (o.trav) this.startTraversee(o.trav); else if (o.etape) this.startEtape(); else this.startMonde(); return; } if (o.kind === 'tt' || o.kind === 'chrono') this.startTT(o); else if (o.kind === 'virage') this.startVirage(o); else if (o.kind === 'mix') this.startMix(o.mix, o.x); else if (o.kind === 'jeu') this.startGame(o.jeu); else if (o.kind === 'qualif') this.startQualif({ ...o, kind: o.of, laps: o.but }); else this.startPure({ ...o }); }
   sKey(i, k = this.pro.chrono.round) { return `s|${this.pro.chrono.seed}|${k}|${i}`; }
   // prépare l'enregistrement et les fantômes de l'essai
   async armGhosts(o) {
@@ -329,7 +330,7 @@ class App {
 // place prise par la caméra, donnée par l'application Android
 if (NATIVE) globalThis.frMarges = (...m) => { ['--sl', '--st', '--sr', '--sb'].forEach((k, i) => document.documentElement.style.setProperty(k, m[i] + 'px')); };
 
-Object.assign(App.prototype, Parties, Chrono, Simu, Saga, Progres, GrandeTraversee); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Voyage)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Multi)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Confort)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(GrandVoyage));
+Object.assign(App.prototype, Parties, Chrono, Simu, Saga, Progres, GrandeTraversee, Tablee); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Voyage)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Multi)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Confort)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(GrandVoyage));
 
 async function boot() {
   const wait = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]); await wait(Promise.all(['900 40px "FR Titre"', '800 40px "FR Titre"', '600 40px "FR Titre"', '600 20px "FR Texte"', '700 20px "FR Texte"'].map((f) => document.fonts.load(f))).catch(() => {}), 4000);
