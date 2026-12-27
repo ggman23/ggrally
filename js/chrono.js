@@ -26,13 +26,13 @@ export const Chrono = {
 
   // --- pendant l'essai
   async armTel(o, tt, lapG) {
-    const r = this.race, T = r.track, s = this.ui.s.tt; tt.tel = new X.Telem(r); tt.flash = s.flash; tt.fan = s.fantome; const mon = (tt.mon = await this.moniteur(o)); tt.Q = mon?.Q || null; tt.tiers = mon?.tiers || null; tt.recT = await this.releve(o, T, tt.rec, lapG); tt.kmh = kmhDe(r.player.car, T.big); this.viseRef(true);
+    const r = this.race, T = r.track, s = this.ui.s[o.cent ? 'cent' : 'tt']; tt.tel = new X.Telem(r); tt.flash = s.flash; tt.fan = s.fantome; const mon = (tt.mon = await this.moniteur(o)); tt.Q = mon?.Q || null; tt.tiers = mon?.tiers || null; tt.recT = await this.releve(o, T, tt.rec, lapG); tt.kmh = kmhDe(r.player.car, T.big); await this.armIdeal(o, tt, s); this.viseRef(true);
   },
   // à qui se compare-t-on ? au record s'il existe et qu'on ne demande pas le moniteur
-  viseRef(depart = false) { const tt = this.tt; if (!tt) return; const mon = tt.mon && (depart ? tt.mon.depart : tt.mon.tour); tt.ref = tt.fan !== 'moniteur' && (tt.sesT || tt.recT) || mon || null; tt.parMon = tt.ref === mon; if (!tt.Q && tt.ref) tt.Q = X.decouper(this.race.track, tt.ref); tt.q = 0; tt.s = 0; tt.dQ = 0; tt.dS = 0; tt.kp = 0; },
+  viseRef(depart = false) { const tt = this.tt; if (!tt) return; const mon = tt.mon && (depart ? tt.mon.depart : tt.mon.tour); tt.ref = tt.fan === 'ideal' && tt.idl || !['moniteur', 'cent'].includes(tt.fan) && (tt.sesT || tt.recT) || mon || null; tt.parMon = tt.ref === mon; if (!tt.Q && tt.ref) tt.Q = X.decouper(this.race.track, tt.ref); tt.q = 0; tt.s = 0; tt.dQ = 0; tt.dS = 0; tt.kp = 0; },
   telStep(dt) { const tt = this.tt; if (this.boucle) { const e = this.boucle.step(dt); if (e) this.passe(e); return; } if (tt?.tel) tt.tel.step(dt); },
   // un tour de plus : le meilleur de la séance devient la référence
-  telTour(e) { const tt = this.tt, x = tt?.tel?.tours[tt.tel.tours.length - 1]; if (!x) return; tt.dLast = x; if (e.best) tt.sesT = x; if (tt.monG) { const g = new Ghost(tt.mon.f[0], this.race.track); if (g.ok) { tt.monG.ghost = g; const v = this.view.ghosts.find((q) => q.mon); if (v) v.ghost = g; } } this.viseRef(false); this.peindre(true); },
+  telTour(e) { const tt = this.tt, x = tt?.tel?.tours[tt.tel.tours.length - 1]; if (!x) return; tt.dLast = x; if (e.best) tt.sesT = x; this.tourIdeal(x); if (tt.monG) { const g = new Ghost(tt.mon.f[0], this.race.track); if (g.ok) { tt.monG.ghost = g; const v = this.view.ghosts.find((q) => q.mon); if (v) v.ghost = g; } } this.viseRef(false); this.peindre(true); },
   // appelé à chaque image : secteur franchi, virage fini, carte peinte
   telHud() {
     const tt = this.tt, r = this.race, p = r.player; if (!tt?.ref || !tt.Q || r.countdown > 0 || p.finished) return; const x = tt.tel.x, k = tt.tel.k - 1; if (k < 1) return; const d = (i) => x.t[i] - tt.ref.t[i], T = r.track;
@@ -49,7 +49,7 @@ export const Chrono = {
   // garde le relevé du meilleur tour avec son fantôme, et de quoi analyser l'essai
   telFin(o, rec) {
     const tt = this.tt, L = tt.tel.tours; if (!L.length) return null; const best = L.reduce((a, b) => (b.time < a.time ? b : a)); if (rec.lap) vault.put(M.telKey(o), X.coder(best));
-    return { o: { track: o.track, reverse: !!o.reverse, car: o.car, tuned: !!o.tuned, boost: o.boost, laps: o.laps }, tours: L.filter((x, i) => x === best || i >= L.length - 59).map((x) => ({ id: 't' + x.n0, nom: `Tour ${x.n0 + 1}`, x })), rec: tt.recT ? { id: 'rec', nom: rec.lap ? 'Ancien record' : 'Record', x: tt.recT } : null, best: 't' + best.n0 };
+    return { o: { track: o.track, reverse: !!o.reverse, car: o.car, tuned: !!o.tuned, boost: o.boost, laps: o.laps }, tours: L.filter((x, i) => x === best || i >= L.length - 59).map((x) => ({ id: 't' + x.n0, nom: `Tour ${x.n0 + 1}`, x })), rec: tt.recT ? { id: 'rec', nom: rec.lap ? 'Ancien record' : 'Record', x: tt.recT } : null, best: 't' + best.n0, idl: tt.idl && L.length + (tt.recT ? 1 : 0) > 1 ? { id: 'idl', nom: 'Tour idéal', x: tt.idl } : null };
   },
 
   // --- l'analyse

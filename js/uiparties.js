@@ -32,7 +32,7 @@ export class PartiesUI extends ModesUI {
   get cur() { return this.x?.[this.m] || this.s[this.m]; }
   keep() { this.app.opts.parties = this.x; super.keep(); }
   // un circuit dessiné a pu disparaître : aucun écran ne doit le réclamer
-  relire() { if (!this.s) return; for (const k of ['gp', 'tt', 'endu']) if (!placeById(this.s[k].track)) this.s[k].track = { gp: 'monza', tt: 'spa', endu: 'lemans' }[k]; for (const k of ['chrono', 'libre']) this.s[k].places = this.s[k].places.filter(placeById); for (const k in BUTS) this.x[k] = cleanMix(this.x[k]); for (const k of ['foot', 'quilles', 'adresse']) if (!racerById(this.x[k].car)) this.x[k].car = 'mistral'; for (const [k, d] of [['gp', 'mono'], ['tt', 'mono'], ['endu', 'hyper'], ['champ', 'mono']]) if (!racerById(this.s[k].car)) this.s[k].car = d; }
+  relire() { if (!this.s) return; for (const k of ['gp', 'tt', 'cent', 'endu']) if (!placeById(this.s[k].track)) this.s[k].track = { gp: 'monza', tt: 'spa', cent: 'monza', endu: 'lemans' }[k]; for (const k of ['chrono', 'libre']) this.s[k].places = this.s[k].places.filter(placeById); for (const k in BUTS) this.x[k] = cleanMix(this.x[k]); for (const k of ['foot', 'quilles', 'adresse']) if (!racerById(this.x[k].car)) this.x[k].car = 'mistral'; for (const [k, d] of [['gp', 'mono'], ['tt', 'mono'], ['cent', 'mono'], ['endu', 'hyper'], ['champ', 'mono']]) if (!racerById(this.s[k].car)) this.s[k].car = d; }
 
   medailles() { const o = {}; for (const [k, a] of Object.entries(this.app.pro.adr)) { const e = k.split('|')[0]; if (a.m >= 0 && (o[e] === undefined || o[e] < 0 || a.m < o[e])) o[e] = a.m; else o[e] ??= -1; } return o; }
 

@@ -156,5 +156,5 @@ export class GarageUI extends PartiesUI {
     }
     return super.act(a, v, b);
   }
-  fantomes(id) { return Object.entries(this.app.pro.rec).filter(([k]) => k.split('|')[2] === id).flatMap(([k, r]) => [k + '|t', k + '|a', ...Object.keys(r.race).map((l) => `${k}|c${l}`)]); }
+  fantomes(id) { return Object.entries(this.app.pro.rec).filter(([k]) => k.split('|')[2] === id).flatMap(([k, r]) => [k + '|t', k + '|a', k + '|i', ...Object.keys(r.race).map((l) => `${k}|c${l}`)]); }
 }

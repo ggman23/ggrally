@@ -1,5 +1,6 @@
 // Endurance : pneus, carburant, météo changeante et arrêts aux stands.
 import { clamp, clamp01, lerp, rng, smooth, wrapAngle } from './util.js';
+import { abime } from './finesse.js';
 
 export const TYRES = {
   tendre: { name: 'Tendres', short: 'T', color: '#ff3b2f', g: 1.05, life: 0.24 },
@@ -47,11 +48,11 @@ export class Endurance {
   think(c, dt) {
     c.thk = (c.thk ?? this.R()) - dt; if (c.thk > 0) return; c.thk = 0.7; const L = this.left(c), lap = 1 / this.r.laps; if (c.pitReq || L < lap * 0.6) return;
     const next = this.pick(c, this.water, L), now = tyreGrip(c.tyre, this.water, c.wear), then = tyreGrip(next, this.water, 0), lapTank = this.r.track.len / this.tankLen;
-    if (c.tank < Math.min(lapTank * 1.25, this.need(c)) || (c.wear > 0.86 - c.margin && L > 0.08) || (then - now > 0.085 + c.margin * 0.3 && L > 0.05)) { c.pitReq = true; c.plan = { tyre: next, fuel: clamp01(Math.min(1, this.need(c) * 1.06)), fix: c.hp < c.hpMax * 0.6 }; }
+    if (c.tank < Math.min(lapTank * 1.25, this.need(c)) || (c.wear > 0.86 - c.margin && L > 0.08) || (then - now > 0.085 + c.margin * 0.3 && L > 0.05) || (c.dg && L > 0.12 && (c.dg.pg >= 1 || c.dg.pd >= 1 || c.dg.mo >= 1))) { c.pitReq = true; c.plan = { tyre: next, fuel: clamp01(Math.min(1, this.need(c) * 1.06)), fix: c.hp < c.hpMax * 0.6 || abime(c) }; }
   }
   // conseils au joueur : quel arrêt, et pourquoi
   bestTyre(c) { const w = this.water, L = this.left(c); return w > 0.68 ? 'pluie' : w > 0.17 ? 'inter' : L > 0.5 ? 'dur' : L > 0.26 ? 'medium' : 'tendre'; }
-  suggest(c) { return { tyre: this.bestTyre(c), fuel: clamp01(Math.min(1, this.need(c) * 1.05)), fix: c.hp < c.hpMax * 0.7 }; }
+  suggest(c) { return { tyre: this.bestTyre(c), fuel: clamp01(Math.min(1, this.need(c) * 1.05)), fix: c.hp < c.hpMax * 0.7 || abime(c) }; }
   lapsOfFuel(c) { return (c.tank * this.tankLen) / this.r.track.len; }
   advice(c) {
     const L = this.left(c), lap = 1 / this.r.laps; if (c.pitReq || c.pit || c.finished || L < lap * 1.02) return null; const b = this.bestTyre(c), gain = tyreGrip(b, this.water, 0) - tyreGrip(c.tyre, this.water, c.wear);
@@ -61,17 +62,17 @@ export class Endurance {
     if (!c.pitReq || c.finished) return; const T = this.r.track, P = T.pit; if (!P) return; const s = ((c.prog % T.len) + T.len) % T.len; if (s < T.len - P.a - 4 || s > T.len - P.a + 14) return; if (Math.floor(c.prog / T.len) + 1 >= this.r.laps) { c.pitReq = false; return; }
     c.pit = { ph: 0, s: s - T.len, o: T.offsetAt(c.i, c.x, c.y), v: Math.max(PIT_SPEED, c.vf), t: 0, need: 0, box: -72 + (c.id / Math.max(1, this.r.cars.length - 1)) * 96, lap: Math.floor(c.prog / T.len) }; c.pitReq = false; this.r.emit('pitin', { car: c });
   }
-  serviceTime(c) { const p = c.plan, add = Math.max(0, p.fuel - c.tank); return 1.6 + (p.tyre ? 2.6 : 0) + add * 6.5 + (p.fix ? (1 - c.hp / c.hpMax) * 9 : 0); }
+  serviceTime(c) { const p = c.plan, add = Math.max(0, p.fuel - c.tank); return 1.6 + (p.tyre ? 2.6 : 0) + add * 6.5 + (p.fix ? (1 - c.hp / c.hpMax) * 9 + (abime(c) ? 2.5 : 0) : 0); }
   // Pilote automatique dans la voie des stands.
   stepPit(c, dt) {
     const T = this.r.track, P = T.pit, q = c.pit, lane = P.g * (T.hw[0] + P.lane), stop = q.box, brake = Math.max(0, stop - q.s);
     if (q.ph === 0) { const v = Math.min(PIT_SPEED, Math.sqrt(2 * 16 * brake) + 0.4); q.v += clamp(v - q.v, -60 * dt, 20 * dt); q.s += q.v * dt; if (q.s >= stop - 0.15) { q.ph = 1; q.t = 0; q.v = 0; q.need = this.serviceTime(c); q.from = c.tank; q.hp = c.hp; this.r.emit('pitstop', { car: c, t: q.need }); } }
-    else if (q.ph === 1) { q.t += dt; const n = this.serviceTime2(c, q); if (q.t >= n) { const p = c.plan; if (p.tyre) { c.tyre = p.tyre; c.wear = 0; } c.tank = Math.max(c.tank, p.fuel); if (p.fix) c.hp = c.hpMax; c.dry = false; c.pits++; q.ph = 2; this.r.emit('pitgo', { car: c, t: q.t }); } }
+    else if (q.ph === 1) { q.t += dt; const n = this.serviceTime2(c, q); if (q.t >= n) { const p = c.plan; if (p.tyre) { c.tyre = p.tyre; c.wear = 0; } c.tank = Math.max(c.tank, p.fuel); if (p.fix) { c.hp = c.hpMax; this.r.fin?.reparer(c, true); } c.dry = false; c.pits++; q.ph = 2; this.r.emit('pitgo', { car: c, t: q.t }); } }
     else { q.v += clamp(PIT_SPEED - q.v, -30 * dt, 14 * dt); q.s += q.v * dt; }
     const f = smooth(-P.a, -P.a + 30, q.s) * (1 - smooth(P.b - 28, P.b, q.s)), near = q.ph === 1 ? 1 : clamp01(1 - Math.abs(q.s - stop) / 9), out = lerp(q.s < 0 ? q.o : P.g * T.hw[0] * 0.55, lane + P.g * 1.3 * near, f), p = T.at(q.s, out), a = Math.hypot(p.x - c.x, p.y - c.y) > 0.02 ? Math.atan2(p.y - c.y, p.x - c.x) : c.a;
     c.vf = q.v; c.vl = 0; c.w = 0; c.slip = 0; c.vx = Math.cos(p.a) * q.v; c.vy = Math.sin(p.a) * q.v; c.a = q.v > 1 ? c.a + wrapAngle(a - c.a) * Math.min(1, 9 * dt) : c.a; c.x = p.x; c.y = p.y; c.surf = 6; c.draft = 0; c.boosting = false; c.nitro = Math.min(100, c.nitro + 6 * dt);
     let di = p.i - c.i; if (di > T.n / 2) di -= T.n; if (di < -T.n / 2) di += T.n; c.i = p.i; this.r.advance(c, di, dt);
     if (q.s >= P.b - 1) { c.pit = null; c.a = p.a; this.r.emit('pitout', { car: c }); }
   }
-  serviceTime2(c, q) { const p = c.plan; return 1.6 + (p.tyre ? 2.6 : 0) + Math.max(0, p.fuel - q.from) * 6.5 + (p.fix ? (1 - q.hp / c.hpMax) * 9 : 0); }
+  serviceTime2(c, q) { const p = c.plan; return 1.6 + (p.tyre ? 2.6 : 0) + Math.max(0, p.fuel - q.from) * 6.5 + (p.fix ? (1 - q.hp / c.hpMax) * 9 + (abime(c) ? 2.5 : 0) : 0); }
 }

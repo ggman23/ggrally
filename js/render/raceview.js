@@ -7,6 +7,7 @@ import { buildCar, ghostify } from './carmodel.js';
 import { remontoir } from './miniature.js';
 import { buildMonstre } from './monstres.js';
 import { Fx, beam, glow, pickupGeo, pickupMat, PCOL, PT } from './fx.js';
+import { capot, quitter } from './capot.js';
 import { cv, tex, hex } from './textures.js';
 import { WL } from './lit.js';
 import { Extras } from './extras.js';
@@ -32,20 +33,20 @@ export class RaceView {
     for (const m of [this.bm, this.tm]) if (m) { m.polygonOffset = !!(this.T.haut || this.T.libre || this.T.mont); m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -14000; } // la route monte devant les phares
     this.pick = []; this.makePicks();
     this.mineG = pickupGeo('mine'); this.mines = new Map(); this.mineL = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 0.8, 0.4) }); this.mineLG = new THREE.SphereGeometry(0.11, 8, 6); this.ex = new Extras(this); this.vi = new VieVue(this); this.pays = this.T.libre ? new PaysVue(this) : null;
-    const p = race.player || race.cars[0]; this.cx = p.x; this.cz = p.y; this.mode3 = false; this.cam.fov = 34; this.hh = this.lx = this.lz = this.lx0 = undefined; this.large = this.haut = false; this.zf = 1; this.yaw = this.camMode ? -(p.a + Math.PI / 2) : 0; this.intro = race.countdown > 0 ? 1 : 0; this.partage?.poser(this.intro); this.resize();
+    const p = race.player || race.cars[0]; this.cx = p.x; this.cz = p.y; this.mode3 = this.capot = false; this.cam.near = 2; this.cam.fov = 34; this.hh = this.lx = this.lz = this.lx0 = undefined; this.large = this.haut = false; this.zf = 1; this.yaw = this.camMode ? -(p.a + Math.PI / 2) : 0; this.intro = race.countdown > 0 ? 1 : 0; this.partage?.poser(this.intro); this.resize();
     // précompile les shaders pour éviter les à-coups au départ
     this.update(1 / 60, 1, true); if (this.r.compileAsync) await this.r.compileAsync(w.scene, this.cam);
   }
 
   // la voiture vient d'être posée ailleurs : la caméra ne traverse pas le pays pour la rejoindre
-  recaler() { const p = this.race.player; this.cx = p.x; this.cz = p.y; this.hh = this.lx = this.lz = this.lx0 = this.ely = undefined; this.mode3 = this.large = this.haut = false; }
+  recaler() { const p = this.race.player; this.cx = p.x; this.cz = p.y; this.hh = this.lx = this.lz = this.lx0 = this.ely = undefined; this.mode3 = this.large = this.haut = this.capot = false; }
   makePicks() { const { race, world: w } = this; for (const q of this.pick) w.scene.remove(q.G); this.pickSrc = race.pickups; this.pickN = race.pickups.length; this.pick = race.pickups.map((p) => { const g = (this.pg ||= {})[p.kind + !!p.big] ||= pickupGeo(p.kind, p.big), m = new THREE.Mesh(g, pickupMat()); m.castShadow = true; const G = new THREE.Group(); G.add(m); G.position.set(p.x, 0, p.y); const c = PCOL[p.kind], r = new THREE.Mesh((this.gg ||= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), (this.gm ||= {})[p.kind] ||= new THREE.MeshBasicMaterial({ map: glow(), color: new THREE.Color(...c), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.55 })); r.scale.setScalar(p.big ? 6 : 4.6); r.position.y = 0.07; r.renderOrder = 5; G.add(r); w.scene.add(G); return { G, m, r, s: 1 }; }); }
   // même piste, nouvelle course : on garde le décor et les traces de gomme
   restart(race) {
     const S = this.world.scene; for (const v of this.cars) { S.remove(v.g); if (v.tag) { S.remove(v.tag.s); v.tag.t.dispose(); v.tag.s.material.dispose(); } if (v.arrow) S.remove(v.arrow); v.u.dispose(); } for (const [G] of this.mines.values()) S.remove(G); this.mines.clear(); this.setGhosts([]);
     this.race = race; this.makePicks(); this.ex.reset(race); this.vi.reset(race); this.pays?.reset(race);
     if (this.world.wet) this.world.wet.value = Math.max(race.wet, race.endu ? 0 : this.world.th.wet || 0); this.oc = undefined;
-    this.race = race; this.cars = race.cars.map((c) => this.makeCar(c, this.night)); const p = race.player || race.cars[0]; this.cx = p.x; this.cz = p.y; this.mode3 = this.large = this.haut = false; this.hh = this.lx = this.lz = this.lx0 = undefined; this.zf = 1; this.yaw = this.camMode ? -(p.a + Math.PI / 2) : 0; this.intro = 0; this.shake = this.hurt = this.flash = 0; this.partage?.poser(0); this.resize(); this.world.setStart(1); this.update(1 / 60, 1, true);
+    this.race = race; this.cars = race.cars.map((c) => this.makeCar(c, this.night)); const p = race.player || race.cars[0]; this.cx = p.x; this.cz = p.y; this.mode3 = this.large = this.haut = this.capot = false; this.hh = this.lx = this.lz = this.lx0 = undefined; this.zf = 1; this.yaw = this.camMode ? -(p.a + Math.PI / 2) : 0; this.intro = 0; this.shake = this.hurt = this.flash = 0; this.partage?.poser(0); this.resize(); this.world.setStart(1); this.update(1 / 60, 1, true);
   }
   // fantômes : [{ ghost, car, color, name, lap }] ; `lap` : rejoué à chaque tour
   setGhosts(L) {
@@ -68,13 +69,13 @@ export class RaceView {
   }
   // noms et flèches se tournent vers celui qui regarde : `q`, une des vues d'un écran partagé
   etiquettes(q = null) { for (const v of this.cars) if (!v.gone) { if (v.tag) this.nommer(v, q); if (v.arrow) this.flecher(v, q); } }
-  nommer(v, q) { const { c, u, x, y, z } = v, s = v.tag.s, P = this.partage, f = clamp01(c.hp / c.hpMax); s.visible = this.opts.tags && (q ? P.vu1(q, x, z) : v.vis) && !this.large && !c.dead && c.npc !== 'police' && c.npc !== 'trafic' && c.npc !== 'boss' && !(q && q.c === c) && !(P?.plat && !q); if (!s.visible) return; const h = this.haut ? `p${c.pos}` : Math.round(f * 40); if (h !== v.hp) { v.hp = h; if (this.haut) this.rang(v); else this.drawTag(v); } s.position.set(x, (u.haut || 2.3 * (c.ech || 1)) + y, z); if (!this.mode3) { const d = this.haut ? Math.max(2.6, this.zf * 1.25) : 2.6; s.position.x += -Math.sin(this.yaw) * d; s.position.z += -Math.cos(this.yaw) * d; } else s.position.y += 0.9; const k = this.mode3 ? (this.race.pure ? 0.5 : 0.62) * (q ? clamp(720 / (innerHeight * q.r[3]), 1.35, 2.2) : 1) : (this.V * this.zf / 38) * this.tagK * (this.haut ? 0.8 : 1); s.scale.set(5.4 * k, 1.18 * k, 1); }
+  nommer(v, q) { const { c, u, x, y, z } = v, s = v.tag.s, P = this.partage, f = clamp01(c.hp / c.hpMax); s.visible = this.opts.tags && (q ? P.vu1(q, x, z) : v.vis) && !this.large && !c.dead && c.npc !== 'police' && c.npc !== 'trafic' && c.npc !== 'boss' && !(q && q.c === c) && !(P?.plat && !q); if (!s.visible) return; const h = this.haut ? `p${c.pos}` : Math.round(f * 40) + (c.nerf > 0.08 ? 100 * Math.ceil(c.nerf * 12) : 0); if (h !== v.hp) { v.hp = h; if (this.haut) this.rang(v); else this.drawTag(v); } s.position.set(x, (u.haut || 2.3 * (c.ech || 1)) + y, z); if (!this.mode3) { const d = this.haut ? Math.max(2.6, this.zf * 1.25) : 2.6; s.position.x += -Math.sin(this.yaw) * d; s.position.z += -Math.cos(this.yaw) * d; } else if (this.capot) s.position.y += 0.25; else s.position.y += 0.9; const k = this.capot ? 0.42 * clamp(Math.hypot(x - this.cam.position.x, z - this.cam.position.z) / 17, 0.3, 1.5) : this.mode3 ? (this.race.pure ? 0.5 : 0.62) * (q ? clamp(720 / (innerHeight * q.r[3]), 1.35, 2.2) : 1) : (this.V * this.zf / 38) * this.tagK * (this.haut ? 0.8 : 1); s.scale.set(5.4 * k, 1.18 * k, 1); }
   flecher(v, q) { const { c, x, y, z } = v, autre = this.partage && (!q || q.c !== c); v.arrow.position.set(x, 3.4 + y + Math.sin(this.time * 5) * 0.18, z); v.arrow.rotation.y = this.time * 2; v.arrow.scale.setScalar(this.haut ? clamp(this.zf * 0.75, 1, 3) : this.large ? clamp(this.zf * 0.62, 1, 2.2) : autre && this.mode3 ? 0.6 : 1); v.arrow.visible = !c.dead && !c.out && !c.finished && !(this.race.rules?.game?.suivi && (this.race.rules.game.suivi !== c || fixe(this.race.rules.game))) && (!this.mode3 || !!autre); }
   // vu de très haut, la place suffit : un nom par voiture se chevaucherait
   rang(v) { const { k, t } = v.tag, g = k.getContext('2d'); g.clearRect(0, 0, 256, 56); g.font = '700 50px "FR Titre", "FR Texte", Arial Narrow, sans-serif'; g.textAlign = 'center'; g.lineWidth = 11; g.lineJoin = 'round'; g.strokeStyle = 'rgba(16,17,19,.92)'; g.strokeText(v.c.pos, 128, 47); g.fillStyle = '#fbf6ea'; g.fillText(v.c.pos, 128, 47); t.needsUpdate = true; }
   drawTag(v) {
     const { k, t } = v.tag, g = k.getContext('2d'), c = v.c, f = clamp01(c.hp / c.hpMax); g.clearRect(0, 0, 256, 56); g.font = '700 27px "FR Texte", Arial Narrow, sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = 'rgba(16,17,19,.85)'; g.strokeText(c.name, 128, 26); g.fillStyle = this.partage && c.isPlayer ? c.color : '#fbf6ea'; g.fillText(c.name, 128, 26);
-    if (!c.dead && !this.race.pure && !this.race.soft) { g.fillStyle = 'rgba(16,17,19,.85)'; g.fillRect(58, 36, 140, 14); g.fillStyle = f > 0.5 ? TON.BON : f > 0.25 ? TON.MOYEN : TON.BAS; g.fillRect(61, 39, 134 * f, 8); } t.needsUpdate = true;
+    if (!c.dead && !this.race.pure && !this.race.soft) { g.fillStyle = 'rgba(16,17,19,.85)'; g.fillRect(58, 36, 140, 14); g.fillStyle = f > 0.5 ? TON.BON : f > 0.25 ? TON.MOYEN : TON.BAS; g.fillRect(61, 39, 134 * f, 8); } else if (c.nerf > 0.08) { g.fillStyle = 'rgba(16,17,19,.85)'; g.fillRect(78, 37, 100, 12); g.fillStyle = c.nerf > 0.6 ? '#ff5a2c' : '#ffc21a'; g.fillRect(81, 40, 94 * clamp01(c.nerf), 6); } t.needsUpdate = true;
   }
 
   // sur un pont, le faisceau des phares épouse la rampe devant la voiture
@@ -90,6 +91,8 @@ export class RaceView {
       case 'shot': { const dx = Math.cos(e.car.a), dz = Math.sin(e.car.a); if (e.back) { fx.muzzle(e.x, 1.5 + e.car.z, e.y, Math.cos(e.a), Math.sin(e.a)); break; } fx.muzzle(e.x, 0.95 + e.car.z, e.y, dx, dz); if (near(e.x, e.y) > 0.3 && this.night) world.flash(e.x, e.y, 1.6 + el, 26, '#ffb35c', 0.06); break; }
       case 'bullethit': fx.sparks(e.x, 0.8, e.y, 5, 9, 0, 0, [7, 4.4, 1.8]); if (Math.random() < 0.4) fx.shards(e.x, 0.8, e.y, 1, hex(e.car.color || '#888').map((v) => v / 400), 5); if (me(e.car)) { this.shake = Math.max(this.shake, 0.14); this.hurt = Math.max(this.hurt, 0.25); } break;
       case 'ricochet': fx.sparks(e.x, 0.6, e.y, 3, 7); break;
+      case 'depart': case 'craque': if (e.type === 'craque' || e.q === 'patine' || e.q === 'parfait') { const c = e.car, a = c.a, w = c.wid * 0.4, l = c.len * 0.36, n = e.q === 'parfait' ? 5 : 12; for (let i = 0; i < n; i++) for (const s of [-1, 1]) fx.tire(c.x - Math.cos(a) * l - Math.sin(a) * w * s, c.y - Math.sin(a) * l + Math.cos(a) * w * s, -Math.cos(a) * 4 + (Math.random() - 0.5) * 4, -Math.sin(a) * 4 + (Math.random() - 0.5) * 4, [0.8, 0.8, 0.82], 0.7); } break;
+      case 'panne': fx.shards(e.x, 0.7, e.y, e.k === 'ai' ? 12 : 8, e.k === 'ai' ? hex(e.car.color || '#888').map((v) => v / 300) : [0.1, 0.1, 0.1], 9); if (e.k === 'mo') for (let i = 0; i < 8; i++) fx.tire(e.x, e.y, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, [0.3, 0.3, 0.32], 0.8); if (me(e.car)) this.shake = Math.max(this.shake, 0.45); break;
       case 'bump': fx.sparks(e.x, 0.6, e.y, Math.min(16, 3 + e.v), 5 + e.v * 0.5, e.a.vx * 0.4, e.a.vy * 0.4); if (e.v > 7) fx.shards(e.x, 0.6, e.y, 4, [0.3, 0.3, 0.32], 6); if (me(e.a) || me(e.b)) this.shake = Math.max(this.shake, clamp(e.v / 26, 0.08, 0.6)); break;
       case 'scrape': fx.sparks(e.x, 0.5, e.y, e.v > 6 ? 5 : 1, 6, e.car.vx * 0.5, e.car.vy * 0.5); if (me(e.car)) this.shake = Math.max(this.shake, clamp(e.v / 40, 0, 0.4)); break;
       case 'crash': if (e.train) this.vi.events(e); fx.shards(e.x, 0.6, e.y, 7, [0.35, 0.34, 0.33], 8); for (let i = 0; i < 4; i++) fx.tire(e.x, e.y, 0, 0, this.dust, 0.5); if (me(e.car)) this.shake = Math.max(this.shake, clamp(e.v / 28, 0.2, 0.7)); break;
@@ -177,8 +180,8 @@ export class RaceView {
     this.reperes(Tn, alpha); this.lumiere(dt, still); this.ex.update(dt, alpha, still); this.vi.update(dt, alpha, still); this.pays?.update(dt, alpha, still);
     fx.update(dt); for (const b of race.bullets) fx.once(lerp(b.px, b.x, alpha), b.z + (b.el || 0), lerp(b.py, b.y, alpha), b.vx, b.vy, 0.13, 11, 9, 5.2, 1.7); fx.flush(); fx.flushSkids();
     if (this.partage?.split) { this.partage.suivre(dt); return; } world.centres = null;
-    world.ouv?.suivre(dt, focus, this.mode3);
-    this.camera(dt, focus); world.shadowR = this.large ? this.envergure || (this.T.arena.goal ? 68 : 74) : this.mode3 ? 62 : clamp(this.V * this.zf * Math.max(1, this.cam.aspect) * 0.5 + 9, 34, this.haut ? 150 : 72); world.viewR = this.mode3 ? 98 : this.V * this.zf * 0.62 * Math.hypot(1, this.cam.aspect) + 6; world.update(dt, { x: this.cx, z: this.cz });
+    world.ouv?.suivre(dt, focus, this.mode3, this.camMode === 5);
+    this.camera(dt, focus); world.shadowR = this.large ? this.envergure || (this.T.arena.goal ? 68 : 74) : this.mode3 ? 62 : clamp(this.V * this.zf * Math.max(1, this.cam.aspect) * 0.5 + 9, 34, this.haut ? 150 : 72); world.viewR = this.capot ? 116 : this.mode3 ? 98 : this.V * this.zf * 0.62 * Math.hypot(1, this.cam.aspect) + 6; world.update(dt, { x: this.cx, z: this.cz });
     this.shake = Math.max(0, this.shake - dt * 2.1); this.flash = Math.max(0, this.flash - dt * 1.6); this.hurt = Math.max(0, this.hurt - dt * 1.5); this.aberr = damp(this.aberr, focus.c.boosting ? (this.haut ? 0.003 : 0.02) : 0, 6, dt) ; 
   }
 
@@ -190,8 +193,9 @@ export class RaceView {
   // assez près pour qu'on y perde du temps : de la caméra, ou d'une des caméras
   pres(x, z, r = 70) { return this.partage?.split ? this.partage.vu(x, z, r) : Math.abs(x - this.cx) < r && Math.abs(z - this.cz) < r; }
   camera(dt, v) {
+    if (this.capot && this.camMode !== 5) quitter(this);
     if (this.partage && !this.partage.split && this.partage.camera(dt, v)) return; const G = this.race.rules?.game, b = this.T.arena?.lane && G?.st === 'roule' && !G.ball.gone ? G.ball : null; if (b) v = { x: b.x, z: b.y, a: 0, c: { vx: b.vx * 0.6, vy: 0, vf: 14, w: 0, el: 0 } }; // au bowling, on suit la boule
-    const md = this.camMode; if (G?.cadre && !G.multi && (md === 3 || fixe(G) || this.partage)) return cadrer(this, dt, G); this.envergure = 0; if (md === 3 && (this.T.arena?.goal || this.T.arena?.lane)) return this.ensemble(dt, v, G); if (md === 4) return loin(this, dt, v); this.large = this.haut = false; if (md === 2) return this.chase(dt, v); if (this.mode3) { this.mode3 = false; this.cam.fov = 34; this.cam.updateProjectionMatrix(); this.hh = undefined; this.lx = undefined; if (!md) this.yaw = 0; }
+    const md = this.camMode; if (G?.cadre && !G.multi && (md === 3 || fixe(G) || this.partage)) return cadrer(this, dt, G); this.envergure = 0; if (md === 3 && (this.T.arena?.goal || this.T.arena?.lane)) return this.ensemble(dt, v, G); if (md === 4) return loin(this, dt, v); if (md === 5) return capot(this, dt, v); this.large = this.haut = false; if (md === 2) return this.chase(dt, v); if (this.mode3) { this.mode3 = false; this.cam.fov = 34; this.cam.updateProjectionMatrix(); this.hh = undefined; this.lx = undefined; if (!md) this.yaw = 0; }
     const c = v.c, sp = clamp01(Math.abs(c.vf) / 55), cam = this.cam, follow = md === 1; const want = follow ? -(v.a + Math.PI / 2) : 0; this.yaw = angleLerp(this.yaw, want, 1 - Math.exp(-3.2 * dt));
     // sur les grands circuits la vue s'élargit avec la vitesse pour laisser le temps de freiner
     this.zf = damp(this.zf, this.big ? 1.2 + 0.68 * sp : this.race.monstre ? 1.24 : 1, 1.6, dt); const V = this.V * this.zf, asp = cam.aspect, look = (follow ? 0.2 : 0.36) * (this.big ? 1.5 : 1); let lx = c.vx * look, lz = c.vy * look; const safe = this.big && this.touch, mx = V * asp * (safe ? 0.2 : 0.29), mz = V * 0.29; if (!follow) { lx = clamp(lx, -mx, mx); lz = clamp(lz, safe ? -V * 0.2 : -mz, mz); } else { const l = Math.hypot(lx, lz), m = V * (this.big ? 0.34 : 0.26); if (l > m) { lx *= m / l; lz *= m / l; } if (l < 3) { lx += Math.cos(v.a) * 4; lz += Math.sin(v.a) * 4; } }

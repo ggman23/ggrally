@@ -4,7 +4,7 @@ import { clamp, clamp01, damp } from '../util.js';
 import { decoupe, boutH } from '../plusieurs.js';
 
 // tout ce qui appartient à un regard et non à la scène
-const ETAT = ['cam', 'cx', 'cz', 'mode3', 'hh', 'lx', 'lz', 'lx0', 'large', 'zf', 'haut', 'yaw', 'yw', 'kh', 'ely', 'V', 'tagK', 'intro', 'shake', 'hurt', 'aberr', 'flash', 'fn', 'ff', 'shadowR', 'viewR'];
+const ETAT = ['cam', 'cx', 'cz', 'mode3', 'capot', 'cfov', 'tr', 'hh', 'lx', 'lz', 'lx0', 'large', 'zf', 'haut', 'yaw', 'yw', 'kh', 'ely', 'V', 'tagK', 'intro', 'shake', 'hurt', 'aberr', 'flash', 'fn', 'ff', 'shadowR', 'viewR'];
 export const estLarge = () => innerWidth >= innerHeight;
 export class Partage {
   constructor(view, m) { this.v = view; this.m = m; this.plat = m.pose === 'plat'; this.decouper(); this.sm = {}; }
@@ -13,7 +13,7 @@ export class Partage {
   // --- mise en place : chacun regarde sa voiture
   poser(intro) {
     const v = this.v, H = v.race.humains; if (!this.L) { const G = v.race.rules?.game; if (G?.multi) { v.cx = G.x; v.cz = G.y; } return; }
-    this.L.forEach((q, i) => { const c = (q.c = H[i] || H[0]); Object.assign(q, { cx: c.x, cz: c.y, mode3: false, large: false, hh: undefined, lx: undefined, lz: undefined, lx0: undefined, ely: undefined, zf: 1, yaw: v.camMode ? -(c.a + Math.PI / 2) : 0, intro, shake: 0, hurt: 0, flash: 0 }); q.cam.fov = 34; });
+    this.L.forEach((q, i) => { const c = (q.c = H[i] || H[0]); Object.assign(q, { cx: c.x, cz: c.y, mode3: false, capot: false, large: false, hh: undefined, lx: undefined, lz: undefined, lx0: undefined, ely: undefined, zf: 1, yaw: v.camMode ? -(c.a + Math.PI / 2) : 0, intro, shake: 0, hurt: 0, flash: 0 }); q.cam.fov = 34; q.cam.near = 2; });
   }
   resize() {
     this.decouper(); if (!this.L) return false; const v = this.v, b = v.r.getDrawingBufferSize(new THREE.Vector2()); for (const q of this.L) { const w = b.x * q.r[2], h = b.y * q.r[3], a = w / h, px = innerHeight * q.r[3]; q.cam.aspect = a; if (q.mode3) q.cam.fov = a < 1 ? 66 : 48; q.V = clamp(Math.max(a > 2.2 ? 26 : 33, 33 / a), 24, 70); q.tagK = clamp((q.V / px) * 15 / (q.V / 38), 0.8, 2.1); q.cam.updateProjectionMatrix(); } return true;
@@ -37,14 +37,14 @@ export class Partage {
   // --- déplacement des caméras
   suivre(dt) {
     const v = this.v, f = v.world.scene.fog; for (const q of this.L) {
-      const c = q.c, w = v.cars[c.id]; this.prendre(q); v.camera(dt, w); v.fn = f.near; v.ff = f.far; v.shadowR = v.large ? 74 : v.mode3 ? 62 : clamp(v.V * v.zf * Math.max(1, v.cam.aspect) * 0.5 + 9, 34, v.haut ? 130 : 72); v.viewR = v.mode3 ? 98 : v.V * v.zf * 0.62 * Math.hypot(1, v.cam.aspect) + 6;
+      const c = q.c, w = v.cars[c.id]; this.prendre(q); v.camera(dt, w); v.fn = f.near; v.ff = f.far; v.shadowR = v.large ? 74 : v.mode3 ? 62 : clamp(v.V * v.zf * Math.max(1, v.cam.aspect) * 0.5 + 9, 34, v.haut ? 130 : 72); v.viewR = v.capot ? 116 : v.mode3 ? 98 : v.V * v.zf * 0.62 * Math.hypot(1, v.cam.aspect) + 6;
       v.shake = Math.max(0, v.shake - dt * 2.1); v.flash = Math.max(0, v.flash - dt * 1.6); v.hurt = Math.max(0, v.hurt - dt * 1.5); v.aberr = damp(v.aberr, c.boosting ? (v.haut ? 0.003 : 0.02) : 0, 6, dt); this.rendre(q);
     }
     const W = v.world; W.viewR = Math.max(...this.L.map((q) => q.viewR)); W.centres = this.L.map((q) => ({ x: q.cx, z: q.cz })); this.dt = dt;
   }
   rendu(extra) {
     const v = this.v, W = v.world, f = W.scene.fog, O = W.ouv; let info = null; this.L.forEach((q, i) => {
-      this.prendre(q); f.near = q.fn; f.far = q.ff; W.shadowR = q.shadowR; const dt = i ? 0 : this.dt || 0; W.update(dt, { x: q.cx, z: q.cz }); if (O) { O.kp = q.kp; O.kt = q.kt; O.suivre(this.dt || 0, v.cars[q.c.id], q.mode3); q.kp = O.kp; q.kt = O.kt; }
+      this.prendre(q); f.near = q.fn; f.far = q.ff; W.shadowR = q.shadowR; const dt = i ? 0 : this.dt || 0; W.update(dt, { x: q.cx, z: q.cz }); if (O) { O.kp = q.kp; O.kt = q.kt; O.suivre(this.dt || 0, v.cars[q.c.id], q.mode3, q.capot); q.kp = O.kp; q.kt = O.kt; }
       v.etiquettes(q); const o = v.image({ ...extra, vue: q.r, tete: q.tete }); info = info ? { calls: info.calls + o.calls, tris: info.tris + o.tris } : o;
     }); this.dt = 0; return info;
   }
