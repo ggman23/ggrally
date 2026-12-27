@@ -18,6 +18,16 @@ npm start
 
 L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent dans le terminal.
 
+## Aide
+
+L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les chronos et les parties à plusieurs. Elle existe sous trois formes, tirées du même texte (`js/data/aide.js`) :
+
+- dans le jeu : le bouton « Aide » de l'accueil, et le « ? » des autres écrans, qui ouvre le bon chapitre ;
+- `docs/aide.html` : une page avec recherche, à ouvrir dans un navigateur ;
+- `docs/aide.pdf` : la même, à lire ou à imprimer.
+
+![L'aide dans le jeu](docs/aide-jeu.jpg)
+
 ## Modes
 
 | Mode | Principe |
@@ -278,9 +288,11 @@ npm test
 npm run build
 ```
 
+`node tools/aide.mjs` refait la page et le PDF de l'aide (il faut Playwright, et pypdf pour les numéros de page du sommaire).
+
 L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-tools 35.0.1). La clé de signature n'est pas dans le dépôt : une mise à jour doit être signée avec la même clé, sinon Android oblige à désinstaller l'ancienne version.
 
-`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/plusieurs.js`, `js/vibre.js`, `js/histoire.js`, `js/etapes.js`, `js/enroute.js`, `js/bord.js`, `js/vision.js`, `js/touches.js`, `js/monstres.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js`, `js/uipilotage.js`, `js/uimulti.js`, `js/uiconfort.js` et `js/uidecors.js`, le jeu à plusieurs dans `js/multi.js` et `js/commandes.js`, le son synthétisé dans `js/audio.js`.
+`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/plusieurs.js`, `js/vibre.js`, `js/histoire.js`, `js/etapes.js`, `js/enroute.js`, `js/bord.js`, `js/vision.js`, `js/touches.js`, `js/monstres.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js`, `js/uipilotage.js`, `js/uimulti.js`, `js/uiconfort.js`, `js/uidecors.js` et `js/uiaide.js`, le jeu à plusieurs dans `js/multi.js` et `js/commandes.js`, le son synthétisé dans `js/audio.js`.
 
 ## Idées pour la suite
 
