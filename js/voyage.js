@@ -14,9 +14,9 @@ const ETOILES = (n) => '★'.repeat(n) + '☆'.repeat(3 - n), PLUS = (v) => (v ?
 const MC = 0.5; // carte du tableau de bord : pixels par mètre
 const FOND = { foret: '#5d7a4b', cimes: '#dfe7ee', plaine: '#a3a65f', desert: '#d6b070', usines: '#938a7e', port: '#a9b08e', ile: '#8fa55e' }, VOIE = { n: '#ffe9a8', r: '#fff6e2', v: '#fff6e2', t: '#c89a63', g: '#9fb4c8', s: '#b8824a' };
 // la circulation et les gendarmes ; rend de quoi ajouter les rivaux
-export function foule(E, st, R) {
+export function foule(E, st, R, n = 9) {
   const npc = (k, o) => E.push({ did: k + E.length, num: 0, color2: '#f3efe6', pattern: 'uni', skill: 0.95, aggr: 0.8, ...o, npc: k, mines: 0, arme: null, slot: 0, at: { x: 0, y: 0, a: 0 } });
-  for (let i = 0; i < 9; i++) npc('trafic', civil(i, R, true)); for (let i = 0; i < 3; i++) npc('police', { name: `Patrouille ${i + 1}`, color: '#f1f2f4', color2: '#17202e', team: 'police', car: NPC.police, stats: copStats(st, 1), up: {} }); return npc;
+  for (let i = 0; i < n; i++) npc('trafic', civil(i, R, true)); for (let i = 0; i < 3; i++) npc('police', { name: `Patrouille ${i + 1}`, color: '#f1f2f4', color2: '#17202e', team: 'police', car: NPC.police, stats: copStats(st, 1), up: {} }); return npc;
 }
 export const Voyage = {
   // x : { car, but (destination), defi (course à lancer) }
@@ -29,10 +29,10 @@ export const Voyage = {
   },
   get enMonde() { return this.offer?.kind === 'monde' && this.race?.rules?.goal === 'balade'; },
   // position et heure retenues : c'est là qu'on reprendra
-  poserMonde() { if (!this.enMonde) return; if (this.offer.etape) { this.caisse(); this.savePro(); return; } const r = this.race, p = r.player, m = this.pro.monde; if (!(p.trou > 0) && r.track.terre(p.x, p.y) > 0) { m.x = Math.round(p.x * 10) / 10; m.y = Math.round(p.y * 10) / 10; m.a = Math.round(p.a * 100) / 100; } if (r.vie?.heure != null) m.h = Math.round(r.vie.heure * 100) / 100; this.caisse(); this.savePro(); },
+  poserMonde() { if (!this.enMonde) return; if (this.offer.etape || this.offer.trav) { this.caisse(); this.savePro(); return; } const r = this.race, p = r.player, m = this.pro.monde; if (!(p.trou > 0) && r.track.terre(p.x, p.y) > 0) { m.x = Math.round(p.x * 10) / 10; m.y = Math.round(p.y * 10) / 10; m.a = Math.round(p.a * 100) / 100; } if (r.vie?.heure != null) m.h = Math.round(r.vie.heure * 100) / 100; this.caisse(); this.savePro(); },
   // l'argent gagné ou perdu au fil de la route
   caisse(v = 0) { if (this.offer.etape) { this.bourse(v); return; } const R = this.race.rules, g = (R.gain || 0) + v; R.gain = 0; if (g) { this.pro.cash = Math.max(0, this.pro.cash + g); this.race.player.cash = this.pro.cash; } },
-  quitterMonde() { this.poserMonde(); if (!this.offer.etape) this.releverMonde(); if (this.offer.etape) { this.quitterEtape(); return; } this.enRoute = false; this.swap(() => { this.ensureGarage(); this.ui.monde(); }); },
+  quitterMonde() { this.poserMonde(); if (this.offer.trav) { this.quitterTraversee(); return; } if (!this.offer.etape) this.releverMonde(); if (this.offer.etape) { this.quitterEtape(); return; } this.enRoute = false; this.swap(() => { this.ensureGarage(); this.ui.monde(); }); },
   // on laisse la voiture ici pour entrer quelque part
   descendre() { this.poserMonde(); this.enRoute = true; this.paused = false; this.hush(); },
 
@@ -61,14 +61,14 @@ export const Voyage = {
   },
   // à chaque image, en plus du tableau de bord commun
   mondeTick() {
-    const r = this.race, R = r.rules; if (R.gain) this.caisse(); if (R.sale && r.time - this.tSauve > 12) { R.sale = false; this.tSauve = r.time; this.poserMonde(); } if (this.tick % 20 === 0) this.heureMonde(); if (this.offer.etape && this.tick % 6 === 0) this.chronoEtape();
+    const r = this.race, R = r.rules; if (R.gain) this.caisse(); if (R.sale && r.time - this.tSauve > 12) { R.sale = false; this.tSauve = r.time; this.poserMonde(); } if (this.tick % 20 === 0) this.heureMonde(); if (this.tick % 6 === 0) { if (this.offer.etape) this.chronoEtape(); else if (this.offer.trav) this.chronoTraversee(); }
   },
-  heureMonde() { const h = this.race.vie?.heure; if (h == null || this.offer.etape) return; this.pro.monde.h = h; this.setText('#h-time', `${Math.floor(h)} h ${String(Math.floor((h % 1) * 12) * 5).padStart(2, '0')}`); },
+  heureMonde() { const h = this.race.vie?.heure; if (h == null || this.offer.etape || this.offer.trav) return; this.pro.monde.h = h; this.setText('#h-time', `${Math.floor(h)} h ${String(Math.floor((h % 1) * 12) * 5).padStart(2, '0')}`); },
   porte(l) { const b = $('#h-porte'); this.porteL = l; if (!l) { b.className = ''; return; } b.style.setProperty('--t', TEINTES_LIEU[l.k]); b.innerHTML = `<b></b><span></span>${this.input.isTouch ? '' : '<kbd>E</kbd>'}`; b.children[0].textContent = nomLieu(l); b.children[1].textContent = { mission: 'Voir la mission', circuit: 'Entrer au circuit', service: 'Entrer', defi: 'Relever le défi' }[l.k]; b.className = 'on'; },
   entrer() { const l = this.porteL; if (!l || !this.enMonde || this.paused || this.busy || this.done) return; this.figer(); this.ui.arret(l); },
   figer() { this.paused = true; this.input.enabled = false; this.input.clear(); this.touchMode(this.input.isTouch); this.poserMonde(); },
   mondeEvent(e) {
-    if (this.offer.etape && this.etapeEvent(e)) return;
+    if (this.offer.etape && this.etapeEvent(e)) return; if (this.offer.trav && this.traverseeEvent(e)) return;
     const m = this.pro.monde, buzz = (n) => this.input.buzz(n); switch (e.type) {
       case 'region': if (!e.debut || !m.km) this.msg(e.nom, '', 2200); break; case 'decouvert': this.feed(`Découvert : ${e.nom}`, 'good'); this.faitsS = null; this.icones = {}; break;
       case 'porte': this.porte(e.l); if (e.l) buzz(15); break; case 'flash': if (e.n || e.rec) this.msg(`${e.k} km/h ${ETOILES(e.n)}`, e.prix ? 'gold' : '', 2200); this.feed(`Radar : ${e.k} km/h${e.rec && e.old ? `, record (avant ${e.old})` : ''}${PLUS(e.prix)}`, e.prix ? 'good' : ''); buzz(40); break;

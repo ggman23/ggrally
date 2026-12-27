@@ -25,6 +25,7 @@ import { Multi } from './multi.js';
 import { Simu } from './simu.js';
 import { Saga } from './saga.js';
 import { Progres } from './progres.js';
+import { GrandeTraversee } from './grandetraversee.js';
 import { Temoin } from './temoin.js';
 import { finiMulti } from './plusieurs.js';
 import { Partage } from './render/vues.js';
@@ -168,7 +169,7 @@ class App {
   startChampRace() { const c = this.pro.champ, track = c.places[c.round]; return this.startPure({ kind: 'champ', track, reverse: false, laps: M.raceLaps(track, c.laps), car: c.car, champ: c, boost: c.boost, qualif: !!c.qualif, seed: M.seedOf(c.seed, c.round) || 1, ...(c.vif ? tirage(M.seedOf(c.seed, c.round)) : {}) }); }
   async startTT(o) { const big = !!placeById(o.track).big, up = o.tuned ? M.tuneOf(this.pro, o.car) : {}, c = this.pro.chrono, who = o.kind === 'chrono' && c.players.length > 1 ? c.players[c.turn] : null; await this.launch(o, [this.mine(o.car, up, big, who ? { name: who.name, color: who.tint, slot: 0 } : { slot: 0 })], { mode: 'chrono', seed: 1, rubber: 0, countdown: 3, sansBoost: o.boost === false }); }
   startChrono() { return this.startTT(M.chronoOffer(this.pro.chrono)); }
-  redo() { const o = this.offer; if (this.busy || o.saga?.m === 'rallye') return; this.paused = false; this.hush(); if (o.multi) { this.startMulti(o.multi); return; } if (o.kind === 'saga') { this.refaireSaga(); return; } if (o.kind === 'monde') { if (o.etape) this.startEtape(); else this.startMonde(); return; } if (o.kind === 'tt' || o.kind === 'chrono') this.startTT(o); else if (o.kind === 'virage') this.startVirage(o); else if (o.kind === 'mix') this.startMix(o.mix, o.x); else if (o.kind === 'jeu') this.startGame(o.jeu); else if (o.kind === 'qualif') this.startQualif({ ...o, kind: o.of, laps: o.but }); else this.startPure({ ...o }); }
+  redo() { const o = this.offer; if (this.busy || o.saga?.m === 'rallye') return; this.paused = false; this.hush(); if (o.multi) { this.startMulti(o.multi); return; } if (o.kind === 'saga') { this.refaireSaga(); return; } if (o.kind === 'monde') { if (o.trav) this.startTraversee(o.trav); else if (o.etape) this.startEtape(); else this.startMonde(); return; } if (o.kind === 'tt' || o.kind === 'chrono') this.startTT(o); else if (o.kind === 'virage') this.startVirage(o); else if (o.kind === 'mix') this.startMix(o.mix, o.x); else if (o.kind === 'jeu') this.startGame(o.jeu); else if (o.kind === 'qualif') this.startQualif({ ...o, kind: o.of, laps: o.but }); else this.startPure({ ...o }); }
   sKey(i, k = this.pro.chrono.round) { return `s|${this.pro.chrono.seed}|${k}|${i}`; }
   // prépare l'enregistrement et les fantômes de l'essai
   async armGhosts(o) {
@@ -322,7 +323,7 @@ class App {
 // place prise par la caméra, donnée par l'application Android
 if (NATIVE) globalThis.frMarges = (...m) => { ['--sl', '--st', '--sr', '--sb'].forEach((k, i) => document.documentElement.style.setProperty(k, m[i] + 'px')); };
 
-Object.assign(App.prototype, Parties, Chrono, Simu, Saga, Progres); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Voyage)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Multi)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Confort)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(GrandVoyage));
+Object.assign(App.prototype, Parties, Chrono, Simu, Saga, Progres, GrandeTraversee); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Voyage)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Multi)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Confort)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(GrandVoyage));
 
 async function boot() {
   const wait = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]); await wait(Promise.all(['900 40px "FR Titre"', '800 40px "FR Titre"', '600 40px "FR Titre"', '600 20px "FR Texte"', '700 20px "FR Texte"'].map((f) => document.fonts.load(f))).catch(() => {}), 4000);
