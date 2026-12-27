@@ -10,11 +10,12 @@ import { MissionsUI } from '../js/uimissions.js';
 import { ChronoUI } from '../js/uichrono.js';
 import { MondeUI } from '../js/uimonde.js';
 import { AffairesUI } from '../js/uiaffaires.js';
+import { PilotageUI } from '../js/uipilotage.js';
 import { Parties } from '../js/parties.js';
 import { Chrono } from '../js/chrono.js';
 import { Voyage } from '../js/voyage.js';
 
-const L = [UI, ModesUI, PartiesUI, GarageUI, MissionsUI, ChronoUI, MondeUI, AffairesUI], noms = (C) => Object.getOwnPropertyDescriptors(C.prototype);
+const L = [UI, ModesUI, PartiesUI, GarageUI, MissionsUI, ChronoUI, MondeUI, AffairesUI, PilotageUI], noms = (C) => Object.getOwnPropertyDescriptors(C.prototype);
 
 test('aucun écran n\'écrase par mégarde une méthode d\'un autre', () => {
   // remplacements voulus : l'accueil et les listes de choix de la version précédente

@@ -42,8 +42,9 @@ export class Merite {
 const MULT = 5, GRACE = 1.1;
 export const PALIERS = [1, 0.6, 0.3]; // or, argent, bronze : parts du score de référence
 // ce qu'un bon concurrent marque dans un virage, puis sur un tour
-const reference = (q) => 120 + Math.abs(q.ang) * 150 + Math.min(120, q.len) * 2.7;
-export const parDerive = (T, tours = 1) => { let s = 0; for (const q of virages(T)) s += reference(q); return Math.round((s * tours) / 50) * 50; };
+// Sur les grands circuits les courbes sont longues et rapides : on y reste moins longtemps en travers.
+const reference = (q, big) => (120 + Math.abs(q.ang) * 150 + Math.min(120, q.len) * 2.7) * (big ? 0.45 : 1);
+export const parDerive = (T, tours = 1) => { let s = 0; for (const q of virages(T)) s += reference(q, T.big); return Math.round((s * tours) / 50) * 50; };
 export class Derive {
   constructor(R, o) {
     this.R = R; const r = (this.r = R.r); this.P = r.player; this.o = o; this.tours = o.tours || 2; this.noms = o.names?.length ? o.names : [this.P.name]; this.who = 0; this.V = virages(r.track); this.S = this.noms.map(() => ({ total: 0, Z: this.V.map(() => 0), best: 0, chute: 0 })); this.par = parDerive(r.track, this.tours); this.debut();
@@ -75,7 +76,7 @@ export class Derive {
   }
   medaille(n) { return PALIERS.findIndex((p) => n >= this.par * p); }
   // étoiles d'un virage, sur trois
-  etoiles(i, s = this.s) { const q = this.V[i], p = reference(q) * this.tours, n = s.Z[i] / p; return n > 1 ? 3 : n > 0.6 ? 2 : n > 0.25 ? 1 : 0; }
+  etoiles(i, s = this.s) { const q = this.V[i], p = reference(q, this.r.track.big) * this.tours, n = s.Z[i] / p; return n > 1 ? 3 : n > 0.6 ? 2 : n > 0.25 ? 1 : 0; }
   table() { return this.noms.map((name, i) => ({ name, i, ...this.S[i] })).sort((a, b) => b.total - a.total); }
   hud() {
     const s = this.s, n = Math.round(this.pts), L = [{ t: `${s.total + 0}`, sub: this.noms.length > 1 ? this.noms[this.who] : 'points', big: true }]; if (n > 0) L.push({ t: `+${n}${this.m >= 1.1 ? ` ×${this.m.toFixed(1).replace('.', ',')}` : ''}`, sub: this.mur ? 'Mur frôlé' : this.z ? `Virage ${this.z.n}` : 'Hors virage : moitié', p: clamp01(this.t / GRACE), vif: this.mur });

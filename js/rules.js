@@ -112,7 +112,7 @@ export class Rules {
 
   // éléments affichés à l'écran : texte, sous-texte, jauge, alerte
   hud() {
-    const r = this.r, L = [], P = this.P; if (this.game) L.push(this.game.hud()); if (this.monstre) L.push(this.monstre.hud());
+    const r = this.r, L = [], P = this.P; if (this.game) L.push(...[this.game.hud()].flat()); if (this.monstre) L.push(this.monstre.hud());
     if (this.goal === 'tenir') L.push({ t: mmss(Math.ceil(this.o.dur - r.time)), sub: this.mult > 1 ? `Tenir, gains ×${this.mult}` : 'Tenir', big: true });
     if (this.goal === 'temps') L.push({ t: this.clock.toFixed(1).replace('.', ','), sub: `${this.passed} passage${this.passed > 1 ? 's' : ''}`, warn: this.clock < 5, big: true });
     if (this.goal === 'semer') L.push(this.police.seen || !(this.police.saw > 2) ? { t: 'Sème-les', sub: 'Sors de leur vue' } : { t: `Hors de vue ${Math.max(0, 7 - this.police.unseen).toFixed(0)}`, sub: 'Reste caché', p: this.police.unseen / 7 });

@@ -15,6 +15,8 @@ export function lacets(g) {
   const xr = -g.l * 1.05 - RETOUR, xs = P[P.length - 1][0], haut = y; for (let x = xs - 12; x > xr + 34; x -= 12) pt(x, haut); for (let i = 1; i < 6; i++) { const a = (i / 6) * 1.5708; pt(xr + 34 - Math.sin(a) * 34, haut + 34 - Math.cos(a) * 34); } for (let q = haut + 40; q < -40; q += 12) pt(xr + 9 * Math.sin(q * 0.021), q); for (let i = 1; i < 6; i++) { const a = (i / 6) * 1.5708; pt(xr + 34 - Math.cos(a) * 34, -34 + Math.sin(a) * 34); } for (let x = xr + 42; x < -X[0] - 6; x += 12) pt(x, 0);
   return P;
 }
+// la montée seule, du départ au sommet : pour les cartes
+export const montee = (g) => { const P = lacets(g), h = Math.min(...P.map((p) => p[1])), i = P.findIndex((p) => p[1] <= h + 0.01); return P.slice(3, i); };
 // le raw commence à la ligne de départ : un peu après le début de la première traversée
 export const tracer = (def) => { const P = lacets(def.lacets), k = 3; return [...P.slice(k), ...P.slice(0, k)]; };
 

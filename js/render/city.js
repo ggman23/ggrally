@@ -53,4 +53,25 @@ export function lane(W) {
   // rangées de fauteuils et public derrière la piste d'élan
   for (let k = 0; k < 60; k++) { const s = k % 2 ? 1 : -1, x = W.R.range(x0, L.foul - 2), y = s * (A.h + W.R.range(2, 5)); W.put('person', x, y, s > 0 ? Math.PI : 0, 1, { v: k % 3, color: W.R.pick(W.crowdCols), ao: 0.4 }); }
 }
+// piste d'accélération : deux couloirs gommés, l'arbre de feux, des repères tous les cent mètres et du monde au départ
+export function dragstrip(W) {
+  const { T } = W, D = T.arena.drag, x0 = D.depart, y = D.couloir, R = W.R, M = new Mesher(), F = new Mesher(), long = 452, xm = x0 - 26 + long / 2, plat = (l, w, c, x, z, h = 0.03) => F.box(l, h, w, c, x, h / 2, z);
+  // l'enrobé des couloirs, puis la gomme : dense au départ, plus claire au bout
+  decal(W, long + 12, 19, (g) => { g.fillStyle = '#2b2c31'; g.fillRect(-long / 2 - 6, -9.5, long + 12, 19); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${R.chance(0.5) ? '255,255,255' : '0,0,0'},${R.range(0.015, 0.05)})`; g.fillRect(R.range(-long / 2 - 6, long / 2), R.range(-9.5, 9.5), R.range(1, 9), R.range(0.1, 0.5)); } for (const s of [-1, 1]) for (const t of [-1, 1]) for (let i = 0; i < 26; i++) { const l = R.range(50, 330), a = 0.1 * (1 - l / 420), k = -long / 2 + 9 + R() * 14; const G = g.createLinearGradient(k, 0, k + l, 0); G.addColorStop(0, `rgba(6,6,8,${a + 0.09})`); G.addColorStop(1, 'rgba(6,6,8,0)'); g.fillStyle = G; g.fillRect(k, s * y + t * 0.92 + R.range(-0.35, 0.35), l, R.range(0.35, 0.7)); } }, xm, 0, 8, 1);
+  for (let x = x0 - 24; x < x0 + 424; x += 6) plat(3.4, 0.16, '#f1e8d6', x + 1.7, 0); for (const s of [-1, 1]) plat(long, 0.2, '#f1e8d6', xm, s * 8.2);
+  // boîte de chauffe, ligne de départ, arrivées à 200, 300 et 400 mètres
+  for (const s of [-1, 1]) { plat(0.5, 6.4, '#ffc21a', x0 - 13, s * y); plat(0.5, 6.4, '#ffc21a', x0 - 4.5, s * y); plat(0.55, 7.4, '#f8f8f2', x0 + 0.3, s * y, 0.04); }
+  for (const d of [100, 200, 300, 400]) { const x = x0 + d; if (d > 100) for (let k = 0; k < 16; k++) for (let j = 0; j < 2; j++) plat(0.6, 1, (k + j) % 2 ? '#f8f8f2' : '#17181a', x + j * 0.6, -7.7 + k * 1.03, 0.035); for (const s of [-1, 1]) { M.box(0.5, 5.4, 0.5, '#3a3d42', x, 2.7, s * 10.3); if (d === 100) { M.box(2.6, 1.6, 0.3, '#ffc21a', x, 4.6, s * 10.3); M.box(2.2, 1.2, 0.36, '#17181a', x, 4.6, s * 10.3); } } }
+  // glissières basses de chaque côté
+  for (const s of [-1, 1]) for (let x = x0 - 30; x < x0 + 440; x += 9) { M.box(8.8, 0.95, 0.45, Math.round(x / 9) % 2 ? '#d9d4c6' : '#c8321a', x + 4.5, 0.48, s * 9.6); }
+  // l'arbre de feux, planté entre les couloirs
+  const tx = x0 + 9.5; M.cyl(0.16, 0.2, 2.6, '#c9ccd1', tx, 1.3, 0, 0, 0, 0, 10); M.box(0.5, 3.9, 1.7, '#17181a', tx, 4.1, 0); M.box(0.9, 0.3, 2, '#ffc21a', tx, 6.15, 0); const LUX = [['#ffb020', 5.35], ['#ffb020', 4.45], ['#ffb020', 3.55], ['#2bff5a', 2.65]]; W.feux = LUX.map(([c, h]) => { const m = W.keep(new THREE.MeshBasicMaterial({ color: '#2a2622' })); for (const s of [-1, 1]) { const b = new THREE.Mesh(W.boule ||= W.keep(new THREE.SphereGeometry(0.36, 16, 12)), m); b.position.set(tx - 0.18, h, s * 0.45); W.scene.add(b); } return { m, on: new THREE.Color(c).multiplyScalar(3.4), off: new THREE.Color('#2a2622') }; });
+  for (const [B, v] of [[M, true], [F, false]]) { const m = new THREE.Mesh(W.keep(B.build()), W.M.vc); m.castShadow = v; m.receiveShadow = true; if (!v) m.position.y = 0.05; W.scene.add(m); }
+  // l'arrivée : un portique à chaque distance
+  for (const d of [200, 300, 400]) W.sign(x0 + d, -11.8, `${d} M`, '#19d8ff', 9, 2.4, 4.2);
+  W.sign(x0 + 60, -21, 'LA LIGNE', '#ff4fd0', 26, 5, 6);
+  // tribunes et curieux
+  for (const s of [-1, 1]) for (let k = 0; k < 9; k++) { const x = x0 - 4 + k * 17, z = s * 13.4, a = s > 0 ? Math.PI : 0; W.put('stand', x, z, a, 1, { ao: 0 }); W.take(x, z + s * 3, 8); const ca = Math.cos(a), sa = Math.sin(a); for (let r = 0; r < 6; r++) for (let j = 0; j < 17; j++) if (R.chance(0.86 - k * 0.055)) { const lx = (j - 8) * 0.8 + R.range(-0.15, 0.15), lz = -r * 1.02 + 0.05; W.put('person', x + ca * lx - sa * lz, z + sa * lx + ca * lz, a + R.range(-0.3, 0.3), R.range(0.9, 1.1), { v: R.int(0, 2), color: R.pick(W.crowdCols), ao: 0, h: 0.72 + r * 0.62 }); } }
+  for (let k = 0; k < 26; k++) for (const s of [-1, 1]) W.lights.push([x0 - 18 + k * 18, s * 5, 15, k * 18 < 60 ? '#fff0d0' : '#cfdcff', k * 18 < 60 ? 0.75 : 0.5]);
+}
 export { mat, cylGeo, lit };

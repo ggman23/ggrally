@@ -156,6 +156,7 @@ export class RaceView {
       for (const m of race.mines) if (!this.mines.has(m)) { const G = new THREE.Group(), b = new THREE.Mesh(this.mineG, pickupMat()), l = new THREE.Mesh(this.mineLG, this.mineL); b.castShadow = true; l.position.y = 0.36; G.add(b, l); G.position.set(m.x, m.el || 0, m.y); world.scene.add(G); this.mines.set(m, [G, l]); }
       for (const [m, [G, l]] of this.mines) { if (!race.mines.includes(m)) { world.scene.remove(G); this.mines.delete(m); } else l.visible = (Tn * (m.t < 0.45 ? 12 : 2.4)) % 1 < 0.5; }
     }
+    if (world.feux) { const A = race.rules?.game, f = A?.feu || 0; world.feux.forEach((q, i) => q.m.color.copy(i < 3 ? (f > i && f < 4 ? q.on : q.off) : f === 4 ? q.on : q.off)); }
     this.reperes(Tn, alpha); this.lumiere(dt, still); this.ex.update(dt, alpha, still); this.vi.update(dt, alpha, still); this.pays?.update(dt, alpha, still);
     fx.update(dt); for (const b of race.bullets) fx.once(lerp(b.px, b.x, alpha), b.z + (b.el || 0), lerp(b.py, b.y, alpha), b.vx, b.vy, 0.13, 11, 9, 5.2, 1.7); fx.flush(); fx.flushSkids();
     world.ouv?.suivre(dt, focus, this.mode3);
@@ -193,9 +194,10 @@ export class RaceView {
   }
   // caméra de poursuite, haute et reculée : on voit venir les virages à trois cents à l'heure
   chase(dt, v) {
+    if (this.T.arena?.drag) v = { ...v, z: v.z * 0.42 }; // entre les deux couloirs : on voit l'autre
     const c = v.c, cam = this.cam, sp = clamp01(Math.abs(c.vf) / 55), want = v.a + clamp(c.w * 0.12, -0.12, 0.12); if (!this.mode3) { this.mode3 = true; cam.fov = cam.aspect < 1 ? 66 : 48; cam.updateProjectionMatrix(); this.yw = want; this.kh = 16; } this.zf = 1;
     const k = 1 - Math.exp(-(c.pit ? 2 : 4.2) * dt); this.yw = angleLerp(this.yw, want, k); this.yaw = -(this.yw + Math.PI / 2); if (this.intro > 0) this.intro = Math.max(0, this.intro - dt / 3.1); const e = this.intro ** 2 * (3 - 2 * this.intro);
-    const pt = cam.aspect < 1 ? 1.3 : 1; this.kh = damp(this.kh, (14.5 + 4.5 * sp + (c.boosting ? 1 : 0)) * pt, 1.8, dt); const pi = this.T.arena?.lane, h = this.kh * (1 + e * 1.4) * (pi ? 0.62 : 1), back = h * (pi ? 1.7 : 0.9), ahead = pi ? 24 : 5 + 5.2 * sp + e * 6, yw = this.yw + e * 1.3, dx = Math.cos(yw), dz = Math.sin(yw), el = (this.ely = damp(this.ely || 0, c.el || 0, 4, dt));
+    const pt = cam.aspect < 1 ? 1.3 : 1, dg = this.T.arena?.drag; this.kh = damp(this.kh, (14.5 + 4.5 * sp + (c.boosting ? 1 : 0)) * pt, 1.8, dt); const pi = this.T.arena?.lane || this.T.arena?.drag, h = this.kh * (1 + e * 1.4) * (dg ? 0.66 : pi ? 0.62 : 1), back = dg ? 20 + 5 * sp + e * 14 : h * (pi ? 1.7 : 0.9), ahead = dg ? 3 + 8 * sp : pi ? 24 : 5 + 5.2 * sp + e * 6, yw = this.yw + e * 1.3, dx = Math.cos(yw), dz = Math.sin(yw), el = (this.ely = damp(this.ely || 0, c.el || 0, 4, dt));
     const s = this.shake ** 2 * 0.7 + (sp > 0.8 ? (sp - 0.8) * 0.1 : 0), t = this.time, sx = Math.sin(t * 61) * s, sy = Math.sin(t * 53 + 2) * s; cam.up.set(0, 1, 0); cam.position.set(v.x - dx * back + sx, h + el + sy, v.z - dz * back); cam.lookAt(v.x + dx * ahead, el, v.z + dz * ahead); this.cx = v.x + dx * 42; this.cz = v.z + dz * 42;
     const f = this.world.scene.fog, q = this.vi?.flou || 0, lg = pi ? 90 : 0; f.near = lerp(74 + h * 1.4, 16 + h * 0.6, Math.sqrt(q)) + lg; f.far = lerp(118 + h * 2.2, 62 + h * 1.2, Math.sqrt(q)) + lg;
   }

@@ -10,7 +10,7 @@ import { lit, setWorldLight, WL, VIVRE } from './lit.js';
 import { Ciel } from './heures.js';
 import { aVoie, voieFerree } from '../vie.js';
 import { makeEnv } from './env.js';
-import { isBlock, inBlock, city, pitch, lane } from './city.js';
+import { isBlock, inBlock, city, pitch, lane, dragstrip } from './city.js';
 import { Ouvrages, surPont } from './ouvrages.js';
 
 const PAD = 60;
@@ -243,7 +243,7 @@ export class World {
     for (let k = 0; k < 8; k++) { const L = boards.filter((b) => b[3] % 8 === k); if (!L.length) continue; const t = this.keep(TX.sponsorTex(k)), m = this.keep(lit(new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: th.night * 0.35 }), { grunge: 0.1, ao: 0 })), g = this.keep(new THREE.PlaneGeometry(6.6, 2.05)), q = new THREE.InstancedMesh(g, m, L.length); this.nuitM.push([m, 0.35]); L.forEach(([x, y, a], i) => { q.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, 1.6, y).multiply(new THREE.Matrix4().makeRotationY(-a + Math.PI / 2)).multiply(new THREE.Matrix4().makeRotationX(-0.55))); this.take(x, y, 3); }); q.castShadow = true; this.scene.add(q); }
     // lampadaires
     if (th.lamps) this.along(Math.round(24 / th.lamps ** 0.5), 1.35, (x, y, a, p) => { if (!this.free(x, y, 0.4, 0.3)) return; this.take(x, y, 0.6); this.put('lamp', x, y, a, 1, { ao: 0.4 }); this.lights.push([x + Math.cos(a) * 5, y + Math.sin(a) * 5, 17, th.lampCol || '#ffdca8', 0.95 * Math.min(1, th.night + 0.1)]); }, (p) => p.near);
-    if (T.arena?.obst.some((q) => q.bloc)) city(this); if (T.arena?.goal) pitch(this); if (T.arena?.lane) { lane(this); this.pockets.length = 0; } this[name](this.town || T.arena?.lane ? [] : P);
+    if (T.arena?.obst.some((q) => q.bloc)) city(this); if (T.arena?.goal) pitch(this); if (T.arena?.lane) { lane(this); this.pockets.length = 0; } if (T.arena?.drag) { dragstrip(this); this.pockets.length = 0; } this[name](this.town || T.arena?.lane || T.arena?.drag ? [] : P);
     // petits objets au bord de la piste
     const junk = { port: ['barrel', 'crate', 'cone'], quarry: ['barrel', 'cone', 'rocks'], forest: ['stump', 'crate', 'barrel'], neon: ['cone', 'crate', 'bush'], desert: ['barrel', 'crate', 'rocks'], snow: ['crate', 'barrel', 'rocks'], refinery: ['barrel', 'barrel', 'cone'], arena: ['barrel', 'crate', 'tent'] }[name];
     this.scatter(70, 0.8, 0.6, 7, (x, y) => { const k = R.pick(junk), v = R.int(0, 2); this.put(k, x, y, R() * 6, 1, { v }); if (k === 'barrel') for (let i = 0; i < R.int(0, 3); i++) this.put(k, x + R.range(-1, 1), y + R.range(-1, 1), 0, 1, { v }); }, { gap: 0.8 });

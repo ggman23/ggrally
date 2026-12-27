@@ -12,7 +12,7 @@ const K = 'ferraille-royale', KO = K + '-options', KP = K + '-courses';
 export const NATIVE = globalThis.FRNative || null;
 const get = (k) => { try { return JSON.parse(NATIVE ? NATIVE.lire(k) : localStorage.getItem(k)); } catch { return null; } };
 const put = (k, v) => { try { const s = JSON.stringify(v); if (NATIVE) NATIVE.ecrire(k, s); else localStorage.setItem(k, s); return true; } catch { return false; } };
-export const DEFAULTS = { music: 0.7, sfx: 0.9, mute: false, quality: 'auto', camera: 0, camBig: 2, camFoot: 3, camQuil: 3, tags: true, autoGas: false, autoFire: 'touch', vibrate: true, size: 1, diff: 1, swap: false, guide: true, ghosts: true, hud: 0.6, copilote: 1, voix: true, codes: [] };
+export const DEFAULTS = { music: 0.7, sfx: 0.9, mute: false, quality: 'auto', camera: 0, camBig: 2, camFoot: 3, camQuil: 3, camDrag: 2, tags: true, autoGas: false, autoFire: 'touch', vibrate: true, size: 1, diff: 1, swap: false, guide: true, ghosts: true, hud: 0.6, copilote: 1, voix: true, nitro: 'seule', codes: [] };
 export const loadOptions = () => { const o = { ...DEFAULTS, ...(get(KO) || {}) }; if (o.follow === true) o.camera = 1; delete o.follow; o.codes = cleanCodes(o.codes); return o; };
 export const saveOptions = (o) => put(KO, o);
 export const loadCareer = () => sanitize(get(K));
