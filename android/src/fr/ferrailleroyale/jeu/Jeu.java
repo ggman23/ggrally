@@ -6,6 +6,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.graphics.Rect;
 import android.media.AudioManager;
 import android.net.Uri;
@@ -202,6 +203,8 @@ public class Jeu extends Activity {
     }
     @JavascriptInterface public void effacerFichier(String nom) { fantome(nom).delete(); }
     @JavascriptInterface public void exporter(String nom, String texte) { aExporter = texte; runOnUiThread(() -> choisir(Intent.ACTION_CREATE_DOCUMENT, nom, EXPORT)); }
+    /** Debout pour deux joueurs, le téléphone posé à plat ; couché pour tout le reste. */
+    @JavascriptInterface public void orienter(String sens) { runOnUiThread(() -> setRequestedOrientation("portrait".equals(sens) ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)); }
     @JavascriptInterface public void importer() { runOnUiThread(() -> choisir(Intent.ACTION_OPEN_DOCUMENT, null, IMPORT)); }
     @JavascriptInterface public String importe() { String t = importe; importe = null; return t; }
     private SharedPreferences prefs() { return getSharedPreferences("carriere", Context.MODE_PRIVATE); }

@@ -40,6 +40,7 @@ L'adresse à ouvrir sur le PC et celle à taper sur le téléphone s'affichent d
 | Quilles | Un bowling où l'on pousse la boule au pare-chocs, 1 à 4 joueurs. La vue montre la voiture, la boule et les quilles, puis se rapproche quand la boule arrive |
 | Dérapage | Des points selon l'angle, la vitesse et le mur frôlé, virage par virage, 1 à 4 joueurs |
 | Accélération | Une ligne droite, un départ au feu, des vitesses à passer au bon moment. Dix secondes par duel |
+| À plusieurs | Deux à quatre joueurs en même temps : même écran, écran partagé, ou téléphone posé à plat entre deux joueurs |
 | Défi du jour | Une partie tirée au sort, la même toute la journée |
 | Surprends-moi | Le hasard choisit tout. Si la partie plaît, on la garde et on la rejoue |
 | Fabrique | But, lieu, engin, armes, police, trafic, météo et règles spéciales, au choix |
@@ -150,6 +151,23 @@ Rien de ce qui était ouvert avant n'est fermé, et la difficulté de la carriè
 ![Course de côte, le Col des Fourches](docs/cote.jpg)
 ![Dérapage de nuit](docs/derapage.jpg)
 
+## À plusieurs
+
+Une tuile de l'accueil, cinq jeux, et trois façons de s'installer.
+
+- **Manches** : une seule caméra vue de dessus. Celui qui sort de l'image perd la manche, la dernière voiture à l'écran marque un point, et tout le monde repart côte à côte. Au bout de trente secondes sans perdant, le cadre se resserre
+- **Course** : écran partagé en deux, trois ou quatre, sur tous les circuits, avec ou sans robots, avec ou sans armes. Deux joueurs choisissent côte à côte ou l'un au-dessus de l'autre
+- **Football**, **Démolition** et **Accélération** : tout le terrain sur un seul écran, ou une vue chacun
+- **Téléphone à plat** : l'écran passe debout et chaque bout reçoit ses boutons. La vue et les messages de celui d'en face sont retournés
+- **Commandes** : flèches, ZQSD, IJKL et jusqu'à quatre manettes, au choix pour chaque joueur
+- **À armes égales** : mêmes performances quelle que soit la carrosserie, ou chacune sa force
+- **La soirée** : les victoires se comptent d'une partie à l'autre
+
+![Course en écran partagé](docs/partage.jpg)
+![Manches à quatre sur le même écran](docs/manches.jpg)
+
+<img src="docs/aplat.jpg" width="270" alt="Football, téléphone posé à plat entre deux joueurs">
+
 ## Affaires et codes
 
 La carrière a un onglet « Affaires » et un bouton « Paddock » à côté de chaque course.
@@ -223,13 +241,13 @@ npm run build
 
 L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-tools 35.0.1). La clé de signature n'est pas dans le dépôt : une mise à jour doit être signée avec la même clé, sinon Android oblige à désinstaller l'ancienne version.
 
-`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/monstres.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js` et `js/uipilotage.js`, le son synthétisé dans `js/audio.js`.
+`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/plusieurs.js`, `js/monstres.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js`, `js/uipilotage.js` et `js/uimulti.js`, le jeu à plusieurs dans `js/multi.js` et `js/commandes.js`, le son synthétisé dans `js/audio.js`.
 
 ## Idées pour la suite
 
 `docs/dossier-jeux-de-voitures.html` : 815 jeux de voitures comparés au nôtre, un index de 4 463 titres, 112 idées à trier et le projet de mode poursuite.
 
-`docs/idees-le-point.html` : les mêmes idées et 20 autres après la version 4.2, avec en vert les 53 déjà faites. Les deux pages s'ouvrent dans un navigateur, sans serveur.
+`docs/idees-le-point.html` : les mêmes idées et 20 autres après la version 4.3, avec en vert les 56 déjà faites. Les deux pages s'ouvrent dans un navigateur, sans serveur.
 
 ## Crédits
 

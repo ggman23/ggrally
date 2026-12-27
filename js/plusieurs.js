@@ -5,6 +5,9 @@ import { placeById, placesOf } from './data/places.js';
 import { adversaires, PREPA } from './pilotage.js';
 
 export const TEINTES = [['#e23a22', '#f3efe6', 'Rouge'], ['#2f7de0', '#f3efe6', 'Bleu'], ['#f2b21a', '#17181a', 'Jaune'], ['#2fa35a', '#f3efe6', 'Vert']];
+// au football la couleur dit l'équipe : bleus et rouges, un ton par joueur
+const BLEUS = [['#2f7de0', 'Bleu'], ['#8fd0ff', 'Bleu clair'], ['#1fb3a6', 'Turquoise'], ['#7f63e8', 'Violet']], ROUGES = [['#e23a22', 'Rouge'], ['#ff9a4d', 'Orange']];
+export const teinte = (m, i) => { if (m.jeu !== 'foot') return TEINTES[i]; const [c, n] = m.camp === 'ensemble' ? BLEUS[i] : (i % 2 ? ROUGES : BLEUS)[i >> 1]; return [c, '#f3efe6', n]; };
 // chaque jeu dit ce qu'il permet : nombre de joueurs, façon de regarder, lieux
 export const JEUX_M = {
   manches: { nom: 'Manches', desc: 'Une seule caméra pour tout le monde. Celui qui sort de l\'écran perd la manche.', vues: ['meme'], n: [1, 4], cats: ['ferraille', 'perso'], place: 'port', bots: 3 },
@@ -24,24 +27,26 @@ export const CMD = {
 export const PAD_DIT = 'stick ou croix, gâchettes pour accélérer et freiner, X nitro, A tir, B mine';
 export const LVLS = ['Tranquilles', 'Appliqués', 'Féroces'];
 
-export const defMulti = () => ({ jeu: 'manches', place: 'port', vue: 'meme', pose: 'droit', sens: 'cote', joueurs: 2, bots: 0, lvl: 1, tours: 3, points: 5, dist: 300, duree: 120, armes: false, egal: true, camp: 'contre', J: ['fl', 'zq', 'm1', 'm2'].map((cmd) => ({ cmd, car: 'mistral' })) });
+export const defMulti = () => ({ jeu: 'manches', place: 'port', vue: 'meme', pose: 'droit', sens: 'cote', joueurs: 2, bots: 0, lvl: 1, tours: 3, points: 5, dist: 300, duree: 120, armes: false, egal: true, gaz: true, auto: false, camp: 'contre', J: ['fl', 'zq', 'm1', 'm2'].map((cmd) => ({ cmd, car: 'mistral' })) });
 export function cleanMulti(m) {
   const d = defMulti(), o = { ...d, ...(m && typeof m === 'object' ? m : {}) }, un = (v, L, x) => (L.includes(v) ? v : x), G = JEUX_M[(o.jeu = un(o.jeu, Object.keys(JEUX_M), 'manches'))];
   o.pose = un(o.pose, ['droit', 'plat'], 'droit'); o.vue = un(o.vue, G.vues, G.vues[0]); if (o.jeu === 'accel') o.vue = o.pose === 'plat' ? 'split' : 'meme'; o.sens = un(o.sens, ['cote', 'haut'], 'cote');
   o.joueurs = o.pose === 'plat' ? 2 : clamp(Math.round(+o.joueurs) || 2, ...G.n); o.bots = clamp(Math.round(+o.bots) || 0, 0, o.jeu === 'manches' ? 4 - o.joueurs : G.bots); if (o.jeu === 'manches' && o.joueurs + o.bots < 2) o.bots = 1;
-  o.lvl = un(+o.lvl, [0, 1, 2], 1); o.tours = un(+o.tours, [1, 2, 3, 5, 8], 3); o.points = un(+o.points, [3, 5, 7, 10], 5); o.dist = un(+o.dist, [200, 300, 400], 300); o.duree = un(+o.duree, [60, 120, 180, 300], 120); o.armes = !!o.armes && (o.jeu === 'manches' || o.jeu === 'course' || o.jeu === 'demo'); o.egal = !!o.egal; o.camp = un(o.camp, ['contre', 'ensemble'], 'contre');
+  o.lvl = un(+o.lvl, [0, 1, 2], 1); o.tours = un(+o.tours, [1, 2, 3, 5, 8], 3); o.points = un(+o.points, [3, 5, 7, 10], 5); o.dist = un(+o.dist, [200, 300, 400], 300); o.duree = un(+o.duree, [60, 120, 180, 300], 120); o.armes = !!o.armes && (o.jeu === 'manches' || o.jeu === 'course' || o.jeu === 'demo'); o.egal = !!o.egal; o.gaz = !!o.gaz; o.auto = !!o.auto; o.camp = un(o.camp, ['contre', 'ensemble'], 'contre');
   const p = placeById(o.place); if (!G.cats) o.place = G.place; else if (!p || !G.cats.includes(p.cat) || (o.jeu === 'manches' && p.big)) o.place = G.place;
   const pris = new Set(), libre = () => Object.keys(CMD).find((k) => !pris.has(k)); o.J = d.J.map((q, i) => { const e = Array.isArray(o.J) && o.J[i] ? o.J[i] : q; return { car: racerById(e.car) ? e.car : 'mistral', cmd: CMD[e.cmd] ? e.cmd : q.cmd }; }); for (const e of o.J) { if (pris.has(e.cmd)) e.cmd = libre(); pris.add(e.cmd); } return o;
 }
 // combien de vues à dessiner, et où : [x, y, largeur, hauteur] en parts d'écran, `tete` pour la vue d'en face
-export function decoupe(m, large = true) {
-  if (m.vue !== 'split') return null; const n = m.joueurs; if (m.pose === 'plat') return [{ r: [0, 0.5, 1, 0.5], tete: false }, { r: [0, 0, 1, 0.5], tete: true }];
+// les boutons des deux bouts du téléphone : la même hauteur pour l'image et pour les doigts
+export const boutH = (H) => Math.round(clamp(H * 0.215, 120, 210));
+export function decoupe(m, large = true, b = 0) {
+  if (m.vue !== 'split') return null; const n = m.joueurs; if (m.pose === 'plat') return [{ r: [0, 0.5, 1, 0.5 - b], tete: false }, { r: [0, b, 1, 0.5 - b], tete: true }];
   if (n === 2) return m.sens === 'cote' && large ? [{ r: [0, 0, 0.5, 1] }, { r: [0.5, 0, 0.5, 1] }] : [{ r: [0, 0, 1, 0.5] }, { r: [0, 0.5, 1, 0.5] }]; return Array.from({ length: n }, (_, i) => ({ r: [i % 2 ? 0.5 : 0, i > 1 ? 0.5 : 0, 0.5, 0.5] }));
 }
 
 export function buildMulti(m, noms = [], seed = 1) {
   const place = placeById(m.place), big = !!place.big, armes = m.armes, pur = m.jeu === 'course' && !armes, up = pur ? { ...PREPA, gun: 0, armor: 0 } : { ...PREPA, gun: armes ? 2 : 0 }, S = (c) => (pur ? raceStats(c, up, big) : fightStats(c, up, big)), R = rng(seed);
-  const J = m.J.slice(0, m.joueurs).map((j, i) => { const car = racerById(j.car) || racerById('mistral'); return { isPlayer: true, joueur: i, did: `j${i + 1}`, name: (noms[i] || '').trim() || `Joueur ${i + 1}`, color: TEINTES[i][0], color2: TEINTES[i][1], pattern: 'bandes', num: i + 1, car, up: { ...up }, stats: { ...S(car) }, skill: 0.92, aggr: 0.5, mines: armes ? 2 : 0 }; });
+  const J = m.J.slice(0, m.joueurs).map((j, i) => { const car = racerById(j.car) || racerById('mistral'); return { isPlayer: true, joueur: i, did: `j${i + 1}`, name: (noms[i] || '').trim() || `Joueur ${i + 1}`, color: teinte(m, i)[0], color2: teinte(m, i)[1], pattern: 'bandes', num: i + 1, car, up: { ...up }, stats: { ...S(car) }, skill: 0.92, aggr: 0.5, mines: armes ? 2 : 0 }; });
   // à armes égales : la voiture garde son allure et son poids, pas son avance
   if (m.egal) { const L = J.map((e) => e.stats), moy = Object.fromEntries(['vmax', 'acc', 'grip', 'hp'].map((q) => [q, L.reduce((s, e) => s + e[q], 0) / L.length])); for (const s of L) for (const q in moy) s[q] = s[q] * 0.15 + moy[q] * 0.85; }
   const B = m.bots ? adversaires(J[0].car, m.bots, m.lvl, seed, big).map((e) => { const s = pur ? raceStats(e.car, up, big) : e.stats; for (const q of ['vmax', 'acc', 'grip']) s[q] = s[q] * 0.25 + J[0].stats[q] * 0.75; return { ...e, up: { ...up }, stats: s, mines: armes ? 1 : 0 }; }) : [];
@@ -49,7 +54,7 @@ export function buildMulti(m, noms = [], seed = 1) {
   if (m.jeu === 'manches') Object.assign(opts, { mode: 'jeu', soft: !armes, bonus: armes || undefined, aide: true, rules: { goal: 'manches', manches: { points: m.points } } });
   else if (m.jeu === 'course') Object.assign(opts, { mode: pur ? 'course' : 'combat', wet: 0 });
   else if (m.jeu === 'demo') Object.assign(opts, { mode: 'derby', heatAt: 120 });
-  else if (m.jeu === 'accel') { E = J.map((e, i) => ({ ...e, slot: i, at: { x: -205, y: i ? -4.1 : 4.1, a: 0 } })); Object.assign(opts, { mode: 'jeu', soft: true, countdown: 0, rules: { goal: 'accel', accel: { dist: m.dist, but: 'deux' } } }); }
+  else if (m.jeu === 'accel') { E = J.map((e, i) => ({ ...e, slot: i, at: { x: -205, y: i ? 4.1 : -4.1, a: 0 } })); Object.assign(opts, { mode: 'jeu', soft: true, countdown: 0, rules: { goal: 'accel', accel: { dist: m.dist, but: 'deux', auto: m.auto } } }); }
   else { // football : les joueurs se répartissent, ou se rangent tous du même côté face à des robots
     const L = [[], []]; J.forEach((e, i) => L[m.camp === 'ensemble' ? 0 : i % 2].push(e)); const n = Math.max(L[0].length, L[1].length), X = adversaires(J[0].car, 4, m.lvl, seed); for (const c of L) while (c.length < n) c.push({ ...X.pop(), skill: 0.8 + 0.08 * m.lvl });
     E = L.flatMap((c, t) => c.map((e, i) => ({ ...e, team: t ? 'rouge' : 'bleu', color: e.isPlayer ? e.color : t ? '#dd3d28' : '#2f7de0', at: { x: (t ? 1 : -1) * (24 + (i % 2) * 12), y: (i - (c.length - 1) / 2) * 14, a: t ? Math.PI : 0 } }))).map((e, i) => ({ ...e, slot: i })); Object.assign(opts, { mode: 'jeu', soft: true, rules: { goal: 'foot', foot: { duree: m.duree, buts: 7 } } });

@@ -2,7 +2,7 @@
 export class Input {
   constructor(opts) {
     this.o = opts; this.keys = new Set(); this.touch = { l: 0, r: 0, gas: 0, brake: 0, fire: 0, turbo: 0, mine: 0 }; this.on = {}; this.enabled = false; this.isTouch = matchMedia('(pointer: coarse)').matches; this.pad = null;
-    addEventListener('keydown', (e) => { if (e.target.closest?.('input,textarea')) return; const k = e.code; if (this.enabled && /^(Arrow|Space)/.test(k)) e.preventDefault(); if (!e.repeat) { this.keys.add(k); this.isTouch && this.setTouch(false); this.on.key?.(k, e); } else if (/^Arrow/.test(k)) this.on.key?.(k, e, true); });
+    addEventListener('keydown', (e) => { if (e.target.closest?.('input,textarea')) return; const k = e.code; if (this.enabled && /^(Arrow|Space|Slash|Quote)/.test(k)) e.preventDefault(); if (!e.repeat) { this.keys.add(k); this.isTouch && this.setTouch(false); this.on.key?.(k, e); } else if (/^Arrow/.test(k)) this.on.key?.(k, e, true); });
     addEventListener('keyup', (e) => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.clear(); });
     addEventListener('touchstart', () => { if (!this.isTouch) this.setTouch(true); }, { passive: true });
   }
