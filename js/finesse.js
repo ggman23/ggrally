@@ -55,7 +55,7 @@ export class Finesse {
     if (u > 0.45) { q.ai = 0.55; q.mo = 0.32; if (p) q[p] = 0.42; } else if (u < -0.45) { q.ai = 0.5; if (p) q[p] = 0.25; } else if (p) { q[p] = 0.55; q.mo = 0.1; }
     for (const [n, v] of Object.entries(q)) this.user(c, n, v * f);
   }
-  user(c, n, v) { const D = c.dg, a = D[n]; D[n] = Math.min(1, a + v); if (a < 1 && D[n] >= 1) this.r.emit('panne', { car: c, k: n, x: c.x, y: c.y }); }
+  user(c, n, v) { const D = c.dg, a = D[n]; D[n] = Math.min(1, a + v); if (a < 1 && D[n] >= 1) this.r.emit('piece', { car: c, k: n, x: c.x, y: c.y }); }
   choc(type, o) { if (!this.o.degats) return; if (type === 'crash') this.touche(o.car, o.x, o.y, (o.v - 8) / 20); else if (type === 'bump' && o.v > 7.5) { const f = (o.v - 7.5) / 22; this.touche(o.a, o.x, o.y, f); this.touche(o.b, o.x, o.y, f); } else if (type === 'bullethit') this.touche(o.car, o.x, o.y, 0.09); else if (type === 'boom') for (const c of this.r.racers) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < 5) this.touche(c, o.x, o.y, 0.9 * (1 - d / 6)); } }
   // réparation : tout aux stands, la pièce la plus abîmée sur une clé
   reparer(c, tout) { const D = c.dg; if (!D) return; if (tout) { for (const k in D) D[k] = 0; return; } let b = null; for (const k in D) if (!b || D[k] > D[b]) b = k; if (D[b] > 0) D[b] = 0; }

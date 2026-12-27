@@ -29,6 +29,10 @@ test('un choc abîme le côté touché, et une pièce cassée se sent', () => {
   const r = course('port', 'mistral', 3, { fin: { degats: true } }), p = r.player; assert.deepEqual(p.dg, { pg: 0, pd: 0, mo: 0, ai: 0 }); const ca = Math.cos(p.a), sa = Math.sin(p.a); r.fin.touche(p, p.x - sa * p.wid * 0.5, p.y + ca * p.wid * 0.5, 1); assert.ok(p.dg.pd > 0.5 && p.dg.pg === 0, JSON.stringify(p.dg));
   r.fin.user(p, 'pd', 1); r.fin.user(p, 'mo', 1); r.fin.etat(p, H); assert.ok(p.tire > 0 && p.fk[0] < 0.9 && p.fk[1] < 0.75 && p.fk[2] < 0.9); r.fin.reparer(p); assert.equal(Object.values(p.dg).filter((v) => v > 0).length, 1); r.fin.reparer(p, true); assert.deepEqual(p.dg, { pg: 0, pd: 0, mo: 0, ai: 0 });
 });
+test('une pièce qui casse et une panne de la grande carte ne portent pas le même nom', async () => {
+  const { readFileSync } = await import('node:fs'), lire = (f) => readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8'), a = lire('audio.js'), L = [...a.slice(a.indexOf('switch (e.type)')).matchAll(/case '(\w+)':/g)].map((m) => m[1]); assert.ok(L.length > 40); assert.deepEqual(L.filter((k, i) => L.indexOf(k) !== i), []);
+  assert.match(lire('finesse.js'), /emit\('piece'/); assert.match(lire('balade.js'), /emit\('panne'/); for (const f of ['simu.js', 'render/raceview.js']) assert.ok(/case 'piece'/.test(lire(f)) && !/case 'panne'/.test(lire(f)), f);
+});
 test('un rival collé finit par craquer', () => {
   const r = course('port', 'mistral', 2, { fin: { pression: true } }), p = r.player, c = r.racers.find((q) => q !== p); let craque = 0, nerveux = 0; for (let i = 0; i < 120 * 50 && !craque; i++) { r.step(H); const T = r.track, q = T.at(c.prog - 6, T.line[c.i]); if (r.time > 3) Object.assign(p, { x: q.x, y: q.y, a: q.a, i: q.i, prog: c.prog - 6, vx: c.vx, vy: c.vy, vf: c.vf }); for (const e of r.events) { if (e.type === 'craque' && e.car === c) craque++; if (e.type === 'nerveux' && e.car === c) nerveux++; } r.events.length = 0; } assert.ok(nerveux && craque, `${nerveux} ${craque}`);
 });

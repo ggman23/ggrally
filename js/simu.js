@@ -34,7 +34,7 @@ export const Simu = {
       case 'depart': if (e.car === me) { const q = DEPART[e.q]; if (q) { this.msg(...q); this.input.buzz(e.q === 'patine' ? 160 : e.q === 'parfait' ? 45 : 20); } } break;
       case 'nerveux': if (Math.abs(e.car.pos - me.pos) < 3) this.feed(`${e.car.name} s'énerve`, 'good'); break;
       case 'craque': if (Math.abs(e.car.pos - me.pos) < 3) { this.msg(`${e.car.name.split(' ')[0]} craque !`, 'gold', 1300); this.input.buzz(30); } break;
-      case 'panne': if (e.car === me) { this.msg(CASSE[e.k], 'bad', 2200); this.input.buzz(260); if (r.endu) this.feed('Un arrêt aux stands répare tout'); else if (r.pickups.some((p) => p.kind === 'fix')) this.feed('Une clé rouge répare la pièce'); } else if (Math.abs(e.car.pos - me.pos) < 4) this.feed(`${e.car.name} : ${CASSE[e.k].toLowerCase()}`); break;
+      case 'piece': if (e.car === me) { this.msg(CASSE[e.k], 'bad', 2200); this.input.buzz(260); if (r.endu) this.feed('Un arrêt aux stands répare tout'); else if (r.pickups.some((p) => p.kind === 'fix')) this.feed('Une clé rouge répare la pièce'); } else if (Math.abs(e.car.pos - me.pos) < 4) this.feed(`${e.car.name} : ${CASSE[e.k].toLowerCase()}`); break;
     }
   },
   // la voiture vue de dessus, chaque pièce à sa couleur ; n'apparaît qu'au premier bobo
