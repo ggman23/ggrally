@@ -27,6 +27,8 @@ import { Saga } from './saga.js';
 import { Progres } from './progres.js';
 import { GrandeTraversee } from './grandetraversee.js';
 import { Tablee } from './tablee.js';
+import { Tournois } from './tournois.js';
+import { qui, matchC } from './coupe.js';
 import { Voisins } from './voisins.js';
 import { Parcours } from './parcours.js';
 import { Brigade } from './brigade.js';
@@ -176,15 +178,13 @@ class App {
     return this.launch(off, G, { mode: 'course', seed, sansBoost: o.boost === false, wet: o.kind !== 'endu' && o.weather === 'pluie' ? 0.75 : 0, endurance: o.kind === 'endu' ? { weather: o.weather, seed, tyre: o.tyre, fuel: o.fuel } : null, vie: vivant({ heure: o.heure, ciel: o.kind === 'endu' ? null : o.weather, piste: o.piste }, seed) });
   }
   startChampRace() { const c = this.pro.champ, track = c.places[c.round]; return this.startPure({ kind: 'champ', track, reverse: false, laps: M.raceLaps(track, c.laps), car: c.car, champ: c, boost: c.boost, qualif: !!c.qualif, seed: M.seedOf(c.seed, c.round) || 1, ...(c.vif ? tirage(M.seedOf(c.seed, c.round)) : {}) }); }
-  async startTT(o) { const big = !!placeById(o.track).big, up = o.tuned ? M.tuneOf(this.pro, o.car) : {}, c = this.pro.chrono, who = o.kind === 'chrono' && c.players.length > 1 ? c.players[c.turn] : null; await this.launch(o, [this.mine(o.car, up, big, who ? { name: who.name, color: who.tint, slot: 0 } : { slot: 0 })], { mode: 'chrono', seed: 1, rubber: 0, countdown: 3, sansBoost: o.boost === false }); }
-  startChrono() { return this.startTT(M.chronoOffer(this.pro.chrono)); }
-  redo() { const o = this.offer; if (o.kind === 'visite' && !this.busy) { this.paused = false; this.hush(); this.visiter(o.vi.m); return; } if (this.busy || o.saga?.m === 'rallye' || o.passe || o.kind === 'wifi' || o.kind === 'filiere' || o.kind === 'gendarme') return; this.paused = false; this.hush(); if (o.multi) { this.startMulti(o.multi); return; } if (o.kind === 'saga') { this.refaireSaga(); return; } if (o.kind === 'monde') { if (o.trav) this.startTraversee(o.trav); else if (o.etape) this.startEtape(); else this.startMonde(); return; } if (o.kind === 'tt' || o.kind === 'chrono') this.startTT(o); else if (o.kind === 'virage') this.startVirage(o); else if (o.kind === 'mix') this.startMix(o.mix, o.x); else if (o.kind === 'jeu') this.startGame(o.jeu); else if (o.kind === 'qualif') this.startQualif({ ...o, kind: o.of, laps: o.but }); else this.startPure({ ...o }); }
-  sKey(i, k = this.pro.chrono.round) { return `s|${this.pro.chrono.seed}|${k}|${i}`; }
+  async startTT(o) { const big = !!placeById(o.track).big, up = o.tuned ? M.tuneOf(this.pro, o.car) : {}, c = this.pro.chrono, who = o.kind === 'chrono' && c.players.length > 1 ? c.players[qui(c)] : null; await this.launch(o, [this.mine(o.car, up, big, who ? { name: who.name, color: who.tint, slot: 0 } : { slot: 0 })], { mode: 'chrono', seed: 1, rubber: 0, countdown: 3, sansBoost: o.boost === false }); }
+  redo() { const o = this.offer; if (o.kind === 'visite' && !this.busy) { this.paused = false; this.hush(); this.visiter(o.vi.m); return; } if (this.busy || o.saga?.m === 'rallye' || o.passe || (o.kind === 'chrono' && this.pro.chrono?.tn) || o.kind === 'wifi' || o.kind === 'filiere' || o.kind === 'gendarme') return; this.paused = false; this.hush(); if (o.multi) { this.startMulti(o.multi); return; } if (o.kind === 'saga') { this.refaireSaga(); return; } if (o.kind === 'monde') { if (o.trav) this.startTraversee(o.trav); else if (o.etape) this.startEtape(); else this.startMonde(); return; } if (o.kind === 'tt' || o.kind === 'chrono') this.startTT(o); else if (o.kind === 'virage') this.startVirage(o); else if (o.kind === 'mix') this.startMix(o.mix, o.x); else if (o.kind === 'jeu') this.startGame(o.jeu); else if (o.kind === 'qualif') this.startQualif({ ...o, kind: o.of, laps: o.but }); else this.startPure({ ...o }); }
   // prépare l'enregistrement et les fantômes de l'essai
   async armGhosts(o) {
     const T = this.race.track, car = racerById(o.car), rec = M.recOf(this.pro, o), c = o.kind === 'chrono' ? this.pro.chrono : null, G = [], load = async (k) => { const s = await vault.get(k), g = s && new Ghost(s, T); return g && g.ok ? g : null; }; this.rec = new Recorder(this.race.player); const tt = (this.tt = { rec, lines: [], par: M.parLap(T, car, o.tuned ? M.tuneOf(this.pro, o.car) : undefined) * M.freinB(o) });
     const lapG = rec.lap ? await load(M.ghostKey(o, 0)) : null; tt.lap = { ghost: lapG, car, color: '#ffc21a', name: 'Record du tour', lap: true, ref: rec.lap?.t }; G.push(tt.lap);
-    if (c) for (let i = 0; i < c.players.length; i++) { const e = c.results[c.round]?.[i]; if (!e?.time) continue; const g = await load(this.sKey(i)); if (g) { const q = { ghost: g, car, color: c.players[i].tint, name: i === c.turn ? 'Mon essai' : c.players[i].name, ref: e.time }; G.push(q); tt.lines.push(q); } }
+    if (c) for (let i = 0; i < c.players.length; i++) { const e = c.results[c.round]?.[i], t = c.tn && matchC(c); if (!e?.time || (t && i !== t.a && i !== t.b)) continue; const g = await load(this.sKey(i)); if (g) { const q = { ghost: g, car, color: c.players[i].tint, name: i === qui(c) ? 'Mon essai' : c.players[i].name, ref: e.time }; G.push(q); tt.lines.push(q); } }
     const best = rec.race[o.laps]; if (best && !tt.lines.some((q) => Math.abs(q.ref - best.t) < 0.011)) { const g = await load(M.ghostKey(o, o.laps)); if (g) { const q = { ghost: g, car, color: '#6fe0ff', name: 'Record de la course', ref: best.t }; G.push(q); tt.lines.unshift(q); } }
     await this.armTel(o, tt, lapG); if (tt.mon && ['moniteur', 'deux'].includes(tt.fan)) { const g = new Ghost(tt.mon.f[1], T); if (g.ok) { tt.monG = { ghost: g, car, color: '#c9a2ff', name: 'Moniteur', lap: true, mon: true }; if (tt.fan === 'moniteur') G.shift(); G.unshift(tt.monG); } } if (tt.plusG) { G.shift(); G.unshift(tt.plusG); }
     this.view.setGhosts(G.slice(0, 7)); tt.view = this.view.ghosts;
@@ -197,15 +197,8 @@ class App {
   endRun() {
     this.done = true; this.input.enabled = false; this.hud(false); const o = this.offer, race = this.race, p = race.player, c = this.pro.chrono, run = { name: p.name, time: p.finished ? p.finishTime : null, best: p.laps.length ? Math.min(...p.laps) : null }, rec = run.best ? M.putRecord(this.pro, o, run) : {}; { const u = (o.tuned ? 'a' : '') + (o.boost === false ? 's' : ''); this.inscrire('c', o.track, o.car, run.time, o.laps + u, !!o.reverse, run.name); this.inscrire('t', o.track, o.car, run.best, u, !!o.reverse, run.name); } this.pro.stats.races += run.time ? 1 : 0;
     if (rec.lap && this.tt.str) vault.put(M.ghostKey(o, 0), this.tt.str); const full = run.time ? this.rec.race() : null; if (rec.race) vault.put(M.ghostKey(o, o.laps), full);
-    if (o.kind === 'chrono' && c) { const old = c.results[c.round]?.[c.turn]?.time; M.putRun(c, run); if (full && (!old || run.time < old)) vault.put(this.sKey(c.turn), full); } this.savePro(); this.ui.ttResults(o, run, rec, race, this.telFin(o, rec)); this.suivre({ mode: 'tt', lieu: o.track, car: o.car, fini: !!run.best, medaille: run.best ? M.medalOf(run.best, M.parLap(race.track, racerById(o.car), undefined) * M.freinB(o)) : -1 });
+    if (o.kind === 'chrono' && c) { const i = qui(c), old = c.results[c.round]?.[i]?.time; M.putRun(c, run); if (c.bots.length) this.noterPar(c, race, o); if (full && (!old || run.time < old)) vault.put(this.sKey(i), full); } this.savePro(); this.ui.ttResults(o, run, rec, race, this.telFin(o, rec)); this.suivre({ mode: 'tt', lieu: o.track, car: o.car, fini: !!run.best, medaille: run.best ? M.medalOf(run.best, M.parLap(race.track, racerById(o.car), undefined) * M.freinB(o)) : -1 });
   }
-  nextTurn() { const c = this.pro.chrono; if (c.turn + 1 < c.players.length) { c.turn++; this.savePro(); this.toChrono('turn'); } else { this.scoreBots(); this.savePro(); this.toChrono('chronoRound'); } }
-  toChrono(k) { this.swap(() => { this.ensureGarage(); this.ui.m = 'tt'; this.ui[k](); }); }
-  scoreBots() { const c = this.pro.chrono; if (!c.bots.length) return; const par = M.parLap(this.track(c.places[c.round], c.reverse), racerById(c.car), c.tuned ? M.tuneOf(this.pro, c.car) : undefined) * M.freinB(c), r = (c.results[c.round] ||= []); M.botTimes(c, par, [0.965, 1, 1.03][this.opts.diff]).forEach((b, i) => { r[c.players.length + i] = b; }); }
-  nextRound() { const c = this.pro.chrono; for (let i = 0; i < c.players.length; i++) vault.del(this.sKey(i)); c.round++; c.turn = 0; this.savePro(); this.toChrono('turn'); }
-  againRound() { this.pro.chrono.turn = 0; this.savePro(); this.toChrono('turn'); }
-  dropChrono() { const c = this.pro.chrono; if (c) for (let i = 0; i < c.players.length; i++) vault.del(this.sKey(i)); this.pro.chrono = null; }
-  endChrono() { this.dropChrono(); this.savePro(); this.toModes('tt'); }
   // l'arrivée du joueur connue, on déroule la fin de course des autres d'un trait
   endPure(o) {
     const r = this.race, p = r.player, st = this.pro.stats, out = {};
@@ -336,7 +329,7 @@ class App {
 // place prise par la caméra, donnée par l'application Android
 if (NATIVE) globalThis.frMarges = (...m) => { ['--sl', '--st', '--sr', '--sb'].forEach((k, i) => document.documentElement.style.setProperty(k, m[i] + 'px')); };
 
-Object.assign(App.prototype, Parties, Chrono, Simu, Saga, Progres, GrandeTraversee, Tablee, Voisins, Parcours, Brigade); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Accueillir)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Voyage)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Multi)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Confort)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(GrandVoyage));
+Object.assign(App.prototype, Parties, Chrono, Simu, Saga, Progres, GrandeTraversee, Tablee, Tournois, Voisins, Parcours, Brigade); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Accueillir)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Voyage)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Multi)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Confort)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(GrandVoyage));
 
 async function boot() {
   const wait = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]); await wait(Promise.all(['900 40px "FR Titre"', '800 40px "FR Titre"', '600 40px "FR Titre"', '600 20px "FR Texte"', '700 20px "FR Texte"'].map((f) => document.fonts.load(f))).catch(() => {}), 4000);

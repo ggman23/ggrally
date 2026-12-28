@@ -25,7 +25,7 @@ const VUES = {
   filiere: [pure({ kind: 'gp', track: 'magny', car: 'mono' }), 7, 2, 0], gendarme: [`(async () => { const m = await import('/js/gendarme.js'), G = (fr.pro.gend = m.nouvelle(5)); G.xp = 500; G.aff.out = [0, 1, 2, 3, 4, 5].filter((i) => i !== G.aff.qui); m.accuser(G); return fr.servir('arret'); })()`, 4, 0, 24, '', 'Math.hypot((r.rules.runner.cur?.x ?? 1e9) - P.x, (r.rules.runner.cur?.y ?? 1e9) - P.y) < 9'], visite: [`fr.visiter('course')`, 10, 0, 22, '', 'r.racers.filter((c) => Math.hypot(c.x - P.x, c.y - P.y) < 11).length > 2 && !P.boost && !r.racers.some((c) => c.turboOn)'],
 };
 // celles-ci se composent de tranches d'autres vignettes
-const TRANCHES = { deca: ['accel', 'quilles', 'tir', 'derive', 'cote'] };
+const TRANCHES = { coupe: ['tt', 'derive', 'tirs', 'adresse', 'golf'], deca: ['accel', 'quilles', 'tir', 'derive', 'cote'] };
 module.exports = { VUES };
 if (require.main === module) (async () => {
   mkdirSync(OUT, { recursive: true }); const L = process.argv.slice(2).length ? process.argv.slice(2) : [...Object.keys(VUES), ...Object.keys(TRANCHES)];

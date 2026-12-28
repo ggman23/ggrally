@@ -14,6 +14,7 @@ import { buildTrack } from '../js/track.js';
 import { buildBig } from '../js/bigtrack.js';
 import { Race } from '../js/sim.js';
 import { rng } from '../js/util.js';
+import { ordreC } from '../js/coupe.js';
 
 const H = 1 / 120, build = (id) => { const d = placeById(id); return (d.big ? buildBig : buildTrack)(d); };
 const solo = (T, car, laps, skill = 0.95) => { const c = racerById(car), r = new Race(T, [{ isPlayer: true, auto: true, name: 'x', did: 'me', color: '#fff', car: c, up: {}, stats: raceStats(c, {}, !!T.big), skill }], { mode: 'chrono', laps, countdown: 0, rubber: 0 }), rec = new Recorder(r.player); while (!(r.player.finished && rec.done) && r.time < 900) { r.step(H); rec.step(r.time, H); r.events.length = 0; } return [r, rec]; };
@@ -34,9 +35,9 @@ test('records par circuit, sens, voiture et préparation', () => {
 });
 test('contre-la-montre à quatre, en championnat', () => {
   const c = M.newChrono({ car: 'mono', tuned: false, laps: 3, places: ['spa', 'monza'], players: ['A', 'B', '', 'D'] }); assert.equal(c.players[2].name, 'Joueur 3'); assert.equal(c.bots.length, 0);
-  [90, 80, null, 85].forEach((t, i) => { c.turn = i; M.putRun(c, { time: t, best: t ? t / 3 : 31 }); }); const t = M.roundTable(c); assert.deepEqual(t.map((e) => e.name), ['B', 'D', 'A', 'Joueur 3']); assert.deepEqual(t.map((e) => e.pts), [25, 18, 15, 0]);
-  c.turn = 0; M.putRun(c, { time: 95, best: 29 }); assert.equal(c.results[0][0].time, 90); assert.equal(c.results[0][0].best, 29);
-  c.round = 1; [70, 71, 72, 73].forEach((q, i) => { c.turn = i; M.putRun(c, { time: q, best: q / 3 }); }); assert.deepEqual(M.chronoTable(c).map((e) => [e.name, e.pts]), [['B', 43], ['A', 40], ['D', 30], ['Joueur 3', 15]]); assert.ok(M.sanitizePro({ chrono: c }).chrono);
+  [90, 80, null, 85].forEach((t, i) => { c.turn = ordreC(c).indexOf(i); M.putRun(c, { time: t, best: t ? t / 3 : 31 }); }); const t = M.roundTable(c); assert.deepEqual(t.map((e) => e.name), ['B', 'D', 'A', 'Joueur 3']); assert.deepEqual(t.map((e) => e.pts), [25, 18, 15, 0]);
+  c.turn = ordreC(c).indexOf(0); M.putRun(c, { time: 95, best: 29 }); assert.equal(c.results[0][0].time, 90); assert.equal(c.results[0][0].best, 29);
+  c.round = c.ord = 1; [70, 71, 72, 73].forEach((q, i) => { c.turn = ordreC(c).indexOf(i); M.putRun(c, { time: q, best: q / 3 }); }); assert.deepEqual(M.chronoTable(c).map((e) => [e.name, e.pts]), [['B', 43], ['A', 40], ['D', 30], ['Joueur 3', 15]]); assert.ok(M.sanitizePro({ chrono: c }).chrono);
   const s = M.newChrono({ car: 'mono', laps: 3, places: ['spa', 'monza'], players: ['Moi'], seed: 9 }); assert.equal(s.bots.length, 7); const b = M.botTimes(s, 90); assert.ok(b.every((q) => q.time > 260 && q.time < 330));
 });
 test('championnat : calendriers, plateau, points, primes', () => {

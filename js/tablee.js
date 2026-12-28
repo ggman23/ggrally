@@ -19,6 +19,7 @@ export const Tablee = {
   finPasse(o) {
     const r = this.race, x = o.passe, p = this.pro; let out, v = null;
     if (x.m === 'nous') { const D = r.rules.soi, n = p.nous, t = r.rules.done?.win ? D.J[0]?.t ?? null : null; v = t; out = A.passerN(n, { t, S: D.S, contacts: D.C2.map((c) => ({ ...c })) }); if (out.fin) { const T = A.tableN(n); this.liguer('nous', T); } }
+    else if (x.m === 'coupe') { out = this.noterCoupe(); v = out.v; }
     else { v = mesurer(x.id, r); if (x.m === 'deca') { const d = p.deca; out = A.passerD(d, v); out.rec = A.noterRecordsD(p.decas, d, out); if (out.fin) this.liguer('deca', A.general(d).filter((e) => !e.bot)); } else { const c = p.cap; out = A.jouerC(c, v); if (c.fini) this.liguer('cap', A.podiumC(c)); } }
     p.stats.races++; this.savePro(); this.ui.finPasse(o, out); if (o.engin) this.suivre({ mode: x.m, lieu: o.track, car: o.engin, pos: 0, gagne: false, fini: v !== null });
   },

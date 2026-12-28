@@ -70,7 +70,7 @@ export function cleanNous(o) { o = obj(o); if (!o || !placeById(o.place) || !rac
 
 // --- la ligue ------------------------------------------------------------------------------------------
 // Des profils, et toutes les parties jouées ensemble. Un point par joueur battu, un de plus pour le vainqueur.
-export const JEUX_L = { deca: 'Décathlon', cap: 'Cap ou pas cap', nous: 'Contre nous-mêmes', chrono: 'Chrono', multi: 'Même écran', wifi: 'Même Wi-Fi', quilles: 'Bowling', golf: 'Mini-golf', petanque: 'Pétanque', curling: 'Curling', billard: 'Billard', flipper: 'Flipper', tir: 'Stand de tir', tirs: 'Tirs au but', froussard: 'Froussard', derive: 'Dérapage', cote: 'Course de côte' };
+export const JEUX_L = { deca: 'Décathlon', cap: 'Cap ou pas cap', nous: 'Contre nous-mêmes', chrono: 'Chrono', multi: 'Même écran', wifi: 'Même Wi-Fi', quilles: 'Bowling', golf: 'Mini-golf', petanque: 'Pétanque', curling: 'Curling', billard: 'Billard', flipper: 'Flipper', tir: 'Stand de tir', tirs: 'Tirs au but', froussard: 'Froussard', derive: 'Dérapage', cote: 'Course de côte', accel: 'Accélération', adresse: 'Adresse' };
 export const TEINTES_L = ['#ff5a3c', '#4aa8ff', '#6ecb4f', '#ffc21a', '#c77dff', '#2fd6c3', '#ff8fc7', '#f1e8d6'], MAX_J = 16, MAX_M = 600;
 const cle = (s) => txt(s, '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), ANONYME = /^(joueur \d+|moi|pilote)$/;
 export const newLigue = () => ({ v: 1, J: [], M: [], s: 1, d0: 0, P: [], id: 0 });

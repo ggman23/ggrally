@@ -109,7 +109,6 @@ export class AmisUI extends FeteUI {
   mentionner() { const t = this.ligueTxt(); if (t) this.el.querySelector('.res .plate')?.insertAdjacentHTML('beforeend', t); }
   gameResults(o, r, out) { super.gameResults(o, r, out); const j = o.jeu; if (!(j.names?.length > 1) || !out.table || !r.rules.done || r.player.gone) return; const T = out.table; this.app.liguer(j.jeu, T.map((e) => ({ nom: e.name, col: M.PLAYER_TINTS[e.i], pos: T.findIndex((q) => q.total === e.total) + 1 }))); this.mentionner(); }
   multiResults(o, out, S) { const neuf = !out.vu; super.multiResults(o, out, S); if (!neuf) return; out.vu = true; const H = out.table.filter((e) => e.joueur !== null); if (H.length < 2) return; this.app.liguer('multi', H.map((e) => ({ nom: e.name, col: e.color, pos: H.filter((q) => q.v > e.v).length + 1 }))); this.mentionner(); }
-  finChrono() { const c = this.app.pro.chrono; if (!c || c.players.length < 2) return; const G = M.chronoTable(c).filter((e) => !e.bot); if (G.some((e) => e.time)) this.app.liguer('chrono', G.map((e) => ({ nom: e.name, col: c.players[e.i].tint, pos: e.pos }))); }
 
   // --- la ligue
   ligue(back) {

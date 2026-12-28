@@ -1,0 +1,127 @@
+// Écrans des championnats et des tournois où l'on se passe le téléphone : à qui le tour, les deux classements, les matchs, le tableau.
+// Sert au contre-la-montre (m : 'tt') et aux autres épreuves (m : 'coupe', voir disciplines.js).
+import { ReseauUI } from './uireseau.js';
+import { TITRE } from './uiparties.js';
+import { mapSvg } from './ui.js';
+import { gapTxt } from './uimodes.js';
+import { esc, fmtTime, ordinal } from './util.js';
+import { racerById } from './data/race.js';
+import { placeById } from './data/places.js';
+import { exoById } from './data/adresse.js';
+import * as M from './modes.js';
+import * as K from './coupe.js';
+import { DISC, DISCS, RONDES, EXOS, COTES, newCoupe, cleanOpts, lieuBonD, nomLieu, direD, duellistes } from './disciplines.js';
+
+TITRE.coupe = 'Championnats et tournois';
+const pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`, rond = (c) => `<i class="dot" style="background:${c}"></i>`, un = (v, L, d) => (L.includes(v) ? v : d), hasard = () => ((Math.random() * 1e9) | 0) || 1, PLURIEL = { 'Quart de finale': 'Quarts de finale', 'Demi-finale': 'Demi-finales', Finale: 'Finale' };
+export const REGLE = { champ: 'Deux classements : aux points, et au cumul de toutes les manches. L\'ordre de passage est tiré au sort à chaque manche, et chacun ouvre à son tour.', tournoi: 'Un match, deux adversaires, un seul qui reste. À égalité de circuits, le cumul départage ; s\'il est identique, le match se rejoue. Quand le compte n\'est pas rond, quelqu\'un est exempté du premier tour, ou le meilleur perdant est repêché.' };
+export function cleanReglages(o) {
+  const d = o && typeof o === 'object' ? o : {}, jeu = DISC[d.jeu] ? d.jeu : 'derive', D = DISC[jeu], L = (v, f, x) => (Array.isArray(v) && v.filter(f).length ? v.filter(f) : x);
+  return { jeu, fmt: D.duel ? 'tournoi' : un(d.fmt, ['champ', 'tournoi'], 'tournoi'), joueurs: Math.max(D.duel ? 2 : 1, un(+d.joueurs, [1, 2, 3, 4, 5, 6, 7, 8], 4)), robots: un(+d.robots, [0, 4, 8], 0), matchs: un(+d.matchs, [1, 2, 3], 1), rondes: un(+d.rondes, RONDES, 3), car: racerById(d.car) ? d.car : D.car, exos: L(d.exos, exoById, DISC.adresse.depart.slice()), cotes: L(d.cotes, (id) => lieuBonD('cote', id), DISC.cote.depart.slice()), ...cleanOpts(jeu, d) };
+}
+
+export class CoupeUI extends ReseauUI {
+  constructor(app) { super(app); this.x.coupe = cleanReglages((app.opts.parties || {}).coupe); }
+  relire() { super.relire(); if (this.s) this.x.coupe = cleanReglages(this.x.coupe); }
+  cats() { return this.m === 'coupe' ? ['ferraille', 'mini', 'f1', 'legende', 'rallye', 'raid', 'perso'] : super.cats(); }
+  // --- préparer
+  setup(m = this.m) { if (m !== 'coupe') { super.setup(m); if (DISC[m]) this.formuleRow(m); return; } this.m = m; this.x.coupe = cleanReglages(this.cur); this.prepCoupe(this.cur); }
+  // dans l'écran de chaque épreuve : une partie simple, ou une coupe
+  formuleRow(m) { const h = this.el.querySelector('.side h2'); if (this.screen !== 'setup' || !h) return; const F = [...this.el.querySelectorAll('.side .field')].find((e) => /^Joueurs/.test(e.textContent)), t = this.fieldRow('Formule', `<div class="chips" role="group"><button aria-pressed="true" data-a="setup">Une partie</button>${DISC[m].duel ? '' : `<button aria-pressed="false" data-a="cp-vers" data-v="${m}:champ">Championnat</button>`}<button aria-pressed="false" data-a="cp-vers" data-v="${m}:tournoi">Tournoi</button></div>`); if (F) F.insertAdjacentHTML('beforebegin', t); else this.el.querySelector('.side .pickb')?.insertAdjacentHTML('afterend', t); }
+  // les lignes communes au chrono et aux autres épreuves
+  coupeRows(s, n, fmt) { const T = [4, 8].filter((q) => q > n); return `${fmt === 'tournoi' ? this.fieldRow(this.m === 'coupe' && !DISC[s.jeu].lieu ? 'Manches par match' : 'Circuits par match', this.chips('matchs', [[1, 'Un seul'], [2, 'Deux'], [3, 'Au meilleur des trois']], s.matchs)) : ''}${n > 1 && T.length && !(this.m === 'coupe' && DISC[s.jeu].duel) ? this.fieldRow('Pilotes artificiels', this.chips('robots', [[0, 'Aucun'], ...T.map((q) => [q, `Compléter à ${q}`])], s.robots > n ? s.robots : 0)) : ''}<p class="petit">${REGLE[fmt]}${n === 1 ? ' Seul, tu affrontes sept pilotes artificiels.' : ''}</p>`; }
+  robotsDe(s, n) { return n === 1 ? 7 : Math.max(0, (s.robots || 0) - n); }
+  reprise(c, go = 'chrono-go') { if (!c) return ''; const q = c.jeu ? `${DISC[c.jeu.jeu].nom}, ` : ''; return `<div class="resume"><span>${q}${c.tn ? 'tournoi' : c.players.length > 1 && c.places.length < 2 ? 'défi' : 'championnat'} en cours : ${esc(c.players.map((e) => e.name).join(', '))}</span><button class="btn go" data-a="${go}">Reprendre</button></div>`; }
+  prepCoupe(s) {
+    const D = DISC[s.jeu], duel = D.duel, n = s.joueurs, L = this.s.coupe.places, liste = D.lieu && (s.jeu === 'derive' ? `<button class="pickb multi" data-a="pick-multi" data-v="coupe"><span><b>${L.length ? pl(L.length, 'circuit') : 'Choisis les circuits'}</b><small>${L.length ? esc(L.map((q) => placeById(q).name).join(', ')) : 'Autant que tu veux, dans l\'ordre voulu'}</small></span><em>${L.length ? 'Changer' : 'Choisir'}</em></button>` : `<div class="exos ${s.jeu === 'cote' ? 'monts' : ''} num">${(s.jeu === 'cote' ? COTES : EXOS).map((q) => { const k = this.lieuxC(s).indexOf(q.id); return `<button data-a="cp-lieu" data-v="${q.id}" aria-pressed="${k >= 0}">${s.jeu === 'cote' ? mapSvg(q.id) : this.exoSvg(q)}<b>${esc(q.name)}</b>${k >= 0 ? `<em>${k + 1}</em>` : ''}</button>`; }).join('')}</div>`);
+    this.app.previewPure(s.car); this.side('setup', 'Championnats et tournois', `${this.reprise(this.app.pro.coupe)}<p>Chacun son tour, on se passe le téléphone. Le contre-la-montre a les mêmes formules, dans son propre écran.</p>${this.fieldRow('Épreuve', `<div class="chips" role="group"><button data-a="m-tt">Contre-la-montre</button>${DISCS.map((k) => `<button data-a="cp-jeu" data-v="${k}" aria-pressed="${k === s.jeu}">${esc(DISC[k].nom)}</button>`).join('')}</div>`, D.dit)}
+      ${duel ? '' : this.fieldRow('Formule', this.chips('fmt', [['champ', 'Championnat'], ['tournoi', 'Tournoi']], s.fmt))}${this.joueursA(s, duel ? [2, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8])}${liste || (s.fmt === 'champ' ? this.fieldRow('Manches', this.chips('rondes', RONDES.slice(1).map((q) => [q, q]), s.rondes)) : '')}${this.carBtn(s.car)}${Object.entries(D.opts).map(([k, [t, V]]) => this.fieldRow(t, this.chips(k, V, s[k]))).join('')}${this.coupeRows(s, n, s.fmt)}`, this.acts(s.fmt === 'champ' ? 'Ouvrir le championnat' : 'Tirer au sort'));
+  }
+  lieuxC(s) { return s.jeu === 'adresse' ? s.exos : s.jeu === 'cote' ? s.cotes : s.jeu === 'derive' ? this.s.coupe.places.filter((q) => lieuBonD('derive', q)) : Array.from({ length: s.fmt === 'champ' ? s.rondes : 1 }, () => '-'); }
+  launchMode() {
+    if (this.m !== 'coupe') return super.launchMode(); const A = this.app, s = cleanReglages(this.cur), places = this.lieuxC(s); if (!places.length) { A.sound.ui('no'); this.el.querySelector('.side h2')?.insertAdjacentHTML('afterend', '<p class="ko" role="alert"><b>Choisis d\'abord au moins un circuit.</b></p>'); return; }
+    A.sound.ui('click'); A.pro.coupe = newCoupe({ jeu: s.jeu, car: s.car, opts: s, players: this.tables(s.joueurs).map((j) => j.nom), places, matchs: s.fmt === 'tournoi' ? s.matchs : 0, robots: this.robotsDe(s, s.joueurs), seed: hasard() }); A.savePro(); this.debutC();
+  }
+  // un tournoi commence par son tableau, un championnat par le premier passage
+  debutC() { return this.app.cc().tn ? this.tableauT(true) : this.turn(); }
+  reprendreC() { const c = this.app.cc(); if (!c) return this.setup(); if (c.tn) return K.matchC(c).w === null ? this.turn() : this.app.apresMatch(); const P = K.passants(c), r = c.results[c.round] || []; return c.turn === P.length - 1 && P.every((i) => r[i]) ? this.chronoRound() : this.turn(); }
+
+  // --- dire
+  enClair(c, v) { return c.jeu ? direD(c, v) : v === null ? 'Pas de temps' : fmtTime(v); }
+  ecart(c, v, ref) { return c.haut || c.jeu && DISC[c.jeu.jeu].u ? direD(c, v) : v === null ? this.enClair(c, v) : gapTxt(v - ref); }
+  teinte(c, i) { return c.players[i]?.tint || '#777'; }
+  nomC(c, i) { return K.everyone(c)[i]?.name || ''; }
+  lieuDit(c, k = c.round) { return c.jeu ? nomLieu(c, k) : placeById(K.lieuC(c, k)).name; }
+  moiC(c, i) { return c.players.length === 1 && i === 0 ? 'me' : ''; }
+  suiteTxt(c) { const P = K.passants(c); return c.turn + 1 < P.length ? `Au tour de ${esc(c.players[P[c.turn + 1]].name)}` : c.tn ? 'La suite du match' : 'Classement'; }
+
+  // --- à qui le tour
+  turn() {
+    const c = this.app.cc(), P = K.passants(c), i = K.qui(c), who = c.players[i], multi = c.players.length > 1, t = c.tn, tt = !c.jeu, id = K.lieuC(c), vu = K.roundTable(c).filter((e) => e.time !== null && !e.bot && (!t || e.i === K.matchC(c).a || e.i === K.matchC(c).b)), rec = tt && M.recOf(this.app.pro, M.chronoOffer(c)), D = c.jeu && DISC[c.jeu.jeu], n = t ? t.m : c.places.length, k = t ? c.round - t.t * t.m : c.round; this.app.previewPure(tt ? c.car : c.jeu.car, multi ? who.tint : null);
+    const titre = c.duel ? duellistes(c).map((q) => esc(c.players[q].name)).join(' contre ') : multi ? `À toi, <span style="color:${who.tint};-webkit-text-stroke:1.5px #17181a;paint-order:stroke">${esc(who.name)}</span>` : t ? `Contre ${esc(this.nomC(c, K.matchC(c).a === i ? K.matchC(c).b : K.matchC(c).a))}` : `Manche ${c.round + 1} sur ${c.places.length}`;
+    const svg = tt || D.lieu === 'place' ? mapSvg(id) : D.lieu === 'exo' ? this.exoSvg(exoById(id)) : '', quoi = tt ? `${pl(c.laps, 'tour')}${c.boost === false ? ', <b>boost interdit</b>' : ''}` : esc(D.lieu ? `${D.nom}, ${racerById(c.jeu.car).name}` : racerById(c.jeu.car).name), rang = n > 1 ? `, ${tt || D.lieu ? 'circuit' : 'manche'} ${k + 1} sur ${n}` : '';
+    const ordre = !t && multi ? `<ol class="ordre">${P.map((q, x) => `<li class="${x < c.turn ? 'fait' : x === c.turn ? 'la' : ''}">${rond(this.teinte(c, q))}${esc(c.players[q].name)}</li>`).join('')}</ol>` : '';
+    this.side('turn', titre, `${t ? this.affiche(c) : ''}<div class="where">${svg}<div><h3>${esc(tt || D.lieu ? this.lieuDit(c) : D.nom)}</h3><p>${quoi}${rang}</p></div></div>${ordre}${vu.length ? `<table>${vu.map((e) => `<tr><td>${t ? '' : e.pos}</td><td>${rond(this.teinte(c, e.i))}</td><td>${esc(e.name)}</td><td>${this.enClair(c, e.time)}</td></tr>`).join('')}</table>` : multi && !c.duel ? `<p>${t ? 'Tu passes le premier : à toi de fixer la marque.' : 'Personne n\'est encore passé ici : à toi de fixer la marque.'}</p>` : ''}${rec && rec.race[c.laps] ? `<p>Record du circuit sur ${pl(c.laps, 'tour')} : ${fmtTime(rec.race[c.laps].t)}, par ${esc(rec.race[c.laps].n)}.</p>` : ''}${tt && vu.length && multi ? `<p>${vu.length > 1 ? 'Les fantômes des autres rouleront avec toi, chacun dans sa couleur.' : 'Son fantôme roulera avec toi.'}</p>` : ''}${c.duel ? `<p>${esc(D.dit)} ${esc(who.name)} commence.</p>` : ''}`,
+      `<button class="btn go" data-f data-a="chrono-run">${multi ? (c.duel ? 'On joue' : 'Je suis prêt') : tt ? 'Courir' : 'Je passe'}</button>${t ? '<button class="btn" data-a="cp-tab">Le tableau</button>' : ''}<button class="btn alt" data-a="title" data-back>Plus tard</button><button class="btn alt" data-a="cp-stop">Arrêter là</button>`);
+  }
+  // les deux adversaires du match en cours, et le compte
+  affiche(c) { const t = c.tn, m = K.matchC(c), e = K.etatM(c), q = (i) => `<b class="${this.moiC(c, i)}">${rond(this.teinte(c, i))}${esc(this.nomC(c, i))}</b>`; return `<div class="vs"><small>${K.nomTour(K.effectif(t.T[t.t]))}${m.r ? ', match rejoué' : ''}</small><div>${q(m.a)}<em>${t.m > 1 ? `${e.pa} – ${e.pb}` : 'contre'}</em>${q(m.b)}</div></div>`; }
+
+  // --- fin d'une manche de championnat : la manche, puis les deux classements
+  chronoRound() {
+    const c = this.app.cc(), T = K.roundTable(c), G = K.chronoTable(c), H = K.cumulTable(c), last = c.round >= c.places.length - 1, multi = c.players.length > 1, champ = c.places.length > 1, ref = T[0].time, D = c.jeu && DISC[c.jeu.jeu], cumul = D ? D.total : 'Temps cumulé', cl = (L) => { const V = L.filter((e) => e.pos === 1); return V.length > 1 ? 'Égalité en tête' : esc(V[0].name); };
+    const t = !champ ? `${esc(T[0].name)} l'emporte` : !last ? `Manche ${c.round + 1}` : multi ? (G[0].i === H[0].i && cl(G) === cl(H) ? `${cl(G)} gagne tout !` : 'Championnat terminé') : G[0].i === 0 ? 'Champion !' : `${ordinal(G.find((e) => e.i === 0).pos)} au final`;
+    const sub = champ && last && !(G[0].i === H[0].i) ? `Aux points : ${cl(G)}. ${D && c.haut ? 'Au total' : 'Au cumul'} : ${cl(H)}.` : `${D ? `${D.nom}${D.lieu ? `, ${esc(this.lieuDit(c))}` : ''}` : `${esc(this.lieuDit(c))}, ${pl(c.laps, 'tour')}`}`, rang = (L, f) => `<table>${L.map((e) => `<tr class="${this.moiC(c, e.i) || (multi && last && e.pos === 1 ? 'me' : '')}"><td>${e.pos}</td><td>${rond(this.teinte(c, e.i))}</td><td>${esc(e.name)}</td><td>${f(e)}</td></tr>`).join('')}</table>`;
+    this.set('round', `<div class="res ${champ ? 'cla3' : ''}"><div class="head"><h2>${t}</h2><p>${sub}</p></div>
+      <div class="plate scroll">${champ ? `<h3 class="sect">${esc(this.lieuDit(c))}</h3>` : ''}<table>${T.map((e) => `<tr class="${this.moiC(c, e.i)}"><td>${e.pos}</td><td>${rond(this.teinte(c, e.i))}</td><td>${esc(e.name)}${e.best && !D ? `<small>tour en ${fmtTime(e.best)}</small>` : ''}</td><td>${e.pos === 1 && e.time !== null ? this.enClair(c, e.time) : this.ecart(c, e.time, ref)}${champ ? `<small>${e.pts} pts</small>` : ''}</td></tr>`).join('')}</table></div>
+      ${champ ? `<div class="plate scroll"><h3 class="sect">Aux points</h3>${rang(G, (e) => `${e.pts} pts`)}</div><div class="plate scroll"><h3 class="sect">${cumul}</h3>${rang(H, (e) => `${e.pos === 1 ? this.enClair(c, e.time) : this.ecart(c, e.time, H[0].time)}${e.nul ? '*' : ''}`)}${H.some((e) => e.nul) ? `<p class="petit">* ${c.haut ? 'Un passage raté compte zéro.' : `Un passage raté compte le plus mauvais résultat de la manche, plus ${c.jeu ? c.pen : 60} ${D?.u ? `${D.u}s` : 'secondes'}.`}</p>` : ''}</div>` : ''}
+      <div class="plate pied"><div class="acts">${last ? '<button class="btn go" data-f data-a="chrono-end">Terminer</button>' : `<button class="btn go" data-f data-a="chrono-next">${D && !D.lieu ? 'Manche suivante' : 'Circuit suivant'}</button>`}<button class="btn" data-a="chrono-again">${multi ? 'Nouvelle tentative pour tous' : 'Une nouvelle tentative'}</button></div></div></div>`);
+  }
+  // --- après un passage, hors chrono (le chrono a son propre écran, avec les tours)
+  fin_coupe(o, x) {
+    const c = this.app.pro.coupe, D = DISC[c.jeu.jeu], P = c.tn && K.matchC(c), T = K.roundTable(c).filter((e) => !e.bot && c.results[c.round]?.[e.i] && (!P || e.i === P.a || e.i === P.b)), i = x.L[0][0], duo = c.duel && x.L.map(([, v]) => v), t = c.duel ? (duo[0] === null ? 'Partie arrêtée' : duo[0] === duo[1] ? 'Égalité' : `${esc(this.nomC(c, duo[0] > duo[1] ? x.L[0][0] : x.L[1][0]))} gagne la manche`) : x.v === null ? 'Rien du tout' : this.enClair(c, x.v);
+    this.set('res', `<div class="res"><div class="head"><h2>${t}</h2><p>${c.duel ? '' : `${esc(this.nomC(c, i))}, `}${esc(D.nom)}${D.lieu ? `, ${esc(this.lieuDit(c))}` : ''}</p></div><div class="plate scroll"><table>${T.map((e, q) => `<tr class="${e.i === i && !c.duel ? 'me' : ''}"><td>${q + 1}</td><td>${rond(this.teinte(c, e.i))}</td><td>${esc(e.name)}</td><td>${this.enClair(c, e.time)}</td></tr>`).join('')}</table></div>
+      <div class="plate scroll">${P ? this.affiche(c) : `<p class="grosp">${c.places.length > 1 ? `Manche ${c.round + 1} sur ${c.places.length}, passage` : 'Passage'} ${c.turn + 1} sur ${c.players.length}.</p>`}<div class="acts" style="margin-top:12px"><button class="btn go" data-f data-a="chrono-done">${this.suiteTxt(c)}</button></div></div></div>`);
+  }
+
+  // --- tournoi : fin d'un match
+  finMatch(r, k) {
+    const c = this.app.cc(), t = c.tn, m = K.matchC(c), e = r.e, egal = r.quoi === 'egal', n = [m.a, m.b].map((i) => esc(this.nomC(c, i))), fin = K.effectif(t.T[t.t]) === 2, w = m.w === m.a ? 0 : 1, moi = c.players.length === 1, S = [e.pa, e.pb], C = [e.ta, e.tb], man = c.jeu && !DISC[c.jeu.jeu].lieu ? 'manche' : 'circuit', cas = (v, g) => `<td class="${g ? 'g' : ''}">${this.enClair(c, v)}</td>`;
+    const titre = egal ? 'Égalité parfaite' : moi ? (m.w === 0 ? (fin ? 'Tu gagnes la finale !' : 'Tu passes !') : 'Éliminé') : fin ? `${n[w]} gagne la finale !` : `${n[w]} passe !`, dit = egal ? 'Rien ne les sépare, pas même le cumul. Le match se rejoue.' : e.par === 'cumul' ? `${e.pa ? `${pl(e.pa, man)} partout` : 'Aucune manche gagnée'} : le cumul départage, ${this.enClair(c, C[w])} contre ${this.enClair(c, C[1 - w])}.` : t.m > 1 ? `${S[w]} ${man}${S[w] > 1 ? 's' : ''} à ${S[1 - w]}.` : c.haut || C[0] === C[1] ? '' : `Avec ${c.jeu && DISC[c.jeu.jeu].u ? `${direD(c, Math.abs(C[0] - C[1]))}` : `${Math.abs(C[0] - C[1]).toFixed(c.prec === 1000 ? 3 : 2).replace('.', ',')} s`} d'avance.`;
+    this.set('res', `<div class="res"><div class="head"><h2>${titre}</h2><p>${K.nomTour(K.effectif(t.T[t.t]))}${c.jeu ? `, ${esc(DISC[c.jeu.jeu].nom)}` : ''}</p></div><div class="plate scroll"><table class="mduo"><thead><tr><th></th>${[m.a, m.b].map((i, q) => `<th>${rond(this.teinte(c, i))}${n[q]}</th>`).join('')}</tr></thead>${e.L.map((q) => `<tr><td>${esc(this.lieuDit(c, q.k))}</td>${cas(q.va, q.g === m.a)}${cas(q.vb, q.g === m.b)}</tr>`).join('')}${e.L.length > 1 ? `<tr class="ttl"><td>Cumul</td>${cas(e.ta, 0)}${cas(e.tb, 0)}</tr>` : ''}</table></div>
+      <div class="plate scroll">${dit ? `<p class="grosp">${dit}</p>` : ''}${t.m > 1 || egal ? '' : `<p>${esc(this.lieuDit(c, k))}</p>`}<div class="acts" style="margin-top:12px"><button class="btn go" data-f data-a="${egal ? 'cp-turn' : 'cp-suite'}">${egal ? 'On rejoue' : fin ? 'Le palmarès' : 'Le tableau'}</button></div></div></div>`);
+  }
+  // le tableau : une colonne par tour
+  dessinT(c) {
+    const t = c.tn, li = (i, v, k) => `<span class="${k} ${this.moiC(c, i)}">${rond(this.teinte(c, i))}<b>${esc(this.nomC(c, i))}</b>${v === '' ? '' : `<em>${v}</em>`}</span>`, court = (v) => (v === null ? '–' : c.jeu && DISC[c.jeu.jeu].u ? Math.round(v).toLocaleString('fr-FR') : this.enClair(c, v));
+    return `<div class="tableau">${K.tableauT(c).map((R, k) => `<div class="tour"><h3>${R.L.length > 1 ? PLURIEL[R.nom] : R.nom}</h3><div class="cases">${R.L.map((x) => `<div class="case">${x.vide ? '<div class="mt vide"><span>?</span><span>?</span></div>' : 'ex' in x ? `<div class="mt un">${li(x.ex, '', '')}<small>exempté</small></div>` : 'rep' in x ? `<div class="mt un ${x.rep === null ? 'vide' : ''}">${x.rep === null ? '<span>Le meilleur perdant</span>' : `${li(x.rep, '', '')}<small>repêché</small>`}</div>` : ((m, e) => { const v = (q, s) => (!e.L.length ? '' : t.m > 1 ? s : court(e.L[0][q])), f = (i) => (m.w === null ? '' : m.w === i ? 'g' : 'p'); return `<div class="mt ${k === t.t && x.j === t.j && m.w === null ? 'la' : ''}">${li(m.a, v('va', e.pa), f(m.a))}${li(m.b, v('vb', e.pb), f(m.b))}</div>`; })(x.M, x.e)}</div>`).join('')}</div></div>`).join('')}</div>`;
+  }
+  tableauT() {
+    const c = this.app.cc(), t = c.tn, T = t.T[t.t], m = K.matchC(c), P = [m.a, m.b].map((i) => esc(this.nomC(c, i))), rep = T.rep !== null, ex = T.ex !== null, nom = K.nomTour(K.effectif(T)), C = [...new Set(Array.from({ length: t.m }, (_, q) => this.lieuDit(c, t.t * t.m + q)))];
+    this.set('res', `<div class="res seul"><div class="head"><h2>${T.M.length > 1 ? PLURIEL[nom] : nom}</h2><p>${c.jeu ? esc(DISC[c.jeu.jeu].nom) : 'Contre-la-montre'}${c.jeu && !DISC[c.jeu.jeu].lieu ? '' : `, ${esc(C.join(', '))}`}${rep ? `. ${esc(this.nomC(c, T.rep))} est le meilleur perdant, et revient` : ex ? `. ${esc(this.nomC(c, T.ex))} est exempté` : ''}</p></div><div class="plate scroll">${this.dessinT(c)}</div>
+      <div class="plate pied"><div class="acts"><button class="btn go" data-f data-a="cp-turn">${P[0]} contre ${P[1]}</button><button class="btn alt" data-a="title" data-back>Plus tard</button><button class="btn alt" data-a="cp-stop">Arrêter là</button></div></div></div>`);
+  }
+  finTournoi(neuf) {
+    const c = this.app.cc(), L = K.rangsT(c), v = L[0], moi = c.players.length === 1, J = c.jeu?.jeu || 'chrono'; if (neuf) this.app.liguer(J, this.placesH(L).map((e) => ({ nom: e.name, col: this.teinte(c, e.i), pos: e.pos })));
+    this.set('res', `<div class="res tnf"><div class="head"><h2>${moi && v.i === 0 ? 'Le tournoi est à toi !' : `${esc(v.name)} gagne le tournoi !`}</h2><p>${c.jeu ? esc(DISC[c.jeu.jeu].nom) : 'Contre-la-montre'}${moi && v.i ? `, tu finis ${ordinal(L.find((e) => !e.i).pos)}` : ''}</p></div><div class="plate scroll">${this.dessinT(c)}</div>
+      <div class="plate scroll"><table>${L.map((e) => `<tr class="${e.pos === 1 && !moi ? 'me' : this.moiC(c, e.i)}"><td>${e.pos}</td><td>${rond(this.teinte(c, e.i))}</td><td>${esc(e.name)}</td><td><small>${e.pos === 1 ? '' : e.n === 2 ? 'finaliste' : e.n > 4 ? 'en quart' : 'en demie'}</small></td></tr>`).join('')}</table>${this.ligueTxt()}<div class="acts" style="margin-top:12px"><button class="btn go" data-f data-a="cp-revanche">Nouveau tirage</button><button class="btn" data-a="chrono-end">Changer</button><button class="btn alt" data-a="cp-menu" data-back>Menu</button></div></div></div>`);
+  }
+  // entre joueurs seulement : les places sans les pilotes artificiels
+  placesH(L) { const H = L.filter((e) => !e.bot); return H.map((e) => ({ ...e, pos: H.filter((q) => q.pos < e.pos).length + 1 })); }
+  finChrono() { const c = this.app.cc(); if (!c || c.players.length < 2 || c.tn) return; const G = this.placesH(K.chronoTable(c)); if (G.some((e) => e.pts)) this.app.liguer(c.jeu?.jeu || 'chrono', G.map((e) => ({ nom: e.name, col: this.teinte(c, e.i), pos: e.pos }))); }
+  // en tournoi, un passage ne se recommence pas
+  pause() { super.pause(); if (this.app.offer?.kind !== 'chrono' || !this.app.pro.chrono?.tn) return; this.el.querySelector('[data-a="redo"]')?.remove(); const q = this.el.querySelector('[data-a="quit"]'); if (q) q.textContent = 'Abandonner ce passage'; }
+
+  async act(a, v, b) {
+    const A = this.app, p = A.pro, snd = (k = 'click') => A.sound.ui(k); switch (a) {
+      case 'm-coupe': snd(); this.carBack = null; if (A.mode === 'garage') this.setup('coupe'); else A.toModes('coupe'); return;
+      case 'cp-vers': { snd('move'); const [jeu, fmt] = v.split(':'), s = this.cur; this.x.coupe = cleanReglages({ ...this.x.coupe, ...s, jeu, fmt, joueurs: s.joueurs > 1 ? s.joueurs : Math.max(2, this.x.coupe.joueurs), car: s.car }); if (jeu === 'derive' && s.place && !this.s.coupe.places.includes(s.place) && lieuBonD('derive', s.place)) this.s.coupe.places.unshift(s.place); this.keep(); this.setup('coupe'); return; }
+      case 'cp-jeu': snd('move'); this.x.coupe = cleanReglages({ ...this.x.coupe, jeu: v, car: DISC[v].car }); this.keep(); this.setup(); return;
+      case 'cp-lieu': { snd('move'); const s = this.x.coupe, L = this.lieuxC(s), i = L.indexOf(v); if (i < 0) L.push(v); else if (L.length > 1) L.splice(i, 1); this.keep(); this.setup(); return; }
+      case 'chrono-go': snd(); this.reprendreC(); return; case 'cp-turn': snd(); this.turn(); return; case 'cp-tab': snd(); this.tableauT(); return; case 'cp-suite': snd(); A.apresMatch(); return;
+      case 'cp-revanche': { snd(); const c = A.cc(), P = c.players.map((j) => j.name); if (c.jeu) p.coupe = newCoupe({ jeu: c.jeu.jeu, car: c.jeu.car, opts: c.jeu, players: P, places: c.places, matchs: c.tn.m, robots: c.bots.length, seed: hasard() }); else { A.dropChrono(); p.chrono = M.newChrono({ ...c, players: P, robots: c.bots.length, matchs: c.tn.m, boost: c.boost !== false, seed: hasard() }); } A.savePro(); this.debutC(); return; }
+      case 'cp-menu': snd(); if (this.m === 'coupe') p.coupe = null; else A.dropChrono(); A.savePro(); A.toTitle(); return;
+      case 'cp-stop': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Vraiment arrêter ?'; snd(); return; } snd('no'); if (this.m === 'coupe') p.coupe = null; else A.dropChrono(); A.savePro(); this.setup(); return;
+    } return super.act(a, v, b);
+  }
+}
