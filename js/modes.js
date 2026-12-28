@@ -29,7 +29,7 @@ import { cleanArcades } from './salle.js';
 import { cleanHist, semer } from './histoire.js';
 import { cleanVoyage, cleanRecV } from './etapes.js';
 import { cleanTraversees } from './traversee.js';
-import { ouvrirT, lieuC, saine } from './coupe.js';
+import { ouvrirT, lieuC, saine, connu } from './coupe.js';
 import { cleanCoupe } from './disciplines.js';
 
 export { everyone, putRun, roundTable, chronoTable } from './coupe.js';
@@ -87,17 +87,17 @@ export const medalOf = (t, par) => { const m = medals(par); return t <= m[0] ? 0
 
 // --- contre-la-montre à plusieurs, simple ou en championnat ------------------
 // { car, tuned, laps, reverse, places[], round, turn, players[{name,tint}], results[round][player] = {time,best}, solo }
-export function newChrono({ car, tuned, laps, places, players, seed = 1, boost = true, robots = null, matchs = 0 }) {
-  const L = players.map((n, i) => ({ name: String(n).trim().slice(0, 14) || `Joueur ${i + 1}`, tint: PLAYER_TINTS[i % 8] })), R = rng(seed), nb = robots ?? (L.length === 1 && (places.length > 1 || matchs) ? 7 : 0);
+export function newChrono({ car, tuned, laps, places, players, seed = 1, boost = true, robots = null, tours = null }) {
+  const L = players.map((n, i) => ({ name: String(n).trim().slice(0, 14) || `Joueur ${i + 1}`, tint: PLAYER_TINTS[i % 8] })), R = rng(seed), nb = robots ?? (L.length === 1 && (places.length > 1 || tours) ? 7 : 0);
   // seul, on se mesure à sept pilotes dont les temps sont calculés ; à plusieurs, ils complètent le plateau si on le demande
-  const c = { car, tuned: !!tuned, ...(boost ? {} : { boost: false }), laps, places: places.slice(), round: 0, turn: 0, ord: 0, tirage: 1, players: L, bots: pilotesC(R, nb), results: [], seed, t: Date.now() }; return matchs ? ouvrirT(c, matchs) : c;
+  const c = { car, tuned: !!tuned, ...(boost ? {} : { boost: false }), laps, places: (places || []).slice(), round: 0, turn: 0, ord: 0, tirage: 1, players: L, bots: pilotesC(R, nb), results: [], seed, t: Date.now() }; return tours ? ouvrirT(c, tours) : c;
 }
 export const pilotesC = (R, n) => R.shuffle(DRIVERS).slice(0, n).map((d) => ({ name: d.name, id: d.id, skill: d.skill }));
 export const chronoOffer = (c) => ({ kind: 'chrono', track: lieuC(c), reverse: !!c.reverse, laps: c.laps, car: c.car, tuned: c.tuned, boost: c.boost });
 // temps calculés des pilotes artificiels. `pars` : le temps de référence d'un tour sur chaque circuit, connu dès que quelqu'un y a roulé
 const tempsBot = (b, par, laps, pace, R) => { const f = (1.075 - 0.075 * clamp((b.skill - 0.74) / 0.23, 0, 1)) * R.range(0.99, 1.022) / pace, best = par * f; return { time: best * laps * R.range(1.004, 1.012) + 2.2, best }; };
 export function botTimes(c, par, pace = 1) { const R = rng(c.seed * 131 + c.round * 977); return c.bots.map((b) => tempsBot(b, par, c.laps, pace, R)); }
-export const mesureC = (pace = 1) => (c, k, b, R) => tempsBot(b, c.pars?.[k] || 90, c.laps, pace, R);
+export const mesureC = (pace = 1) => (c, k, b, R) => tempsBot(b, connu(c, c.pars, k) || 90, c.laps, pace, R);
 
 // --- championnats de course pure ---------------------------------------------
 const ids = (cat) => placesOf(cat).map((p) => p.id);

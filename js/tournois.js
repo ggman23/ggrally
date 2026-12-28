@@ -14,8 +14,8 @@ export const Tournois = {
   oublierT(L) { const c = this.pro.chrono; if (c) for (const k of L) c.players.forEach((_, i) => vault.del(this.sKey(i, k))); },
   versC(k, ...x) { const m = this.ui.m; this.swap(() => { this.ensureGarage(); this.ui.m = m; this.ui[k](...x); }); },
   // le passage est noté, on passe à la suite
-  nextTurn() { const c = this.cc(), k = c.round, r = K.suite(c, this.mesure(c)); this.savePro(); if (r.quoi === 'egal' && !c.jeu) this.oublierT(Array.from({ length: c.tn.m }, (_, q) => c.round + q)); if (r.quoi === 'passe') this.versC('turn'); else if (r.quoi === 'manche') this.versC('chronoRound'); else this.versC('finMatch', r, k); },
-  apresMatch() { const c = this.cc(), t = c.tn.t, r = K.prochain(c, this.mesure(c)); if (r !== 'passe' && !c.jeu) this.oublierT(Array.from({ length: c.tn.m }, (_, q) => t * c.tn.m + q)); this.savePro(); this.ui[r === 'fin' ? 'finTournoi' : 'tableauT'](true); },
+  nextTurn() { const c = this.cc(), k = c.round, r = K.suite(c, this.mesure(c)); this.savePro(); if (r.quoi === 'egal' && !c.jeu) this.oublierT(Array.from({ length: K.manchesT(c) }, (_, q) => c.round + q)); if (r.quoi === 'passe') this.versC('turn'); else if (r.quoi === 'manche') this.versC('chronoRound'); else this.versC('finMatch', r, k); },
+  apresMatch() { const c = this.cc(), t = c.tn.t, r = K.prochain(c, this.mesure(c)); if (r !== 'passe' && !c.jeu) this.oublierT(Array.from({ length: K.manchesT(c, t) }, (_, q) => K.debutT(c, t) + q)); this.savePro(); this.ui[r === 'fin' ? 'finTournoi' : 'tableauT'](true); },
   nextRound() { const c = this.cc(); if (!c.jeu) this.oublierT([c.round]); c.round++; c.ord = (c.ord ?? c.round - 1) + 1; c.turn = 0; this.savePro(); this.versC('turn'); },
   // une nouvelle tentative : tout le monde repasse, dans un autre ordre, et garde son meilleur essai
   againRound() { const c = this.cc(); c.ord = (c.ord ?? c.round) + 1; c.turn = 0; this.savePro(); this.versC('turn'); },

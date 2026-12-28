@@ -10,7 +10,7 @@ import { LONGUEURS } from './accel.js';
 import { buildGame } from './jeux.js';
 import { PREPA, tableCote } from './pilotage.js';
 import { PLAYER_TINTS, pilotesC } from './modes.js';
-import { ouvrirT, saine, lieuC, passants, matchC } from './coupe.js';
+import { ouvrirT, saine, connu, lieuC, passants, matchC } from './coupe.js';
 import { rng, clamp, fmtTime } from './util.js';
 
 const S = (k, o) => ({ nom: SPORTS[k].nom, opts: { ...SPORTS[k].opts }, def: { ...SPORTS[k].def }, ...o }), virg = (v, n) => v.toFixed(n).replace('.', ',');
@@ -36,10 +36,10 @@ export const lieuBonD = (jeu, id) => { const D = DISC[jeu]; if (!D.lieu) return 
 export const nomLieu = (c, k = c.round) => { const D = DISC[c.jeu.jeu], id = lieuC(c, k); return D.lieu ? nomme[D.lieu](id) || D.nom : `Manche ${k + 1}`; };
 export function cleanOpts(jeu, o) { const D = DISC[jeu], r = {}; for (const [k, [, L]] of Object.entries(D.opts)) r[k] = L.some(([v]) => v === o?.[k]) ? o[k] : D.def[k] ?? L[0][0]; return { ...D.def, ...r }; }
 
-// J : [{ name, tint }]. `matchs` : circuits par match, ou zéro pour un championnat
-export function newCoupe({ jeu, car, opts, players, places, matchs = 0, robots = 0, seed = 1 }) {
+// J : [{ name, tint }]. `tours` : les circuits de chaque tour d'un tournoi ; rien pour un championnat
+export function newCoupe({ jeu, car, opts, players, places = [], tours = null, robots = 0, seed = 1 }) {
   const D = DISC[jeu], R = rng(seed), L = players.map((n, i) => ({ name: String(n).trim().slice(0, 14) || `Joueur ${i + 1}`, tint: PLAYER_TINTS[i % 8] }));
-  const c = { v: 1, jeu: { jeu, car: racerById(car) ? car : D.car, ...cleanOpts(jeu, opts) }, ...(D.haut ? { haut: true } : {}), ...(D.duel ? { duel: true } : {}), prec: D.prec || 1, pen: D.pen || 0, places: places.slice(), round: 0, turn: 0, ord: 0, tirage: 1, players: L, bots: D.duel ? [] : pilotesC(R, robots), results: [], seed, t: Date.now() }; return matchs ? ouvrirT(c, matchs) : c;
+  const c = { v: 1, jeu: { jeu, car: racerById(car) ? car : D.car, ...cleanOpts(jeu, opts) }, ...(D.haut ? { haut: true } : {}), ...(D.duel ? { duel: true } : {}), prec: D.prec || 1, pen: D.pen || 0, places: places.slice(), round: 0, turn: 0, ord: 0, tirage: 1, players: L, bots: D.duel ? [] : pilotesC(R, robots), results: [], seed, t: Date.now() }; return tours ? ouvrirT(c, tours) : c;
 }
 // de quoi lancer le passage : { offre, E, opts }. En duel, les deux noms partent ensemble
 export function monterD(c, me, seed) {
@@ -61,7 +61,7 @@ export function repere(c, r) {
     case 'quilles': return [13 * j.carreaux, 4 * j.carreaux]; case 'golf': { const M = medGolf(j.trous); return [M[0], M[2] + j.trous]; } case 'tir': return [3200, 900]; default: return [SPORTS.flipper.med[0] * (j.billes === 5 ? 1.7 : 1), 1500];
   }
 }
-export const mesureD = (c, k, b, R) => { const [or, bas] = c.reps?.[k] || [c.haut ? 100 : 60, c.haut ? 20 : 90], q = clamp(0.25 + ((b.skill - 0.74) / 0.23) * 0.5 + R.range(-0.2, 0.26), 0, 1.1), v = bas + (or - bas) * q, p = c.prec; return { time: p === 1 ? Math.max(c.haut ? 0 : 1, c.jeu.jeu === 'quilles' || c.jeu.jeu === 'golf' ? Math.round(v) : Math.round(v / 10) * 10) : Math.floor(v * p) / p, best: null }; };
+export const mesureD = (c, k, b, R) => { const [or, bas] = connu(c, c.reps, k) || [c.haut ? 100 : 60, c.haut ? 20 : 90], q = clamp(0.25 + ((b.skill - 0.74) / 0.23) * 0.5 + R.range(-0.2, 0.26), 0, 1.1), v = bas + (or - bas) * q, p = c.prec; return { time: p === 1 ? Math.max(c.haut ? 0 : 1, c.jeu.jeu === 'quilles' || c.jeu.jeu === 'golf' ? Math.round(v) : Math.round(v / 10) * 10) : Math.floor(v * p) / p, best: null }; };
 export function direD(c, v) { if (v === null || v === undefined) return 'Rien'; const u = DISC[c.jeu.jeu].u; return u ? `${Math.round(v).toLocaleString('fr-FR')} ${u}${Math.abs(v) > 1 ? 's' : ''}` : c.prec === 1000 ? `${virg(v, 3)} s` : fmtTime(v); }
 export function cleanCoupe(c) { if (!c || !DISC[c.jeu?.jeu] || !racerById(c.jeu.car) || !saine(c) || !!DISC[c.jeu.jeu].duel !== !!c.duel || c.duel && !c.tn || c.tn && c.tn.v !== null || !c.places.every((p) => lieuBonD(c.jeu.jeu, p))) return null; c.jeu = { jeu: c.jeu.jeu, car: c.jeu.car, ...cleanOpts(c.jeu.jeu, c.jeu) }; return c; }
 export { EXOS, COTES };
