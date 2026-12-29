@@ -47,8 +47,8 @@ export class SimuUI extends ArcadeUI {
   }
   launchMode() { if (this.m !== 'cent') return super.launchMode(); const s = this.s.cent; this.app.sound.ui('click'); return this.app.startTT({ kind: 'tt', cent: true, track: s.track, car: s.car, reverse: false, tuned: false, boost: true, laps: 10 }); }
   // au bilan d'un essai : le tour idéal, et l'échelle si on la gravissait
-  ttResults(o, run, rec, race, ana = null) {
-    super.ttResults(o, run, rec, race, ana); const tt = this.app.tt, D = this.el.querySelector('.res dl'), C = this.el.querySelector('.res .medals'); if (tt?.idl && run.best && D) D.insertAdjacentHTML('beforeend', `<dt>Ton tour idéal</dt><dd>${fmtTime(tt.idl.time)}${tt.idl.time < run.best - 0.005 ? `<small> ${gapTxt(tt.idl.time - run.best)}</small>` : ''}</dd>`);
+  ttResults(o, run, rec, race, ana = null, bc = null) {
+    super.ttResults(o, run, rec, race, ana, bc); const tt = this.app.tt, D = this.el.querySelector('.res dl'), C = this.el.querySelector('.res .medals'); if (tt?.idl && run.best && D) D.insertAdjacentHTML('beforeend', `<dt>Ton tour idéal</dt><dd>${fmtTime(tt.idl.time)}${tt.idl.time < run.best - 0.005 ? `<small> ${gapTxt(tt.idl.time - run.best)}</small>` : ''}</dd>`);
     if (!o.cent || !tt?.parC || !C) return; const r = tt.rg, p = tt.parC, L = K.voisins(o.track, p, r, 3, 2), e = this.app.pro.cent?.[o.track]; C.outerHTML = `<h3 class="sub">${r > K.N ? 'Pas encore dans les cent' : r === 1 ? 'Premier sur cent' : `${r}e sur cent`}${tt.rg0 > r ? `<small> ${tt.rg0 > K.N ? 'premier temps' : `${tt.rg0 - r} place${tt.rg0 - r > 1 ? 's' : ''} de mieux`}</small>` : ''}</h3><ol class="ech">${L.map((q) => (q.moi ? `<li class="toi"><b>${q.r}</b><span>Toi</span><em>${fmtTime(e.f * p)}</em></li>` : `<li class="${q.r === r - 1 ? 'but' : ''}"><b>${q.r}</b><span>${esc(q.n)}</span><em>${fmtTime(q.t)}</em></li>`)).join('')}</ol>${tt.gainC ? `<p>Paliers franchis : <b>+${money(tt.gainC)}</b></p>` : ''}`;
   }
 }

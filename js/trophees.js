@@ -16,6 +16,7 @@ const G = (f) => f.course && f.gagne, DEFIS = {
   or: ['L\'or au chrono', (f) => f.mode === 'tt' && f.medaille === 0], propre: ['Gagner sans toucher personne', (f, w) => G(f) && w?.propre], retour: ['Gagner après avoir roulé dernier', (f, w) => G(f) && w && w.pire >= f.nb], petite: ['Gagner avec une voiture de tous les jours', (f) => G(f) && f.classe === 'route'], large: ['Gagner avec trois secondes d\'avance', (f) => G(f) && f.ecart >= 3],
 };
 const memo = {};
+const vrai = (id) => !!placeById(id) && !placeById(id).cumul; // un cumul n'est pas un lieu de plus
 export function defisDe(id) { id = base(id); const pl = placeById(id); if (!pl || !CATS_D.includes(pl.cat)) return []; return (memo[id] ||= (() => { const R = rng(hashStr('defis/' + id) >>> 1); return [R.pick(['podium', 'medaille', 'tour']), R.pick(pl.cat === 'raid' ? ['gagne', 'boost', 'inverse'] : ['gagne', 'boost', 'inverse', 'pluie']), R.pick(['or', 'propre', 'retour', 'petite', 'large'])]; })()).map((k) => DEFIS[k][0]); }
 export const etatD = (p, id) => p.tro?.d[base(id)] || 0;
 export const circuitsD = () => CATS_D.flatMap((c) => placesOf(c));
@@ -28,9 +29,9 @@ export function completer(f, r) {
 }
 export function compter(p, f, w = null, vmax = 0) {
   const c = tro(p).c, un = (t, k) => { if (k) t[k] = (t[k] || 0) + 1; }; c.n++; if (w) { c.km += w.km / 1000; c.tp += w.propres; c.sauts += w.sauts; c.air += w.air; c.gl += w.glisse; c.tete += f.course ? w.tete : 0; if (vmax > c.vm) c.vm = Math.round(vmax); } if (f.lieu && f.mode === 'defi') c.suite = Math.max(c.suite, p.defi?.suite || 0); c.suite = Math.max(c.suite, p.defi?.suite || 0);
-  if (!f.fini) return c; c.fin++; un(c.li, placeById(f.lieu) ? f.lieu : ''); un(c.en, racerById(f.engin) ? f.engin : ''); if (f.medaille === 0) c.or++; if (f.pos > 0 && f.pos <= 3) c.pod++; if (f.course && f.pos === f.nb) c.der++;
+  if (!f.fini) return c; c.fin++; un(c.li, vrai(f.lieu) ? f.lieu : ''); un(c.en, racerById(f.engin) ? f.engin : ''); if (f.medaille === 0) c.or++; if (f.pos > 0 && f.pos <= 3) c.pod++; if (f.course && f.pos === f.nb) c.der++;
   if (w) { if (f.course && w.propre && w.t > 25) c.prop++; c.maxch = Math.max(c.maxch, w.chocs + w.touches); c.maxar = Math.max(c.maxar, Math.round(w.marche)); }
-  if (f.gagne) { c.vic++; un(c.mo, f.mode); un(c.ev, racerById(f.engin) ? f.engin : ''); if (f.course) { un(c.lv, placeById(f.lieu) ? f.lieu : ''); if (f.heure === 'nuit') c.nuit++; if (['pluie', 'averses', 'tempete'].includes(f.meteo)) c.pluie++; if (f.meteo === 'tempete') c.orage++; if (f.inv) c.inv++; if (w?.propre && w.t > 25) c.vprop++; if (w && !w.boost && w.t > 25) c.vsb++; if (w && w.pire >= f.nb) c.ret++; if (f.ecart >= 0 && f.ecart < 0.1) c.photo++; } }
+  if (f.gagne) { c.vic++; un(c.mo, f.mode); un(c.ev, racerById(f.engin) ? f.engin : ''); if (f.course) { un(c.lv, vrai(f.lieu) ? f.lieu : ''); if (f.heure === 'nuit') c.nuit++; if (['pluie', 'averses', 'tempete'].includes(f.meteo)) c.pluie++; if (f.meteo === 'tempete') c.orage++; if (f.inv) c.inv++; if (w?.propre && w.t > 25) c.vprop++; if (w && !w.boost && w.t > 25) c.vsb++; if (w && w.pire >= f.nb) c.ret++; if (f.ecart >= 0 && f.ecart < 0.1) c.photo++; } }
   return c;
 }
 export function noterDefis(p, f, w) {

@@ -109,6 +109,7 @@ export class Race {
   emit(type, o = {}) { o.type = type; this.events.push(o); if (this.fin) this.fin.choc(type, o); if (type === 'impact' && this.vie && !this.rules) this.vie.impact(o.x, o.y); if (this.merite && (type === 'crash' || type === 'scrape' && o.v > 4)) this.merite.choc(o.car); if (this.rules) { if (type === 'chute') this.rules.fell(o.q, o.car); else if (type === 'impact') this.rules.impact(o.x, o.y); else if (type === 'bump' || type === 'crash' || type === 'scrape' || type === 'land') this.rules.choc(type, o); } }
 
   step(dt) {
+    if (this.track.vers) this.track.vers((this.player || this.cars[0]).i); // cumul : le circuit où l'on se trouve
     for (const c of this.cars) { c.px = c.x; c.py = c.y; c.pa = c.a; c.pz = c.z; }
     if (this.countdown > 0) {
       this.countdown -= dt; if (this.fin) this.fin.attente();
@@ -236,7 +237,7 @@ export class Race {
     // progression sur le tour
     const ni = T.track(c.i, c.x, c.y);
     let di = ni - c.i; if (di > T.n / 2) di -= T.n; if (di < -T.n / 2) di += T.n;
-    c.i = ni; const vo = T.fourches ? (c.voie = T.sur) : null; if (T.el) c.el = T.elAt(ni, c.x, c.y); this.advance(c, di, dt);
+    c.i = ni; if (T.vers) T.vers(ni); const vo = T.fourches ? (c.voie = T.sur) : null; if (T.el) c.el = T.elAt(ni, c.x, c.y); this.advance(c, di, dt);
     if (!c.dead && !this.derby && (!this.jeu || this.aide)) {
       const fw = vo ? ca * vo.tx + sa * vo.ty : ca * T.tx[ni] + sa * T.ty[ni];
       if (fw < -0.35 && vf > 4) c.wrong += dt; else c.wrong = 0;

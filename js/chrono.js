@@ -49,7 +49,7 @@ export const Chrono = {
   },
   // garde le relevé du meilleur tour avec son fantôme, et de quoi analyser l'essai
   telFin(o, rec) {
-    const tt = this.tt, L = tt.tel.tours; if (!L.length) return null; const best = L.reduce((a, b) => (b.time < a.time ? b : a)); if (rec.lap) vault.put(M.telKey(o), X.coder(best));
+    const tt = this.tt, L = tt.tel?.tours; if (!L?.length) return null; const best = L.reduce((a, b) => (b.time < a.time ? b : a)); if (rec.lap) vault.put(M.telKey(o), X.coder(best));
     return { o: { track: o.track, reverse: !!o.reverse, car: o.car, tuned: !!o.tuned, boost: o.boost, conduite: o.conduite, laps: o.laps }, tours: L.filter((x, i) => x === best || i >= L.length - 59).map((x) => ({ id: 't' + x.n0, nom: `Tour ${x.n0 + 1}`, x })), rec: tt.recT ? { id: 'rec', nom: rec.lap ? 'Ancien record' : 'Record', x: tt.recT } : null, best: 't' + best.n0, idl: tt.idl && L.length + (tt.recT ? 1 : 0) > 1 ? { id: 'idl', nom: 'Tour idéal', x: tt.idl } : null };
   },
 

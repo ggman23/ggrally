@@ -150,9 +150,9 @@ export class Ouvrages {
   }
 
   // --- à chaque image : qui est dessous, qui est dedans ? ------------------------
-  suivre(dt, v, poursuite, dedans = false) {
+  suivre(dt, v, poursuite, dedans = false, i = v.c.i ?? 0) {
     if (!this.O) return; if (dedans) { this.kp = this.kt = 0; this.U.uPb.value.w = this.U.uPt.value.w = 0; return; } // au ras du capot, on reste sous le toit
-    const { T, O, U } = this, c = v.c, n = T.n, i = c.i ?? 0, cd = (a, b) => { const d = Math.abs(a - b); return Math.min(d, n - d) * T.ds; }; let p = 0, t = 0;
+    const { T, O, U } = this, c = v.c, n = T.n, cd = (a, b) => { const d = Math.abs(a - b); return Math.min(d, n - d) * T.ds; }; let p = 0, t = 0;
     for (const q of O.ponts) if (!O.haut[i] && cd(i, q.b) < q.l + 16) p = 1; const S = T.big ? 150 : poursuite ? 60 : 50; for (const u of O.tunnels) { const d = Math.min(cd(i, u.a), cd(i, u.b)); if (T.abri[i] || d < S) t = 1; } const k = 1 - Math.exp(-9 * dt); this.kp += (p - this.kp) * k; this.kt += (t - this.kt) * k; const sp = Math.hypot(c.vx || 0, c.vy || 0) || 1, a = Math.min(4, sp * 0.14); U.uPb.value.set(v.x + ((c.vx || 0) / sp) * a, (v.y || 0) - (c.z || 0), v.z + ((c.vy || 0) / sp) * a, this.kp); U.uPr.value = poursuite ? 13 : 11.5; U.uPt.value.set(v.x, c.el || 0, v.z, this.kt); U.uPs.value = S;
   }
 }

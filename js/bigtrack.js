@@ -3,6 +3,7 @@
 import { clamp, clamp01, lerp, rng, vnoise, wrapAngle, smooth } from './util.js';
 import { SURF } from './track.js';
 import { tracer, relief, enHaut } from './cote.js';
+import { caler, evaser } from './raccord.js';
 
 const DS = 2, STEP = 1;
 export function decode(enc) { const v = enc.match(/-?\d+/g).map(Number), P = [[v[0], v[1]]]; for (let i = 2; i < v.length; i += 2) { const q = P[P.length - 1]; P.push([q[0] + v[i], q[1] + v[i + 1]]); } return P; }
@@ -41,16 +42,21 @@ function shape(P, hw, gap, rmin, passes) {
   const L = Array.from({ length: n }, (_, i) => [X[i], Y[i]]); const m = n; [X, Y, n, ds] = resample(L, DS); if (cross) cross = cross.map((c) => Math.round((c / m) * n)); return { X, Y, n, ds, cross };
 }
 
+// l'axe de la piste, avant tout le reste
+export function forme(def, rev = false) {
+  const rally = def.cat === 'rallye' || def.cat === 'raid' || !!def.terre; let P = def.lacets ? tracer(def) : def.raw ? def.raw.map((p) => p.slice()) : def.enc ? decode(def.enc).map((p) => [p[0] * def.sc, p[1] * def.sc]) : wander(def.gen);
+  if (rev) P = [P[0], ...P.slice(1).reverse()]; return shape(P, def.hw, def.style === 'ville' ? 3 : rally ? 7 : 5, def.hw + (def.style === 'ville' ? 1.6 : 2.6), def.enc ? 5 : 9);
+}
 export function buildBig(def, opts = {}) {
-  const rev = !!opts.reverse, rally = def.cat === 'rallye' || def.cat === 'raid' || !!def.terre, R = rng(def.seed * 7919); let P = def.lacets ? tracer(def) : def.raw ? def.raw.map((p) => p.slice()) : def.enc ? decode(def.enc).map((p) => [p[0] * def.sc, p[1] * def.sc]) : wander(def.gen);
-  if (rev) P = [P[0], ...P.slice(1).reverse()];
-  const baseHw = def.hw, S = shape(P, baseHw, def.style === 'ville' ? 3 : rally ? 7 : 5, baseHw + (def.style === 'ville' ? 1.6 : 2.6), def.enc ? 5 : 9), { n, ds } = S, len = n * ds;
+  const rev = !!opts.reverse, rally = def.cat === 'rallye' || def.cat === 'raid' || !!def.terre, R = rng(def.seed * 7919), J = opts.raccord || null;
+  const baseHw = def.hw, S = opts.S || forme(def, rev), { n, ds } = S, len = n * ds;
   const F = () => new Float32Array(n), px = Float32Array.from(S.X), py = Float32Array.from(S.Y), tx = F(), ty = F(), k = F(), hw = F(), line = F(), lk = F(); const w = (i) => ((i % n) + n) % n;
   for (let i = 0; i < n; i++) { const a = w(i - 1), b = w(i + 1), dx = px[b] - px[a], dy = py[b] - py[a], l = Math.hypot(dx, dy); tx[i] = dx / l; ty[i] = dy / l; }
   for (let i = 0; i < n; i++) { const a = w(i - 2), b = w(i + 2); k[i] = wrapAngle(Math.atan2(ty[b], tx[b]) - Math.atan2(ty[a], tx[a])) / (4 * ds); }
   const soft = (A, it) => { for (; it > 0; it--) { let p = A[n - 1]; const z = A[0]; for (let i = 0; i < n; i++) { const c = A[i], q = i === n - 1 ? z : A[i + 1]; A[i] = (p + 2 * c + q) / 4; p = c; } } return A; };
   const per = Math.max(4, Math.round(len / 60)); for (let i = 0; i < n; i++) { const st = Math.min(i, n - i) * ds; hw[i] = baseHw + (vnoise((i / n) * per, 3.3, def.seed, per) - 0.5) * (rally ? 1.8 : 0.7) + (def.enc ? 0.5 : 0.3) * (1 - smooth(60, 130, st)); }
   if (def.style === 'desert') for (let i = 0; i < n; i++) hw[i] += 3 * vnoise((i / n) * per * 0.5, 9.1, def.seed + 3, Math.max(2, per >> 1));
+  if (J) evaser(hw, n, ds, J); if (opts.pose) caler({ px, py, tx, ty, n }, opts.pose);
 
   // trajectoire idéale : élastique tendu dans la largeur de la route
   { const m = 1.7, X = new Float64Array(n), Y = new Float64Array(n), off = new Float64Array(n), up = (i) => { X[i] = px[i] - ty[i] * off[i]; Y[i] = py[i] + tx[i] * off[i]; }; for (let i = 0; i < n; i++) up(i); for (let st = 16; st >= 1; st >>= 1) for (let it = 0; it < 90; it++) for (let i = 0; i < n; i++) { const a = w(i - st), b = w(i + st), o = ((X[a] + X[b]) / 2 - px[i]) * -ty[i] + ((Y[a] + Y[b]) / 2 - py[i]) * tx[i], lim = hw[i] - m; off[i] = clamp(lerp(off[i], o, 0.6), -lim, lim); up(i); } for (let i = 0; i < n; i++) line[i] = off[i]; }
@@ -75,11 +81,12 @@ export function buildBig(def, opts = {}) {
   }
 
   // --- voie des stands, du côté le plus dégagé de la ligne droite
-  let pit = null; if (!rally && def.style !== 'route0') {
+  let pit = null; if (!rally && !J && def.style !== 'route0') {
     const room = [0, 1].map((s) => { let m = 1e9; for (let i = -Math.round(90 / ds); i <= Math.round(70 / ds); i++) { const j = w(i), g = s ? 1 : -1; let o = 1; for (; o < 13; o += 0.7) { const q = hw[j] + o, x = px[j] - ty[j] * g * q, y = py[j] + tx[j] * g * q; let ok = true; near(x, y, (z) => { if (!ok || cdi(j, z) * ds < 26) return; if (Math.hypot(px[z] - x, py[z] - y) - hw[z] < 1.6) ok = false; }); if (!ok) break; } const inn = k[j] * g; if (inn > 0.004) o = Math.min(o, (1 / inn) * 0.9 - hw[j]); m = Math.min(m, o); } return m; });
     const right = room[1] >= Math.min(9, room[0]), s = right ? 1 : 0, m = Math.max(5.6, Math.min(11.5, room[s])), a = 100, b = 80, lane = Math.min(5.4, m - 2.2);
     pit = { side: s, g: s ? 1 : -1, a, b, lane, room: m, box: -22 }; for (let i = -Math.ceil(a / ds); i <= Math.ceil(b / ds); i++) { const j = w(i), q = i * ds, f = smooth(-a, -a + 26, q) * (1 - smooth(b - 26, b, q)); wall[s][j] = Math.max(wall[s][j], hw[j] + lerp(1.4, m, f)); }
   }
+  if (J) for (const s of [0, 1]) for (let i = 0; i < n; i++) wall[s][i] = lerp(wall[s][i], hw[i] + 2, J.serre[i]); // au raccord, les barrières des deux circuits se touchent
   for (const s of [0, 1]) for (let i = 0; i < n; i++) run[s][i] = def.run === 'bitume' || def.run === 'raies' ? clamp01((cn[s][i] - 0.12) * 5) : def.run === 'gravier' ? clamp01((cn[s][i] - 0.22) * 4) : 0;
 
   // relief : pont au-dessus du croisement

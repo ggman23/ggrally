@@ -306,6 +306,8 @@ Quatre options, éteintes au départ, pour le Grand Prix, le championnat, l'endu
 
 Au chrono, la **conduite** se choisit : arcade, ou simulation. En simulation, chaque essieu a sa réserve d'adhérence, partagée entre freiner, accélérer et tourner (`js/conduite.js`) : les murs et les bas-côtés coûtent de la vitesse, et un freinage mal placé coûte une à trois secondes par tour, là où l'arcade le rattrape. Mêmes règles pour tous, sans pneus, essence ni météo à gérer ; records, fantômes et médailles à part. Huit **circuits difficiles** (`js/data/serres.js`) vont avec : angles droits, épingles à la suite, chicanes, spirale, verglas.
 
+En championnat et en tournoi, le **cumul** met de deux à douze circuits bout à bout pour n'en faire qu'un (`js/cumul.js`) : un tour les traverse tous sans s'arrêter, et seul le temps total compte. Chaque circuit est tourné et posé sur la ligne de départ du premier, élargi ou resserré à la même largeur près de la ligne (`js/raccord.js`) ; on passe de l'un à l'autre sur le bout droit qui la précède. Tous les décors sont bâtis avant le départ, un seul est montré (`js/render/enchaine.js`). À plusieurs, le chrono affiche en direct ta place parmi ceux qui sont déjà passés, ou ton avance sur ton adversaire (`js/enchainer.js`).
+
 Au chrono, un **entraîneur** écrit ou parlé donne un conseil avant chaque virage qui coûte, et le **tour idéal** assemble tes meilleurs morceaux de tour en un fantôme. Une **vue du pilote**, au ras du capot, s'ajoute aux caméras.
 
 ![Vue du pilote](docs/aide-pilote.jpg)

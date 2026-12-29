@@ -38,7 +38,7 @@ export function decode(s) {
 // Relecture : position à l'instant t, et instant de passage à une distance donnée.
 export class Ghost {
   constructor(str, T) {
-    const d = decode(str); this.ok = !!d && d.n > 2; if (!this.ok) return; Object.assign(this, d); this.T = T; const P = (this.P = new Float32Array(d.n)), I = (this.I = new Uint16Array(d.n)); let i = T.nearestIdx(d.X[0], d.Y[0]), base = i * T.ds; if (base > T.len / 2) base -= T.len; let max = -1e9;
+    const d = decode(str); this.ok = !!d && d.n > 2; if (!this.ok) return; Object.assign(this, d); this.T = T; const P = (this.P = new Float32Array(d.n)), I = (this.I = new Uint16Array(d.n)); let i = T.cumul ? T.track(0, d.X[0], d.Y[0]) : T.nearestIdx(d.X[0], d.Y[0]), base = i * T.ds; if (base > T.len / 2) base -= T.len; let max = -1e9;
     for (let k = 0; k < d.n; k++) { const j = T.track(i, d.X[k], d.Y[k]); let di = j - i; if (di > T.n / 2) di -= T.n; if (di < -T.n / 2) di += T.n; if (k) base += di * T.ds; i = I[k] = j; P[k] = max = Math.max(max + 1e-4, base + clamp((d.X[k] - T.px[i]) * T.tx[i] + (d.Y[k] - T.py[i]) * T.ty[i], -T.ds, T.ds)); }
     this.end = d.t0 + (d.n - 1) * DT; this.o = { x: d.X[0], y: d.Y[0], a: d.A[0], i: I[0], v: 0, on: false };
   }

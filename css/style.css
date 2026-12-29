@@ -11,6 +11,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);overscroll-
 body{font:500 17px/1.35 "FR Texte","Arial Narrow",sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none;position:fixed;inset:0}
 [hidden]{display:none!important}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#voile{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}#voile[hidden]{display:none}
 #fade{position:fixed;inset:0;z-index:4;background:var(--ink);opacity:0;pointer-events:none;transition:opacity .35s}
 #fade.on{opacity:1}
 h1,h2,h3,p{margin:0}
@@ -211,6 +212,7 @@ td small.in{display:inline}td:last-child small{font-weight:500}
 .ty,.fu,#hud .cur{display:none}.noguns .am,.nomine .mines,.pure .hp,.nocash #h-cash,.solo #hud .pos,.pure #h-cash,.derby #h-cash{display:none!important}.endu .ty,.endu .fu,.endu .hp{display:block!important}
 #h-gaps{position:absolute;left:calc(var(--sl) + 14px);top:calc(var(--st) + 86px);display:grid;gap:3px;font-size:17px;font-variant-numeric:tabular-nums}
 #h-gaps div{display:grid;grid-template-columns:10px minmax(0,118px) auto;gap:8px;align-items:center;background:rgba(23,24,26,var(--ho));padding:2px 10px 2px 8px}#h-gaps i{width:10px;height:16px}#h-gaps span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#h-gaps span{color:var(--bone)}#h-gaps b{text-align:right;font:900 21px/1 "FR Titre",Impact,sans-serif}
+#h-lap{white-space:pre-line}#hud .lap.c2~#h-gaps,#hud .lap.c2~#feed{margin-top:24px}#h-gaps .rang{display:block;justify-self:start;padding:3px 10px 4px}#h-gaps .rang b{font-size:27px;text-align:left}
 #h-gaps .good b,#lapbox .good{color:var(--gain)}#h-gaps .bad b,#lapbox .bad{color:var(--perte)}
 .pure #feed{top:calc(var(--st) + 150px)}.chrono .pos{display:none}.chrono #hud .lap{left:calc(var(--sl) + 14px)}
 .chrono #hud .cur{display:block;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 12px);font:900 44px/1 "FR Titre",Impact,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 3px 0 var(--ink),0 0 12px #000}

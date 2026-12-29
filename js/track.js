@@ -3,6 +3,7 @@
 import { clamp, lerp, rng, vnoise, wrapAngle, smooth } from './util.js';
 import { ouvrages, fondre, PARAPET } from './ouvrages.js';
 import { poserFourches } from './fourches.js';
+import { caler, evaser } from './raccord.js';
 
 const DS = 2;            // pas d'échantillonnage de la route
 const CELL = 1;          // maille du champ de distance
@@ -74,10 +75,12 @@ export function buildTrack(def, opts = {}) {
   const rev = !!opts.reverse;
   const ar = def.arena, base = ar?.loop ? ar.loop : ar ? Array.from({ length: 16 }, (_, i) => { const t = (i / 16) * Math.PI * 2; return [Math.cos(t) * ar.w * (ar.ring ?? 0.66), Math.sin(t) * ar.h * (ar.ring ?? 0.66)]; }) : def.pts, src = rev ? base.slice().reverse() : base;
   // 1. échantillonnage dense puis rééchantillonnage à pas constant
-  const { n, ds, len, px, py, tx, ty, k, hw, baseHw } = axe(src, def), line = new Float32Array(n);
+  const { n, ds, len, px, py, tx, ty, k, hw, baseHw } = axe(src, def), line = new Float32Array(n), J = opts.raccord || null; if (J) evaser(hw, n, ds, J);
 
   // ponts, carrefours et tunnels : décident des abords et des étages
   const O = ar ? null : ouvrages({ px, py, tx, ty, k, hw, n, ds }, def);
+  // maillon d'un cumul : le circuit est tourné et déplacé pour que sa ligne de départ tombe sur celle des autres
+  const tour = opts.pose ? caler({ px, py, tx, ty, n }, opts.pose) : null; if (tour && O) for (const q of O.noeuds) [q.x, q.y] = tour(q.x, q.y);
 
   // 2. trajectoire idéale : on tend un élastique dans la largeur de la route
   {
@@ -110,7 +113,7 @@ export function buildTrack(def, opts = {}) {
 
   // 3. raccourcis
   const cuts = (def.cuts || []).map((c) => {
-    const P = []; const q = c.pts;
+    const P = []; const q = tour ? c.pts.map((p) => tour(p[0], p[1])) : c.pts;
     const ext = (a, b) => [2 * a[0] - b[0], 2 * a[1] - b[1]];
     const full = [ext(q[0], q[1]), ...q, ext(q[q.length - 1], q[q.length - 2])];
     for (let i = 1; i < full.length - 2; i++) for (let j = 0; j < 12; j++) {
@@ -165,7 +168,7 @@ export function buildTrack(def, opts = {}) {
   };
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
     const x = x0 + i * CELL, y = y0 + j * CELL, id = j * gw + i;
-    const ni = nearest(x, y, mur !== wall), d = segDist(ni, x, y), s0 = O ? O.serre[ni] : 0;
+    const ni = nearest(x, y, mur !== wall), d = segDist(ni, x, y), s0 = J ? Math.max(O ? O.serre[ni] : 0, J.serre[ni]) : O ? O.serre[ni] : 0;
     near[id] = ni;
     road[id] = d - hw[ni];
     let w = road[id] - lerp(shoulder, 1.1, s0) - (vnoise(x * 0.06, y * 0.06, def.seed + 5) - 0.4) * 3 * (1 - s0), bord = 1e3;
