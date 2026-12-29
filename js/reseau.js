@@ -5,14 +5,15 @@ import { racerById, raceStats } from './data/race.js';
 import { placeById } from './data/places.js';
 import { adversaires, PREPA } from './pilotage.js';
 import { HK } from './sim.js';
+import { NJ } from './data/joueurs.js';
 
-export const TEINTES_R = ['#e23a22', '#2f7de0', '#f2b21a', '#2fa35a', '#9a5cf0', '#1fb3a6', '#ff7fb8', '#f1e8d6'], MAX_R = 8, TOURS_R = [1, 2, 3, 5, 8], ATTENTE = 45;
+export const TEINTES_R = ['#e23a22', '#2f7de0', '#f2b21a', '#2fa35a', '#9a5cf0', '#1fb3a6', '#ff7fb8', '#f1e8d6', '#ff8a1f', '#c6f04a', '#8fd0ff', '#9b1f3f', '#8a5a33', '#9aa4ae', '#1f3f9e', '#3a3d42'], MAX_R = NJ, TOURS_R = [1, 2, 3, 5, 8], ATTENTE = 45;
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null), num = (v) => (Number.isFinite(v) ? v : null), un = (v, L, d) => (L.includes(v) ? v : d), r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
 export const cleanNom = (s, i = 0, n = 14) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n) || `Joueur ${i + 1}`;
 export const bonLieu = (id) => { const p = placeById(id); return !!p && !p.arena && !p.montagne && !['cote', 'elec', 'arene', 'perso', 'jeu'].includes(p.cat) && !String(id).startsWith('u'); };
 export const defReg = () => ({ place: 'port', tours: 3, bots: 0, lvl: 1, boost: true, egal: true, sens: false });
-export function cleanReg(o) { const d = defReg(), v = { ...d, ...(obj(o) || {}) }; return { place: bonLieu(v.place) ? v.place : 'port', tours: un(+v.tours, TOURS_R, 3), bots: clamp(Math.round(+v.bots) || 0, 0, 7), lvl: un(+v.lvl, [0, 1, 2], 1), boost: v.boost !== false, egal: v.egal !== false, sens: !!v.sens && !placeById(v.place)?.big }; }
-export const cleanJ = (o, i) => { o = obj(o) || {}; return { id: Math.max(1, o.id | 0), nom: cleanNom(o.nom, i), col: /^#[0-9a-f]{6}$/i.test(o.col) ? o.col : TEINTES_R[i % 8], car: racerById(o.car) && !/^[cg]-/.test(o.car) ? o.car : 'mistral' }; };
+export function cleanReg(o) { const d = defReg(), v = { ...d, ...(obj(o) || {}) }; return { place: bonLieu(v.place) ? v.place : 'port', tours: un(+v.tours, TOURS_R, 3), bots: clamp(Math.round(+v.bots) || 0, 0, MAX_R - 1), lvl: un(+v.lvl, [0, 1, 2], 1), boost: v.boost !== false, egal: v.egal !== false, sens: !!v.sens && !placeById(v.place)?.big }; }
+export const cleanJ = (o, i) => { o = obj(o) || {}; return { id: Math.max(1, o.id | 0), nom: cleanNom(o.nom, i), col: /^#[0-9a-f]{6}$/i.test(o.col) ? o.col : TEINTES_R[i % NJ], car: racerById(o.car) && !/^[cg]-/.test(o.car) ? o.car : 'mistral' }; };
 // une couleur par personne : si elle est prise, la suivante de libre
 export function teindre(J) { const pris = new Set(); for (const j of J) { if (pris.has(j.col)) j.col = TEINTES_R.find((c) => !pris.has(c)) || j.col; pris.add(j.col); } return J; }
 // l'ordre de départ : au hasard la première fois, puis les derniers devant
@@ -21,12 +22,12 @@ export function cleanDepart(o) { o = obj(o); if (!o || !Array.isArray(o.J) || !o
 // les mêmes voitures partout, dans le même ordre ; seule la mienne attend mes mains
 export function plateau(D, moi) {
   const p = placeById(D.reg.place), big = !!p.big, up = { ...PREPA, gun: 0, armor: 0 }, S = D.J.map((j) => raceStats(racerById(j.car), up, big)); if (D.reg.egal) { const q = Object.fromEntries(['vmax', 'acc', 'grip'].map((k) => [k, S.reduce((a, s) => a + s[k], 0) / S.length])); for (const s of S) for (const k in q) s[k] = s[k] * 0.15 + q[k] * 0.85; }
-  const J = D.J.map((j, i) => ({ isPlayer: j.id === moi, joueur: i, did: `j${i + 1}`, name: j.nom, color: j.col, color2: i === 7 ? '#17181a' : '#f3efe6', pattern: 'bandes', num: i + 1, car: racerById(j.car), up: { ...up }, stats: { ...S[i] }, skill: 0.92, aggr: 0.4, mines: 0 })), B = D.reg.bots ? adversaires(J[0].car, D.reg.bots, D.reg.lvl, D.seed, big).map((e) => { const s = raceStats(e.car, up, big); for (const k of ['vmax', 'acc', 'grip']) s[k] = s[k] * 0.25 + S[0][k] * 0.75; return { ...e, up: { ...up }, stats: s, mines: 0 }; }) : [];
+  const J = D.J.map((j, i) => ({ isPlayer: j.id === moi, joueur: i, did: `j${i + 1}`, name: j.nom, color: j.col, color2: ['#f1e8d6', '#c6f04a', '#8fd0ff'].includes(j.col) ? '#17181a' : '#f3efe6', pattern: 'bandes', num: i + 1, car: racerById(j.car), up: { ...up }, stats: { ...S[i] }, skill: 0.92, aggr: 0.4, mines: 0 })), B = D.reg.bots ? adversaires(J[0].car, D.reg.bots, D.reg.lvl, D.seed, big).map((e) => { const s = raceStats(e.car, up, big); for (const k of ['vmax', 'acc', 'grip']) s[k] = s[k] * 0.25 + S[0][k] * 0.75; return { ...e, up: { ...up }, stats: s, mines: 0 }; }) : [];
   return { E: [...J, ...B].map((e, i) => ({ ...e, slot: D.grille[i] })), opts: { mode: 'course', seed: D.seed, countdown: 600, rubber: 0, sansBoost: !D.reg.boost } };
 }
 
 // --- la voiture de quelqu'un d'autre ---------------------------------------------------------------------
-// On reçoit sa position trente fois par seconde, un peu vieille : on la prolonge jusqu'à maintenant, et l'écart avec ce qu'on montrait fond en douceur.
+// On reçoit sa position trente fois par seconde (quinze à seize joueurs), un peu vieille : on la prolonge jusqu'à maintenant, et l'écart avec ce qu'on montrait fond en douceur.
 export const PASSE = 0.45;
 export class Pantin {
   constructor(c) { this.c = c; this.e = null; this.dx = this.dy = this.da = 0; }
@@ -47,18 +48,18 @@ export const deplier = (L) => (Array.isArray(L) && L.length === 11 && L.every((v
 
 // La course vue d'un appareil : qui mène quoi, qui a fini, et l'heure commune du départ.
 export class Convoi {
-  constructor(r, D, moi, horloge) { this.r = r; this.D = D; this.moi = moi; this.hote = moi === 1; this.h = horloge; this.go = null; this.P = new Map(); this.fins = new Map(); this.partis = new Set(); this.env = 0; this.dit = new Set(); this.miens = r.cars.filter((c, i) => (i < D.J.length ? D.J[i].id === moi : this.hote)); for (const c of r.cars) if (!this.miens.includes(c)) { const p = new Pantin(c); this.P.set(c.id, p); c.guide = (race, car, dt) => p.mener(race, dt, this.h()); } }
+  constructor(r, D, moi, horloge) { this.r = r; this.D = D; this.moi = moi; this.hote = moi === 1; this.h = horloge; this.go = null; this.P = new Map(); this.fins = new Map(); this.partis = new Set(); this.env = 0; this.pas = 0.033 * Math.max(1, D.J.length / 8); this.dit = new Set(); this.miens = r.cars.filter((c, i) => (i < D.J.length ? D.J[i].id === moi : this.hote)); for (const c of r.cars) if (!this.miens.includes(c)) { const p = new Pantin(c); this.P.set(c.id, p); c.guide = (race, car, dt) => p.mener(race, dt, this.h()); } }
   // le départ est donné à une heure, pas à la réception d'un message : tout le monde part ensemble
   partir(t) { this.go = t; }
   caler() { if (this.go === null) return; const r = this.r; if (r.countdown > 0) r.countdown = Math.max(1e-4, (this.go - this.h()) / 1000); }
   get temps() { return this.go === null ? 0 : (this.h() - this.go) / 1000; }
   // à chaque image : ce qu'il y a à envoyer
   sortir(dt) {
-    const O = [], r = this.r; this.env -= dt; if (this.go !== null && this.env <= 0) { this.env = 0.033; const L = this.miens.filter((c) => !c.out && !(c.finished && this.tousFini)).map((c) => relever(c, this.h())); if (L.length) O.push({ k: 'e', c: L }); }
+    const O = [], r = this.r; this.env -= dt; if (this.go !== null && this.env <= 0) { this.env = this.pas; const L = this.miens.filter((c) => !c.out && !(c.finished && this.tousFini)).map((c) => relever(c, this.h())); if (L.length) O.push({ k: 'e', c: L }); }
     for (const c of this.miens) if (c.finished && !this.dit.has(c.id)) { this.dit.add(c.id); const t = r3(Math.max(0.1, this.temps - (r.time - c.finishTime))); c.finishTime = t; this.fins.set(c.id, t); O.push({ k: 'fin', i: c.id, t, l: c.lap, b: Number.isFinite(c.bestLap) ? r3(c.bestLap) : null }); } return O;
   }
   recevoir(o, de) {
-    if (o.k === 'e' && Array.isArray(o.c)) { for (const L of o.c.slice(0, 8)) { const e = deplier(L), p = e && this.P.get(e.i); if (p && this.a(e.i, de)) p.recevoir(e, this.h()); } }
+    if (o.k === 'e' && Array.isArray(o.c)) { for (const L of o.c.slice(0, MAX_R)) { const e = deplier(L), p = e && this.P.get(e.i); if (p && this.a(e.i, de)) p.recevoir(e, this.h()); } }
     else if (o.k === 'fin') { const c = this.r.cars[o.i]; if (!c || !this.P.has(o.i) || !this.a(o.i, de) || c.finished || !(o.t > 0)) return null; c.bestLap = num(o.b) ?? Infinity; this.r.finish(c, o.t); c.lap = clamp(o.l | 0, 0, this.r.laps); this.fins.set(c.id, o.t); return { fin: c }; }
     return null;
   }
@@ -69,4 +70,4 @@ export class Convoi {
   // le classement : le temps pour ceux qui ont fini, la distance pour les autres
   table() { const n = this.D.J.length; return this.r.cars.map((c, i) => ({ i, nom: c.name, col: c.color, bot: i >= n, t: this.fins.get(i) ?? null, l: c.lap, p: c.prog, b: Number.isFinite(c.bestLap) ? c.bestLap : null, parti: this.partis.has(i) && !c.finished })).sort((a, b) => a.parti - b.parti || (a.t === null) - (b.t === null) || (a.t !== null ? b.l - a.l || a.t - b.t : b.p - a.p)).map((e, k) => ({ ...e, pos: k + 1 })); }
 }
-export const cleanTable = (L) => (Array.isArray(L) ? L : []).slice(0, 8).map((e, k) => ({ i: e?.i | 0, nom: cleanNom(e?.nom, k, 30), col: /^#[0-9a-f]{6}$/i.test(e?.col) ? e.col : '#888888', bot: !!e?.bot, t: num(e?.t), l: e?.l | 0, b: num(e?.b), parti: !!e?.parti, pos: k + 1 }));
+export const cleanTable = (L) => (Array.isArray(L) ? L : []).slice(0, MAX_R).map((e, k) => ({ i: e?.i | 0, nom: cleanNom(e?.nom, k, 30), col: /^#[0-9a-f]{6}$/i.test(e?.col) ? e.col : '#888888', bot: !!e?.bot, t: num(e?.t), l: e?.l | 0, b: num(e?.b), parti: !!e?.parti, pos: k + 1 }));

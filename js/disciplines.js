@@ -38,7 +38,7 @@ export function cleanOpts(jeu, o) { const D = DISC[jeu], r = {}; for (const [k, 
 
 // J : [{ name, tint }]. `tours` : les circuits de chaque tour d'un tournoi ; rien pour un championnat
 export function newCoupe({ jeu, car, opts, players, places = [], tours = null, robots = 0, seed = 1 }) {
-  const D = DISC[jeu], R = rng(seed), L = players.map((n, i) => ({ name: String(n).trim().slice(0, 14) || `Joueur ${i + 1}`, tint: PLAYER_TINTS[i % 8] }));
+  const D = DISC[jeu], R = rng(seed), L = players.map((n, i) => ({ name: String(n).trim().slice(0, 14) || `Joueur ${i + 1}`, tint: PLAYER_TINTS[i % 16] }));
   const c = { v: 1, jeu: { jeu, car: racerById(car) ? car : D.car, ...cleanOpts(jeu, opts) }, ...(D.haut ? { haut: true } : {}), ...(D.duel ? { duel: true } : {}), prec: D.prec || 1, pen: D.pen || 0, places: places.slice(), round: 0, turn: 0, ord: 0, tirage: 1, players: L, bots: D.duel ? [] : pilotesC(R, robots), results: [], seed, t: Date.now() }; return tours ? ouvrirT(c, tours) : c;
 }
 // de quoi lancer le passage : { offre, E, opts }. En duel, les deux noms partent ensemble

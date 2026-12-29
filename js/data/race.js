@@ -83,8 +83,8 @@ export const SOLS = {
 // Effet des pièces montées sur les qualités d'origine.
 const regler = (s, k) => (k ? { ...s, vmax: s.vmax * k.v, acc: s.acc * k.a, grip: s.grip * k.g, brk: (s.brk || 46) * k.b, df: (s.df || 0) + k.df, hp: s.hp * k.hp, mass: s.mass * k.mass, off: k.off, nit: k.nit } : s);
 export const CLASSES = {
-  f1: { name: 'Monoplaces', cat: ['f1', 'legende'] }, endu: { name: 'Endurance', cat: ['legende', 'f1'] }, gt: { name: 'GT', cat: ['legende', 'f1'] }, route: { name: 'De la rue', cat: ['f1', 'legende', 'rallye'] },
-  camion: { name: 'Camions', cat: ['f1', 'legende'] }, rallye: { name: 'Rallye', cat: ['rallye'] }, raid: { name: 'Rallye-raid', cat: ['raid', 'rallye'] }, ferraille: { name: 'Ferraille', cat: ['ferraille', 'f1', 'legende'] },
+  f1: { name: 'Monoplaces', cat: ['f1', 'legende'] }, endu: { name: 'Endurance', cat: ['legende', 'f1'] }, gt: { name: 'GT', cat: ['legende', 'f1', 'dur'] }, route: { name: 'De la rue', cat: ['f1', 'legende', 'rallye', 'dur'] },
+  camion: { name: 'Camions', cat: ['f1', 'legende'] }, rallye: { name: 'Rallye', cat: ['rallye', 'dur'] }, raid: { name: 'Rallye-raid', cat: ['raid', 'rallye'] }, ferraille: { name: 'Ferraille', cat: ['ferraille', 'dur', 'f1', 'legende'] },
   insolite: { name: 'Insolites', cat: [] }, drole: { name: 'Drôles d\'engins', cat: [] }, epoque: { name: 'D\'époque', cat: [] }, kart: { name: 'Karts', cat: ['kart'] },
 };
 

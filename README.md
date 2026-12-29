@@ -43,7 +43,7 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | Combat libre | Une course armée, un duel à la distance ou une livraison, avec n'importe quel engin sur n'importe quel circuit |
 | Grand Prix | Course pure, sans armes, sur 82 circuits, avec ou sans qualifications. Pilotage seul : ni essence ni usure |
 | Championnat | Saison 2026, légendes, rallye, raid ou circuits courts, avec points et améliorations |
-| Contre-la-montre | 1 à 100 tours, fantôme du meilleur tour et de la meilleure course, analyse virage par virage, 1 à 8 joueurs à tour de rôle, championnat à deux classements (points et temps cumulé), tournoi à élimination |
+| Contre-la-montre | 1 à 100 tours, fantôme du meilleur tour et de la meilleure course, analyse virage par virage, 1 à 16 joueurs à tour de rôle, conduite arcade ou simulation (records séparés), championnat à deux classements (points et temps cumulé), tournoi à élimination |
 | Championnats et tournois | Treize autres épreuves chacun son tour : dérapage, côte, accélération, adresse, bowling, golf, tir, flipper, et tournois de tirs au but, pétanque, curling, billard, froussard |
 | Cent temps à battre | Sur chaque circuit, une échelle de cent temps ajustée à ta voiture. Le prochain à battre roule devant toi |
 | À travers les époques | Le même circuit en 1912, 1936, 1986 et 2026, chacun avec sa piste, sa voiture et son image |
@@ -64,13 +64,13 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | Football | De 1 contre 1 à 3 contre 3, avec un ballon de 3,50 m. Vue de tout le terrain, ou caméra qui suit la voiture |
 | Hockey sur glace | Le football sur une patinoire, avec un palet qui ne s'arrête jamais |
 | Tirs au but | Un tireur, un gardien, cinq frappes chacun. Contre un robot ou de 2 à 4 joueurs |
-| Bowling | On pousse la boule au pare-chocs, 1 à 4 joueurs. La vue montre la voiture, la boule et les quilles, puis se rapproche quand la boule arrive |
+| Bowling | On pousse la boule au pare-chocs, 1 à 16 joueurs. La vue montre la voiture, la boule et les quilles, puis se rapproche quand la boule arrive |
 | Pétanque, curling | La boule, ou la pierre, c'est la voiture : on prend son élan, le moteur se coupe à la ligne, le plus près marque |
 | Mini-golf, billard | On vise, on dose, on lâche : la voiture sert de club ou de queue. Neuf trous, ou dix billes |
 | Flipper | La bille, c'est toi : deux batteurs, quatre plots, six cibles et un multiplicateur |
 | Stand de tir | Trois passages, quatorze balles à chaque fois, et des passants à épargner |
 | Le jeu du froussard | Foncer vers le bout du quai et freiner le plus tard possible, sans tomber à l'eau |
-| Dérapage | Des points selon l'angle, la vitesse et le mur frôlé, virage par virage, 1 à 4 joueurs |
+| Dérapage | Des points selon l'angle, la vitesse et le mur frôlé, virage par virage, 1 à 16 joueurs |
 | Accélération | Une ligne droite, un départ au feu, des vitesses à passer au bon moment. Dix secondes par duel |
 | À plusieurs | Deux à quatre joueurs en même temps : même écran, écran partagé, ou téléphone posé à plat entre deux joueurs |
 | Monde miniature | Six circuits sur une table de cuisine, un bureau ou un établi. Au bord, il n'y a pas toujours de barrière |
@@ -114,7 +114,7 @@ La Fabrique de règles gagne dix règles : aimants, voitures attachées, sans fr
 ![Pétanque : l'anneau montre la distance à battre](docs/petanque.jpg)
 ![Mini-golf : le moulin du cinquième trou](docs/golf.jpg)
 
-Chaque sport se joue seul (contre un robot, ou pour une médaille) et jusqu'à quatre en se passant le téléphone. Les règles sont dans `js/sports.js`, les terrains dans `js/data/sports.js`, le dessin dans `js/render/sports.js`.
+Chaque sport se joue seul (contre un robot, ou pour une médaille) et jusqu'à seize en se passant le téléphone (huit au billard). Les règles sont dans `js/sports.js`, les terrains dans `js/data/sports.js`, le dessin dans `js/render/sports.js`.
 
 - Pétanque et curling : une couleur par équipe, un anneau au sol à la distance de la meilleure voiture ; au curling, garder l'accélérateur balaie la glace.
 - Mini-golf et billard : la ligne en pointillés montre la course de la balle, et au billard la direction de la bille touchée.
@@ -238,11 +238,11 @@ Une tuile de l'accueil, six jeux, et trois façons de s'installer.
 
 ## Entre amis
 
-- **Décathlon** : dix épreuves courtes prises dans tout le jeu (accélération, bowling, slalom, tir, dérapage, penaltys, créneau en bus, mini-golf, cavale, côte), un seul classement, matériel fourni. Seul contre des robots, ou de 2 à 8. Aussi en cinq ou sept épreuves.
+- **Décathlon** : dix épreuves courtes prises dans tout le jeu (accélération, bowling, slalom, tir, dérapage, penaltys, créneau en bus, mini-golf, cavale, côte), un seul classement, matériel fourni. Seul contre des robots, ou de 2 à 16. Aussi en cinq ou sept épreuves.
 - **Cap ou pas cap** : un joueur choisit un défi et le réussit, les autres font aussi bien ou prennent une lettre.
 - **Contre nous-mêmes** : les tours de chacun restent en piste, au ralenti, et gênent les suivants.
 - **Ligue entre amis** : profils, saisons, palmarès, face-à-face. Chaque partie à plusieurs y entre toute seule.
-- **Chacun son téléphone** : de 2 à 8 sur le même Wi-Fi, un écran chacun. Celui qui a l'application ouvre la partie ; les autres la rejoignent par l'application, ou flashent un code et reçoivent le jeu dans leur navigateur. Rien ne passe par internet.
+- **Chacun son téléphone** : de 2 à 16 sur le même Wi-Fi, un écran chacun. Celui qui a l'application ouvre la partie ; les autres la rejoignent par l'application, ou flashent un code et reçoivent le jeu dans leur navigateur. Rien ne passe par internet.
 - **Sur la télé** : le jeu en grand, par câble, par Smart View ou dans un navigateur ; le téléphone devient une manette, jusqu'à quatre. Les vraies manettes parcourent aussi les menus.
 
 ![Même course, un écran chacun](docs/wificourse.jpg)
@@ -303,6 +303,8 @@ Quatre options, éteintes au départ, pour le Grand Prix, le championnat, l'endu
 - **Mettre la pression** : un rival collé quelques secondes finit par rater son freinage
 - **Dégâts précis** : pneu crevé, moteur touché, aileron cassé, selon l'endroit du choc
 - **Trois réglages** : pneus, appui et boîte, avec le temps au tour estimé et l'avis du mécano
+
+Au chrono, la **conduite** se choisit : arcade, ou simulation. En simulation, chaque essieu a sa réserve d'adhérence, partagée entre freiner, accélérer et tourner (`js/conduite.js`) : les murs et les bas-côtés coûtent de la vitesse, et un freinage mal placé coûte une à trois secondes par tour, là où l'arcade le rattrape. Mêmes règles pour tous, sans pneus, essence ni météo à gérer ; records, fantômes et médailles à part. Huit **circuits difficiles** (`js/data/serres.js`) vont avec : angles droits, épingles à la suite, chicanes, spirale, verglas.
 
 Au chrono, un **entraîneur** écrit ou parlé donne un conseil avant chaque virage qui coûte, et le **tour idéal** assemble tes meilleurs morceaux de tour en un fantôme. Une **vue du pilote**, au ras du capot, s'ajoute aux caméras.
 
@@ -372,7 +374,7 @@ Les effets ne comptent pas en chrono, en qualification, à l'adresse ni à l'éc
 
 ## Circuits et voitures
 
-- 22 circuits courts, dont 6 à ponts, tunnels et carrefours, et 6 arènes de démolition, inventés
+- 22 circuits courts, dont 6 à ponts, tunnels et carrefours, 8 circuits difficiles (angles droits, épingles, chicanes) et 6 arènes de démolition, inventés
 - Les 24 circuits de Formule 1 de 2026 et 24 circuits de légende, dont La Sarthe, la Nordschleife et Mount Panorama
 - 8 spéciales de rallye (terre, neige, glace, boue, asphalte) et 4 étapes de raid dans le désert
 - Voitures de combat, monoplaces, hypercars et prototypes, GT, voitures de tous les jours, camions, rallye et raid, voitures d'époque et engins insolites (bus, moissonneuse, camion de glaces, moto, side-car…). Les noms et les dessins sont inventés
@@ -422,7 +424,7 @@ npm run build
 
 L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-tools 35.0.1). La clé de signature n'est pas dans le dépôt : une mise à jour doit être signée avec la même clé, sinon Android oblige à désinstaller l'ancienne version.
 
-`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/plusieurs.js`, `js/vibre.js`, `js/histoire.js`, `js/etapes.js`, `js/enroute.js`, `js/bord.js`, `js/vision.js`, `js/touches.js`, `js/monstres.js`, `js/sports.js`, `js/matchs.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js`, `js/uipilotage.js`, `js/uimulti.js`, `js/uiconfort.js`, `js/uidecors.js`, `js/uiaide.js`, `js/uisports.js` et `js/uiaccueil.js`, le jeu à plusieurs dans `js/multi.js` et `js/commandes.js`, le son synthétisé dans `js/audio.js`.
+`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/conduite.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/plusieurs.js`, `js/vibre.js`, `js/histoire.js`, `js/etapes.js`, `js/enroute.js`, `js/bord.js`, `js/vision.js`, `js/touches.js`, `js/monstres.js`, `js/sports.js`, `js/matchs.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js`, `js/uipilotage.js`, `js/uimulti.js`, `js/uiconfort.js`, `js/uidecors.js`, `js/uiaide.js`, `js/uisports.js` et `js/uiaccueil.js`, le jeu à plusieurs dans `js/multi.js` et `js/commandes.js`, le son synthétisé dans `js/audio.js`.
 
 ## Idées pour la suite
 

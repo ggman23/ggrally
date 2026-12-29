@@ -10,20 +10,21 @@ import * as A from './amis.js';
 import * as M from './modes.js';
 import { SENS } from './doubles.js';
 import { mapSvg } from './ui.js';
+import { jusqua, NJ } from './data/joueurs.js';
 
 Object.assign(TITRE, { deca: 'Décathlon', cap: 'Cap ou pas cap', nous: 'Contre nous-mêmes' });
 const de = (n) => (/^[aeiouyhàâäéèêëîïôöùûü]/i.test(n) ? `d'${n}` : `de ${n}`), N = ' ', pl = (n, m) => `${n} ${m}${Math.abs(n) > 1 ? 's' : ''}`, rond = (c) => `<i class="dot" style="background:${c}"></i>`, seul = (j) => `À toi, <span style="color:${j.col};-webkit-text-stroke:1.5px #17181a;paint-order:stroke">${esc(j.nom)}</span>`, un = (v, L, d) => (L.includes(v) ? v : d), jm = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 export const AMIS = ['deca', 'cap', 'nous'];
 const DEF = { deca: { joueurs: 1, fmt: 'dix', bots: 5, lvl: 1, auto: false }, cap: { joueurs: 2, mot: 'CASSE', auto: false }, nous: { joueurs: 2, place: 'port', car: 'mistral', sens: 'deux', manches: 2, boost: true } };
 export function cleanAmis(k, o) {
-  const d = DEF[k], v = { ...d, ...(o && typeof o === 'object' ? o : {}) }, n = (a) => un(+v.joueurs, [1, 2, 3, 4, 5, 6, 7, 8].filter((q) => q >= a), d.joueurs); if (k === 'deca') return { joueurs: n(1), fmt: FORMATS_D[v.fmt] ? v.fmt : 'dix', bots: un(+v.bots, [0, 3, 5, 7], 5), lvl: un(+v.lvl, [0, 1, 2], 1), auto: !!v.auto };
+  const d = DEF[k], v = { ...d, ...(o && typeof o === 'object' ? o : {}) }, n = (a) => un(+v.joueurs, jusqua().filter((q) => q >= a), d.joueurs); if (k === 'deca') return { joueurs: n(1), fmt: FORMATS_D[v.fmt] ? v.fmt : 'dix', bots: un(+v.bots, [0, 3, 5, 7], 5), lvl: un(+v.lvl, [0, 1, 2], 1), auto: !!v.auto };
   if (k === 'cap') return { joueurs: n(2), mot: MOTS[v.mot] ? v.mot : 'CASSE', auto: !!v.auto }; const p = placeById(v.place); return { joueurs: n(2), place: p && !p.arena && !p.montagne && p.cat !== 'cote' ? v.place : 'port', car: racerById(v.car) ? v.car : 'mistral', sens: SENS[v.sens] ? v.sens : 'deux', manches: un(+v.manches, [1, 2, 3, 4], 2), boost: v.boost !== false };
 }
 
 export class AmisUI extends FeteUI {
   constructor(app) { super(app); const o = app.opts.parties || {}; for (const k of AMIS) this.x[k] = cleanAmis(k, o[k]); this.li = { t: 'class', jeu: null, j: null }; }
   relire() { super.relire(); if (this.s) for (const k of AMIS) this.x[k] = cleanAmis(k, this.x[k]); }
-  cats() { return this.m === 'nous' ? ['ferraille', 'f1', 'legende', 'rallye', 'raid', 'mini', 'kart', 'perso'] : super.cats(); }
+  cats() { return this.m === 'nous' ? ['ferraille', 'dur', 'f1', 'legende', 'rallye', 'raid', 'mini', 'kart', 'perso'] : super.cats(); }
   setup(m = this.m) { if (!AMIS.includes(m)) return super.setup(m); this.m = m; if (this.app.pro[m]) return this.passe(m); this['prep_' + m](this.cur); }
   // --- les joueurs, avec les noms de la ligue sous la main
   tables(n) { const p = this.app.pro, m = this.app.me(); return n === 1 ? [{ nom: m.name, col: m.color }] : Array.from({ length: n }, (_, i) => { const nom = (p.names[i] ?? '').trim() || `Joueur ${i + 1}`; return { nom, col: M.PLAYER_TINTS[i] }; }); }
@@ -37,14 +38,14 @@ export class AmisUI extends FeteUI {
   // --- préparer
   prep_deca(s) {
     const p = this.app.pro, F = FORMATS_D[s.fmt], R = p.decas, r = R.tot[s.fmt], L = F[2] || EPREUVES.map((e) => e.id); this.app.previewPure('berlinette');
-    this.side('setup', 'Décathlon', `<p>${s.fmt === 'hasard' ? 'Sept épreuves tirées au sort' : s.fmt === 'cinq' ? 'Cinq épreuves' : 'Dix épreuves'} à la suite, et un seul classement. Le matériel est fourni : tout le monde a le même. Mille points, c'est une très belle performance ; on peut faire mieux.</p>${this.fieldRow('Format', this.chips('fmt', Object.entries(FORMATS_D).map(([k, q]) => [k, `${q[0]}, ${q[1]}`]), s.fmt))}${this.joueursA(s, [1, 2, 3, 4, 5, 6, 7, 8])}${this.fieldRow('Robots', this.chips('bots', [0, 3, 5, 7].map((n) => [n, n || 'Aucun']), s.bots))}${s.bots ? this.fieldRow('Leur niveau', this.chips('lvl', A.NIV_D.map((n, i) => [i, n]), s.lvl)) : ''}${this.boite(s)}
+    this.side('setup', 'Décathlon', `<p>${s.fmt === 'hasard' ? 'Sept épreuves tirées au sort' : s.fmt === 'cinq' ? 'Cinq épreuves' : 'Dix épreuves'} à la suite, et un seul classement. Le matériel est fourni : tout le monde a le même. Mille points, c'est une très belle performance ; on peut faire mieux.</p>${this.fieldRow('Format', this.chips('fmt', Object.entries(FORMATS_D).map(([k, q]) => [k, `${q[0]}, ${q[1]}`]), s.fmt))}${this.joueursA(s, jusqua())}${this.fieldRow('Robots', this.chips('bots', [0, 3, 5, 7].map((n) => [n, n || 'Aucun']), s.bots))}${s.bots ? this.fieldRow('Leur niveau', this.chips('lvl', A.NIV_D.map((n, i) => [i, n]), s.lvl)) : ''}${this.boite(s)}
       <h3 class="sub">${s.fmt === 'hasard' ? 'Ce qui peut tomber' : 'Le programme'} <small>et les records de la maison</small></h3><ol class="etp deca">${L.map((id) => { const e = epreuveById(id), q = R.ep[id]; return `<li><b>${esc(e.nom)}</b><small>${q ? `${lire(id, q.v)}, ${esc(q.nom)}` : 'Pas encore de record'}</small></li>`; }).join('')}</ol>${r ? `<dl class="recs"><dt>Meilleur total, ${esc(r.nom)}</dt><dd>${r.p.toLocaleString('fr-FR')} points</dd></dl>` : ''}`, this.acts('Que les jeux commencent'));
   }
   prep_cap(s) {
-    this.app.previewPure('orage'); this.side('setup', 'Cap ou pas cap', `<p>L'un choisit un défi, et le réussit devant tout le monde. Les autres doivent faire au moins aussi bien. Celui qui rate prend une lettre ; celui qui a tout le mot va se rasseoir. Le dernier debout a gagné.</p>${this.joueursA(s, [2, 3, 4, 5, 6, 7, 8])}${this.fieldRow('Le mot', this.chips('mot', Object.entries(MOTS), s.mot), `${s.mot.length} défis ratés, et c'est fini`)}${this.boite(s)}<p class="petit">Le meneur change à chaque tour. S'il rate son propre défi, personne ne prend rien.</p>`, this.acts('On commence'));
+    this.app.previewPure('orage'); this.side('setup', 'Cap ou pas cap', `<p>L'un choisit un défi, et le réussit devant tout le monde. Les autres doivent faire au moins aussi bien. Celui qui rate prend une lettre ; celui qui a tout le mot va se rasseoir. Le dernier debout a gagné.</p>${this.joueursA(s, jusqua(NJ, 2))}${this.fieldRow('Le mot', this.chips('mot', Object.entries(MOTS), s.mot), `${s.mot.length} défis ratés, et c'est fini`)}${this.boite(s)}<p class="petit">Le meneur change à chaque tour. S'il rate son propre défi, personne ne prend rien.</p>`, this.acts('On commence'));
   }
   prep_nous(s) {
-    this.app.previewPure(s.car); this.side('setup', 'Contre nous-mêmes', `<p>Chacun boucle un tour, puis passe le volant. Mais ton tour reste en piste : une vraie voiture, à ta couleur, qui refait ton chemin au ralenti et qui gêne tous les suivants. La toucher coûte ${A.TOUCHE} secondes, et en rend une à son auteur.</p>${this.placeBtn(s.place)}${this.carBtn(s.car)}${this.joueursA(s, [2, 3, 4, 5, 6, 7, 8])}${this.fieldRow('Tours chacun', this.chips('manches', [1, 2, 3, 4].map((n) => [n, n]), s.manches))}${this.fieldRow('Les doubles', this.chips('sens', Object.entries(SENS).map(([k, [n]]) => [k, n]), s.sens))}${this.boostRow(s, 'Nitro')}${this.camRow(!!placeById(s.place).big)}<p class="petit">Astuce de tricheur : une trajectoire tordue gêne plus longtemps que la bonne.</p>`, this.acts('Au premier'));
+    this.app.previewPure(s.car); this.side('setup', 'Contre nous-mêmes', `<p>Chacun boucle un tour, puis passe le volant. Mais ton tour reste en piste : une vraie voiture, à ta couleur, qui refait ton chemin au ralenti et qui gêne tous les suivants. La toucher coûte ${A.TOUCHE} secondes, et en rend une à son auteur.</p>${this.placeBtn(s.place)}${this.carBtn(s.car)}${this.joueursA(s, jusqua(NJ, 2))}${this.fieldRow('Tours chacun', this.chips('manches', [1, 2, 3, 4].map((n) => [n, n]), s.manches))}${this.fieldRow('Les doubles', this.chips('sens', Object.entries(SENS).map(([k, [n]]) => [k, n]), s.sens))}${this.boostRow(s, 'Nitro')}${this.camRow(!!placeById(s.place).big)}<p class="petit">Astuce de tricheur : une trajectoire tordue gêne plus longtemps que la bonne.</p>`, this.acts('Au premier'));
   }
   launchMode() {
     if (!AMIS.includes(this.m)) return super.launchMode(); const m = this.m, s = this.cur, a = this.app, J = this.tables(s.joueurs), seed = ((Math.random() * 1e9) | 0) || 1; a.sound.ui('click');

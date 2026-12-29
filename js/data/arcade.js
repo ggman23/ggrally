@@ -5,7 +5,7 @@ export const FORCES = ['Tranquilles', 'Appliqués', 'Féroces'];
 // med : barème or, argent, bronze ; `moins` : le plus petit chiffre gagne
 export const ARCADE = {
   karts: {
-    nom: 'Karts', court: 'Karts', go: 'Démarrer', cats: ['kart', 'ferraille', 'mini', 'perso'], place: 'kart-port', car: 'kart', cars: 'kart', cam: true,
+    nom: 'Karts', court: 'Karts', go: 'Démarrer', cats: ['kart', 'ferraille', 'dur', 'mini', 'perso'], place: 'kart-port', car: 'kart', cars: 'kart', cam: true,
     intro: 'Neuf karts, des caisses en travers de la piste, et dedans une chance sur dix d\'avoir ce qu\'il te faut. Plus tu es loin derrière, plus la caisse est généreuse.',
     opts: { format: ['Format', [['course', 'Une course'], ['coupe', 'Coupe de quatre']]], tours: ['Tours', N(3, 5, 8)], n: ['Adversaires', N(5, 8, 11)], objets: ['Caisses à objets', OUI] }, def: { format: 'course', tours: 3, n: 8, objets: true },
     garde: 'Les objets partent avec le bouton des mines, ou la touche X.',
@@ -35,7 +35,7 @@ export const ARCADE = {
     garde: 'Garde de la nitro pour les radars : elle ne sert à rien entre deux.',
   },
   relais: {
-    nom: 'Un engin par tour', court: 'Relais', go: 'En piste', cats: ['ferraille', 'f1', 'legende', 'perso'], place: 'port', cars: 'aucun', cam: true,
+    nom: 'Un engin par tour', court: 'Relais', go: 'En piste', cats: ['ferraille', 'dur', 'f1', 'legende', 'perso'], place: 'port', cars: 'aucun', cam: true,
     intro: 'La ligne d\'arrivée change ta voiture. Une moto, puis un camion, puis une monoplace : tout le monde a la même liste, personne n\'a le temps de s\'habituer.',
     opts: { tours: ['Engins', N(3, 4, 6)], n: ['Adversaires', N(5, 7, 9)], liste: ['Tirage', [['neuf', 'Nouveau à chaque fois'], ['meme', 'Toujours le même']]] }, def: { tours: 4, n: 7, liste: 'neuf' },
     garde: 'Regarde en haut de l\'écran : le prochain engin y est annoncé.',

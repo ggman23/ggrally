@@ -7,16 +7,17 @@ import { placeById } from './data/places.js';
 import { COTES, coteById } from './data/cotes.js';
 import { LONGUEURS, TIRAGES } from './accel.js';
 import { PALIERS } from './style.js';
+import { jusqua } from './data/joueurs.js';
 import { PILOTAGE, FORCES, histoire, cleRecord, cleanPilotage } from './pilotage.js';
 
 const MED = ['Or', 'Argent', 'Bronze'], ms = (t) => t.toFixed(3).replace('.', ','), jour = (d) => (d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''), pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`, note = (n, of = 3) => `<span class="pts" aria-label="${n} sur ${of}">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`, nbr = (n) => n.toLocaleString('fr-FR');
 export class PilotageUI extends AffairesUI {
   constructor(app) { super(app); const o = app.opts.parties || {}; for (const k of PILOTAGE) this.x[k] = cleanPilotage(k, o[k]); }
   relire() { super.relire(); if (this.s) for (const k of PILOTAGE) this.x[k] = cleanPilotage(k, this.x[k]); }
-  cats() { return this.m === 'cote' ? ['cote'] : this.m === 'derive' ? ['ferraille', 'mini', 'f1', 'legende', 'rallye', 'raid', 'perso'] : super.cats(); }
+  cats() { return this.m === 'cote' ? ['cote'] : this.m === 'derive' ? ['ferraille', 'dur', 'mini', 'f1', 'legende', 'rallye', 'raid', 'perso'] : super.cats(); }
   setup(m = this.m) { if (!PILOTAGE.includes(m)) return super.setup(m); this.m = m; this.app.previewPure(this.cur.car); this['prep_' + m](this.cur); }
   record(j, dire) { const b = this.app.pro.best[cleRecord(j)]; return b ? `<dl class="recs"><dt>Ton record avec ${esc(racerById(j.car).name)}</dt><dd>${dire(b)}<small>le ${jour(b.d)}</small></dd></dl>` : ''; }
-  joueursRow(s) { return `${this.fieldRow('Joueurs', this.chips('joueurs', [1, 2, 3, 4].map((n) => [n, n === 1 ? 'Seul' : n]), s.joueurs), s.joueurs > 1 ? 'chacun son tour, on se passe le téléphone' : '')}${s.joueurs > 1 ? this.names(s.joueurs) : ''}`; }
+  joueursRow(s) { return `${this.fieldRow('Joueurs', this.chips('joueurs', jusqua().map((n) => [n, n === 1 ? 'Seul' : n]), s.joueurs), s.joueurs > 1 ? 'chacun son tour, on se passe le téléphone' : '')}${s.joueurs > 1 ? this.names(s.joueurs) : ''}`; }
   forceRow(s) { return this.fieldRow('Adversaires', this.chips('lvl', FORCES.map((n, i) => [i, n]), s.lvl)); }
 
   prep_derive(s) {

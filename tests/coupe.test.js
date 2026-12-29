@@ -10,9 +10,9 @@ import { buildBig } from '../js/bigtrack.js';
 import { placeById } from '../js/data/places.js';
 import { rng } from '../js/util.js';
 
-const NOMS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], CIRC = ['spa', 'monza', 'monaco'], chrono = (n, { matchs, ...o } = {}) => M.newChrono({ car: 'mono', laps: 1, places: CIRC, players: NOMS.slice(0, n), seed: 5, ...(matchs ? { tours: [CIRC.slice(0, matchs)] } : {}), ...o }), joue = (c, f) => { const i = K.qui(c); K.putRun(c, { time: f(i, c.round), best: null }); return i; }, relu = (c) => JSON.parse(JSON.stringify(c));
+const NOMS = [...'ABCDEFGHIJKLMNOP'], CIRC = ['spa', 'monza', 'monaco'], chrono = (n, { matchs, ...o } = {}) => M.newChrono({ car: 'mono', laps: 1, places: CIRC, players: NOMS.slice(0, n), seed: 5, ...(matchs ? { tours: [CIRC.slice(0, matchs)] } : {}), ...o }), joue = (c, f) => { const i = K.qui(c); K.putRun(c, { time: f(i, c.round), best: null }); return i; }, relu = (c) => JSON.parse(JSON.stringify(c));
 test('ordre de passage : tiré au sort, et chacun passe une fois à chaque rang', () => {
-  for (const n of [2, 3, 4, 5, 8]) for (const seed of [1, 7, 99]) { const c = chrono(n, { seed }), O = Array.from({ length: n }, (_, k) => K.ordreC(c, k)); for (const o of O) assert.deepEqual([...o].sort(), [...Array(n).keys()]); for (let p = 0; p < n; p++) assert.equal(new Set(O.map((o) => o[p])).size, n, `rang ${p} à ${n}`); }
+  for (const n of [2, 3, 4, 5, 8, 11, 16]) for (const seed of [1, 7, 99]) { const c = chrono(n, { seed }), O = Array.from({ length: n }, (_, k) => K.ordreC(c, k)); for (const o of O) assert.deepEqual([...o].sort((a, b) => a - b), [...Array(n).keys()]); for (let p = 0; p < n; p++) assert.equal(new Set(O.map((o) => o[p])).size, n, `rang ${p} à ${n}`); }
   const vus = new Set(Array.from({ length: 20 }, (_, s) => K.ordreC(chrono(4, { seed: s + 1 }), 0).join(''))); assert.ok(vus.size > 8, 'le sort varie'); const v = chrono(3); delete v.tirage; assert.deepEqual(K.ordreC(v, 2), [0, 1, 2], 'une partie commencée avant garde son ordre');
 });
 test('deux classements : l\'exemple des 2 min 30 et des 3 min', () => {
@@ -22,12 +22,12 @@ test('deux classements : l\'exemple des 2 min 30 et des 3 min', () => {
 });
 // joue un tournoi jusqu'au bout ; `f` : la mesure d'un joueur
 function tournoi(c, f, mes = M.mesureC()) { let g = 0; const M_ = []; for (;;) { assert.ok(g++ < 400, 'le tournoi finit'); const lu = relu(c); assert.ok(K.saine(lu)); joue(c, f); const r = K.suite(c, mes); if (r.quoi === 'passe' || r.quoi === 'egal') { M_.push(r.quoi); continue; } M_.push('match'); if (K.prochain(c, mes) === 'fin') return M_; } }
-test('tableau : de deux à huit joueurs, toujours une finale', () => {
-  assert.deepEqual([2, 3, 4, 5, 6, 7, 8].map(K.effectifs), [[2], [3, 2], [4, 2], [5, 4, 2], [6, 4, 2], [7, 4, 2], [8, 4, 2]]);
-  for (let n = 2; n <= 8; n++) for (const m of [1, 2, 3]) for (const seed of [1, 2, 3]) {
+test('tableau : de deux à seize joueurs, toujours une finale', () => {
+  assert.deepEqual([2, 3, 4, 5, 6, 7, 8].map(K.effectifs), [[2], [3, 2], [4, 2], [5, 4, 2], [6, 4, 2], [7, 4, 2], [8, 4, 2]]); assert.deepEqual([9, 12, 16].map(K.effectifs), [[9, 8, 4, 2], [12, 8, 4, 2], [16, 8, 4, 2]]);
+  for (let n = 2; n <= 16; n++) for (const m of n > 8 ? [1, 2] : [1, 2, 3]) for (const seed of [1, 2, 3]) {
     const c = chrono(n, { matchs: m, seed }); tournoi(c, (i, k) => 60 + i * 0.5 + k); assert.equal(c.tn.v, 0, `le plus rapide gagne à ${n}`); const R = K.rangsT(c); assert.equal(R[0].i, 0); assert.equal(R.filter((e) => e.pos === 1).length, 1); assert.equal(R.filter((e) => e.pos === 2).length, 1); assert.deepEqual(c.tn.T.map(K.effectif), K.effectifs(n));
     for (const T of c.tn.T) { const J = T.M.flatMap((q) => [q.a, q.b]); assert.equal(new Set(J).size, J.length, 'personne ne joue deux fois dans un tour'); } const D = K.tableauT(c); assert.equal(D.at(-1).L.length, 1); D.forEach((C, k) => { assert.ok(C.L.every(Boolean)); assert.equal(C.L.length, 2 ** (D.length - 1 - k)); });
-    if (n === 5 || n === 6) { const T = c.tn.T[1], x = T.M.find((q) => q.a === T.rep || q.b === T.rep), av = c.tn.T[0].M.find((q) => q.a === T.rep || q.b === T.rep), adv = x.a === T.rep ? x.b : x.a; assert.notEqual(av.w, T.rep); assert.notEqual(adv, av.w, 'pas de revanche immédiate'); const P = c.tn.T[0].M.map((q) => (q.w === q.a ? q.b : q.a)); assert.equal(T.rep, Math.min(...P), 'le meilleur perdant'); } else for (const T of c.tn.T) assert.equal(T.rep, null);
+    if (n === 5 || n === 6) { const T = c.tn.T[1], x = T.M.find((q) => q.a === T.rep || q.b === T.rep), av = c.tn.T[0].M.find((q) => q.a === T.rep || q.b === T.rep), adv = x.a === T.rep ? x.b : x.a; assert.notEqual(av.w, T.rep); assert.notEqual(adv, av.w, 'pas de revanche immédiate'); const P = c.tn.T[0].M.map((q) => (q.w === q.a ? q.b : q.a)); assert.equal(T.rep, Math.min(...P), 'le meilleur perdant'); } else c.tn.T.forEach((T, t) => { const Z = K.repsT(T), av = c.tn.T[t - 1]; assert.equal(Z.length, t === 1 && n > 8 ? 8 - Math.ceil(n / 2) : 0); if (Z.length) { const P = av.M.map((q) => (q.w === q.a ? q.b : q.a)).sort((a, b) => a - b); assert.deepEqual([...Z].sort((a, b) => a - b), P.slice(0, Z.length), 'les meilleurs perdants'); for (const z of Z) { const x = T.M.find((q) => q.a === z || q.b === z), w = av.M.find((q) => q.a === z || q.b === z).w; assert.notEqual(x.a === z ? x.b : x.a, w, 'pas de revanche immédiate'); } } });
     assert.equal(c.tn.T[0].ex === null, n % 2 === 0);
   }
 });
@@ -62,4 +62,8 @@ test('chaque épreuve se lance, se mesure et se dit, en championnat comme en tou
     if (!D.duel) { const [or, bas] = repere(c, r); assert.ok(D.haut ? or > bas : or < bas, `${jeu} ${or} ${bas}`); const q = { ...c, reps: [[or, bas]] }, L = Array.from({ length: 40 }, (_, i) => mesureD(q, 0, { skill: 0.74 + (i % 8) * 0.03 }, rng(i + 1)).time); assert.ok(new Set(L).size > 4, jeu); assert.ok(L.every((x) => x > 0 && Number.isFinite(x)), jeu); assert.match(direD(c, L[0]), /\d/); }
   }
   const c = newCoupe({ jeu: 'derive', players: ['A', 'B', 'C', 'D', 'E'], tours: [['port', 'neon'], ['remparts'], ['port']], seed: 2 }); tournoi(c, (i) => 1000 + i * 10, mesureD); assert.equal(c.tn.v, 4, 'au dérapage, le plus grand gagne'); assert.equal(cleanCoupe(relu(c)), null, 'un tournoi fini ne se reprend pas');
+});
+test('à seize, chacun marque des points, et les robots complètent le plateau', () => {
+  const c = M.newChrono({ car: 'mono', laps: 1, places: CIRC, players: NOMS, seed: 5 }); assert.equal(new Set(c.players.map((p) => p.tint)).size, 16, 'seize couleurs'); for (let q = 0; q < 16; q++) { joue(c, (i) => 60 + i); K.suite(c, M.mesureC()); } const T = K.roundTable(c); assert.equal(T[0].pts, 30); assert.equal(T[15].pts, 1); assert.ok(T.every((e, i) => !i || e.pts < T[i - 1].pts)); assert.ok(M.sanitizePro(relu({ chrono: c })).chrono);
+  const d = chrono(3, { matchs: 1, robots: 13 }); assert.equal(d.bots.length, 13); d.pars = Array(9).fill(70); tournoi(d, (i) => 60 + i * 0.1); assert.equal(K.rangsT(d).length, 16); assert.equal(K.tableauT(d)[0].nom, 'Huitième de finale'); assert.equal(K.tableauT(d)[0].L.length, 8);
 });

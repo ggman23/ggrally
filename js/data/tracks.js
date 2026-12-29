@@ -1,4 +1,4 @@
-// Les circuits de la Côte de Fer. `pts` : points de passage [x, y, demi-largeur?] ;
+// Les circuits de la Côte de Fer. `pts` : points de passage [x, y] ;
 // la route est une courbe fermée lissée. `cuts` : raccourcis en terre.
 import { TERRAINS } from './sports.js';
 export const TRACKS = [

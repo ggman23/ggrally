@@ -6,10 +6,11 @@ import { EPREUVES, epreuveById, FORMATS_D, CORSER, MOTS } from './data/defis.js'
 import { points, valeur, mieux, possible } from './epreuves.js';
 import { racerById } from './data/race.js';
 import { placeById } from './data/places.js';
+import { TEINTES16, NJ } from './data/joueurs.js';
 
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null), txt = (s, d = 'Joueur', n = 14) => String(s ?? '').trim().slice(0, n) || d, col = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#888888'), num = (v) => (Number.isFinite(v) ? v : null);
 const gauss = (R) => (R() + R() + R() + R() - 2) / 1.15;
-const joueurs = (L, min = 1) => (Array.isArray(L) && L.length >= min && L.length <= 8 ? L.map((j, i) => ({ nom: txt(j?.nom, `Joueur ${i + 1}`), col: col(j?.col) })) : null);
+const joueurs = (L, min = 1) => (Array.isArray(L) && L.length >= min && L.length <= NJ ? L.map((j, i) => ({ nom: txt(j?.nom, `Joueur ${i + 1}`), col: col(j?.col) })) : null);
 // le premier à passer change à chaque tour de table
 export const ordre = (n, k) => Array.from({ length: n }, (_, i) => (i + k) % n);
 
@@ -55,7 +56,7 @@ export const podiumC = (c) => c.J.map((j, i) => ({ ...j, i })).sort((a, b) => a.
 export function cleanCap(o) { o = obj(o); if (!o || !MOTS[o.mot] || o.fini) return null; const J = joueurs(o.J, 2); if (!J) return null; const c = { v: 1, mot: o.mot, seed: num(o.seed) || 1, n: Math.max(0, o.n | 0), J: J.map((j, i) => ({ ...j, l: clamp(o.J[i].l | 0, 0, o.mot.length), ...(o.J[i].o ? { o: o.J[i].o | 0 } : {}) })), auto: !!o.auto, m: clamp(o.m | 0, 0, J.length - 1), H: (Array.isArray(o.H) ? o.H : []).filter((h) => obj(h) && epreuveById(h.id)).slice(-40).map((h) => ({ id: h.id, m: h.m | 0, v: num(h.v) })) }; if (debout(c).length < 2) return null; if (c.J[c.m].l >= c.mot.length) c.m = debout(c)[0]; proposer(c); const d = obj(o.defi); if (d && choisir(c, d.id, d.corse)) { c.barre = num(o.barre); if (c.barre !== null) c.F = (Array.isArray(o.F) ? o.F : []).filter((f) => obj(f) && J[f.i]).map((f) => ({ i: f.i, v: num(f.v), ok: !!f.ok })); if (c.barre !== null && quiC(c) === null) proposer(c); } return c; }
 
 // --- contre nous-mêmes : chaque tour bouclé reste en piste, et gêne tous ceux qui suivent -----------------------
-export const TOUCHE = 2, CADEAU = 1, MAX_N = 14; // secondes perdues par contact, et rendues à celui dont le double a gagné
+export const TOUCHE = 2, CADEAU = 1, MAX_N = 15; // secondes perdues par contact, et rendues à celui dont le double a gagné
 export function newNous({ J, place, car, sens = 'deux', manches = 2, boost = true, seed = 1 }) { return { v: 1, place, car, sens, manches, boost, seed, k: 0, i: 0, J: J.map((j) => ({ ...j })), T: [], R: J.map(() => ({ t: [], c: 0, g: 0 })) }; }
 export const quiN = (n) => ordre(n.J.length, n.k)[n.i];
 export const finiN = (n) => n.k >= n.manches;
@@ -71,11 +72,11 @@ export function cleanNous(o) { o = obj(o); if (!o || !placeById(o.place) || !rac
 // --- la ligue ------------------------------------------------------------------------------------------
 // Des profils, et toutes les parties jouées ensemble. Un point par joueur battu, un de plus pour le vainqueur.
 export const JEUX_L = { deca: 'Décathlon', cap: 'Cap ou pas cap', nous: 'Contre nous-mêmes', chrono: 'Chrono', multi: 'Même écran', wifi: 'Même Wi-Fi', quilles: 'Bowling', golf: 'Mini-golf', petanque: 'Pétanque', curling: 'Curling', billard: 'Billard', flipper: 'Flipper', tir: 'Stand de tir', tirs: 'Tirs au but', froussard: 'Froussard', derive: 'Dérapage', cote: 'Course de côte', accel: 'Accélération', adresse: 'Adresse' };
-export const TEINTES_L = ['#ff5a3c', '#4aa8ff', '#6ecb4f', '#ffc21a', '#c77dff', '#2fd6c3', '#ff8fc7', '#f1e8d6'], MAX_J = 16, MAX_M = 600;
+export const TEINTES_L = TEINTES16, MAX_J = 24, MAX_M = 600;
 const cle = (s) => txt(s, '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), ANONYME = /^(joueur \d+|moi|pilote)$/;
 export const newLigue = () => ({ v: 1, J: [], M: [], s: 1, d0: 0, P: [], id: 0 });
 export const profil = (l, nom) => l.J.find((j) => cle(j.nom) === cle(nom));
-export function inscrire(l, nom, c) { const n = txt(nom, ''); if (!n || ANONYME.test(cle(n)) || profil(l, n) || l.J.length >= MAX_J) return null; const j = { id: ++l.id, nom: n, col: c && !l.J.some((q) => q.col === c) ? col(c) : TEINTES_L.find((t) => !l.J.some((q) => q.col === t)) || TEINTES_L[l.id % 8] }; l.J.push(j); return j; }
+export function inscrire(l, nom, c) { const n = txt(nom, ''); if (!n || ANONYME.test(cle(n)) || profil(l, n) || l.J.length >= MAX_J) return null; const j = { id: ++l.id, nom: n, col: c && !l.J.some((q) => q.col === c) ? col(c) : TEINTES_L.find((t) => !l.J.some((q) => q.col === t)) || TEINTES_L[l.id % NJ] }; l.J.push(j); return j; }
 export function renommer(l, id, nom) { const j = l.J.find((q) => q.id === id), n = txt(nom, ''), a = n && profil(l, n); if (!j || !n || ANONYME.test(cle(n)) || (a && a !== j)) return false; j.nom = n; return true; }
 export function retirer(l, id) { l.J = l.J.filter((j) => j.id !== id); for (const m of l.M) m.L = m.L.filter((e) => e[0] !== id); l.M = l.M.filter((m) => m.L.length > 1); }
 // L : [{ nom, pos }] ; ceux qui ont tapé leur vrai nom entrent tout seuls dans la ligue

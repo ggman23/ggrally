@@ -36,7 +36,7 @@ final class Salon {
   interface Page { InputStream ouvrir() throws IOException; }
   interface Bout { void recevoir(int de, String texte); }
 
-  static final int PORT = 8765, ANNONCE = 47650, PLACES = 12;
+  static final int PORT = 8765, ANNONCE = 47650, PLACES = 18;
   private static final String APPLI = "https://appassets.androidplatform.net";
   private final Page page; private final String code, qui;
   private final ServerSocket porte; private final Map<Integer, Bout> bouts = new ConcurrentHashMap<>(); private final AtomicInteger nums = new AtomicInteger(), rates = new AtomicInteger(), files = new AtomicInteger();
@@ -103,10 +103,10 @@ final class Salon {
     s.setSoTimeout(30000); Voisin v = new Voisin(s, o); int id = brancher(v); try { for (String m; ouvert && (m = Trame.lire(e, v::pong)) != null; ) passer(id, m); } finally { debrancher(id); v.couper(); }
   }
 
-  /** Un appareil relié : ses messages partent par une file, personne n'attend le plus lent. */
+  /** Un appareil relié : ses messages partent par une file, personne n'attend le plus lent. Ce qui attend part d'un seul envoi : à seize, le Wi-Fi compte les paquets. */
   private static final class Voisin implements Bout {
-    private final Socket s; private final LinkedBlockingQueue<byte[]> file = new LinkedBlockingQueue<>(400); private static final byte[] FIN = new byte[0]; private volatile boolean la = true; private final OutputStream o;
-    Voisin(Socket s, OutputStream o) { this.s = s; this.o = o; fil("envoi", () -> { try { for (byte[] d; (d = file.take()) != FIN; ) synchronized (o) { Trame.ecrire(o, 1, d, false); } } catch (IOException | InterruptedException e) { couper(); } }); }
+    private final Socket s; private final LinkedBlockingQueue<byte[]> file = new LinkedBlockingQueue<>(1200); private static final byte[] FIN = new byte[0]; private volatile boolean la = true; private final OutputStream o;
+    Voisin(Socket s, OutputStream o) { this.s = s; this.o = o; fil("envoi", () -> { try { for (byte[] d; (d = file.take()) != FIN; ) { ByteArrayOutputStream b = new ByteArrayOutputStream(2048); while (d != null && d != FIN) { Trame.ecrire(b, 1, d, false); d = b.size() < 16384 ? file.poll() : null; } synchronized (o) { b.writeTo(o); o.flush(); } if (d == FIN) break; } } catch (IOException | InterruptedException e) { couper(); } }); }
     @Override public void recevoir(int de, String texte) { if (la && !file.offer((de + "|" + texte).getBytes(StandardCharsets.UTF_8))) couper(); }
     void pong(byte[] d) throws IOException { synchronized (o) { Trame.ecrire(o, 10, d, false); } }
     void couper() { if (!la) return; la = false; file.clear(); file.offer(FIN); try { s.close(); } catch (IOException e) { /* déjà fermé */ } }

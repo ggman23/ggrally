@@ -59,6 +59,7 @@ export function axe(src, def) {
     k[i] = wrapAngle(Math.atan2(ty[b], tx[b]) - Math.atan2(ty[a], tx[a])) / (4 * ds);
   }
   const baseHw = def.hw || 7.2;
+  if (def.varie) { let q = 0; for (let i = 0; i < n; i++) { while (cum[q + 1] < i * ds) q++; const u = Math.floor(q / 40), f = (q % 40) / 40; hw[i] = lerp(src[u][2], src[(u + 1) % src.length][2], f); } return { n, ds, len, px, py, tx, ty, k, hw, baseHw }; } // largeur donnée point par point
   for (let i = 0; i < n; i++) hw[i] = baseHw + (vnoise(i * 0.035, 3.3, def.seed, 0) - 0.5) * 1.4;
   hw[0] = hw[0]; // la boucle est refermée ci-dessous
   for (let i = 0; i < 24; i++) hw[n - 1 - i] = lerp(hw[0], hw[n - 1 - i], i / 24);

@@ -12,8 +12,8 @@ const BLEUS = [['#2f7de0', 'Bleu'], ['#8fd0ff', 'Bleu clair'], ['#1fb3a6', 'Turq
 export const teinte = (m, i) => { if (m.jeu !== 'foot') return i === 3 && TON.P4 ? [TON.P4, '#17181a', 'Blanc'] : TEINTES[i]; const [c, n] = m.camp === 'ensemble' ? BLEUS[i] : (i % 2 ? ROUGES : BLEUS)[i >> 1]; return [c, '#f3efe6', n]; };
 // chaque jeu dit ce qu'il permet : nombre de joueurs, façon de regarder, lieux
 export const JEUX_M = {
-  manches: { nom: 'Manches', desc: 'Une seule caméra pour tout le monde. Celui qui sort de l\'écran perd la manche.', vues: ['meme'], n: [1, 4], cats: ['ferraille', 'mini', 'perso'], place: 'port', bots: 3 },
-  course: { nom: 'Course', desc: 'Chacun sa vue, chacun sa trajectoire, une seule ligne d\'arrivée.', vues: ['split'], n: [2, 4], cats: ['ferraille', 'mini', 'f1', 'legende', 'rallye', 'raid', 'perso'], place: 'port', bots: 8 },
+  manches: { nom: 'Manches', desc: 'Une seule caméra pour tout le monde. Celui qui sort de l\'écran perd la manche.', vues: ['meme'], n: [1, 4], cats: ['ferraille', 'dur', 'mini', 'perso'], place: 'port', bots: 3 },
+  course: { nom: 'Course', desc: 'Chacun sa vue, chacun sa trajectoire, une seule ligne d\'arrivée.', vues: ['split'], n: [2, 4], cats: ['ferraille', 'dur', 'mini', 'f1', 'legende', 'rallye', 'raid', 'perso'], place: 'port', bots: 8 },
   foot: { nom: 'Football, hockey', desc: 'Les bleus contre les rouges, sur l\'herbe ou sur la glace.', vues: ['meme', 'split'], n: [2, 4], place: 'stade', bots: 0 },
   demo: { nom: 'Démolition', desc: 'Une arène, aucun sens de circulation. La dernière voiture qui roule gagne.', vues: ['meme', 'split'], n: [2, 4], cats: ['arene'], place: 'cuve', bots: 4 },
   accel: { nom: 'Accélération', desc: 'Deux couloirs, un feu. Le premier à deux passages gagnés.', vues: ['meme', 'split'], n: [2, 2], place: 'piste', bots: 0 },

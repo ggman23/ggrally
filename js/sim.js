@@ -15,6 +15,7 @@ import { Bord } from './bord.js';
 import { ailleurs, ETAGE } from './ouvrages.js';
 import { Merite, glisser } from './style.js';
 import { Finesse } from './finesse.js';
+import { rouler, piloter, tenue, REG } from './conduite.js';
 import { obstacles } from './fourches.js';
 
 const CIRC = [-1, 0, 1];               // trois cercles par voiture
@@ -56,7 +57,7 @@ export class Race {
     // combat : la formule d'origine ; course et chrono : sans armes ; derby : dernier debout
     this.mode = opts.mode || 'combat'; this.pure = this.mode === 'course' || this.mode === 'chrono'; this.derby = this.mode === 'derby'; this.unarmed = this.pure || !!opts.unarmed;
     // « jeu » : pas de tours, le but vient des règles (poursuite, ballon, quilles, adresse) ; `soft` : la tôle ne souffre pas
-    this.jeu = this.mode === 'jeu'; this.soft = !!opts.soft; this.special = opts.special ?? !this.unarmed; this.power = !!opts.power; this.aide = !!opts.aide; this.glace = opts.glace ? 0.5 : 1; this.life = opts.life || 1;
+    this.jeu = this.mode === 'jeu'; this.soft = !!opts.soft; this.special = opts.special ?? !this.unarmed; this.power = !!opts.power; this.aide = !!opts.aide; this.simu = !!opts.simu; this.glace = opts.glace ? 0.5 : 1; this.life = opts.life || 1;
     this.wet = opts.wet || 0; this.bandLen = track.big ? 320 : 140;
     if (track.big && !track.libre && !this.pure && opts.bonus !== false) this.pickups = this.bigPickups();
     if (this.pure || this.soft || (this.derby || opts.rules) && !opts.bonus) this.pickups = [];
@@ -123,7 +124,7 @@ export class Race {
       if (c.trou > 0) { (this.rules?.sortir ? this.rules : this.rules?.game?.sortir ? this.rules.game : c.chu ? this.bord : this.vie).sortir(c, dt); continue; }
       if (c.dead) { c.ctl.steer = 0; c.ctl.gas = 0; c.ctl.brake = 0; c.ctl.fire = c.ctl.turbo = c.ctl.mine = false; }
       else if (this.halt) { c.ctl.gas = c.ctl.steer = 0; c.ctl.brake = c.vf > 0.5 ? 1 : 0; c.ctl.fire = c.ctl.turbo = c.ctl.mine = false; }
-      else if (!c.isPlayer || c.finished || c.auto) (c.brain || (this.derby ? hunt : drive))(this, c, dt);
+      else if (!c.isPlayer || c.finished || c.auto) (c.brain || (this.derby ? hunt : this.simu && !c.st.caisse ? piloter : drive))(this, c, dt);
       this.stepCar(c, dt);
     }
     if (this.triche && this.player) { const P = this.player, t = this.triche; if (t.nitro && !this.sansBoost) P.nitro = 100; if (t.munitions) { P.ammo = 100; if (this.special) P.mines = Math.max(P.mines, 3); } if (t.invincible && !P.dead) P.hp = Math.max(P.hp, 1); }
@@ -166,7 +167,7 @@ export class Race {
     }
     if (c.tank !== undefined) { acc *= 1 - 0.1 * c.tank; if (c.tank <= 0) { vmax *= 0.34; acc *= 0.4; } }
 
-    c.boosting = false;
+    c.boosting = false; const simu = this.simu && !cs; if (simu && (surf === 1 || S.off)) grip *= REG.bord; // hors de la route, la simulation ne pardonne pas
     if (!c.air && !c.dead) {
       if (ctl.turbo && c.nitro > 0 && !c.finished) {
         c.boosting = true; c.nitro = Math.max(0, c.nitro - dt * (c.fuel ? 14 : 27) * (c.st.nit || 1));
@@ -176,16 +177,18 @@ export class Race {
       } else if (!this.sansBoost && (!this.merite || c.npc)) c.nitro = Math.min(100, c.nitro + dt * (this.pure ? (ctl.brake > 0 && vf > 12 ? 13 : 3.4) : 1.6));
       const gas = c.boosting ? 1 : ctl.gas;
       if (cs) { if (gas > 0 && vf > -2 && vf < 7) vf += acc * cs[3] * gas * dt * (1 - vf / 7.5); vf -= Math.sign(vf) * Math.min(Math.abs(vf), (cs[0] * (1 + (1 - S.v) * (S.off ? 14 : 5)) + cs[plat ? 2 : 1] * vf * vf * (1 - 0.42 * c.draft)) * dt); }
+      else if (simu) { const e = rouler(c, { vf, vl, grip: (grip * tenue(st)) / st.grip, acc, vmax, brk: (st.brk || 46) * S.g * gm * (st.df ? 1 + 0.5 * st.df * (vf / st.vmax) ** 2 : 1) * (kx ? kx[3] : 1) * (fk ? fk[3] : 1), gas, ctl }, dt); vf = e[0]; vl = e[1]; if (surf === 1 || S.off) vf -= vf * REG.herbe * dt; }
       else if (gas > 0 && vf < vmax) vf += acc * gas * dt * clamp01(1.12 - (Math.max(0, vf) / vmax) ** 2.2);
-      if (vf > vmax) vf -= (vf - vmax) * 2.4 * dt;
+      if (vf > vmax && !simu) vf -= (vf - vmax) * 2.4 * dt;
       if (ctl.brake > 0) {
-        if (vf > 0.6) vf = Math.max(0, vf - (st.brk || 46) * S.g * (mb ? mb[1] : 1) * gm * (st.df ? 1 + 0.5 * st.df * (vf / st.vmax) ** 2 : 1) * ctl.brake * (kx ? kx[3] : 1) * (fk ? fk[3] : 1) * dt);
+        if (vf > 0.6) { if (!simu) vf = Math.max(0, vf - (st.brk || 46) * S.g * (mb ? mb[1] : 1) * gm * (st.df ? 1 + 0.5 * st.df * (vf / st.vmax) ** 2 : 1) * ctl.brake * (kx ? kx[3] : 1) * (fk ? fk[3] : 1) * dt); }
         else if (vf > -11) vf -= acc * 0.7 * ctl.brake * dt;
-      } else if (!gas && !cs) vf -= vf * 0.55 * dt;
+      } else if (!gas && !cs && !simu) vf -= vf * 0.55 * dt;
       if (!cs) vf -= vf * 0.04 * dt;
       if (T.pente) vf -= (T.grav || 8) * (cs ? 3 : 1) * T.pente[c.i] * (ca * T.tx[c.i] + sa * T.ty[c.i]) * dt; // la rampe d'un pont se sent
       else if (T.libre) { T.sol(c.x, c.y, PENTE); vf -= 8 * (ca * PENTE[0] + sa * PENTE[1]) * dt; } // les côtes aussi
       // adhérence latérale : la voiture glisse un peu, puis franchement au-delà
+      if (!simu) {
       const drift = ctl.brake > 0 && Math.abs(ctl.steer) > 0.3 && vf > 14 ? 0.72 : 1;
       const gl = this.derive && c.isPlayer && vf > 5 ? glisser(c, grip, vf, ctl, (c.gl ||= {}), dt) : null;
       if (gl) { // concours de dérapage : la trajectoire tourne vers le capot sans manger la vitesse
@@ -195,7 +198,10 @@ export class Race {
       const want = gl ? gl[1] * smooth(0.3, 6, Math.abs(vf)) * (vf < -0.3 ? -1 : 1) : (c.tire ? clamp(ctl.steer + c.tire, -1, 1) : ctl.steer) * yawMax * smooth(0.3, 6, Math.abs(vf)) * (vf < -0.3 ? -1 : 1);
       c.w += (want - c.w) * Math.min(1, 11 * dt);
       // aide du joueur : volant presque droit, la voiture se réaligne sur la piste qui vient
-      if (c.isPlayer && this.assist && !this.derby && !this.derive && (!this.jeu || this.aide) && !c.auto && vf > 9 && !c.finished) {
+      }
+      // simulation : nez contre un mur, au pas et gaz ouverts, la voiture pivote vers la piste ; la faute coûte déjà assez
+      if (simu && c.colle > 0) { c.colle -= dt; if (ctl.gas > 0 && !ctl.brake && Math.hypot(vf, vl) < 5) { const d = wrapAngle(Math.atan2(T.ty[c.i], T.tx[c.i]) - c.a); c.a += Math.sign(d) * Math.min(Math.abs(d), REG.degage * dt); } }
+      if (c.isPlayer && this.assist && !simu && !this.derby && !this.derive && (!this.jeu || this.aide) && !c.auto && vf > 9 && !c.finished) {
         const j = (c.i + Math.round((vf * 0.3) / T.ds)) % T.n, d = wrapAngle(Math.atan2(T.ty[j], T.tx[j]) - c.a), free = 1 - Math.min(1, Math.abs(ctl.steer) / 0.45);
         if (Math.abs(d) < 0.8) c.a += d * free * this.assist * dt;
         // braquer trop loin de l'axe de la piste devient progressivement plus dur
@@ -207,7 +213,7 @@ export class Race {
     c.spin *= Math.exp(-3.4 * dt);
     c.a = wrapAngle(c.a + (c.w + c.spin) * dt);
     c.vf = vf; c.vl = vl; c.topSpeed = Math.max(c.topSpeed, vf);
-    c.slip = c.air ? 0 : clamp01((Math.abs(vl) - 2.6) / 7);
+    c.slip = c.air ? 0 : clamp01((Math.abs(vl) - 2.6) / 7); if (simu && c.sm && !c.air && vf > 5) c.slip = clamp01(Math.max(c.slip, (Math.abs(c.sm.av) - 1.2) * 0.6, (Math.abs(c.sm.ar) - 1) * 0.8, c.sm.pat * 0.6)); // les pneus crient avant de lâcher : c'est ce qui renseigne
     // la vitesse est conservée dans l'ancien repère, puis l'adhérence la réaligne
     c.vx = vf * ca - vl * sa; c.vy = vf * sa + vl * ca;
     c.x += c.vx * dt; c.y += c.vy * dt;
@@ -273,12 +279,12 @@ export class Race {
       const pen = T.big ? T.hit(c.i, x, y, c.r, n) : (T.murAt ? T.murAt(c.i, x, y) : T.wallAt(x, y)) + c.r;
       if (pen <= 0) continue;
       if (!T.big) if (T.murAt) T.murNormal(c.i, x, y, n); else T.wallNormal(x, y, n);
-      c.x -= n.x * pen; c.y -= n.y * pen;
+      c.x -= n.x * pen; c.y -= n.y * pen; if (this.simu) c.colle = 0.5;
       const vn = c.vx * n.x + c.vy * n.y;
       if (vn > 0) {
         const e = c.dead ? 0.1 : 0.32;
         c.vx -= n.x * vn * (1 + e); c.vy -= n.y * vn * (1 + e);
-        const tx = -n.y, ty = n.x, vt = c.vx * tx + c.vy * ty, f = Math.min(Math.abs(vt), vn * 0.22) * Math.sign(vt);
+        const tx = -n.y, ty = n.x, vt = c.vx * tx + c.vy * ty, f = Math.min(Math.abs(vt), vn * (this.simu ? 0.22 + (REG.mur - 0.22) * clamp01((Math.abs(vt) - 4) / 10) : 0.22)) * Math.sign(vt); // en simulation, le mur ne sert plus de guide ; au pas, il laisse repartir
         c.vx -= tx * f; c.vy -= ty * f;
         c.spin -= clamp(((ox * n.y - oy * n.x) * vn) * 0.055, -2.6, 2.6);
         if (vn > hit) { hit = vn; hx = x + n.x * c.r; hy = y + n.y * c.r; }

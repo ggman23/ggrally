@@ -2,14 +2,15 @@
 import { rng, clamp } from './util.js';
 import { FERRAILLE, ALL, racerById, fightStats } from './data/race.js';
 import { DRIVERS } from './data/drivers.js';
+import { TEINTES16 } from './data/joueurs.js';
 import { SPORTS, QUAI, BOULES, STAND, medGolf } from './data/sports.js';
 
 const UP = { engine: 2, tires: 2, armor: 2, gun: 0 }, arr = (v) => Math.round(v / 50) * 50;
-export const TEINTES = ['#ffc21a', '#dd3d28', '#2f7de0', '#2fa86a'];
+export const TEINTES = ['#ffc21a', '#dd3d28', '#2f7de0', '#2fa86a', ...TEINTES16.slice(4)];
 export const estSport = (id) => !!SPORTS[id] && id !== 'hockey';
 // réglages complets et sûrs, quoi qu'on ait enregistré
 export function cleanSport(j) {
-  const S = SPORTS[j?.jeu]; if (!S) return null; const o = { jeu: j.jeu, car: racerById(j.car) ? j.car : 'mistral', lvl: clamp(Math.round(j.lvl ?? 1), 0, 2), names: (Array.isArray(j.names) && j.names.length ? j.names : ['Moi']).slice(0, 4).map((n, i) => String(n || `Joueur ${i + 1}`).slice(0, 14)) };
+  const S = SPORTS[j?.jeu]; if (!S) return null; const o = { jeu: j.jeu, car: racerById(j.car) ? j.car : 'mistral', lvl: clamp(Math.round(j.lvl ?? 1), 0, 2), names: (Array.isArray(j.names) && j.names.length ? j.names : ['Moi']).slice(0, S.joueurs?.at(-1) || 2).map((n, i) => String(n || `Joueur ${i + 1}`).slice(0, 14)) };
   for (const [k, [, L]] of Object.entries(S.opts || {})) o[k] = L.some(([v]) => v === j[k]) ? j[k] : S.def[k]; return o;
 }
 // le robot joue avec une voiture du même genre que la tienne
@@ -18,7 +19,7 @@ export function buildSport(j0, me, seed = 1) {
   const j = cleanSport(j0), S = SPORTS[j.jeu], R = rng(seed), car = racerById(j.car), base = { isPlayer: true, did: 'me', ...me, car, up: { ...UP }, stats: fightStats(car, UP), skill: 0.92, aggr: 0.5, mines: 0, slot: 0 }, solo = j.names.length < 2, at = (x, y = 0, a = 0) => ({ at: { x, y, a } });
   let E; const p = { sport: j.jeu, names: j.names, lvl: j.lvl };
   if (j.jeu === 'tirs') { E = [{ ...base, ...at(8) }, rival(car, R, at(53, 0, -Math.PI / 2))]; p.tirs = j.tirs; }
-  else if (BOULES[j.jeu]) { const N = solo ? 2 : j.names.length, k = [0, 0, 3, 3, 2][N] - (N === 3 ? 1 : 0), adv = rival(car, R); E = []; for (let c = 0; c < N; c++) for (let i = 0; i < k; i++) { const bot = solo && c; E.push(bot ? { ...adv, color: TEINTES[c], camp: c, ...at(BOULES[j.jeu].depart), slot: E.length } : { ...base, name: j.names[c] || base.name, camp: c, color: TEINTES[c], color2: '#f3efe6', robe: undefined, num: c ? c + 1 : base.num, ...at(BOULES[j.jeu].depart), slot: E.length }); } p.manches = j.manches; }
+  else if (BOULES[j.jeu]) { const N = solo ? 2 : j.names.length, k = [0, 0, 3, 2, 2, 2, 2][N] || 1, adv = rival(car, R); E = []; for (let c = 0; c < N; c++) for (let i = 0; i < k; i++) { const bot = solo && c; E.push(bot ? { ...adv, color: TEINTES[c], camp: c, ...at(BOULES[j.jeu].depart), slot: E.length } : { ...base, name: j.names[c] || base.name, camp: c, color: TEINTES[c], color2: '#f3efe6', robe: undefined, num: c ? c + 1 : base.num, ...at(BOULES[j.jeu].depart), slot: E.length }); } p.manches = j.manches; }
   else if (j.jeu === 'froussard') { E = [{ ...base, ...at(QUAI.departs[0], QUAI.files[1]) }]; if (solo) for (const y of [0, 2, 3]) { const d = rival(car, R, at(QUAI.departs[0], QUAI.files[y])); E.push({ ...d, color: DRIVERS.find((q) => q.id === d.did)?.color || '#dd3d28', slot: E.length }); } p.manches = j.manches; }
   else { E = [{ ...base, ...at(j.jeu === 'tir' ? STAND.depart : -20) }]; if (j.jeu === 'billard') { p.contre = j.contre; if (j.contre === 'robot' && solo) p.adv = { name: R.pick(DRIVERS).name }; } for (const k of ['trous', 'billes']) if (j[k]) p[k] = j[k]; }
   const noms = new Set(); for (const e of E) if (!e.isPlayer && e.camp === undefined) { while (noms.has(e.name)) { const d = R.pick(DRIVERS); e.name = d.name; e.did = d.id; e.color = d.color; } noms.add(e.name); }

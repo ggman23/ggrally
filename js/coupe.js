@@ -4,8 +4,11 @@
 //   `haut` : le plus grand gagne (des points) ; sinon le plus petit (un temps, des coups). `prec` : ce que l'écran affiche. `pen` : ce qu'ajoute un passage raté au cumul.
 import { rng } from './util.js';
 import { PTS_GP } from './data/race.js';
+import { PTS_16 } from './data/joueurs.js';
 
 export const everyone = (c) => [...c.players, ...c.bots.map((b) => ({ name: b.name, bot: true, id: b.id }))];
+// au-delà de dix inscrits, un barème plus long : personne ne repart les mains vides
+export const bareme = (c) => (c.players.length + c.bots.length > 10 ? PTS_16 : PTS_GP);
 export const lieuC = (c, k = c.round) => c.places[k % c.places.length];
 // ce qu'on sait de cette manche, ou d'une autre jouée au même endroit
 export const connu = (c, T, k) => T?.[k] || T?.find((v, i) => v && lieuC(c, i) === lieuC(c, k));
@@ -30,7 +33,7 @@ export const qui = (c) => passants(c)[c.turn] ?? 0;
 // --- classements ----------------------------------------------------------------------------------
 export function putRun(c, run, i = qui(c)) { const r = (c.results[c.round] ||= []), old = r[i], n = { time: run.time ?? null, best: run.best ?? null }; if (!old || (n.time !== null && (old.time === null || duel(c, n.time, old.time) < 0))) r[i] = { time: n.time, best: Math.min(n.best ?? 1e9, old?.best ?? 1e9) }; else if (n.best && (!old.best || n.best < old.best)) old.best = n.best; if (r[i].best >= 1e9) r[i].best = null; c.t = Date.now(); }
 // une manche : [{ i, name, time, best, pos, pts }] ; à égalité, même place et mêmes points
-export function roundTable(c, k = c.round) { const r = c.results[k] || [], L = everyone(c).map((p, i) => ({ i, ...p, time: r[i]?.time ?? null, best: r[i]?.best ?? null })).sort((a, b) => duel(c, a.time, b.time) || a.i - b.i); return L.map((e, j) => { const p = e.time === null ? j : L.findIndex((q) => duel(c, q.time, e.time) === 0); return { ...e, pos: p + 1, pts: e.time === null ? 0 : PTS_GP[p] || 0 }; }); }
+export function roundTable(c, k = c.round) { const r = c.results[k] || [], L = everyone(c).map((p, i) => ({ i, ...p, time: r[i]?.time ?? null, best: r[i]?.best ?? null })).sort((a, b) => duel(c, a.time, b.time) || a.i - b.i); return L.map((e, j) => { const p = e.time === null ? j : L.findIndex((q) => duel(c, q.time, e.time) === 0); return { ...e, pos: p + 1, pts: e.time === null ? 0 : bareme(c)[p] || 0 }; }); }
 // le total de chacun. Un circuit raté compte le pire temps de la manche, plus une pénalité ; personne à l'arrivée : la manche ne compte pour personne
 export function cumuls(c, upto = c.results.length) {
   const P = everyone(c).map(() => ({ t: 0, nul: 0 })); for (let k = 0; k < upto; k++) { const V = P.map((_, i) => c.results[k]?.[i]?.time ?? null), F = V.filter((v) => v !== null); if (!F.length) continue; const pire = c.haut ? 0 : aff(c, Math.max(...F)) + PEN(c); V.forEach((v, i) => { P[i].t += v === null ? pire : aff(c, v); if (v === null) P[i].nul++; }); } return P;
@@ -48,9 +51,9 @@ export function cumulTable(c, upto = c.results.length) { return ranger(c, chrono
 export const manchesT = (c, t = c.tn.t) => c.tn.N[t];
 export const debutT = (c, t = c.tn.t) => c.tn.N.slice(0, t).reduce((s, n) => s + n, 0);
 export const toursC = (c) => c.tn.N.map((n, t) => c.places.slice(debutT(c, t), debutT(c, t) + n));
-export const nomTour = (n) => (n > 4 ? 'Quart de finale' : n > 2 ? 'Demi-finale' : 'Finale');
+export const nomTour = (n) => (n > 8 ? 'Huitième de finale' : n > 4 ? 'Quart de finale' : n > 2 ? 'Demi-finale' : 'Finale');
 // combien de monde à chaque tour, du premier à la finale
-export function effectifs(n) { const L = [n]; while (n > 2) { n = Math.ceil(n / 2); if (n > 1 && n % 2) n++; L.push(n); } return L; }
+export function effectifs(n) { const L = [n]; let p = 2; while (p * 2 < n) p *= 2; if (n > 2) for (; p > 1; p /= 2) L.push(p); return L; }
 export const effectif = (T) => T.M.length * 2 + (T.ex === null ? 0 : 1);
 export const matchC = (c, t = c.tn.t, j = c.tn.j) => c.tn.T[t].M[j];
 const alea = (c, x = 0) => rng((c.seed * 31 + x * 104729 + 7) >>> 0), vif = (c, M) => M.a < c.players.length || M.b < c.players.length;
@@ -75,20 +78,23 @@ export function suite(c, mesure) {
   const t = c.tn, M = matchC(c); robots(c, mesure, c.round, [M.a, M.b]); const e = etatM(c); if (!e.fini) { c.round++; c.turn = 0; return { quoi: 'passe' }; } c.turn = 0; if (e.w === null) { rejouer(c, t.t, t.j); c.round = debutT(c); return { quoi: 'egal', e }; } M.w = e.w; return { quoi: 'match', e };
 }
 function rejouer(c, t, j) { const M = matchC(c, t, j); for (let q = 0; q < manchesT(c, t); q++) { const r = c.results[debutT(c, t) + q]; if (r) { r[M.a] = null; r[M.b] = null; } } M.r++; }
-// le meilleur perdant du tour : le meilleur cumul (en duel : le plus petit écart)
-export function repeche(c, t = c.tn.t) {
-  const T = c.tn.T[t], N = manchesT(c, t), k0 = debutT(c, t), S = T.M.map((M) => { const l = M.w === M.a ? M.b : M.a; let s = 0; for (let q = 0; q < N; q++) { const k = k0 + q, v = c.results[k]?.[l]?.time ?? null, x = c.results[k]?.[M.w]?.time ?? null; s += c.duel ? (v ?? 0) - (x ?? 0) : v !== null ? aff(c, v) : c.haut ? 0 : (x === null ? 0 : aff(c, x)) + PEN(c) * 10; } return { l, w: M.w, s }; }); return S.sort((a, b) => (c.haut || c.duel ? b.s - a.s : a.s - b.s))[0];
+// les perdants du tour, du meilleur au moins bon : le meilleur cumul (en duel : le plus petit écart)
+export function perdants(c, t = c.tn.t) {
+  const T = c.tn.T[t], N = manchesT(c, t), k0 = debutT(c, t), S = T.M.map((M) => { const l = M.w === M.a ? M.b : M.a; let s = 0; for (let q = 0; q < N; q++) { const k = k0 + q, v = c.results[k]?.[l]?.time ?? null, x = c.results[k]?.[M.w]?.time ?? null; s += c.duel ? (v ?? 0) - (x ?? 0) : v !== null ? aff(c, v) : c.haut ? 0 : (x === null ? 0 : aff(c, x)) + PEN(c) * 10; } return { l, w: M.w, s }; }); return S.sort((a, b) => (c.haut || c.duel ? b.s - a.s : a.s - b.s));
 }
+// personne, un repêché, ou plusieurs
+export const repsT = (T) => (T.rep === null || T.rep === undefined ? [] : [].concat(T.rep));
 // après un match : le suivant, le tour d'après, ou la fin. Les matchs entre pilotes artificiels se jouent en coulisse
 export function prochain(c, mesure) {
   const t = c.tn, n = c.players.length; let neuf = false; for (;;) {
     const T = t.T[t.t], j = T.M.findIndex((M) => M.w === null && vif(c, M)); if (j >= 0) { t.j = j; c.round = debutT(c); c.turn = 0; return neuf ? 'tour' : 'passe'; }
     T.M.forEach((M, j) => { for (let g = 0; M.w === null; g++) { for (let q = 0; q < manchesT(c); q++) robots(c, mesure, debutT(c) + q, [M.a, M.b]); M.w = g > 20 ? M.a : etatM(c, t.t, j).w; if (M.w === null) rejouer(c, t.t, j); } });
     const V = T.M.map((M) => M.w); if (V.length === 1 && T.ex === null) { t.v = V[0]; return 'fin'; }
-    const R = alea(c, t.t + 1), P = [], q = V.slice(); let rep = null; if (T.ex !== null) q.push(T.ex);
-    // le repêché ne retombe pas tout de suite sur celui qui l'a battu : il prend l'exempté, sinon un autre vainqueur
-    if (q.length % 2) { const z = repeche(c); rep = z.l; const adv = T.ex ?? V[(V.indexOf(z.w) + 1) % V.length]; q.splice(q.indexOf(adv), 1); P.push([adv, rep]); } for (let i = q.length - 2; i >= 0; i -= 2) P.unshift([q[i], q[i + 1]]);
-    t.T.push({ M: P.map(([a, b]) => apparier(c, a, b, R)), ex: null, rep }); t.t++; t.j = 0; neuf = true;
+    const R = alea(c, t.t + 1), P = [], q = V.slice(), reps = []; if (T.ex !== null) q.push(T.ex);
+    // après le premier tour il reste huit, quatre ou deux places : les meilleurs perdants prennent celles qui manquent.
+    // un repêché ne retombe pas tout de suite sur celui qui l'a battu : il prend l'exempté, sinon un autre vainqueur
+    for (const z of perdants(c).slice(0, effectifs(everyone(c).length)[t.t + 1] - q.length)) { const adv = q.includes(T.ex) ? T.ex : [...V.slice(V.indexOf(z.w) + 1), ...V].find((v) => v !== z.w && q.includes(v)); q.splice(q.indexOf(adv), 1); reps.push(z.l); P.push([adv, z.l]); } for (let i = q.length - 2; i >= 0; i -= 2) P.unshift([q[i], q[i + 1]]);
+    t.T.push({ M: P.map(([a, b]) => apparier(c, a, b, R)), ex: null, rep: reps.length > 1 ? reps : reps[0] ?? null }); t.t++; t.j = 0; neuf = true;
   }
 }
 // le classement d'un tournoi : plus on a tenu longtemps, mieux on est classé
@@ -97,15 +103,15 @@ export function rangsT(c) { const t = c.tn, L = everyone(c).map((p, i) => { let 
 export function tableauT(c) {
   const t = c.tn, E = effectifs(everyone(c).length); return E.map((n, k) => {
     const T = t.T[k], S = t.T[k + 1], nom = nomTour(n); if (!T) return { nom, n, L: Array.from({ length: n / 2 }, () => ({ vide: true })) }; const mat = (M) => ({ M, j: T.M.indexOf(M), e: etatM(c, k, T.M.indexOf(M)) }), seul = T.ex === null ? [] : [{ ex: T.ex }], place = E[k + 1] ? E[k + 1] : 1, W = T.M.map(mat);
-    if (!S) { const L = [...W, ...seul]; if (E[k + 1] && L.length < place) L.push({ rep: null }); return { nom, n, L }; }
-    return { nom, n, L: S.M.flatMap((M) => [M.a, M.b]).map((i) => (i === S.rep ? { rep: i } : i === T.ex ? { ex: i } : W.find((q) => q.M.w === i))) };
+    if (!S) { const L = [...W, ...seul]; while (E[k + 1] && L.length < place) L.push({ rep: null }); return { nom, n, L }; }
+    return { nom, n, L: S.M.flatMap((M) => [M.a, M.b]).map((i) => (repsT(S).includes(i) ? { rep: i } : i === T.ex ? { ex: i } : W.find((q) => q.M.w === i))) };
   });
 }
 // une partie relue d'un fichier : tout ce qui ne tient pas debout est refusé
 export function saine(c) {
-  const n = c && Array.isArray(c.players) && Array.isArray(c.bots || []) ? c.players.length + (c.bots || []).length : 0; if (!n || n > 8 && !!c.tn || !Array.isArray(c.places) || !c.places.length || !Array.isArray(c.results) || !(c.round >= 0)) return false; c.bots ||= []; c.turn = Math.max(0, c.turn | 0); if (!c.tn) return c.round < c.places.length && c.turn < c.players.length;
+  const n = c && Array.isArray(c.players) && Array.isArray(c.bots || []) ? c.players.length + (c.bots || []).length : 0; if (!n || n > 16 && !!c.tn || !Array.isArray(c.places) || !c.places.length || !Array.isArray(c.results) || !(c.round >= 0)) return false; c.bots ||= []; c.turn = Math.max(0, c.turn | 0); if (!c.tn) return c.round < c.places.length && c.turn < c.players.length;
   const t = c.tn, ix = (i) => Number.isInteger(i) && i >= 0 && i < n; const E = effectifs(n); if (n < 2) return false;
   // les tournois de la 5.8.0 : autant de circuits à chaque tour, pris à la suite dans la liste
   if (!t.N && [1, 2, 3].includes(t.m)) { c.places = Array.from({ length: t.m * E.length }, (_, k) => c.places[k % c.places.length]); t.N = E.map(() => t.m); delete t.m; }
-  if (!Array.isArray(t.N) || t.N.length !== E.length || !t.N.every((q) => Number.isInteger(q) && q > 0) || debutT(c, E.length) !== c.places.length || !Array.isArray(t.T) || t.T.length > E.length || t.t !== t.T.length - 1 || !t.T.every((T) => T && Array.isArray(T.M) && T.M.length && (T.ex === null || ix(T.ex)) && T.M.every((M) => M && ix(M.a) && ix(M.b) && (M.p === M.a || M.p === M.b) && M.r >= 0 && (M.w === null || ix(M.w))))) return false; return !!t.T[t.t].M[t.j] && c.round >= debutT(c) && c.round < debutT(c, t.t + 1) && c.turn < passants(c).length;
+  if (!Array.isArray(t.N) || t.N.length !== E.length || !t.N.every((q) => Number.isInteger(q) && q > 0) || debutT(c, E.length) !== c.places.length || !Array.isArray(t.T) || t.T.length > E.length || t.t !== t.T.length - 1 || !t.T.every((T) => T && Array.isArray(T.M) && T.M.length && (T.ex === null || ix(T.ex)) && repsT(T).every(ix) && T.M.every((M) => M && ix(M.a) && ix(M.b) && (M.p === M.a || M.p === M.b) && M.r >= 0 && (M.w === null || ix(M.w))))) return false; return !!t.T[t.t].M[t.j] && c.round >= debutT(c) && c.round < debutT(c, t.t + 1) && c.turn < passants(c).length;
 }

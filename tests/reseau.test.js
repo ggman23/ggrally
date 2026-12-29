@@ -10,7 +10,7 @@ import * as N from '../js/reseau.js';
 const T = buildTrack(placeById('port'));
 // n appareils, un réseau qui met `lat` ms (avec de la gigue) ; rend les convois et les courses
 function monde(n, { lat = 25, gigue = 15, bots = 2, tours = 1, perte = 0, der = null } = {}) {
-  const R = rng(7), J = Array.from({ length: n }, (_, i) => ({ id: i + 1, nom: 'ABCDEFGH'[i], col: N.TEINTES_R[i], car: ['mistral', 'gtv8', 'puce', 'rs', 'taureau', 'baronne', 'sept', 'berlinette'][i] })), D = N.cleanDepart(JSON.parse(JSON.stringify(N.depart({ n: 1, reg: { place: 'port', tours, bots, lvl: 1 }, J, seed: 42, der })))); let h = 0; const file = [];
+  const R = rng(7), J = Array.from({ length: n }, (_, i) => ({ id: i + 1, nom: 'ABCDEFGHIJKLMNOP'[i], col: N.TEINTES_R[i], car: ['mistral', 'gtv8', 'puce', 'rs', 'taureau', 'baronne', 'sept', 'berlinette'][i % 8] })), D = N.cleanDepart(JSON.parse(JSON.stringify(N.depart({ n: 1, reg: { place: 'port', tours, bots, lvl: 1 }, J, seed: 42, der })))); let h = 0; const file = [];
   const A = J.map((j) => { const { E, opts } = N.plateau(D, j.id), r = new Race(T, E, { ...opts, laps: tours }); r.player.auto = true; const c = new N.Convoi(r, D, j.id, () => h); c.partir(1000 + 3600); return { j, r, c }; });
   const envoyer = (de, o) => { const m = JSON.stringify(o); for (const a of A) if (a.j.id !== de && !(o.k === 'e' && R() < perte)) file.push([h + lat + R() * gigue, a, de, m]); };
   const pas = () => { h += 1000 / 60; for (let i = 0; i < file.length; i++) if (file[i][0] <= h) { const [, a, de, m] = file.splice(i--, 1)[0]; a.c.recevoir(JSON.parse(m), de); } if (h > 1000) for (const a of A) { a.c.caler(); a.r.step(1 / 120); a.r.step(1 / 120); a.r.events.length = 0; for (const o of a.c.sortir(1 / 60)) envoyer(a.j.id, o); } };
@@ -18,8 +18,8 @@ function monde(n, { lat = 25, gigue = 15, bots = 2, tours = 1, perte = 0, der = 
 }
 
 test('les réglages et le départ se vérifient à l\'arrivée', () => {
-  assert.equal(N.cleanReg({ place: 'cuve', tours: 99, bots: 40 }).place, 'port'); assert.equal(N.cleanReg({ bots: 40 }).bots, 7); assert.equal(N.cleanNom('<img src=x>\n'), 'img src=x');
-  const D = N.depart({ n: 3, reg: { bots: 5 }, J: Array.from({ length: 6 }, (_, i) => ({ id: i + 1, nom: '', car: 'xxx' })), seed: 9 }); assert.equal(D.J.length + D.reg.bots, 8, 'huit voitures au plus'); assert.deepEqual([...D.grille].sort(), [0, 1, 2, 3, 4, 5, 6, 7]); assert.equal(D.J[2].nom, 'Joueur 3'); assert.equal(D.J[0].car, 'mistral'); assert.ok(N.cleanDepart(D));
+  assert.equal(N.cleanReg({ place: 'cuve', tours: 99, bots: 40 }).place, 'port'); assert.equal(N.cleanReg({ bots: 40 }).bots, 15); assert.equal(N.cleanNom('<img src=x>\n'), 'img src=x');
+  const D = N.depart({ n: 3, reg: { bots: 12 }, J: Array.from({ length: 6 }, (_, i) => ({ id: i + 1, nom: '', car: 'xxx' })), seed: 9 }); assert.equal(D.J.length + D.reg.bots, 16, 'seize voitures au plus'); assert.deepEqual([...D.grille].sort((a, b) => a - b), Array.from({ length: 16 }, (_, i) => i)); assert.equal(D.J[2].nom, 'Joueur 3'); assert.equal(D.J[0].car, 'mistral'); assert.ok(N.cleanDepart(D));
   for (const f of [(o) => { o.grille[0] = 9; }, (o) => { o.J = []; }, (o) => { o.J = null; }, (o) => { o.grille = 'x'; }, (o) => { o.J = Array(20).fill({}); }]) { const o = JSON.parse(JSON.stringify(D)); f(o); assert.equal(N.cleanDepart(o), null); } assert.equal(N.cleanDepart(null), null);
   const J = N.teindre([{ col: '#e23a22' }, { col: '#e23a22' }, { col: '#2f7de0' }]); assert.equal(new Set(J.map((j) => j.col)).size, 3);
 });
@@ -47,4 +47,10 @@ test('on ne parle que pour sa voiture, et un départ ne bloque personne', () => 
 
 test('un appareil muet : sa voiture s\'arrête au lieu de filer tout droit', () => {
   const M = monde(2, { bots: 0 }); for (let k = 0; k < 60 * 12; k++) M.pas(); const a = M.A[0], v = a.r.cars[1]; M.A.pop(); const x = v.x, y = v.y; for (let k = 0; k < 60 * 3; k++) M.pas(); assert.ok(Math.hypot(v.x - x, v.y - y) < 40); assert.equal(v.vx, 0);
+});
+
+test('à seize : les positions restent justes, avec deux fois moins de messages chacun', () => {
+  const M = monde(16, { bots: 0, lat: 40, gigue: 25 }), E = []; assert.equal(M.D.J.length, 16); assert.equal(new Set(M.D.J.map((j) => j.col)).size, 16); for (let k = 0; k < 60 * 13; k++) { M.pas(); if (M.h > 8000 && k % 6 === 0) for (const a of M.A.slice(0, 3)) for (const b of M.A) if (a !== b) { const v = a.r.cars[b.r.player.id], w = b.r.player; E.push(Math.hypot(v.x - w.x, v.y - w.y)); } }
+  E.sort((x, y) => x - y); assert.ok(E.length > 1000); assert.ok(E[E.length >> 1] < 0.8, `écart médian ${E[E.length >> 1].toFixed(2)} m`); assert.ok(E[Math.floor(E.length * 0.95)] < 3.5, `95 % sous ${E[Math.floor(E.length * 0.95)].toFixed(2)} m`);
+  const c = M.A[0].c; let n = 0; for (let k = 0; k < 120; k++) n += c.sortir(1 / 60).filter((o) => o.k === 'e').length; assert.ok(n > 24 && n < 36, `${n} messages en deux secondes`);
 });
