@@ -19,7 +19,7 @@ export class Input {
         if (perso && paire && y > Math.min(L.top, Rr.top) - 40 && y < Math.max(L.bottom, Rr.bottom) + 60 && x > L.left - 46 && x < Rr.right + 46) { if (Math.abs(x - mid) > 4) T[x < mid ? 'l' : 'r'] = 1; continue; }
         if (!perso && L.width && (left ? x < w * 0.44 : x > w * 0.56) && y > L.top - 90) { if (Math.abs(x - mid) > 4) T[x < mid ? 'l' : 'r'] = 1; continue; }
         const pad = 13; let hit = false, best = null, bd = 1e9; for (const [k, r] of R) { if ((!perso || paire) && (k === 'l' || k === 'r') || !r.width) continue; const cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = Math.hypot(x - cx, y - cy); if (d < r.width / 2 + pad) { T[k] = 1; hit = true; } if (d < bd) { bd = d; best = k; } } if (!hit && bd < 110 && best) T[best] = 1; }
-      if (document.body.classList.contains('elec')) T.gas = [...e.touches].some((t) => !t.target.closest?.('[data-tap]')) ? 1 : 0; if ((T.fire || T.turbo || T.mine) && !T.brake) T.gas = 1; this.touch = T; for (const [k, , b] of R) b.classList.toggle('on', !!T[k]);
+      if (document.body.classList.contains('elec')) T.gas = [...e.touches].some((t) => !t.target.closest?.('[data-tap]')) ? 1 : 0; if ((T.fire || T.turbo || T.mine) && !T.brake) T.gas = 1; this.touch = T; let neuf = false; for (const [k, , b] of R) { if (T[k] && !b.classList.contains('on')) neuf = true; b.classList.toggle('on', !!T[k]); } if (neuf) this.on.tic?.();
     }; for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) root.addEventListener(ev, read, { passive: false });
   }
   // le rond qui suit le doigt : d'où il est parti, où il est, ce qu'il demande

@@ -19,7 +19,7 @@ const tour = (id, car, simu) => { const r = course(id, car, simu), c = r.player;
 function mains(simu, car, v0, f, n = 240) { const r = course('port', car, simu, { assist: 0 }), c = r.player; for (let k = 0; k < 12; k++) r.step(1 / 120); const ca = Math.cos(c.a), sa = Math.sin(c.a); c.vx = ca * v0; c.vy = sa * v0; c.vf = v0; const L = []; for (let k = 0; k < n; k++) { Object.assign(c.ctl, { steer: 0, gas: 0, brake: 0, turbo: false }, f(k / 120, c)); r.step(1 / 120); r.events.length = 0; L.push({ w: c.w, vf: c.vf, vl: c.vl }); } return L; }
 
 test('le pneu : il tient de mieux en mieux, puis il glisse', () => {
-  assert.equal(pneu(0), 0); assert.ok(pneu(0.5) > 0.5 && pneu(0.5) < 1); assert.ok(Math.abs(pneu(1) - 1) < 1e-9); assert.ok(pneu(2) < 0.95 && pneu(6) > 0.65); assert.equal(pneu(-0.7), -pneu(0.7)); assert.deepEqual(Object.keys(CONDUITES), ['arcade', 'simu']); assert.equal(cleanConduite('zzz'), 'arcade');
+  assert.equal(pneu(0), 0); assert.ok(pneu(0.5) > 0.5 && pneu(0.5) < 1); assert.ok(Math.abs(pneu(1) - 1) < 1e-9); assert.ok(pneu(2) < 0.95 && pneu(6) > 0.65); assert.equal(pneu(-0.7), -pneu(0.7)); assert.deepEqual(Object.keys(CONDUITES), ['arcade', 'simu', 'simuD']); assert.equal(cleanConduite('zzz'), 'arcade');
 });
 test('la même main ne donne pas la même voiture', () => {
   // braqué à fond, l'avant lâche : à la même vitesse, on tourne moins qu'en dosant

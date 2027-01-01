@@ -4,6 +4,7 @@ import { clamp, wrapAngle } from './util.js';
 import { notesOf } from './copilote.js';
 import { Race } from './sim.js';
 import { Recorder } from './ghost.js';
+import { corriger } from './portes.js';
 
 export const PAS = 4;
 const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
@@ -49,10 +50,10 @@ export function deFantome(g, T, time) {
 // Le moniteur : un pilote artificiel sans adversaire, dans la même voiture. Avance par petits bouts pour ne rien figer.
 export class Moniteur {
   // sur la terre et la neige, attaquer plus fort n'est pas aller plus vite : il essaie plusieurs rythmes et garde le meilleur
-  constructor(T, moi, essais = T.rs && T.rs[0] > 7 ? [1, 0.92, 0.84, 0.76] : [1, 0.93], sansBoost = false, simu = false) { this.T = T; this.sb = sansBoost; this.simu = simu; this.moi = moi; this.essais = essais.slice(); this.suivant(); }
-  suivant() { this.r = new Race(this.T, [{ ...this.moi, slot: 0, isPlayer: true, skill: this.essais.shift(), aggr: 0.5 }], { mode: 'chrono', laps: 2, seed: 1, rubber: 0, countdown: 0, sansBoost: this.sb, simu: this.simu }); this.r.player.auto = true; this.m = new Telem(this.r); this.rec = new Recorder(this.r.player); }
+  constructor(T, moi, essais = T.rs && T.rs[0] > 7 ? [1, 0.92, 0.84, 0.76] : [1, 0.93], sansBoost = false, simu = false, portes = false) { this.T = T; this.sb = sansBoost; this.simu = simu; this.portes = portes; this.moi = moi; this.essais = essais.slice(); if (portes) this.essais = T.rs && T.rs[0] > 7 ? [0.95, 0.9, 0.85, 0.8, 0.76] : [1, 0.97, 0.94, 0.9, 0.86]; this.suivant(); }
+  suivant() { const av = this.r; this.r = new Race(this.T, [{ ...this.moi, slot: 0, isPlayer: true, skill: this.essais.shift(), aggr: 0.5 }], { mode: 'chrono', laps: 2, seed: 1, rubber: 0, countdown: 0, sansBoost: this.sb, simu: this.simu, portes: this.portes }); this.r.player.auto = true; if (av?.portes) this.r.line = this.LP = corriger(av, this.LP || av.line); this.m = new Telem(this.r); this.rec = new Recorder(this.r.player); }
   avance(n = 1e9) {
-    for (let i = 0; i < n && !this.fini; i++) { const { r, m, rec } = this; r.step(1 / 120); m.step(1 / 120); rec.step(r.time, 1 / 120); r.events.length = 0; if (!(r.player.finished && rec.done) && r.time < 1500 && !(this.top && r.time > this.top.r.time + 3)) continue; if (m.tours.length === 2 && !(this.top && this.top.m.tours[1].time <= m.tours[1].time)) this.top = { r, m, rec }; if (this.essais.length) this.suivant(); else { this.fini = true; Object.assign(this, this.top); } } return !!this.fini;
+    for (let i = 0; i < n && !this.fini; i++) { const { r, m, rec } = this; r.step(1 / 120); m.step(1 / 120); rec.step(r.time, 1 / 120); r.events.length = 0; if (!(r.player.finished && rec.done) && r.time < 1500 && !(this.top && r.time > this.top.r.time + 3)) continue; const note = (q) => q.m.tours[1].time + (this.portes ? q.m.tours[0].time : 0); if (m.tours.length === 2 && !(this.top && note(this.top) <= note(this))) this.top = { r, m, rec }; if (this.essais.length) this.suivant(); else { this.fini = true; Object.assign(this, this.top); } } return !!this.fini;
   }
   get ok() { return !!this.fini && !!this.top; }
   tour(arret = false) { return this.m.tours[arret ? 0 : 1]; }

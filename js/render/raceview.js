@@ -129,6 +129,7 @@ export class RaceView {
       case 'quilles': if (e.strike) for (let k = 0; k < 6; k++) fx.burst(this.T.arena.lane.pins + Math.random() * 10, (Math.random() - 0.5) * 10, [[3, 0.6, 0.3], [2.6, 1.9, 0.3], [0.4, 1.4, 3]][k % 3], PT.DOT, 14); break;
       case 'elimine': if (e.why === 'neige' || e.why === 'nuee') break; fx.explosion(e.car.x, e.car.y, 0.9); world.flash(e.car.x, e.car.y, 3 + el, 420, '#ff9540', 0.4); this.shake = Math.max(this.shake, (me(e.car) ? 1 : 0.6) * near(e.car.x, e.car.y)); break;
       case 'double': { this.shake = Math.max(this.shake, 0.9); this.hurt = Math.max(this.hurt, 0.7); if (e.k === 'choc') { const c = hex(e.teinte || '#fff').map((v) => v / 190); fx.burst(e.x, e.y, c, PT.DOT, 26); fx.shards(e.x, 0.7, e.y, 14, hex(e.teinte || '#fff').map((v) => v / 400), 11); fx.add({ x: e.x, y: 0.6, z: e.y, life: 0.4, s0: 1, s1: 11, cell: PT.RING, r: c[0], g: c[1], b: c[2], a: 0.9, add: 1 }); } break; }
+      case 'pte': fx.burst(e.x, e.y, e.ok ? [0.5, 2.4, 0.6] : [3, 0.4, 0.2], PT.DOT, e.ok ? 8 : 14); break;
       case 'porte': case 'passage': case 'livre': { const c = P || e.car; if (c && e.l === undefined) fx.burst(c.x, c.y, [2.6, 1.9, 0.3], PT.DOT, 10); break; }
       case 'boing': fx.add({ x: e.x, y: 0.9 + el, z: e.y, life: 0.25, s0: 1, s1: 5, cell: PT.RING, r: 2.6, g: 2, b: 0.5, a: 0.8, add: 1 }); this.shake = Math.max(this.shake, me(e.a) || me(e.b) ? 0.3 : 0); break;
       case 'decharge': fx.sparks(e.x, 1 + el, e.y, 22, 11, 0, 0); fx.add({ x: e.x, y: 1 + el, z: e.y, life: 0.18, s0: 3, s1: 6, cell: PT.FLASH, r: 0.8, g: 2, b: 4, a: 0.9, add: 1 }); world.flash(e.x, e.y, 2 + el, 90, '#9cc8ff', 0.14); if (me(e.car)) { this.shake = Math.max(this.shake, 0.35); this.hurt = Math.max(this.hurt, 0.4); } break;
@@ -200,6 +201,8 @@ export class RaceView {
     if (this.iris) this.ouvrirIris(dt); this.shake = Math.max(0, this.shake - dt * 2.1); this.flash = Math.max(0, this.flash - dt * 1.6); this.hurt = Math.max(0, this.hurt - dt * 1.5); this.aberr = damp(this.aberr, focus.c.boosting ? (this.haut ? 0.003 : 0.02) : 0, 6, dt) ; 
   }
 
+  // où tombe un point de la piste sur l'écran, de -1 à 1 ; `devant` : la caméra regarde vers lui
+  viser(x, y) { const T = this.T, c = this.cam, V = (this.vz ||= new THREE.Vector3()).set(x, (T.elAt ? T.elAt(T.nearestIdx(x, y), x, y) : 0) + 2.6, y).applyMatrix4(c.matrixWorldInverse), f = Math.tan((c.fov * Math.PI) / 360), z = Math.max(0.5, Math.abs(V.z)); return { x: V.x / (f * c.aspect * z), y: V.y / (f * z), devant: V.z < -0.5 }; }
   // 0 : vue du dessus fixe, 1 : vue du dessus tournante, 2 : poursuite, 3 : tout le terrain de jeu
   get wetK() { return this.race.wet > 0.15 || (!this.race.endu && this.world.th.wet); }
   get camMode() { return this.opts[camCle(this.T)] ?? (this.big ? 2 : 0); }

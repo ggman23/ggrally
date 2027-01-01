@@ -4,8 +4,9 @@
 import { clamp, clamp01, smooth, wrapAngle } from './util.js';
 import { makeProfile } from './ai.js';
 
-export const CONDUITES = { arcade: 'Arcade', simu: 'Simulation' };
-export const cleanConduite = (v) => (v === 'simu' ? 'simu' : 'arcade');
+// « simuD » : la même, où les chocs et les sorties de piste abîment la voiture (voir usure.js)
+export const CONDUITES = { arcade: 'Arcade', simu: 'Simulation', simuD: 'Simulation et dégâts' };
+export const cleanConduite = (v) => (CONDUITES[v] ? v : 'arcade');
 
 // angle où le pneu tient le mieux ; au-delà, il glisse et tient moins
 export const REG = { pic: 0.17, butee: 0.62, braque: 2, tr: 0.1, av: 0.97, ar: 1.16, arV: 0.07, k2: 1.8, moteur: 0.88, patin: 1.2, fAv: 0.86, fAr: 0.74, chAv: 0.35, chAr: 0.18, lever: 0.24, levier: 0.25, bord: 0.8, herbe: 0.35, mur: 0.8, degage: 2 };
@@ -41,13 +42,13 @@ export const brider = (st) => ({ ...st, grip: tenue(st) * 0.86, brk: Math.min(st
 
 // Le pilote artificiel de cette conduite : il suit la trajectoire, freine droit et dose les gaz.
 export function piloter(r, c, dt) {
-  const T = r.track, n = T.n, k = c.ctl, V = Math.max(4, c.vf), P = (c.profS ||= makeProfile(T, brider(c.st), c.skill ?? 0.95)), A = (c.pil ||= { cale: 0, rev: 0 }), LN = r.line; k.fire = k.mine = false;
+  const T = r.track, n = T.n, k = c.ctl, V = Math.max(4, c.vf), P = (c.profS ||= makeProfile(r.Tp || T, brider(c.st), c.skill ?? 0.95)), A = (c.pil ||= { cale: 0, rev: 0 }), LN = r.line; k.fire = k.mine = false;
   const but = (d) => { const f = c.i + d / T.ds, j = Math.floor(f) % n, u = f % 1, j2 = (j + 1) % n, X = (i) => T.px[i] - T.ty[i] * LN[i], Y = (i) => T.py[i] + T.tx[i] * LN[i]; return [X(j) + (X(j2) - X(j)) * u, Y(j) + (Y(j2) - Y(j)) * u]; };
   const [gx, gy] = but(4 + V * 0.36), dx = gx - c.x, dy = gy - c.y, d = Math.hypot(dx, dy) || 1, cap = Math.atan2(c.vy, c.vx), e = wrapAngle(Math.atan2(dy, dx) - (Math.hypot(c.vx, c.vy) > 6 ? cap : c.a)), eh = wrapAngle(Math.atan2(dy, dx) - c.a);
   if (c.finished) { k.gas = 0; k.brake = c.vf > 1 ? 1 : 0; k.steer = clamp(eh * 2, -0.5, 0.5); k.turbo = false; return; }
   if (A.rev > 0) { A.rev -= dt; k.gas = 0; k.brake = 1; k.steer = clamp(-eh * 2, -1, 1); k.turbo = false; return; } if (Math.hypot(c.vx, c.vy) < 1.5 && r.time > 1.5) { A.cale += dt; if (A.cale > 0.7) { A.cale = 0; A.rev = 0.8; } } else A.cale = 0;
   // l'accélération latérale qu'il faut pour rejoindre ce point, rapportée à ce que l'avant sait donner
   const g = tenue(c.st) * (c.gm || 1), dem = (2 * Math.sin(e) * V * V) / d / g, S = c.sm || { ar: 0 }, der = Math.max(0, Math.abs(S.ar) - 0.8), wd = (2 * Math.sin(e) * V) / d; k.steer = clamp(clamp(dem * 0.6 + (wd - c.w) * 0.12, -0.62, 0.62) - Math.sign(S.ar) * der * 0.9, -1, 1); if (Math.abs(eh) > 0.9) k.steer = clamp(eh * 1.4, -1, 1);
-  const i1 = (c.i + Math.max(1, Math.round((V * 0.09) / T.ds))) % n, vt = Math.min(P[c.i], P[i1]) * Math.sqrt(c.gm || 1), trop = c.vf - vt; k.brake = trop > 0.6 && Math.abs(S.ar) < 1.5 ? clamp(trop * 0.7, 0.25, 1) * (1 - 0.6 * Math.min(1, Math.abs(k.steer))) : 0;
+  const i1 = (c.i + Math.max(1, Math.round((V * 0.09) / T.ds))) % n, vt = Math.min(P[c.i], P[i1]) * Math.sqrt((c.gm || 1) * (c.fk ? c.fk[2] * c.fk[3] : 1)), trop = c.vf - vt; k.brake = trop > 0.6 && Math.abs(S.ar) < 1.5 ? clamp(trop * 0.7, 0.25, 1) * (1 - 0.6 * Math.min(1, Math.abs(k.steer))) : 0;
   k.gas = k.brake || trop > 0 ? 0 : clamp(1 - Math.max(0, Math.abs(S.ar) - 0.75) * 2.2, 0, 1) * (Math.abs(eh) > 0.9 ? 0.35 : 1); k.turbo = !k.brake && k.gas > 0.95 && c.nitro > 25 && Math.abs(k.steer) < 0.12 && P[(c.i + Math.round((V * 1.3) / T.ds)) % n] > V * 1.02;
 }

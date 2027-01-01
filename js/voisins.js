@@ -50,7 +50,7 @@ export const Voisins = {
       // la télé et ses manettes
       case 'manette': if (s.role === 'ecran') this.nouvelleManette(de, o); return;
       case 'p': if (s.role === 'ecran') virtuelles.find((v) => v.id === de)?.poser(o.b | 0, +o.x); return;
-      case 'v': if (s.role === 'manette' && de === s.ecran) { const d = clamp(Math.round(+o.d) || 0, 0, 400), f = clamp(+o.f || 0, 0, 1); if (this.opts.vibre !== false) try { if (NATIVE?.vibrer) NATIVE.vibrer(`${d}:${Math.round(f * 255)}`); else navigator.vibrate?.(d); } catch { /* sans vibreur */ } } return;
+      case 'v': if (s.role === 'manette' && de === s.ecran) { const d = clamp(Math.round(+o.d) || 0, 0, 400), f = clamp(+o.f || 0, 0, 1); if (this.opts.haptique !== false) try { if (NATIVE?.vibrer) NATIVE.vibrer(`${d}:${Math.round(f * 255)}`); else navigator.vibrate?.(d); } catch { /* sans vibreur */ } } return;
       case 'info': if (s.role === 'manette' && de === s.ecran) this.ui.infoManette(o); return;
     }
     if (this.convoi) { const r = this.convoi.recevoir(o, de); if (r?.fin && this.done) this.voirBilan(); }

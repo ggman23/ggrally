@@ -17,6 +17,8 @@ import { Merite, glisser } from './style.js';
 import { Finesse } from './finesse.js';
 import { rouler, piloter, tenue, REG } from './conduite.js';
 import { obstacles } from './fourches.js';
+import { Portes, portesDe } from './portes.js';
+import { Usure } from './usure.js';
 
 const CIRC = [-1, 0, 1];               // trois cercles par voiture
 const SURFACE = [
@@ -41,7 +43,7 @@ export const HK = 10;                  // un repère de chronométrage tous les 
 
 export class Race {
   constructor(track, entrants, opts = {}) {
-    this.track = track; this.line = track.line; // trajectoire : une piste vivante en suit sa propre copie
+    { const P = opts.portes ? portesDe(track) : null; this.track = track; this.line = (P || track).line; this.Tp = P ? P.T : track; } // trajectoire : une piste vivante en suit sa propre copie, et des portes la déplacent
     this.laps = opts.laps || track.def.laps;
     this.R = rng(opts.seed || 1); this.seed0 = opts.seed || 1;
     this.time = 0;
@@ -75,6 +77,7 @@ export class Race {
     this.sansBoost = !!opts.sansBoost; if (this.sansBoost) { for (const c of this.cars) c.nitro = 0; let k = 0; for (const p of this.pickups) if (p.kind === 'nitro') p.kind = this.unarmed || k++ % 2 ? 'fix' : 'ammo'; } else if (opts.merite) { this.merite = new Merite(this); for (const p of this.pickups) if (p.kind === 'nitro') p.kind = this.unarmed ? 'fix' : 'ammo'; }
     if (this.track.vide) this.bord = new Bord(this); if (opts.vie) this.vie = new Vie(this, { seed: opts.seed || 1, ...opts.vie });
     if (opts.fin && Object.values(opts.fin).some(Boolean) && !this.derby) this.fin = new Finesse(this, opts.fin);
+    if (opts.portes && this.player) this.portes = new Portes(this); if (opts.usure && !this.fin) this.usure = new Usure(this);
     this.rank();
   }
 
@@ -91,7 +94,7 @@ export class Race {
       kills: 0, cash: 0, lapStart: 0, bestLap: Infinity, dmgDealt: 0, dmgTaken: 0, lastHitBy: null, lastHitT: -9,
       vf: 0, vl: 0, surf: 0, boosting: false, slip: 0, muzzle: 0, wrong: 0, resetT: 0, topSpeed: 0, barrel: 0,
     };
-    c.ai = { lane: 0, laneT: 0, stuck: 0, rev: 0, think: this.R() * 0.3, fireT: 0, prof: this.track.libre ? null : makeProfile(this.track, st, e.skill ?? 0.9), seed: this.R() };
+    c.ai = { lane: 0, laneT: 0, stuck: 0, rev: 0, think: this.R() * 0.3, fireT: 0, prof: this.track.libre ? null : makeProfile(this.Tp, st, e.skill ?? 0.9), seed: this.R() };
     return c;
   }
 
@@ -106,7 +109,7 @@ export class Race {
   // tient à jour l'étage d'un projectile ou d'un objet qui se déplace
   suivre(o) { const T = this.track; if (!T.el) return; o.i = o.i === undefined ? T.nearestIdx(o.x, o.y) : T.track(o.i, o.x, o.y); o.el = T.elAt(o.i, o.x, o.y); }
   mur(o) { const T = this.track; return T.murAt ? T.murAt(o.i, o.x, o.y) : T.wallAt(o.x, o.y); }
-  emit(type, o = {}) { o.type = type; this.events.push(o); if (this.fin) this.fin.choc(type, o); if (type === 'impact' && this.vie && !this.rules) this.vie.impact(o.x, o.y); if (this.merite && (type === 'crash' || type === 'scrape' && o.v > 4)) this.merite.choc(o.car); if (this.rules) { if (type === 'chute') this.rules.fell(o.q, o.car); else if (type === 'impact') this.rules.impact(o.x, o.y); else if (type === 'bump' || type === 'crash' || type === 'scrape' || type === 'land') this.rules.choc(type, o); } }
+  emit(type, o = {}) { o.type = type; this.events.push(o); if (this.fin) this.fin.choc(type, o); if (this.usure) this.usure.choc(type, o); if (type === 'impact' && this.vie && !this.rules) this.vie.impact(o.x, o.y); if (this.merite && (type === 'crash' || type === 'scrape' && o.v > 4)) this.merite.choc(o.car); if (this.rules) { if (type === 'chute') this.rules.fell(o.q, o.car); else if (type === 'impact') this.rules.impact(o.x, o.y); else if (type === 'bump' || type === 'crash' || type === 'scrape' || type === 'land') this.rules.choc(type, o); } }
 
   step(dt) {
     if (this.track.vers) this.track.vers((this.player || this.cars[0]).i); // cumul : le circuit où l'on se trouve
@@ -135,7 +138,7 @@ export class Race {
       this.collideCars();
       this.stepBullets(dt);
       this.stepMines(dt);
-      stepArms(this, dt); if (this.things.length) stepThings(this, dt); if (this.rules) this.rules.step(dt);
+      stepArms(this, dt); if (this.things.length) stepThings(this, dt); if (this.rules) this.rules.step(dt); if (this.portes) this.portes.step(); if (this.usure) this.usure.step(dt);
       this.stepPickups(dt);
       this.rank();
     }

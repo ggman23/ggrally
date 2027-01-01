@@ -43,7 +43,7 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | Combat libre | Une course armée, un duel à la distance ou une livraison, avec n'importe quel engin sur n'importe quel circuit |
 | Grand Prix | Course pure, sans armes, sur 82 circuits, avec ou sans qualifications. Pilotage seul : ni essence ni usure |
 | Championnat | Saison 2026, légendes, rallye, raid ou circuits courts, avec points et améliorations |
-| Contre-la-montre | 1 à 100 tours, fantôme du meilleur tour et de la meilleure course, analyse virage par virage, 1 à 16 joueurs à tour de rôle, conduite arcade ou simulation (records séparés), championnat à deux classements (points et temps cumulé), tournoi à élimination |
+| Contre-la-montre | 1 à 100 tours, fantôme du meilleur tour et de la meilleure course, analyse virage par virage, 1 à 16 joueurs à tour de rôle, trois conduites (arcade, simulation, simulation avec dégâts), des portes à passer en option, les deux sens, records séparés, championnat à deux classements (points et temps cumulé), tournoi à élimination |
 | Championnats et tournois | Treize autres épreuves chacun son tour : dérapage, côte, accélération, adresse, bowling, golf, tir, flipper, et tournois de tirs au but, pétanque, curling, billard, froussard |
 | Cent temps à battre | Sur chaque circuit, une échelle de cent temps ajustée à ta voiture. Le prochain à battre roule devant toi |
 | À travers les époques | Le même circuit en 1912, 1936, 1986 et 2026, chacun avec sa piste, sa voiture et son image |
@@ -306,6 +306,12 @@ Quatre options, éteintes au départ, pour le Grand Prix, le championnat, l'endu
 
 Au chrono, la **conduite** se choisit : arcade, ou simulation. En simulation, chaque essieu a sa réserve d'adhérence, partagée entre freiner, accélérer et tourner (`js/conduite.js`) : les murs et les bas-côtés coûtent de la vitesse, et un freinage mal placé coûte une à trois secondes par tour, là où l'arcade le rattrape. Mêmes règles pour tous, sans pneus, essence ni météo à gérer ; records, fantômes et médailles à part. Huit **circuits difficiles** (`js/data/serres.js`) vont avec : angles droits, épingles à la suite, chicanes, spirale, verglas.
 
+La **simulation avec dégâts** (`js/usure.js`) se conduit exactement pareil ; un tour propre y donne le même temps. Mais un choc touche le moteur, une sortie de piste use les pneus, et la voiture va de moins en moins vite jusqu'à l'arrivée. Chaque faute compte un peu moins que la précédente : on finit toujours.
+
+Les **portes** (`js/portes.js`) sont des passages obligés posés à l'écart de la trajectoire idéale, toujours les mêmes sur un circuit et dans un sens donnés. En rater une ajoute trois secondes, tout de suite. Une seconde trajectoire, tendue à travers toutes les portes, sert au moniteur, aux médailles et aux pilotes artificiels.
+
+Le **sens inverse** vaut pour un circuit, un championnat, un tournoi ou un cumul entier, et pour un championnat de course.
+
 En championnat et en tournoi, le **cumul** met de deux à douze circuits bout à bout pour n'en faire qu'un (`js/cumul.js`) : un tour les traverse tous sans s'arrêter, et seul le temps total compte. Chaque circuit est tourné et posé sur la ligne de départ du premier, élargi ou resserré à la même largeur près de la ligne (`js/raccord.js`) ; on passe de l'un à l'autre sur le bout droit qui la précède. Tous les décors sont bâtis avant le départ, un seul est montré (`js/render/enchaine.js`). À plusieurs, le chrono affiche en direct ta place parmi ceux qui sont déjà passés, ou ton avance sur ton adversaire (`js/enchainer.js`).
 
 Au chrono, un **entraîneur** écrit ou parlé donne un conseil avant chaque virage qui coûte, et le **tour idéal** assemble tes meilleurs morceaux de tour en un fantôme. Une **vue du pilote**, au ras du capot, s'ajoute aux caméras.
@@ -338,6 +344,7 @@ Chaque voiture du garage prend de l'expérience en roulant : dix niveaux, et cin
 
 ## Confort
 
+- **Retour haptique** : un seul bouton, dans les options et dans la pause, active ou coupe tout ; un tic très court sous le doigt à chaque bouton touché
 - **Vibrations** : un frémissement plus serré quand la voiture part en glisse, deux coups secs pour un tour en avance, une note longue pour un tour en retard, et un cœur qui bat de plus en plus vite quand la police approche. Le téléphone ou la manette. « Sentir », dans les options, les fait essayer
 - **Progression** : chaque essai terminé est gardé avec sa date, sur chaque circuit et avec chaque engin. Une courbe, les records un par un, et le temps gagné depuis le premier. Bouton « Progression » de l'accueil, ou « Ma progression » après une course
 - **Plein soleil** : image éclaircie, textes blancs sur fond noir, boutons pleins
@@ -426,7 +433,7 @@ npm run build
 
 L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-tools 35.0.1). La clé de signature n'est pas dans le dépôt : une mise à jour doit être signée avec la même clé, sinon Android oblige à désinstaller l'ancienne version.
 
-`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/conduite.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/plusieurs.js`, `js/vibre.js`, `js/histoire.js`, `js/etapes.js`, `js/enroute.js`, `js/bord.js`, `js/vision.js`, `js/touches.js`, `js/monstres.js`, `js/sports.js`, `js/matchs.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js`, `js/uipilotage.js`, `js/uimulti.js`, `js/uiconfort.js`, `js/uidecors.js`, `js/uiaide.js`, `js/uisports.js` et `js/uiaccueil.js`, le jeu à plusieurs dans `js/multi.js` et `js/commandes.js`, le son synthétisé dans `js/audio.js`.
+`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/conduite.js`, `js/usure.js`, `js/portes.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/plusieurs.js`, `js/vibre.js`, `js/histoire.js`, `js/etapes.js`, `js/enroute.js`, `js/bord.js`, `js/vision.js`, `js/touches.js`, `js/monstres.js`, `js/sports.js`, `js/matchs.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js`, `js/uipilotage.js`, `js/uimulti.js`, `js/uiconfort.js`, `js/uidecors.js`, `js/uiaide.js`, `js/uisports.js` et `js/uiaccueil.js`, le jeu à plusieurs dans `js/multi.js` et `js/commandes.js`, le son synthétisé dans `js/audio.js`.
 
 ## Idées pour la suite
 

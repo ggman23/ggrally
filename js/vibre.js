@@ -11,6 +11,7 @@ const P = {
   coeur: (f) => [[24, 0.4 + 0.6 * f], [84, 0], [36, 0.3 + 0.6 * f]],
 };
 export const DITS = { glisse: ['La voiture glisse', 'un frémissement, plus serré quand ça part'], avance: ['Tour en avance', 'deux coups secs'], retard: ['Tour en retard', 'une longue note sourde'], coeur: ['Police proche', 'un cœur qui bat, de plus en plus vite'] };
+export const TIC = [[11, 0.42]];
 export const duree = (M) => M.reduce((s, e) => s + e[0], 0);
 // de quoi sentir chaque motif depuis les options, du plus faible au plus fort
 export function echantillon(k) { const L = []; if (k === 'glisse') for (let i = 0; i < 16; i++) L.push(...P.glisse(i / 15)); else if (k === 'coeur') for (let i = 0; i < 5; i++) L.push(...P.coeur(i / 4), [Math.round(lerp(720, 210, i / 4)), 0]); else L.push(...P[k]()); return L; }
@@ -21,6 +22,8 @@ export class Vibre {
   raz() { this.t = 0; this.fin = 0; this.rang = -1; this.tc = 0.7; this.tg = 0; }
   // un motif plus important coupe l'autre ; un moins important attend son tour
   jouer(M, rang) { if (this.t < this.fin && rang < this.rang) return false; this.fin = this.t + duree(M) / 1000; this.rang = rang; this.sortie(M); return true; }
+  // un tic très court sous le doigt ; il ne coupe jamais ce que la route est en train de dire
+  tic() { this.jouer(TIC, -1); }
   choc(ms) { if (this.niveau !== 'non') this.jouer([[Math.round(ms), clamp(0.35 + ms / 260, 0.35, 1)]], 3); }
   tour(ecart) { if (this.niveau === 'tout' && ecart) this.jouer(ecart < 0 ? P.avance() : P.retard(), 2); }
   // à chaque image : q = { glisse: 0..1, flic: distance du plus proche, ou rien }

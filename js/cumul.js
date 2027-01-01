@@ -13,20 +13,21 @@ import { placeById, partiesC } from './data/places.js';
 const Q0 = 8, Q1 = 44; // où l'on change de circuit : entre 8 et 44 m avant la ligne, selon la place ; sinon sur la ligne
 
 // `pas` est appelé avant chaque circuit (numéro, nombre, nom) ; il peut faire attendre
-export async function monterCumul(id, pas = () => {}) { const G = etapes(id); for (;;) { const r = G.next(); if (r.done) return r.value; await pas(...r.value); } }
-export function buildCumul(id) { const G = etapes(id); for (;;) { const r = G.next(); if (r.done) return r.value; } }
+export async function monterCumul(id, pas = () => {}, rev = false) { const G = etapes(id, rev); for (;;) { const r = G.next(); if (r.done) return r.value; await pas(...r.value); } }
+export function buildCumul(id, rev = false) { const G = etapes(id, rev); for (;;) { const r = G.next(); if (r.done) return r.value; } }
 
-function* etapes(id) {
+// `rev` : les mêmes circuits, dans le même ordre, chacun pris à l'envers
+function* etapes(id, rev) {
   const D = partiesC(id).map(placeById), big = !!D[0].big, N = D.length, w = (k) => (k + N) % N;
-  const A = D.map((d) => { if (big) { const S = forme(d); return { S, px: S.X, py: S.Y, n: S.n, ds: S.ds, hw: d.hw }; } const a = axe(d.pts, d); return { ...a, hw: a.hw[0] }; });
+  const A = D.map((d) => { if (big) { const S = forme(d, rev); return { S, px: S.X, py: S.Y, n: S.n, ds: S.ds, hw: d.hw }; } const a = axe(rev ? d.pts.slice().reverse() : d.pts, d); return { ...a, hw: a.hw[0] }; });
   // le bout droit commun à deux voisins ; largeur : la plus étroite de toutes
   const dr = A.map((a) => droit(a.px, a.py, a.n, a.ds)), Q = D.map((_, k) => { const q = Math.min(dr[k], dr[w(k + 1)]) - 3; return q < Q0 ? 0 : 2 * Math.round(Math.min(q, Q1) / 2); }), hw = Math.min(...A.map((a) => a.hw)), t0 = Math.atan2(A[0].py[1] - A[0].py[A[0].n - 1], A[0].px[1] - A[0].px[A[0].n - 1]), pose = { x: A[0].px[0], y: A[0].py[0], a: t0 }, subs = [];
-  for (let k = 0; k < N; k++) { yield [k, N, D[k].name]; const o = { pose, raccord: { hw, q: [Q[w(k - 1)], Q[k]] } }; subs.push(big ? buildBig(D[k], { ...o, S: A[k].S }) : buildTrack(D[k], o)); }
-  return assembler(placeById(id), subs, Q);
+  for (let k = 0; k < N; k++) { yield [k, N, D[k].name]; const o = { pose, reverse: rev, raccord: { hw, q: [Q[w(k - 1)], Q[k]] } }; subs.push(big ? buildBig(D[k], { ...o, S: A[k].S }) : buildTrack(D[k], o)); }
+  return assembler(placeById(id), subs, Q, rev);
 }
 
 // la piste entière : les mêmes tableaux et les mêmes fonctions qu'un circuit ordinaire, chaque indice sachant à quel circuit il appartient
-function assembler(def, subs, Q) {
+function assembler(def, subs, Q, rev) {
   const N = subs.length, big = !!subs[0].big, segs = [], m = (k) => Math.round(Q[k] / 2); let n = 0;
   const seg = (s, a, nb) => { if (nb) segs.push({ s, a, de: n, nb }); n += nb; }; // du point `a` du circuit `s`, `nb` points
   for (let k = 0; k < N; k++) { const av = k ? m(k - 1) : 0; seg(k, k ? subs[k].n - av : 0, subs[k].n + av - m(k)); } seg(0, subs[0].n - m(N - 1), m(N - 1));
@@ -34,7 +35,7 @@ function assembler(def, subs, Q) {
   const colle = (f, C = Float32Array) => { const o = new C(n); for (let i = 0; i < n; i++) o[i] = f(subs[segs[segOf[i]].s], loc[i]); return o; }, un = (k) => subs.some((t) => t[k]), tab = (k, C) => (un(k) ? colle((t, i) => (t[k] ? t[k][i] : 0), C) : undefined);
   const px = colle((t, i) => t.px[i]), py = colle((t, i) => t.py[i]), tx = colle((t, i) => t.tx[i]), ty = colle((t, i) => t.ty[i]), hw = colle((t, i) => t.hw[i]);
   const len = segs.reduce((s, g) => s + g.nb * subs[g.s].ds, 0), ds = len / n, W = (i) => ((i % n) + n) % n, port = big ? 13 : 26;
-  const T = { def, cumul: { subs, segs, N, segOf, loc, Q }, n, ds, len, px, py, tx, ty, k: colle((t, i) => t.k[i]), hw, line: colle((t, i) => t.line[i]), lk: colle((t, i) => t.lk[i]), cuts: [], ramps: [], pickups: [], reverse: false, seed: def.seed, big, rally: subs.every((t) => t.rally), pit: null, x0: Math.min(...subs.map((t) => t.x0)), y0: Math.min(...subs.map((t) => t.y0)), x1: Math.max(...subs.map((t) => t.x1)), y1: Math.max(...subs.map((t) => t.y1)) };
+  const T = { def, cumul: { subs, segs, N, segOf, loc, Q }, n, ds, len, px, py, tx, ty, k: colle((t, i) => t.k[i]), hw, line: colle((t, i) => t.line[i]), lk: colle((t, i) => t.lk[i]), cuts: [], ramps: [], pickups: [], reverse: rev, seed: def.seed, big, rally: subs.every((t) => t.rally), pit: null, x0: Math.min(...subs.map((t) => t.x0)), y0: Math.min(...subs.map((t) => t.y0)), x1: Math.max(...subs.map((t) => t.x1)), y1: Math.max(...subs.map((t) => t.y1)) };
   if (big) T.rs = colle((t, i) => t.rs[i], Uint8Array); for (const [k, C] of [['el'], ['pente'], ['abri'], ['haut', Uint8Array]]) { const v = tab(k, C); if (v) T[k] = v; }
   // le circuit où l'on roule : il répond aux questions posées sans dire à quel endroit de la piste on se trouve
   let S = subs[0], cur = 0; T.vers = (i) => { const z = segOf[W(i)]; if (z !== cur) { cur = z; S = subs[segs[z].s]; } }; T.ou = (i) => segs[segOf[W(i)]]; const sub = (i) => subs[segs[segOf[i]].s];

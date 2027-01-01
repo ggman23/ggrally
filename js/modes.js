@@ -33,6 +33,7 @@ import { ouvrirT, lieuC, saine, connu } from './coupe.js';
 import { cleanCoupe } from './disciplines.js';
 import { TEINTES16, NJ } from './data/joueurs.js';
 import { brider } from './conduite.js';
+import { portesDe, RATEE } from './portes.js';
 
 export { everyone, putRun, roundTable, chronoTable } from './coupe.js';
 export const TT_LAPS = [1, 3, 5, 10, 25, 50, 100];
@@ -60,8 +61,14 @@ const goodChamp = (c, lieu, auto) => !!c && auto(c.car) && Array.isArray(c.place
 const goodChrono = (c, lieu, auto) => !!c && auto(c.car) && saine(c) && !(c.tn && c.tn.v !== null) && c.places.every(lieu);
 
 // --- records : un par circuit, sens, voiture, préparation et conduite --------
-export const enSimu = (o) => o?.conduite === 'simu';
-export const optK = (o) => `${o.tuned ? 'a' : 'o'}${o.boost === false ? 's' : ''}${enSimu(o) ? 'm' : ''}`;
+// deux simulations : la seconde se conduit pareil, mais les fautes abîment la voiture
+export const enSimu = (o) => o?.conduite === 'simu' || enDeg(o);
+export const enDeg = (o) => o?.conduite === 'simuD';
+// ce qui distingue un essai d'un autre, et lui donne ses propres records : s sans boost, m simulation, d simulation et dégâts, p avec des portes
+export const suffK = (o) => `${o.tuned ? 'a' : ''}${o.boost === false ? 's' : ''}${enDeg(o) ? 'd' : enSimu(o) ? 'm' : ''}${o.portes ? 'p' : ''}`;
+export const optK = (o) => `${o.tuned ? '' : 'o'}${suffK(o)}`;
+// la même chose en toutes lettres
+export const direOpts = (o) => [o.reverse && 'sens inverse', o.portes && 'avec les portes', enDeg(o) ? 'simulation et dégâts' : enSimu(o) && 'conduite simulation', o.boost === false && 'sans boost'].filter(Boolean);
 export const recKey = (o) => `${o.track}|${o.reverse ? 'i' : 'n'}|${o.car}|${optK(o)}`;
 // sans boost, un tour prend 1,5 % de plus : les médailles suivent
 export const freinB = (o) => (o?.boost === false ? 1.015 : 1);
@@ -86,24 +93,24 @@ export function buyTune(p, id, k) { if (perso(id)) return false; const u = tuneO
 // Temps de référence d'un pilote artificiel, tiré du profil de vitesse de la piste.
 export const parLap = (T, car, up = TUNE0, skill = 0.95, simu = false) => { const st = raceStats(car, up, !!T.big); return lapTime(T, simu ? brider(st) : st, skill); };
 // le même, pour un essai donné : préparation, boost et conduite comprises
-export const parDe = (T, o, up) => parLap(T, racerById(o.car), up, 0.95, enSimu(o)) * freinB(o);
+export const parDe = (T, o, up) => { const f = (q) => parLap(q, racerById(o.car), up, 0.95, enSimu(o)) * freinB(o), t = f(T); if (!o.portes) return t; const P = portesDe(T); return Math.max(f(P.T), t + 0.1 * P.G.length); }; // passer toutes les portes prend forcément un peu plus de temps
 // médailles d'un tour : or, argent, bronze
 export const medals = (par) => [par * 0.99, par * 1.03, par * 1.09];
 export const medalOf = (t, par) => { const m = medals(par); return t <= m[0] ? 0 : t <= m[1] ? 1 : t <= m[2] ? 2 : -1; };
 
 // --- contre-la-montre à plusieurs, simple ou en championnat ------------------
 // { car, tuned, laps, reverse, places[], round, turn, players[{name,tint}], results[round][player] = {time,best}, solo }
-export function newChrono({ car, tuned, laps, places, players, seed = 1, boost = true, robots = null, tours = null, conduite = 'arcade' }) {
+export function newChrono({ car, tuned, laps, places, players, seed = 1, boost = true, robots = null, tours = null, conduite = 'arcade', reverse = false, portes = false }) {
   const L = players.map((n, i) => ({ name: String(n).trim().slice(0, 14) || `Joueur ${i + 1}`, tint: PLAYER_TINTS[i % NJ] })), R = rng(seed), nb = robots ?? (L.length === 1 && (places.length > 1 || tours) ? 7 : 0);
   // seul, on se mesure à sept pilotes dont les temps sont calculés ; à plusieurs, ils complètent le plateau si on le demande
-  const c = { car, tuned: !!tuned, ...(boost ? {} : { boost: false }), ...(conduite === 'simu' ? { conduite } : {}), laps, places: (places || []).slice(), round: 0, turn: 0, ord: 0, tirage: 1, players: L, bots: pilotesC(R, nb), results: [], seed, t: Date.now() }; return tours ? ouvrirT(c, tours) : c;
+  const c = { car, tuned: !!tuned, ...(boost ? {} : { boost: false }), ...(enSimu({ conduite }) ? { conduite } : {}), ...(reverse ? { reverse: true } : {}), ...(portes ? { portes: true } : {}), laps, places: (places || []).slice(), round: 0, turn: 0, ord: 0, tirage: 1, players: L, bots: pilotesC(R, nb), results: [], seed, t: Date.now() }; return tours ? ouvrirT(c, tours) : c;
 }
 export const pilotesC = (R, n) => R.shuffle(DRIVERS).slice(0, n).map((d) => ({ name: d.name, id: d.id, skill: d.skill }));
-export const chronoOffer = (c) => ({ kind: 'chrono', track: lieuC(c), reverse: !!c.reverse, laps: c.laps, car: c.car, tuned: c.tuned, boost: c.boost, conduite: c.conduite });
+export const chronoOffer = (c) => ({ kind: 'chrono', track: lieuC(c), reverse: !!c.reverse, laps: c.laps, car: c.car, tuned: c.tuned, boost: c.boost, conduite: c.conduite, portes: !!c.portes });
 // temps calculés des pilotes artificiels. `pars` : le temps de référence d'un tour sur chaque circuit, connu dès que quelqu'un y a roulé
-const tempsBot = (b, par, laps, pace, R) => { const f = (1.075 - 0.075 * clamp((b.skill - 0.74) / 0.23, 0, 1)) * R.range(0.99, 1.022) / pace, best = par * f; return { time: best * laps * R.range(1.004, 1.012) + 2.2, best }; };
+const tempsBot = (b, par, laps, pace, R, np = 0) => { const f = (1.075 - 0.075 * clamp((b.skill - 0.74) / 0.23, 0, 1)) * R.range(0.99, 1.022) / pace, best = par * f; const e = { time: best * laps * R.range(1.004, 1.012) + 2.2, best }; if (!np) return e; const q = 0.012 + 0.085 * (1 - clamp((b.skill - 0.74) / 0.23, 0, 1)); let r = 0; for (let i = 0; i < np * laps; i++) if (R() < q) r++; return { ...e, time: e.time + r * RATEE, rat: r }; }; // eux aussi ratent des portes, surtout les moins bons
 export function botTimes(c, par, pace = 1) { const R = rng(c.seed * 131 + c.round * 977); return c.bots.map((b) => tempsBot(b, par, c.laps, pace, R)); }
-export const mesureC = (pace = 1) => (c, k, b, R) => tempsBot(b, connu(c, c.pars, k) || 90, c.laps, pace, R);
+export const mesureC = (pace = 1) => (c, k, b, R) => tempsBot(b, connu(c, c.pars, k) || 90, c.laps, pace, R, c.portes ? connu(c, c.nbp, k) || 8 : 0);
 
 // --- championnats de course pure ---------------------------------------------
 const ids = (cat) => placesOf(cat).map((p) => p.id);
@@ -117,8 +124,8 @@ export const CALENDARS = [
   { id: 'libre', name: 'Sur mesure', cat: [], cls: Object.keys(CLASSES), desc: 'Tu choisis les circuits, dans l\'ordre que tu veux.' },
 ];
 export const calPlaces = (id, n) => { const c = CALENDARS.find((q) => q.id === id), L = c.cat.flatMap(ids); if (!n || n >= L.length) return L; return Array.from({ length: n }, (_, i) => L[Math.floor((i * L.length) / n)]); };
-export function newChamp({ cal = 'libre', car, places, laps, size = 12, diff = 1, me, seed = 1 }) {
-  const R = rng(seed), F = field(DRIVERS, Math.min(15, size - 1), R); return { cal, car, places: places.slice(), laps, diff, seed, round: 0, k0: racerById(car)?.k || null, me: me || 'Pilote', field: F.map((d) => ({ id: d.id, name: d.name, color: d.color })), results: [], t: Date.now() };
+export function newChamp({ cal = 'libre', car, places, laps, size = 12, diff = 1, me, seed = 1, reverse = false }) {
+  const R = rng(seed), F = field(DRIVERS, Math.min(15, size - 1), R); return { cal, car, places: places.slice(), ...(reverse ? { reverse: true } : {}), laps, diff, seed, round: 0, k0: racerById(car)?.k || null, me: me || 'Pilote', field: F.map((d) => ({ id: d.id, name: d.name, color: d.color })), results: [], t: Date.now() };
 }
 export const raceLaps = (place, base) => Math.max(1, placeById(place).big ? base : Math.round(base * 1.6));
 export function champTable(c) { const P = { me: { id: 'me', name: c.me, pts: 0, wins: 0, me: true } }; for (const d of c.field) P[d.id] = { ...d, pts: 0, wins: 0 }; for (const r of c.results) r.order.forEach((id, i) => { if (!P[id]) return; P[id].pts += PTS_GP[i] || 0; if (!i) P[id].wins++; }); return Object.values(P).sort((a, b) => b.pts - a.pts || b.wins - a.wins || (a.me ? -1 : b.me ? 1 : 0)).map((e, i) => ({ ...e, pos: i + 1 })); }
