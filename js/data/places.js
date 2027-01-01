@@ -4,6 +4,7 @@ import { CIRCUITS } from './circuits.js';
 import { STAGES } from './rally.js';
 import { HUITS } from './ouvrages.js';
 import { MONDE_DEF } from './monde.js';
+import { VILLE_DEF } from './ville.js';
 import { COTES, lieuBlanc } from './cotes.js';
 import { TABLES } from './tables.js';
 import { KARTINGS, ELECS, PIEGES } from './kart.js';
@@ -14,7 +15,7 @@ import { SERRES } from './serres.js';
 
 export const PLACES = [...TRACKS.map((t) => ({ ...t, cat: t.cat || 'ferraille' })), ...ARENAS, ...CIRCUITS, ...STAGES, ...DISTRICTS, ...GROUNDS, ...HUITS.map((t) => ({ ...t, cat: 'ferraille', neuf: true })), ...SERRES, ...COTES, ...TABLES, ...KARTINGS, ...ELECS, ...PIEGES, ...FOURCHES, ...JOUETS];
 const by = Object.fromEntries(PLACES.map((p) => [p.id, p]));
-export const placeById = (id) => by[id] || (id === 'monde' ? MONDE_DEF : (lieuCumul(id) || lieuBlanc(id, (k) => by[k]) || lieuDate(id, (k) => by[k]))); // le pays n'est dans aucune liste de circuits
+export const placeById = (id) => by[id] || (id === 'monde' ? MONDE_DEF : id === 'vaires' ? VILLE_DEF : (lieuCumul(id) || lieuBlanc(id, (k) => by[k]) || lieuDate(id, (k) => by[k]))); // le pays n'est dans aucune liste de circuits
 
 // --- cumul : plusieurs circuits mis bout à bout pour n'en faire qu'un seul, énorme. Le lieu s'écrit « cumul:a+b+c »
 export const MAX_CUMUL = 12;

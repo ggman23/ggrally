@@ -41,14 +41,17 @@ export function etatMonde(m) {
 
 export const pose = (c, T, x, y, a, v = 0, i = T.nearestIdx(x, y)) => { c.x = c.px = x; c.y = c.py = y; c.a = c.pa = a; c.vx = Math.cos(a) * v; c.vy = Math.sin(a) * v; c.vf = v; c.vl = c.w = c.spin = 0; c.z = c.pz = c.vz = 0; c.air = false; c.i = i; c.el = T.elAt(i, x, y); c.out = c.dead = false; c.trou = 0; c.hp = c.hpMax; c.nitro = 70; c.flat = c.oil = 0; Object.assign(c.ai, { stuck: 0, rev: 0, jam: 0 }); c.ctl.gas = c.ctl.brake = c.ctl.steer = 0; c.ctl.turbo = c.ctl.fire = c.ctl.mine = false; };
 export const range = (c) => { c.out = true; c.vx = c.vy = c.vf = 0; };
-const DENSITE = { port: 8, plaine: 7, usines: 6, foret: 3, cimes: 4, desert: 3, ile: 2 };
+const DENSITE = { port: 8, plaine: 7, usines: 6, foret: 3, cimes: 4, desert: 3, ile: 2, ville: 11 };
 
 export class Balade {
   // o : { monde (l'objet sauvegardé, tenu à jour), but }
   constructor(r, o) {
     this.r = r; this.o = o; this.m = o.monde; this.P = r.player; this.T = r.track; this.goal = 'balade'; this.done = null; this.game = null; r.rules = this; this.t = 0; this.police = null; this.stars = 0; this.porte = null; this.reg = null; this.course = null; this.route = null; this.tr = 0; this.gps = null; this.arret = 0; this.vuT = 0; this.sale = false; this.regT = 0; this.vuPorte = null; this.gx = [0, 0]; this.serie = 0;
     this.trafic = r.cars.filter((c) => c.npc === 'trafic'); this.flics = r.cars.filter((c) => c.npc === 'police'); this.rivaux = r.cars.filter((c) => c.npc === 'rival'); for (const c of [...this.trafic, ...this.flics, ...this.rivaux]) range(c); for (const c of this.trafic) { c.v0 = 13 + r.R() * 6; c.brain = (q, k, dt) => this.rouler(k, dt); } for (const c of this.flics) c.brain = (q, k, dt) => this.chasser(k, dt); for (const c of this.rivaux) { c.st0 = c.st; c.brain = (q, k, dt) => this.courir(k, dt); }
-    this.nains = this.T.nains.filter((n) => !this.m.nains.includes(n.n)); this.lus = new Set(this.m.lieux); if (!this.m.vu || this.m.vu.length !== this.T.A.length * 2) this.m.vu = '00'.repeat(this.T.A.length); this.vu = this.m.vu.match(/../g).map((q) => parseInt(q, 16)); if (o.but) this.viser(o.but); this.cadence = 0;
+    this.cadence = 0; this.debut();
+  }
+  debut() {
+    const { o } = this; this.nains = this.T.nains.filter((n) => !this.m.nains.includes(n.n)); this.lus = new Set(this.m.lieux); if (!this.m.vu || this.m.vu.length !== this.T.A.length * 2) this.m.vu = '00'.repeat(this.T.A.length); this.vu = this.m.vu.match(/../g).map((q) => parseInt(q, 16)); if (o.but) this.viser(o.but);
     if (this.m.x === null) { const i = this.T.noeud.pizza; this.deposer(this.T.nx[i], this.T.ny[i]); } else for (let k = 0; k < 6; k++) this.semer(true);
   }
   emit(t, o) { this.r.emit(t, o); }
@@ -87,7 +90,7 @@ export class Balade {
   // --- conduite le long des routes ------------------------------------------------------
   // place une voiture sur la route : arête, sens, et la suivante déjà choisie
   surRoute(c, i, dir) { const T = this.T, e = T.A[T.ed[i]]; c.vo = { e, dir, k: i - e.o, nx: null }; c.vo.nx = this.suite(c.vo); return e; }
-  suite(v, but) { const T = this.T, n = v.dir > 0 ? v.e.b : v.e.a, L = T.par[n].filter(([f]) => f !== v.e), G = L.filter(([f]) => f.t === 'n' || f.t === 'v' || f.t === 'r' || f.t === v.e.t), Q = G.length ? G : L; if (!Q.length) return { e: v.e, dir: -v.dir }; const [f, z] = Q[Math.floor(this.r.R() * Q.length)]; return { e: f, dir: z ? -1 : 1 }; }
+  suite(v, but) { const T = this.T, n = v.dir > 0 ? v.e.b : v.e.a, L = T.par[n].filter(([f, z]) => f !== v.e && !(f.s && f.s !== (z ? -1 : 1))), G = L.filter(([f]) => f.t === 'n' || f.t === 'v' || f.t === 'r' || f.t === v.e.t), Q = G.length ? G : L; if (!Q.length) return { e: v.e, dir: -v.dir }; const [f, z] = Q[Math.floor(this.r.R() * Q.length)]; return { e: f, dir: z ? -1 : 1 }; }
   // point situé `m` mètres plus loin sur le trajet, à `off` mètres à droite de l'axe
   devant(v, m, off) { const T = this.T; let { e, dir, k } = v, n = m / e.ds; for (let g = 0; g < 3; g++) { const max = dir > 0 ? e.n - 1 - k : k; if (n <= max || !v.nx) { k += dir * Math.min(n, max); break; } n = ((n - max) * e.ds) / v.nx.e.ds; e = v.nx.e; dir = v.nx.dir; k = dir > 0 ? 0 : e.n - 1; if (n > 0 && g) break; } const j = e.o + clamp(Math.floor(k), 0, e.n - 2), f = clamp(k - (j - e.o), 0, 1), o = Math.min(off, e.ty.hw - 1.4) * dir; return { x: lerp(T.px[j], T.px[j + 1], f) - T.ty[j] * o, y: lerp(T.py[j], T.py[j + 1], f) + T.tx[j] * o, k: T.lk[f < 0.5 ? j : j + 1], i: f < 0.5 ? j : j + 1 }; }
   // avance le long de l'arête, puis passe à la suivante
@@ -98,7 +101,7 @@ export class Balade {
   coin(d0, d1, ok = () => true) { const { T, P, r } = this, v = Math.hypot(P.vx, P.vy), L = []; T.near(P.x, P.y, (i) => { const dx = T.px[i] - P.x, dy = T.py[i] - P.y, d = Math.hypot(dx, dy); if (d < d0 || d > d1 || !ok(i)) return; L.push(i); if (v > 8 && (dx * P.vx + dy * P.vy) / (d * v) > 0.55) L.push(i, i, i, i); }, Math.ceil(d1 / T.CASE)); return L.length ? L[Math.floor(r.R() * L.length)] : -1; }
   vide(x, y, d = 11) { return !this.r.cars.some((o) => !o.out && Math.hypot(o.x - x, o.y - y) < d); }
   semer(debut = false) {
-    const { T, r, P } = this, c = this.trafic.find((q) => q.out); if (!c) return false; const i = this.coin(debut ? 45 : 112, 170, (j) => { const t = T.A[T.ed[j]].t; return t === 'n' || t === 'v' || t === 'r' || (t !== 's' && r.R() < 0.2); }); if (i < 0) return false; const e = T.A[T.ed[i]], dir = r.R() < 0.5 ? 1 : -1; this.surRoute(c, i, dir); const o = e.ty.hw * 0.48 * dir, x = T.px[i] - T.ty[i] * o, y = T.py[i] + T.tx[i] * o; if (!this.vide(x, y)) return false; c.lane = e.ty.hw * 0.48; c.stun = 0; pose(c, T, x, y, Math.atan2(T.ty[i] * dir, T.tx[i] * dir), 11, i); return true;
+    const { T, r, P } = this, c = this.trafic.find((q) => q.out); if (!c) return false; const i = this.coin(debut ? 45 : 112, 170, (j) => { const t = T.A[T.ed[j]].t; return t === 'n' || t === 'v' || t === 'r' || (t !== 's' && r.R() < 0.2); }); if (i < 0) return false; const e = T.A[T.ed[i]], dir = r.R() < 0.5 ? 1 : -1; if (e.s && e.s !== dir) return false; this.surRoute(c, i, dir); const o = e.ty.hw * 0.48 * dir, x = T.px[i] - T.ty[i] * o, y = T.py[i] + T.tx[i] * o; if (!this.vide(x, y)) return false; c.lane = e.ty.hw * 0.48; c.stun = 0; pose(c, T, x, y, Math.atan2(T.ty[i] * dir, T.tx[i] * dir), 11, i); return true;
   }
   stepTrafic(dt) {
     const { r, P } = this; let n = 0; for (const c of this.trafic) { if (c.out) continue; if (c.stun > 0) c.stun -= dt; const d = Math.hypot(c.x - P.x, c.y - P.y); if (d > 205 || (d > 105 && (c.dead || (c.vo.d || 0) > 400))) { range(c); continue; } n++; } if ((this.ts = (this.ts || 0) - dt) > 0) return; this.ts = 0.5; const max = Math.min(this.trafic.length, (DENSITE[this.reg] || 4) + (this.plus || 0) - (this.course ? 2 : 0) - (this.nuitee ? 2 : 0)); if (n < max) this.semer();
@@ -128,7 +131,11 @@ export class Balade {
 
   // --- courses d'un point à un autre ------------------------------------------------------
   lancerDefi(id) {
-    const { r, T, P } = this, f = defiById(id), n = T.noeud; this.fuir(); const B = { x: T.nx[n[f.a]], y: T.ny[n[f.a]] }, C = T.champ(B.x, B.y); let i0 = T.par[n[f.de]].map(([e, z]) => { const s = z ? -1 : 1, o = z ? e.o + e.n - 1 : e.o; return { i: o + s, d: T.reste(C, o + s * 3) }; }).sort((a, b) => a.d - b.d)[0].i; const L = T.itineraire(C, i0), cum = [0]; for (let q = 1; q < L.length; q++) cum.push(cum[q - 1] + Math.hypot(T.px[L[q]] - T.px[L[q - 1]], T.py[L[q]] - T.py[L[q - 1]]));
+    const { T } = this, f = defiById(id), n = T.noeud; this.lancer(f, { x: T.nx[n[f.a]], y: T.ny[n[f.a]] }, T.par[n[f.de]]);
+  }
+  // de l'un des bouts de rue donnés jusqu'au point B
+  lancer(f, B, bouts) {
+    const { r, T, P } = this; this.fuir(); const C = T.champ(B.x, B.y); let i0 = bouts.map(([e, z]) => { const s = z ? -1 : 1, o = z ? e.o + e.n - 1 : e.o; return { i: o + s, d: T.reste(C, o + s * Math.min(3, e.n - 1)) }; }).sort((a, b) => a.d - b.d)[0].i; const L = T.itineraire(C, i0), cum = [0]; for (let q = 1; q < L.length; q++) cum.push(cum[q - 1] + Math.hypot(T.px[L[q]] - T.px[L[q - 1]], T.py[L[q]] - T.py[L[q - 1]]));
     const X = this.rivaux.slice(0, f.n ?? 3), dir = (q) => { const a = L[Math.min(L.length - 1, q + 1)], b = L[Math.max(0, q)]; return Math.atan2(T.py[a] - T.py[b], T.px[a] - T.px[b]); }; this.course = { f, B, C, L, cum, len: cum[cum.length - 1], t: 0, X, fini: 0, pos: X.length + 1, reste: cum[cum.length - 1] };
     const place = (c, k) => { const q = Math.min(L.length - 2, 1 + (X.length - k) * 2), a = dir(q), o = (k % 2 ? 1 : -1) * Math.min(2.2, T.hw[L[q]] * 0.45), x = T.px[L[q]] - Math.sin(a) * o, y = T.py[L[q]] + Math.cos(a) * o; pose(c, T, x, y, a, 0, L[q]); c.q = q; c.arrive = 0; }; for (const c of this.trafic) if (Math.hypot(c.x - T.px[L[0]], c.y - T.py[L[0]]) < 90) range(c);
     X.forEach((c, k) => { const s = P.st, w = [0.9, 0.955, 1.0][f.lvl] - k * 0.022; c.st = { ...c.st0, vmax: s.vmax * w, acc: s.acc * w, grip: s.grip * (0.96 + 0.02 * f.lvl), brk: s.brk, off: s.off, mass: clamp(c.st0.mass, 0.8, 1.7) }; c.aff = P.aff; c.soin = [0.86, 0.93, 0.99][f.lvl] - k * 0.02; place(c, k); }); place(P, X.length); P.hp = Math.max(P.hp, P.hpMax * 0.6); this.gps = null; this.viser({ ...B, nom: `Arrivée : ${f.nom}`, r: 14 }); this.guider(1); r.countdown = 3.6; r.lastBeep = 99; this.emit('depart', { f }); this.emit('reset', { car: P, x: P.x, y: P.y });
@@ -139,7 +146,10 @@ export class Balade {
     const { r, T, P, m } = this, c = this.course; c.t += dt; for (const x of c.X) if (!x.arrive) { const q = this.resteDe(x); x.reste = q.d; if (Math.hypot(x.x - c.B.x, x.y - c.B.y) < 12 || q.d < 6) { x.arrive = ++c.fini; x.tf = c.t; } }
     // hors du chemin prévu, on compte la distance par la route : couper reste permis
     const q = this.resteDe(P), i = T.nearestIdx(P.x, P.y); if (q.loin > 16) { const d = T.reste(c.C, i) + Math.max(0, T.bord(P.x, P.y)); c.reste = d; let k = c.L.indexOf(i); if (k >= 0) P.q = k; } else c.reste = q.d; c.pos = 1 + c.X.filter((x) => x.arrive || x.reste < c.reste).length;
-    if (Math.hypot(P.x - c.B.x, P.y - c.B.y) < 14) { const pos = c.fini + 1, win = pos === 1, old = m.defis[c.f.id] || { n: 0, w: 0, t: null }, prime = Math.round((c.len * [0.55, 0.75, 1][c.f.lvl] * (win ? 1 : pos === 2 ? 0.45 : 0.2) * (old.w && win ? 0.5 : 1)) / 50) * 50; m.defis[c.f.id] = { n: old.n + 1, w: old.w + (win ? 1 : 0), t: win || old.t ? Math.min(old.t ?? 1e9, win ? c.t : 1e9) : null }; this.gagner(prime); this.emit('verdict', { f: c.f, pos, n: c.X.length + 1, win, t: c.t, prime, premiere: win && !old.w }); this.course = null; this.fini = { t: 5 }; this.viser(null); }
+    if (Math.hypot(P.x - c.B.x, P.y - c.B.y) < 14) this.conclure(c);
+  }
+  conclure(c) {
+    const { m } = this; { const pos = c.fini + 1, win = pos === 1, old = m.defis[c.f.id] || { n: 0, w: 0, t: null }, prime = Math.round((c.len * [0.55, 0.75, 1][c.f.lvl] * (win ? 1 : pos === 2 ? 0.45 : 0.2) * (old.w && win ? 0.5 : 1)) / 50) * 50; m.defis[c.f.id] = { n: old.n + 1, w: old.w + (win ? 1 : 0), t: win || old.t ? Math.min(old.t ?? 1e9, win ? c.t : 1e9) : null }; this.gagner(prime); this.emit('verdict', { f: c.f, pos, n: c.X.length + 1, win, t: c.t, prime, premiere: win && !old.w }); this.course = null; this.fini = { t: 5 }; this.viser(null); }
   }
   courir(c, dt) {
     const { r, T, P } = this, C = this.course; if (!C || c.arrive) { c.ctl.steer *= 0.9; c.ctl.gas = 0; c.ctl.brake = c.vf > 9 ? 0.6 : 0; c.ctl.turbo = false; if (!C && Math.hypot(c.x - P.x, c.y - P.y) > 80 || c.arrive && C && C.t - c.tf > 3) range(c); return; }

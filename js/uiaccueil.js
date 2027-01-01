@@ -1,5 +1,5 @@
 // Accueil : quatre grandes portes, des familles de modes qui ouvrent chacune leur écran, et les derniers modes joués.
-import { MonuUI } from './uimonu.js';
+import { VilleUI } from './uiville.js';
 import { DISC } from './disciplines.js';
 import { feteDe, FETES } from './saisons.js';
 import { COURSES_FETE } from './data/fetes.js';
@@ -26,13 +26,13 @@ const ETAT = {
   'm-pour': (p) => p.stats.cavales && `${p.stats.cavales} fois échappé`, 'm-champ': (p) => p.champ && `En cours, course ${Math.min(p.champ.round + 1, p.champ.places.length)}/${p.champ.places.length}`, 'm-foot': (p) => p.stats.foot && `${pl(p.stats.foot, 'match')} gagné${p.stats.foot > 1 ? 's' : ''}`,
   'm-tt': (p, u, f) => (p.chrono && (f === 'multi') === (p.chrono.players.length > 1) ? (p.chrono.mon ? `Monument, étape ${Math.min(p.chrono.round + 1, p.chrono.places.length)}/${p.chrono.places.length}` : p.chrono.tn ? 'Tournoi en cours' : `En cours, manche ${Math.min(p.chrono.round + 1, p.chrono.places.length)}/${p.chrono.places.length}`) : ''), 'm-coupe': (p) => p.coupe && `${DISC[p.coupe.jeu.jeu].nom} : ${p.coupe.tn ? 'tournoi' : 'championnat'} en cours`, 'm-adresse': (p, u) => { const n = Object.values(u.medailles()).filter((m) => m >= 0).length; return n && `${n}/${EXOS.length} parcours réussis`; },
   'd-mini': (p) => { const n = Object.values(p.tables).filter((v) => v === 1).length; return n && `${n}/${TABLES.length} tables gagnées`; }, 'd-voyage': (p) => { const V = p.voyage, n = Object.values(p.voyages).filter((r) => r.v).length; return V ? `En route : étape ${Math.min(V.k + 1, E.voyageById(V.id).E.length)} sur ${E.voyageById(V.id).E.length}` : n && `${n}/${E.VOYAGES.length} voyages gagnés`; },
-  'm-multi': (p, u) => { const s = u.app.soiree, n = s ? Object.values(s).reduce((a, b) => a + b, 0) : 0; return n && `${pl(n, 'partie')} ce soir`; }, monde: (p) => p.monde.km > 0.5 && `${Math.floor(etatMonde(p.monde).tout * 100)}\u00a0% exploré`, missions: (p) => { const e = totalEtoiles(p); return e && `${e}/${MISSIONS.length * 3} étoiles`; },
+  'm-multi': (p, u) => { const s = u.app.soiree, n = s ? Object.values(s).reduce((a, b) => a + b, 0) : 0; return n && `${pl(n, 'partie')} ce soir`; }, monde: (p) => p.monde.km > 0.5 && `${Math.floor(etatMonde(p.monde).tout * 100)}\u00a0% exploré`, 'm-ville': (p, u) => p.ville.rues.length && `${u.app.nbRues().join(' rues sur ')}`, missions: (p) => { const e = totalEtoiles(p); return e && `${e}/${MISSIONS.length * 3} étoiles`; },
   trophees: (p) => { const n = nbSucces(p); return n && `${n} sur ${SUCCES.length} succès`; }, 'm-moments': (p) => { const n = Object.values(p.moments || {}).filter((v) => v & 1).length; return n && `${n}/${MOMENTS.length} réussis`; }, 'm-rallye': (p) => p.rallye && `En cours, spéciale ${p.rallye.k + 1} sur 6`,
   'm-fete': (p) => { const n = Object.keys(p.fetes || {}).length, f = feteDe(); return f ? `C'est ${f === 'avril' ? 'le premier avril' : f === 'artifice' ? 'soir de feu d\'artifice' : FETES[f]} !` : n && `${n}/${COURSES_FETE.length} gagnées`; },
   'm-filiere': (p) => { const S = p.filiere; return S && (S.etat === 'saison' ? `Année ${S.an}, course ${S.k + 1}` : S.cv.length ? 'L\'hiver, et des propositions' : ''); }, 'm-gendarme': (p) => p.gend && `${GRADES[grade(p.gend)][0]}, affaire ${p.gend.faits.length + 1}`, visite: (p) => p.visite && !p.visite.fini && p.visite.k && `Étape ${p.visite.k + 1} sur 5`,
   defi: (p) => p.defi?.key === dayKey() && p.defi.best?.ok && 'Réussi, reviens demain', formules: (p) => (p.mixes.length ? `${pl(p.mixes.length, 'gardée')}` : 'Aucune pour l\'instant'), atelier: (p) => p.tracks.length && `${pl(p.tracks.length, 'dessiné')}`,
 };
-export class AccueilUI extends MonuUI {
+export class AccueilUI extends VilleUI {
   constructor(app) { super(app); this.fa = null; this.versFa = null; }
   dire(m, f) { return ETAT[m.a]?.(this.app.pro, this, f) || m.t; }
   tuile(m, x = '', f = null) { return `<button class="tile v v-${image(m.a)} ${x}" data-a="${m.a}"><b>${m.nom}</b><span>${this.dire(m, f)}</span></button>`; }

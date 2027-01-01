@@ -14,10 +14,10 @@ import { lit } from './lit.js';
 import { SERVICES } from '../data/monde.js';
 
 const tick = () => new Promise((r) => setTimeout(r)), CELL = 32, TILE = 48, TR = 56;
-const RELIEF = '{ vec2 d = vec2(dFdx(gH), dFdy(gH)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); vec3 gr = sign(dt)*(d.x*r1 + d.y*r2)*.11*(1.-gWet); normal = normalize(abs(dt)*normal - gr); }';
-const BRUIT = 'vec3 n1 = texture2D(uNz, p*.0123).rgb, n2 = texture2D(uNz, p*.083).rgb, n3 = texture2D(uNz, p*.37).rgb;';
-const EAU = 'float gE = uWet*sec; gWet = gE*smoothstep(.5,.66, n1.g*.5+n2.r*.45+gE*.12); k.rgb *= mix(1.,.5,gWet)*mix(1.,.7,gE); gH = k.a;';
-const RUG = 'roughnessFactor = mix(gRo, .045, gWet); roughnessFactor = clamp(roughnessFactor - (gH-.5)*.12, .04, 1.);';
+export const RELIEF = '{ vec2 d = vec2(dFdx(gH), dFdy(gH)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); vec3 gr = sign(dt)*(d.x*r1 + d.y*r2)*.11*(1.-gWet); normal = normalize(abs(dt)*normal - gr); }';
+export const BRUIT = 'vec3 n1 = texture2D(uNz, p*.0123).rgb, n2 = texture2D(uNz, p*.083).rgb, n3 = texture2D(uNz, p*.37).rgb;';
+export const EAU = 'float gE = uWet*sec; gWet = gE*smoothstep(.5,.66, n1.g*.5+n2.r*.45+gE*.12); k.rgb *= mix(1.,.5,gWet)*mix(1.,.7,gE); gH = k.a;';
+export const RUG = 'roughnessFactor = mix(gRo, .045, gWet); roughnessFactor = clamp(roughnessFactor - (gH-.5)*.12, .04, 1.);';
 // couleurs du mobilier au sol, par genre de lieu
 export const TEINTE = { mission: '#ffc21a', circuit: '#3f9dff', service: '#46c878', defi: '#ff5530' };
 const HANGARS = ['#7f8f98', '#a5634a', '#8d8a6c', '#5f7a8a'];

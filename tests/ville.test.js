@@ -1,0 +1,74 @@
+// Vaires-sur-Marne : le relevé se lit, on y roule, le guidage respecte les sens uniques, et ce qu'on y fait se garde.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { relever, rues, buildVille, dansPoly, SOL } from '../js/ville.js';
+import { Race } from '../js/sim.js';
+import { newVille, cleanVille, joindreVille, tirerRues, cherchables, cleRue } from '../js/viree.js';
+import { EPREUVES, NIVEAUX, NOMBRES, PRIME_RUE, PEINE_AIDE, CREDIT } from '../js/data/ville.js';
+import { PLACES, placeById } from '../js/data/places.js';
+import { racerById, fightStats } from '../js/data/race.js';
+import { newPro, sanitizePro } from '../js/modes.js';
+import { mergePro } from '../js/save.js';
+import { rivalsFor } from '../js/mix.js';
+import { foule } from '../js/voyage.js';
+import { heureVille } from '../js/envilles.js';
+import { rng } from '../js/util.js';
+
+const T = buildVille(), H = 1 / 120, lieu = (n) => T.repere.find((l) => l.nom === n);
+function monter(o = {}, { monde = newVille(), seed = 7, n = 12 } = {}) {
+  const c = racerById('mistral'), st = fightStats(c, {}, true), R = rng(seed), E = [{ isPlayer: true, did: 'me', name: 'Moi', car: c, up: {}, stats: st, color: '#d9280f', color2: '#ffffff', num: 9, pattern: 'uni', life: 1.4, at: { x: monde.x ?? 0, y: monde.y ?? 0, a: monde.a } }], npc = foule(E, st, R, n); for (const e of rivalsFor({ car: 'mistral', opp: 'cat', n: 3, lvl: 1, arms: false, arme: 'aucune' }, true, R, st)) npc('rival', e);
+  const r = new Race(T, E, { mode: 'jeu', unarmed: true, special: false, countdown: 0, seed, rubber: 1, balade: { ville: true, monde, ...o } }); return { r, P: r.player, R: r.rules, m: monde };
+}
+const rouler = (r, s, fin = () => false) => { const V = []; for (let i = 0; i < s * 120; i++) { r.step(H); for (const e of r.events) V.push(e); r.events.length = 0; if (fin(V)) break; } return V; };
+const pilote = (R, P) => { P.auto = true; P.soin = 0.93; P.brain = (q, k, dt) => { if (R.course) P.reste = R.course.reste; R.courir(P, dt); }; };
+
+test('le relevé : rues, maisons, rails, eau, adresses, dans le cadre', () => {
+  const B = relever(), [x0, y0, x1, y1] = B.cadre; assert.ok(B.R.length > 1200 && B.N.length > 1000); assert.ok(B.toits.length > 5000); assert.equal(B.noms.length, 141); assert.equal(B.locales.length, 130); assert.equal(B.lieux.length, 38); assert.ok(B.rails.length > 150 && B.arbres.length > 1200 && B.passages.length > 350);
+  for (const b of B.toits) { assert.ok(b.h >= 2 && b.h < 40, `hauteur ${b.h}`); assert.ok(b.P.length >= 3); } const S = new Set(B.sols.map((s) => s.k)); for (const k of ['bois', 'eau', 'ballast', 'stade', 'parking', 'cimetiere']) assert.ok(S.has(SOL[k]), k); for (const r of B.R) { assert.ok(r.hw > 1.2 && r.hw < 7); assert.ok(r.nom < B.noms.length); }
+  for (const l of B.lieux) assert.ok(l.x > x0 && l.x < x1 && l.y > y0 && l.y < y1, l.nom); assert.ok(dansPoly(B.contour, 400, -300), 'le centre est dans la commune'); const km = rues().A.reduce((s, e) => s + e.len, 0) / 1000; assert.ok(km > 85 && km < 95, `${km} km`);
+});
+test('les repères sont à leur place les uns par rapport aux autres', () => { // vraies positions : gare au nord, Marne au sud, mairie tout près de la gare
+  const g = lieu('Gare de Vaires - Torcy'), m = lieu('Mairie de Vaires-sur-Marne'), s = lieu('Stade Nautique Olympique - Eaux Calmes - Paris 2024'); assert.ok(g.y < m.y && m.y < s.y); const d = Math.hypot(g.x - m.x, g.y - m.y); assert.ok(d > 150 && d < 250, `gare-mairie ${d} m`); assert.ok(T.terre(-200, 760) < 0 || T.cote(-532, 829) < 400); assert.ok(T.sols.some((q) => q.k === SOL.eau));
+});
+test('toutes les rues se rejoignent, aucune n\'est sous l\'eau ni murée', () => {
+  const vus = new Set([0]), file = [0]; while (file.length) { const n = file.pop(); for (const [e, z] of T.par[n]) { const o = z ? e.a : e.b; if (!vus.has(o)) { vus.add(o); file.push(o); } } } assert.equal(vus.size, T.nx.length, 'un carrefour isolé');
+  const out = { x: 0, y: 0 }; let bloque = 0; for (let i = 0; i < T.n; i++) { assert.ok(T.terre(T.px[i], T.py[i]) > 0 && T.alt(T.px[i], T.py[i]) === 0, `rue noyée : ${T.nomEn(i)}`); if (T.hit(i, T.px[i], T.py[i], 1, out) > 0) bloque++; assert.ok(Number.isFinite(T.k[i])); } assert.ok(bloque < 8, `${bloque} points bouchés`);
+});
+test('les murs arrêtent une voiture, et la repoussent dehors', () => {
+  const out = { x: 0, y: 0 }; let n = 0; for (const b of T.batis) { if (b.k !== 0 || b.porche || n > 300) continue; const a = b.P[0], c = b.P[1], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l < 6) continue; const x = (a[0] + c[0]) / 2, y = (a[1] + c[1]) / 2, nx = (c[1] - a[1]) / l, ny = -(c[0] - a[0]) / l; if (T.bord(x, y) < 1 || [0.9, 1.8, 2.8].some((u) => T.dansBati(x + nx * u, y + ny * u))) continue; const p = T.hit(0, x + nx * 0.6, y + ny * 0.6, 1, out); if (p < 0) continue; n++; assert.ok(p > 0.3); const q = { x: x + nx * 0.6 - out.x * p, y: y + ny * 0.6 - out.y * p }; assert.ok(!T.dansBati(q.x, q.y), 'poussée dans la maison'); } assert.ok(n > 200, `${n} murs essayés`);
+});
+test('le guidage mène partout, et prend les sens uniques dans le bon sens', () => {
+  const g = lieu('Gare de Vaires - Torcy'), contre = []; for (const l of T.repere) { const i = T.rueProche(l.x, l.y), C = T.champ(T.px[i], T.py[i], i), L = T.itineraire(C, T.rueProche(g.x, g.y)); assert.equal(L[L.length - 1], i, `${l.nom} : on n'arrive pas`); for (let q = 1; q < L.length; q++) { assert.ok(Math.hypot(T.px[L[q]] - T.px[L[q - 1]], T.py[L[q]] - T.py[L[q - 1]]) < 6.5, `${l.nom} : un saut`); const e = T.A[T.ed[L[q]]]; if (e.s && T.ed[L[q]] === T.ed[L[q - 1]] && Math.sign(L[q] - L[q - 1]) !== e.s) contre.push(l.nom); } } assert.ok(new Set(contre).size <= 1, [...new Set(contre)].join(', '));
+  assert.ok(T.A.filter((e) => e.s).length > 150, 'des sens uniques');
+});
+test('la ville n\'entre dans aucune liste de circuits', () => { assert.ok(placeById('vaires').ville); assert.ok(!PLACES.some((p) => p.id === 'vaires')); assert.match(CREDIT, /OpenStreetMap.*ODbL.*IGN/); });
+test('on démarre devant la gare, et chaque nouvelle rue se compte une fois', () => {
+  const { r, P, R, m } = monter(), g = lieu('Gare de Vaires - Torcy'); assert.ok(Math.hypot(P.x - g.x, P.y - g.y) < 60); const dans = (nom) => { const q = T.parNom.find((z) => z.nom === nom); R.deposer(q.x, q.y); P.x = T.px[q.i]; P.y = T.py[q.i]; P.i = q.i; return rouler(r, 1); };
+  const V = dans('Avenue Jean Jaurès'), e = V.find((q) => q.type === 'rue' && q.nom === 'Avenue Jean Jaurès'); assert.ok(e?.neuve); assert.ok(m.rues.includes('Avenue Jean Jaurès')); assert.ok(R.gain >= PRIME_RUE); dans('Boulevard de Lorraine'); const V2 = dans('Avenue Jean Jaurès'); assert.ok(!V2.some((q) => q.type === 'rue' && q.neuve && q.nom === 'Avenue Jean Jaurès')); assert.equal(m.rues.filter((q) => q === 'Avenue Jean Jaurès').length, 1);
+});
+test('la circulation roule dans le bon sens, sans se monter dessus', () => {
+  const { r, R, P } = monter({}, { n: 12 }); let pas = 0, contre = 0, max = 0, bouge = 0; for (let s = 0; s < 45; s++) { rouler(r, 1); let n = 0; for (const c of R.trafic) { if (c.out) continue; n++; pas++; if (c.vf > 2) bouge++; const v = c.vo; if (v.e.s && v.dir !== v.e.s) contre++; } max = Math.max(max, n); } assert.ok(max >= 6, `${max} voitures`); assert.ok(contre / pas < 0.02, `${contre} à contresens sur ${pas}`); assert.ok(bouge / pas > 0.6, `${bouge}/${pas} roulent`); assert.ok(P.hp > 0);
+  const vide = monter({ trafic: 'aucun' }, { n: 0 }); rouler(vide.r, 3); assert.equal(vide.R.trafic.length, 0);
+});
+test('une course d\'une adresse à l\'autre se gagne ou se perd, et se garde', () => {
+  const { r, R, P, m } = monter({ course: { id: 'vague' } }); assert.equal(R.course.X.length, 3); pilote(R, P); const V = rouler(r, 170, (L) => L.some((e) => e.type === 'bilan')), b = V.find((e) => e.type === 'bilan'); assert.ok(b, `pas fini, reste ${R.course?.reste}`); assert.equal(b.n, 4); assert.ok(b.t > 40 && b.t < 170); assert.equal(m.rec['vague/3'].pos, b.pos); assert.ok(R.rivaux.filter((c) => c.arrive).length >= b.pos - 1);
+});
+test('une tournée enchaîne ses adresses dans l\'ordre', () => {
+  const { r, R, P, m } = monter({ course: { id: 'facteur' } }), f = EPREUVES.find((e) => e.id === 'facteur'), V = []; assert.equal(R.course.X.length, 0); rouler(r, 4); for (let k = 0; k < f.via.length; k++) { assert.equal(R.course.k, k); const B = R.course.B, i = T.nearestIdx(B.x, B.y); Object.assign(P, { x: B.x, y: B.y, px: B.x, py: B.y, vx: 0, vy: 0, vf: 0, i }); V.push(...rouler(r, 0.1)); } assert.deepEqual(V.filter((e) => e.type === 'escale').map((e) => e.nom), f.via.slice(0, -1)); assert.ok(V.some((e) => e.type === 'bilan' && e.win)); assert.ok(m.rec.facteur.t > 0); assert.equal(R.course, null);
+});
+test('les épreuves : vraies adresses, et la longueur annoncée', () => {
+  for (const f of EPREUVES) { let a = lieu(f.de), m = 0; assert.ok(a, f.de); for (const v of f.via) { const b = lieu(v); assert.ok(b, v); const i = T.rueProche(b.x, b.y); m += T.longueur(T.itineraire(T.champ(T.px[i], T.py[i], i), T.rueProche(a.x, a.y))); a = b; } assert.ok(Math.abs(m - f.m) < 25, `${f.nom} : ${Math.round(m)} m`); }
+});
+test('trouve la rue : des rues différentes, pas trop près, et le même tirage pour la même graine', () => {
+  const g = lieu('Gare de Vaires - Torcy'), L = tirerRues(T, g.x, g.y, 10, 42); assert.equal(new Set(L).size, 10); assert.deepEqual(tirerRues(T, g.x, g.y, 10, 42).map((q) => q.nom), L.map((q) => q.nom)); assert.notDeepEqual(tirerRues(T, g.x, g.y, 10, 43).map((q) => q.nom), L.map((q) => q.nom)); let x = g.x, y = g.y; for (const q of L) { const d = Math.hypot(q.x - x, q.y - y); assert.ok(d > 260 && d < 1100, `${q.nom} à ${Math.round(d)} m`); x = q.x; y = q.y; } assert.ok(cherchables(T).length > 80);
+  const { r, R, P, m } = monter({ rues: { niv: 'memoire', n: 3, seed: 5 } }), V = []; assert.equal(R.gps, null); rouler(r, 4); assert.ok(R.souffler()); assert.ok(!R.souffler(), 'une seule fois par rue'); assert.ok(R.gps); const noms = R.quete.L.map((q) => q.nom); for (let k = 0; k < 3; k++) { const q = R.quete.L[k]; Object.assign(P, { x: T.px[q.i], y: T.py[q.i], px: T.px[q.i], py: T.py[q.i], vx: 0, vy: 0, vf: 0, i: q.i }); V.push(...rouler(r, 0.05)); } const b = V.find((e) => e.type === 'bilan'); assert.ok(b); assert.deepEqual(b.quete.res.map((q) => q.nom), noms); assert.ok(b.t > PEINE_AIDE); assert.equal(m.rec[cleRue('memoire', 3)].n, 1);
+});
+test('au bout de la carte, on est ramené', () => {
+  const { r, R, P } = monter(); let hors = -1; for (let i = 0; i < T.n; i++) if (!T.dedans(T.px[i], T.py[i])) { hors = i; break; } assert.ok(hors >= 0); rouler(r, 0.5); Object.assign(P, { x: T.px[hors], y: T.py[hors], px: T.px[hors], py: T.py[hors], vx: 0, vy: 0, vf: 0, i: hors }); const V = rouler(r, 2); assert.ok(V.some((e) => e.type === 'limite')); assert.ok(T.dedans(P.x, P.y)); assert.ok(R.sur >= 0);
+});
+test('ce qu\'on garde : nettoyé, fusionné, et l\'heure choisie', () => {
+  const v = cleanVille({ car: 'mistral', x: 10, y: NaN, h: 27, km: -4, rues: ['Rue Carnot', 'Rue Inventée', 'Rue Carnot', 3], rec: { jeux: { t: 90, pos: 1, n: 2 }, 'jeux/3': { t: -1 }, faux: { t: 3 }, [cleRue('boussole', 5)]: { t: 60 } }, semes: 2.7 }, () => true); assert.equal(v.x, null); assert.equal(v.h, 3); assert.equal(v.km, 0); assert.deepEqual(v.rues, ['Rue Carnot']); assert.deepEqual(Object.keys(v.rec).sort(), ['jeux', 'rue/boussole/5']); assert.equal(v.semes, 2); assert.deepEqual(cleanVille(null), newVille());
+  const a = { ...newVille(), km: 3, rues: ['Rue Carnot'], rec: { jeux: { t: 100, pos: 1, n: 4, car: 'a' }, 'jeux/3': { t: 80, pos: 2, n: 1, car: 'a' } } }, b = { ...newVille(), km: 9, rues: ['Rue Carnot', 'Rue Mansard'], rec: { jeux: { t: 90, pos: 1, n: 2, car: 'b' }, 'jeux/3': { t: 95, pos: 1, n: 1, car: 'b' } } }, c = joindreVille(a, b); assert.equal(c.km, 9); assert.equal(c.rues.length, 2); assert.deepEqual([c.rec.jeux.t, c.rec.jeux.n, c.rec['jeux/3'].pos], [90, 4, 1]);
+  const p = newPro(); p.ville.rues.push('Rue Carnot'); p.t = 5; const q = sanitizePro(JSON.parse(JSON.stringify(p))); assert.deepEqual(q.ville.rues, ['Rue Carnot']); const o = newPro(); delete o.ville; assert.deepEqual(sanitizePro(o).ville, newVille()); assert.deepEqual(mergePro(p, newPro()).ville.rues, ['Rue Carnot']);
+  assert.equal(heureVille('vraie', {}, new Date(2027, 0, 1, 18, 30)), 18.5); assert.equal(heureVille('suite', { h: 7 }), 7); assert.equal(heureVille('23', {}), 23); assert.equal(NIVEAUX.length * NOMBRES.length, 6);
+});

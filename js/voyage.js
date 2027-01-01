@@ -27,9 +27,10 @@ export const Voyage = {
     for (const e of rivalsFor({ car: c.id, opp: 'cat', n: 4, lvl: 1, arms: false, arme: 'aucune' }, true, R, st)) npc('rival', e); this.busy = true; this.enRoute = false;
     return this.launch({ kind: 'monde', track: 'monde', reverse: false, laps: 1, car: c.id, nuit: false, x }, E, { mode: 'jeu', unarmed: true, special: false, countdown: 0, seed: s, rubber: 1, balade: { monde: m, but: x.but, faits: { has: (c) => this.faits.has(c) } }, vie: { heure: 'cycle', dur: 1440, depart: m.h, seed: s } }).then(() => { if (x.defi && this.race?.rules?.goal === 'balade') this.race.rules.lancerDefi(x.defi); });
   },
-  get enMonde() { return this.offer?.kind === 'monde' && this.race?.rules?.goal === 'balade'; },
+  get enMonde() { return ['monde', 'ville'].includes(this.offer?.kind) && this.race?.rules?.goal === 'balade'; },
+  get enVille() { return this.offer?.kind === 'ville' && this.race?.rules?.goal === 'balade'; },
   // position et heure retenues : c'est là qu'on reprendra
-  poserMonde() { if (!this.enMonde) return; if (this.offer.etape || this.offer.trav) { this.caisse(); this.savePro(); return; } const r = this.race, p = r.player, m = this.pro.monde; if (!(p.trou > 0) && r.track.terre(p.x, p.y) > 0) { m.x = Math.round(p.x * 10) / 10; m.y = Math.round(p.y * 10) / 10; m.a = Math.round(p.a * 100) / 100; } if (r.vie?.heure != null) m.h = Math.round(r.vie.heure * 100) / 100; this.caisse(); this.savePro(); },
+  poserMonde() { if (!this.enMonde) return; if (this.offer.etape || this.offer.trav) { this.caisse(); this.savePro(); return; } const r = this.race, p = r.player, m = this.enVille ? this.pro.ville : this.pro.monde; if (!(p.trou > 0) && r.track.terre(p.x, p.y) > 0) { m.x = Math.round(p.x * 10) / 10; m.y = Math.round(p.y * 10) / 10; m.a = Math.round(p.a * 100) / 100; } if (r.vie?.heure != null) m.h = Math.round(r.vie.heure * 100) / 100; this.caisse(); this.savePro(); },
   // l'argent gagné ou perdu au fil de la route
   caisse(v = 0) { if (this.offer.etape) { this.bourse(v); return; } const R = this.race.rules, g = (R.gain || 0) + v; R.gain = 0; if (g) { this.pro.cash = Math.max(0, this.pro.cash + g); this.race.player.cash = this.pro.cash; } },
   quitterMonde() { this.poserMonde(); if (this.offer.trav) { this.quitterTraversee(); return; } if (!this.offer.etape) this.releverMonde(); if (this.offer.etape) { this.quitterEtape(); return; } this.enRoute = false; this.swap(() => { this.ensureGarage(); this.ui.monde(); }); },
@@ -37,6 +38,7 @@ export const Voyage = {
   descendre() { this.poserMonde(); this.enRoute = true; this.paused = false; this.hush(); },
 
   mondeHud() {
+    if (this.enVille) { this.villeHud(); return; }
     const r = this.race, p = r.player; p.cash = this.pro.cash; if (this.offer.etape) this.bourse(); this.icones = {}; $('#h-porte').className = ''; this.porteL = null; this.hudCache.reg = null; this.tSauve = r.time; this.heureMonde();
     if (!this.fondMonde) { // la carte complète, une fois pour toutes
       const T = r.track, W = 1000 * ECH * MC, Ht = 600 * ECH * MC, b = document.createElement('canvas'); b.width = W; b.height = Ht; const g = b.getContext('2d'), S = 8, im = g.createImageData(W / S, Ht / S), hx = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)), F = Object.fromEntries(Object.entries(FOND).map(([k, v]) => [k, hx(v)])), e = [120, 154, 158];
@@ -50,6 +52,7 @@ export const Voyage = {
   // lieux dont on a fait le tour : trois étoiles, course gagnée
   get faits() { if (this.faitsT !== this.pro.t || !this.faitsS) { this.faitsT = this.pro.t; const S = (this.faitsS = new Set()); for (const [k, v] of Object.entries(this.pro.missions)) if (bits(v) === 3) S.add('m:' + k); for (const [k, v] of Object.entries(this.pro.monde.defis)) if (v.w) S.add('d:' + k); } return this.faitsS; },
   mondeMap() {
+    if (this.enVille) { this.villeMap(); return; }
     const { g, W, Ht } = this.map, r = this.race, R = r.rules, T = r.track, p = r.player, v = this.view, tourne = ![0, 4].includes(this.opts.camBig), yaw = tourne ? v.yaw || 0 : 0, k = R.course ? 0.8 : 1; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#789a9e'; g.fillRect(0, 0, W, Ht); const cx = W / 2, cy = tourne ? Ht * 0.6 : Ht / 2; g.translate(cx, cy); g.rotate(yaw); g.scale(k, k); g.translate(-p.x * MC, -p.y * MC); g.drawImage(this.fondMonde, 0, 0);
     if (R.gps && R.route?.length) { g.lineCap = g.lineJoin = 'round'; for (const [w, c] of [[9, '#17181a'], [5.5, R.course ? '#ff8a1f' : '#35c8ff']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(p.x * MC, p.y * MC); for (let i = 2; i < R.route.length; i += 2) g.lineTo(T.px[R.route[i]] * MC, T.py[R.route[i]] * MC); g.stroke(); } }
     const c = Math.cos(yaw), s = Math.sin(yaw), at = (x, y) => { const dx = (x - p.x) * MC * k, dy = (y - p.y) * MC * k; return [cx + dx * c - dy * s, cy + dx * s + dy * c]; }; g.setTransform(1, 0, 0, 1, 0, 0);
@@ -61,13 +64,15 @@ export const Voyage = {
   },
   // à chaque image, en plus du tableau de bord commun
   mondeTick() {
+    if (this.enVille) { this.villeTick(); return; }
     const r = this.race, R = r.rules; if (R.gain) this.caisse(); if (R.sale && r.time - this.tSauve > 12) { R.sale = false; this.tSauve = r.time; this.poserMonde(); } if (this.tick % 20 === 0) this.heureMonde(); if (this.tick % 6 === 0) { if (this.offer.etape) this.chronoEtape(); else if (this.offer.trav) this.chronoTraversee(); }
   },
   heureMonde() { const h = this.race.vie?.heure; if (h == null || this.offer.etape || this.offer.trav) return; this.pro.monde.h = h; this.setText('#h-time', `${Math.floor(h)} h ${String(Math.floor((h % 1) * 12) * 5).padStart(2, '0')}`); },
   porte(l) { const b = $('#h-porte'); this.porteL = l; if (!l) { b.className = ''; return; } b.style.setProperty('--t', TEINTES_LIEU[l.k]); b.innerHTML = `<b></b><span></span>${this.input.isTouch ? '' : '<kbd>E</kbd>'}`; b.children[0].textContent = nomLieu(l); b.children[1].textContent = { mission: 'Voir la mission', circuit: 'Entrer au circuit', service: 'Entrer', defi: 'Relever le défi' }[l.k]; b.className = 'on'; },
-  entrer() { const l = this.porteL; if (!l || !this.enMonde || this.paused || this.busy || this.done) return; this.figer(); this.ui.arret(l); },
+  entrer() { if (this.enVille) { this.soufflerVille(); return; } const l = this.porteL; if (!l || !this.enMonde || this.paused || this.busy || this.done) return; this.figer(); this.ui.arret(l); },
   figer() { this.paused = true; this.input.enabled = false; this.input.clear(); this.touchMode(this.input.isTouch); this.poserMonde(); },
   mondeEvent(e) {
+    if (this.enVille && this.villeEvent(e)) return;
     if (this.offer.etape && this.etapeEvent(e)) return; if (this.offer.trav && this.traverseeEvent(e)) return;
     const m = this.pro.monde, buzz = (n) => this.input.buzz(n); switch (e.type) {
       case 'region': if (!e.debut || !m.km) this.msg(e.nom, '', 2200); break; case 'decouvert': this.feed(`Découvert : ${e.nom}`, 'good'); this.faitsS = null; this.icones = {}; break;

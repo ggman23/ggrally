@@ -18,6 +18,8 @@ import { World3 } from './pays.js';
 import { cadrer, fixe } from './sports.js';
 import { loin } from './haut.js';
 import { PaysVue } from './paysvue.js';
+import { VilleVue } from './villevue.js';
+import { Cite } from './cite.js';
 import { TON } from '../vision.js';
 import { Enchaine } from './enchaine.js';
 
@@ -32,7 +34,7 @@ export class RaceView {
     if (this.C) this.montrer(0); this.cars = race.cars.map((c) => this.makeCar(c, this.night)); const mont = race.track;
     for (const m of [this.bm, this.tm]) if (m) { m.polygonOffset = !!(mont.haut || mont.libre || mont.mont); m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -14000; } // la route monte devant les phares
     this.pick = []; this.makePicks();
-    this.mineG = pickupGeo('mine'); this.mines = new Map(); this.mineL = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 0.8, 0.4) }); this.mineLG = new THREE.SphereGeometry(0.11, 8, 6); if (!this.C) this.garnir(); this.pays = this.T.libre ? new PaysVue(this) : null;
+    this.mineG = pickupGeo('mine'); this.mines = new Map(); this.mineL = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 0.8, 0.4) }); this.mineLG = new THREE.SphereGeometry(0.11, 8, 6); if (!this.C) this.garnir(); this.pays = this.T.libre ? new (this.T.ville ? VilleVue : PaysVue)(this) : null;
     const p = race.player || race.cars[0]; this.cx = p.x; this.cz = p.y; this.mode3 = this.capot = false; this.cam.near = 2; this.cam.fov = 34; this.hh = this.lx = this.lz = this.lx0 = undefined; this.large = this.haut = false; this.zf = 1; this.yaw = this.camMode ? -(p.a + Math.PI / 2) : 0; this.intro = race.countdown > 0 ? 1 : 0; this.partage?.poser(this.intro); this.resize();
     // précompile les shaders pour éviter les à-coups au départ
     if (this.C) { await this.chauffer(progress); return; } this.update(1 / 60, 1, true); if (this.r.compileAsync) await this.r.compileAsync(this.world.scene, this.cam);
@@ -41,7 +43,7 @@ export class RaceView {
   garnir() { this.ex = new Extras(this); this.vi = new VieVue(this); this.fete = new FeteVue(this); }
   // le décor d'un circuit
   async batir(T, race, progress, nuit, vif) {
-    this.T = T; const w = (this.world = new (T.libre ? World3 : T.big ? World2 : World)(this.r, T, this.q, nuit, vif)); if (!this.big && race.wet) w.th.wet = Math.max(w.th.wet || 0, race.wet); await w.build(progress);
+    this.T = T; const w = (this.world = new (T.ville ? Cite : T.libre ? World3 : T.big ? World2 : World)(this.r, T, this.q, nuit, vif)); if (!this.big && race.wet) w.th.wet = Math.max(w.th.wet || 0, race.wet); await w.build(progress);
     const night = w.th.night > 0.5; this.night = night; const k = night ? 0.4 : 1.05; this.fx = new Fx(w.scene, this.q.particles, night ? [0.42, 0.42, 0.55] : w.th === undefined ? [1, 1, 1] : [k, k * 0.97, k * 0.92]); this.nk = night ? 1 : 0;
     if (w.wet) w.wet.value = Math.max(race.wet, race.endu ? 0 : w.th.wet || 0); this.oc = undefined; this.wetLoaded = race.wet || 0;
     this.dust = hex(w.th.dustCol).map((v) => (v / 255) ** 1.8);

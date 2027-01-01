@@ -8,6 +8,7 @@ import { special, stepArms, wantsSpecial } from './arms.js';
 import { stepThings } from './things.js';
 import { Rules } from './rules.js';
 import { Balade } from './balade.js';
+import { Viree } from './viree.js';
 import { Etape } from './enroute.js';
 import { Traversee } from './traversee.js';
 import { Vie, heurter, dist } from './vie.js';
@@ -73,7 +74,7 @@ export class Race {
     this.tmp = { x: 0, y: 0 };
     this.lastBeep = 99;
     if (opts.endurance) this.endu = new Endurance(this, opts.endurance);
-    if (opts.balade) this.rules = new (opts.balade.trav ? Traversee : opts.balade.etape ? Etape : Balade)(this, opts.balade); else if (opts.rules) this.rules = new Rules(this, opts.rules);
+    if (opts.balade) this.rules = new (opts.balade.ville ? Viree : opts.balade.trav ? Traversee : opts.balade.etape ? Etape : Balade)(this, opts.balade); else if (opts.rules) this.rules = new Rules(this, opts.rules);
     this.sansBoost = !!opts.sansBoost; if (this.sansBoost) { for (const c of this.cars) c.nitro = 0; let k = 0; for (const p of this.pickups) if (p.kind === 'nitro') p.kind = this.unarmed || k++ % 2 ? 'fix' : 'ammo'; } else if (opts.merite) { this.merite = new Merite(this); for (const p of this.pickups) if (p.kind === 'nitro') p.kind = this.unarmed ? 'fix' : 'ammo'; }
     if (this.track.vide) this.bord = new Bord(this); if (opts.vie) this.vie = new Vie(this, { seed: opts.seed || 1, ...opts.vie });
     if (opts.fin && Object.values(opts.fin).some(Boolean) && !this.derby) this.fin = new Finesse(this, opts.fin);

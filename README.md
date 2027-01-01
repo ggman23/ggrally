@@ -36,6 +36,7 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | La filière | Du karting à la monoplace, à l'endurance ou au rallye, sans armes : dix échelons, des écuries qui appellent, une cote et trois titres mondiaux |
 | Gendarmerie | Huit grades, des enquêtes à six suspects, cinq sortes de services, et une brigade à équiper |
 | Visite guidée | Neuf gestes, deux courses et une pièce à choisir : dix minutes pour qui n'a jamais joué |
+| Vaires-sur-Marne | La vraie ville (77360), rue par rue, d'après OpenStreetMap : promenade, « Trouve la rue », trajets et tournées |
 | La Côte de Fer | Tout le pays en roue libre : 35 km de routes, sept régions, et les missions, les circuits et les bonnes adresses au bord de la route |
 | Missions et permis | Une carte illustrée, 48 missions à trois étoiles, sept permis à passer et treize contrats qui relient tous les modes |
 | Poursuite | Tenir le temps demandé, semer la police, livrer un butin, ou jouer la police. Cinq niveaux de recherche, sur circuit ou dans un quartier ouvert |
@@ -136,6 +137,21 @@ La carte des missions est devenue un vrai pays : une ville, des bois, des montag
 ![Le Port, la nuit](docs/pays-nuit.jpg)
 ![Une course dans les bois](docs/pays-course.jpg)
 ![La carte du pays](docs/pays-carte.jpg)
+
+## Vaires-sur-Marne
+
+La ville de Vaires-sur-Marne (77360), à l'échelle, reconstituée à partir d'OpenStreetMap : 90 km de rues et de chemins, 130 noms de rue, plus de 5 000 bâtiments sur leur vrai contour, la gare et ses voies, les bois, les plans d'eau et la Marne avec ses ponts.
+
+- **Se promener** : le nom de la rue s'affiche sur une plaque, il est aussi peint au sol et posé aux carrefours. Chaque nouvelle rue rapporte 150 ₣ et se colorie sur le plan
+- **Trouve la rue** : 3, 5 ou 10 rues à rejoindre, avec une boussole ou de mémoire. Se faire montrer le chemin coûte 30 secondes
+- **Trajets** : quatre courses d'une adresse à l'autre, seul ou contre trois adversaires, et trois tournées (les écoles, le facteur, le grand tour)
+- **Plan** : recherche d'une rue ou d'un lieu, guidage au sol qui respecte les sens uniques, dépose immédiate
+- **Heure** : celle du téléphone par défaut, avec la circulation et le ciel au choix
+
+Les hauteurs viennent de la BD TOPO de l'IGN (4 865 bâtiments), ou sont estimées (286). Le sol est plat ; les couleurs, les fenêtres et les formes de toit sont inventées. `tools/vaires.py` refabrique `js/data/vaires.js` à partir des deux relevés.
+
+![Dans Vaires-sur-Marne](docs/vaires.jpg)
+![Le plan de la ville](docs/vaires-plan.jpg)
 
 ## Chrono
 
@@ -437,7 +453,7 @@ npm run build
 
 L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-tools 35.0.1). La clé de signature n'est pas dans le dépôt : une mise à jour doit être signée avec la même clé, sinon Android oblige à désinstaller l'ancienne version.
 
-`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/conduite.js`, `js/usure.js`, `js/portes.js`, `js/crisse.js`, `js/monument.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/plusieurs.js`, `js/vibre.js`, `js/histoire.js`, `js/etapes.js`, `js/enroute.js`, `js/bord.js`, `js/vision.js`, `js/touches.js`, `js/monstres.js`, `js/sports.js`, `js/matchs.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js`, `js/uipilotage.js`, `js/uimulti.js`, `js/uiconfort.js`, `js/uidecors.js`, `js/uiaide.js`, `js/uisports.js` et `js/uiaccueil.js`, le jeu à plusieurs dans `js/multi.js` et `js/commandes.js`, le son synthétisé dans `js/audio.js`.
+`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/conduite.js`, `js/usure.js`, `js/portes.js`, `js/crisse.js`, `js/monument.js`, `js/ville.js`, `js/viree.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/plusieurs.js`, `js/vibre.js`, `js/histoire.js`, `js/etapes.js`, `js/enroute.js`, `js/bord.js`, `js/vision.js`, `js/touches.js`, `js/monstres.js`, `js/sports.js`, `js/matchs.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js`, `js/uipilotage.js`, `js/uimulti.js`, `js/uiconfort.js`, `js/uidecors.js`, `js/uiaide.js`, `js/uisports.js` et `js/uiaccueil.js`, le jeu à plusieurs dans `js/multi.js` et `js/commandes.js`, le son synthétisé dans `js/audio.js`.
 
 ## Idées pour la suite
 
@@ -447,6 +463,10 @@ L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-too
 
 ## Crédits
 
-Tracés des circuits réels : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), licence ODbL, simplifiés pour le jeu. Ferraille Royale n'est lié à aucun championnat, circuit ou constructeur.
+Tracés des circuits réels : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), licence ODbL, simplifiés pour le jeu.
+
+Vaires-sur-Marne (`js/data/vaires.js`) : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), licence [ODbL](https://opendatacommons.org/licenses/odbl/) ; ce fichier dérivé reste sous la même licence. Hauteurs : IGN, BD TOPO, [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/).
+
+Ferraille Royale n'est lié à aucun championnat, circuit ou constructeur.
 
 Bibliothèque : [three.js](https://threejs.org) (MIT). Polices : Big Shoulders Stencil et Barlow Condensed (SIL Open Font License).
