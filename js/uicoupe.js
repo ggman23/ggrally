@@ -12,6 +12,8 @@ import { exoById } from './data/adresse.js';
 import * as M from './modes.js';
 import * as K from './coupe.js';
 import { jusqua } from './data/joueurs.js';
+import { COLS } from './grandscols.js';
+import { profilSvg } from './profil.js';
 import { DISC, DISCS, RONDES, EXOS, COTES, newCoupe, cleanOpts, lieuBonD, nomLieu, direD, duellistes } from './disciplines.js';
 
 TITRE.coupe = 'Championnats et tournois';
@@ -22,7 +24,7 @@ const REGLE_C = { champ: 'Une seule course chacun, sur le circuit géant : le te
 const LT = ['H', 'Q', 'D', 'F'], ETAPES = { H: ['Huitièmes de finale', 'Huitièmes'], Q: ['Quarts de finale', 'Quarts'], D: ['Demi-finales', 'Demies'], F: ['Finale', 'Finale'] }, etape = (n) => (n > 8 ? 'H' : n > 4 ? 'Q' : n > 2 ? 'D' : 'F');
 export function cleanReglages(o) {
   const d = o && typeof o === 'object' ? o : {}, jeu = DISC[d.jeu] ? d.jeu : 'derive', D = DISC[jeu], L = (v, f, x) => (Array.isArray(v) && v.filter(f).length ? v.filter(f) : x);
-  return { jeu, fmt: D.duel ? 'tournoi' : un(d.fmt, ['champ', 'tournoi'], 'tournoi'), joueurs: Math.max(D.duel ? 2 : 1, un(+d.joueurs, jusqua(), 4)), robots: un(+d.robots, [0, 4, 8, 16], 0), matchs: un(+d.matchs, [1, 2, 3], 1), parTour: d.parTour === true, vue: un(d.vue, LT, 'Q'), parT: Object.fromEntries(['cote', 'adresse'].map((j) => [j, Object.fromEntries(LT.map((e) => [e, L(d.parT?.[j]?.[e], (id) => lieuBonD(j, id), [])]))])), rondes: un(+d.rondes, RONDES, 3), car: racerById(d.car) ? d.car : D.car, exos: L(d.exos, exoById, DISC.adresse.depart.slice()), cotes: L(d.cotes, (id) => lieuBonD('cote', id), DISC.cote.depart.slice()), ...cleanOpts(jeu, d) };
+  return { jeu, fmt: D.duel ? 'tournoi' : un(d.fmt, ['champ', 'tournoi'], 'tournoi'), joueurs: Math.max(D.duel ? 2 : 1, un(+d.joueurs, jusqua(), 4)), robots: un(+d.robots, [0, 4, 8, 16], 0), matchs: un(+d.matchs, [1, 2, 3], 1), parTour: d.parTour === true, vue: un(d.vue, LT, 'Q'), parT: Object.fromEntries(['cote', 'cols', 'adresse'].map((j) => [j, Object.fromEntries(LT.map((e) => [e, L(d.parT?.[j]?.[e], (id) => lieuBonD(j, id), [])]))])), rondes: un(+d.rondes, RONDES, 3), car: racerById(d.car) ? d.car : D.car, exos: L(d.exos, exoById, DISC.adresse.depart.slice()), cotes: L(d.cotes, (id) => lieuBonD('cote', id), DISC.cote.depart.slice()), cols: L(d.cols, (id) => lieuBonD('cols', id), DISC.cols.depart.slice()), ...cleanOpts(jeu, d) };
 }
 
 export class CoupeUI extends ReseauUI {
@@ -64,7 +66,7 @@ export class CoupeUI extends ReseauUI {
     const un = this.propreT(s, E[0]); if (!un.length) un.push(...C); if (piste) return choix + E.map((e, k) => { const L = this.propreT(s, e); return bouton(cle + e, L.length ? `${ETAPES[e][0]} : ${pl(L.length, 'circuit')}` : ETAPES[e][0], L.length ? nomme(L) : k ? 'Pas encore choisis : comme au tour d\'avant' : 'Choisis les circuits', !L.length); }).join('');
     if (!E.includes(s.vue)) s.vue = E[0]; const L = this.propreT(s, s.vue); return `${choix}${this.fieldRow('Tour', this.chips('vue', E.map((e) => [e, `${ETAPES[e][1]}${this.propreT(s, e).length ? ` : ${this.propreT(s, e).length}` : ''}`]), s.vue), L.length ? '' : 'rien de choisi : comme au tour d\'avant')}${this.cartesL(s, L)}`;
   }
-  cartesL(s, L) { return `<div class="exos ${s.jeu === 'cote' ? 'monts' : ''} num">${(s.jeu === 'cote' ? COTES : EXOS).map((q) => { const k = L.indexOf(q.id); return `<button data-a="cp-lieu" data-v="${q.id}" aria-pressed="${k >= 0}">${s.jeu === 'cote' ? mapSvg(q.id) : this.exoSvg(q)}<b>${esc(q.name)}</b>${k >= 0 ? `<em>${k + 1}</em>` : ''}</button>`; }).join('')}</div>`; }
+  cartesL(s, L) { return `<div class="exos ${s.jeu === 'cote' ? 'monts' : s.jeu === 'cols' ? 'cols' : ''} num">${(s.jeu === 'cote' ? COTES : s.jeu === 'cols' ? COLS : EXOS).map((q) => { const k = L.indexOf(q.id); return `<button data-a="cp-lieu" data-v="${q.id}" aria-pressed="${k >= 0}">${s.jeu === 'cote' ? mapSvg(q.id) : s.jeu === 'cols' ? profilSvg(q, { petit: true, sens: s.sens }) : this.exoSvg(q)}<b>${esc(q.court || q.name)}</b>${k >= 0 ? `<em>${k + 1}</em>` : ''}</button>`; }).join('')}</div>`; }
   // ce que ça fait en tout, pour choisir en connaissance de cause
   compteS(s) {
     const T = this.toursS(s).map((L) => this.lier(s, L)), E = K.effectifs(this.inscrits(s)), M = E.map((n) => Math.floor(n / 2)), nb = M.reduce((a, b) => a + b, 0), D = this.m === 'coupe' && DISC[s.jeu], n = T[0].length, egal = T.every((L) => L.length === n), mot = D && !D.lieu ? 'manche' : 'circuit', tous = this.inscrits(s) === (this.m === 'coupe' ? s.joueurs : s.players), pas = M.reduce((a, q, k) => a + q * T[k].length * (D?.duel ? 1 : 2), 0); if (!n) return '';
@@ -77,7 +79,7 @@ export class CoupeUI extends ReseauUI {
     this.app.previewPure(s.car); this.side('setup', 'Championnats et tournois', `${this.reprise(this.app.pro.coupe)}<p>Chacun son tour, on se passe le téléphone. Le contre-la-montre a les mêmes formules, dans son propre écran.</p>${this.fieldRow('Épreuve', `<div class="chips" role="group"><button data-a="m-tt">Contre-la-montre</button>${DISCS.map((k) => `<button data-a="cp-jeu" data-v="${k}" aria-pressed="${k === s.jeu}">${esc(DISC[k].nom)}</button>`).join('')}</div>`, D.dit)}
       ${duel ? '' : this.fieldRow('Formule', this.chips('fmt', [['champ', 'Championnat'], ['tournoi', 'Tournoi']], s.fmt))}${this.joueursA(s, duel ? jusqua(16, 2) : jusqua())}${this.coupeRows(s, n, s.fmt)}${this.carBtn(s.car)}${Object.entries(D.opts).map(([k, [t, V]]) => this.fieldRow(t, this.chips(k, V, s[k]))).join('')}`, this.acts(s.fmt === 'champ' ? 'Ouvrir le championnat' : 'Tirer au sort'));
   }
-  lieuxC(s) { return s.jeu === 'adresse' ? s.exos : s.jeu === 'cote' ? s.cotes : s.jeu === 'derive' ? this.s.coupe.places.filter((q) => lieuBonD('derive', q)) : Array.from({ length: s.fmt === 'champ' ? s.rondes : 1 }, () => '-'); }
+  lieuxC(s) { return s.jeu === 'adresse' ? s.exos : s.jeu === 'cote' ? s.cotes : s.jeu === 'cols' ? s.cols : s.jeu === 'derive' ? this.s.coupe.places.filter((q) => lieuBonD('derive', q)) : Array.from({ length: s.fmt === 'champ' ? s.rondes : 1 }, () => '-'); }
   launchMode() {
     if (this.m !== 'coupe') return super.launchMode(); const A = this.app, s = cleanReglages(this.cur), places = this.lieuxC(s), tours = s.fmt === 'tournoi' ? this.toursS(s) : null; if (!(tours ? tours[0] : places).length) { A.sound.ui('no'); this.el.querySelector('.side h2')?.insertAdjacentHTML('afterend', '<p class="ko" role="alert"><b>Choisis d\'abord au moins un circuit.</b></p>'); return; }
     A.sound.ui('click'); A.pro.coupe = newCoupe({ jeu: s.jeu, car: s.car, opts: s, players: this.tables(s.joueurs).map((j) => j.nom), places, tours, robots: this.robotsDe(s, s.joueurs), seed: hasard() }); A.savePro(); this.debutC();
@@ -160,7 +162,7 @@ export class CoupeUI extends ReseauUI {
   async act(a, v, b) {
     const A = this.app, p = A.pro, snd = (k = 'click') => A.sound.ui(k); switch (a) {
       case 'm-coupe': snd(); this.carBack = null; if (A.mode === 'garage') this.setup('coupe'); else A.toModes('coupe'); return;
-      case 'cp-vers': { snd('move'); const [jeu, fmt] = v.split(':'), s = this.cur; this.x.coupe = cleanReglages({ ...this.x.coupe, ...s, jeu, fmt, joueurs: s.joueurs > 1 ? s.joueurs : Math.max(2, this.x.coupe.joueurs), car: s.car }); if (jeu === 'derive' && s.place && !this.s.coupe.places.includes(s.place) && lieuBonD('derive', s.place)) this.s.coupe.places.unshift(s.place); this.keep(); this.setup('coupe'); return; }
+      case 'cp-vers': { snd('move'); const [jeu, fmt] = v.split(':'), s = this.cur; this.x.coupe = cleanReglages({ ...this.x.coupe, ...s, jeu, fmt, joueurs: s.joueurs > 1 ? s.joueurs : Math.max(2, this.x.coupe.joueurs), car: s.car }); if (jeu === 'derive' && s.place && !this.s.coupe.places.includes(s.place) && lieuBonD('derive', s.place)) this.s.coupe.places.unshift(s.place); if (jeu === 'cols' && lieuBonD('cols', s.place) && !this.x.coupe.cols.includes(s.place)) this.x.coupe.cols = [s.place]; this.keep(); this.setup('coupe'); return; }
       case 'cp-jeu': snd('move'); this.x.coupe = cleanReglages({ ...this.x.coupe, jeu: v, car: DISC[v].car }); this.keep(); this.setup(); return;
       case 'cp-lieu': { snd('move'); const s = this.x.coupe, T = s.fmt === 'tournoi' && s.parTour && this.etapesS(s).length > 1, L = T ? this.propreT(s, s.vue) : this.lieuxC(s), i = L.indexOf(v); if (i < 0) L.push(v); else if (T || L.length > 1) L.splice(i, 1); this.keep(); this.setup(); return; }
       case 'chrono-go': snd(); this.reprendreC(); return; case 'cp-turn': snd(); this.turn(); return; case 'cp-tab': snd(); this.tableauT(); return; case 'cp-suite': snd(); A.apresMatch(); return;

@@ -16,6 +16,7 @@ export function makeProfile(T, st, skill) {
   const df = st.df || 0, top = st.vmax * 1.3;
   for (let i = 0; i < n; i++) { const z = st.sols && st.sols[T.rs ? T.rs[i] : 0], sg = z ? z.g : T.rs ? SG[T.rs[i]] + (1 - SG[T.rs[i]]) * 0.47 * (st.off || 0) * (T.rs[i] > 3 ? 1 : 0) : 1, mb = !z && T.rs && meuble(T.rs[i], st.off), G = g * sg * (mb ? mb[1] : 1), d = Math.max(0.0008, T.lk[i]) - (G * df) / st.vmax ** 2; v[i] = d <= 0 ? top : Math.min(top, Math.sqrt(G / Math.max(0.0008, d))); }
   const sb = st.sols ? st.sols[T.rs ? T.rs[0] : 0].g : T.rs ? (0.4 + 0.6 * SG[T.rs[0]]) * (meuble(T.rs[0], st.off)?.[1] ?? 1) : 1, br = (st.brk ? st.brk * 0.6 : 30) * (0.75 + 0.25 * skill) * sb;
+  if (T.col) { const gr = T.grav * (st.caisse ? T.gravC : 1); for (let i = n - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] * v[i + 1] + 2 * Math.max(3.5, br + gr * T.pente[i]) * T.ds)); return v; } // dans la pente, on freine plus tôt
   for (let p = 0; p < 2; p++) for (let i = n - 1; i >= 0; i--) {
     const j = (i + 1) % n; v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * br * T.ds));
   }

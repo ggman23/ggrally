@@ -15,5 +15,5 @@ export function airDuTemps(o = {}, d = new Date(), force = null) {
 // les pays où il ne neige pas et où les feuilles ne tombent guère
 const SANS = new Set(['desert', 'snow', 'cuisine', 'bureau', 'etabli', 'garage', 'tropical', 'savane', 'desertnuit', 'neige', 'rneige', 'rglace', 'rcol', 'ccol', 'cblanc', 'rsafari', 'rsable', 'rpierre', 'rnuit', 'cvolcan']), DOUX = new Set(['corniche', 'riviera', 'sec', 'dunes']);
 // ce que la saison peut faire à un lieu : 0 rien, 1 un peu (jamais de neige au sol), 2 tout
-export const prise = (def) => (!def || SANS.has(def.theme) || def.cat === 'mini' || def.cat === 'jouet' || def.sport || def.arena?.sport ? 0 : DOUX.has(def.theme) ? 1 : 2);
+export const prise = (def) => (!def || def.col || SANS.has(def.theme) || def.cat === 'mini' || def.cat === 'jouet' || def.sport || def.arena?.sport ? 0 : DOUX.has(def.theme) ? 1 : 2);
 export const saisonIci = (def, saison) => { const p = prise(def); return !saison || !p ? null : p === 1 && saison === 'hiver' ? 'doux' : saison; };

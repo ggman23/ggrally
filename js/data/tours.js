@@ -1,0 +1,10 @@
+// Les grands tours : des étapes de cols, dans l'ordre. Fichier à part, sans dépendance : les succès le lisent dès le chargement.
+export const EVEREST = 8849;
+const E = (place, sens, part = 'final', meteo = 'beau') => ({ place: 'k-' + place, sens, part, meteo });
+export const TOURS = {
+  tdf: { nom: 'La Grande Boucle', t: 'Sept étapes, des Vosges à l\'Alpe d\'Huez', col: '#ffd21a', maillot: 'Maillot jaune', E: [E('planche', 'monte'), E('aubisque', 'descend'), E('tourmalet', 'monte', 'moitie'), E('ventoux', 'monte'), E('galibier', 'descend', 'moitie'), E('izoard', 'descend', 'final', 'pluie'), E('alpe', 'monte', 'tout')] },
+  giro: { nom: 'La course rose', t: 'Six étapes, et la neige en haut', col: '#ff9ec4', maillot: 'Maillot rose', E: [E('finestre', 'monte'), E('mortirolo', 'descend'), E('gavia', 'monte', 'final', 'neige'), E('stelvio', 'descend', 'moitie'), E('lavaredo', 'monte', 'tout'), E('zoncolan', 'monte', 'tout')] },
+  vuelta: { nom: 'La course rouge', t: 'Cinq étapes, et l\'Angliru à la fin', col: '#d8232a', maillot: 'Maillot rouge', E: [E('calobra', 'descend', 'tout'), E('calobra', 'monte'), E('veleta', 'descend', 'moitie'), E('covadonga', 'monte', 'final', 'pluie'), E('angliru', 'monte', 'tout')] },
+  rallye: { nom: 'Sur les traces de Loeb', t: 'L\'Alsace, la Corse, la nuit du Turini, et Pikes Peak', col: '#1f4fa8', maillot: 'Combinaison bleue', E: [E('ballon', 'monte', 'tout'), E('ballon', 'descend', 'moitie'), E('bavella', 'descend', 'tout'), E('turini', 'monte', 'moitie', 'nuit'), E('turini', 'descend', 'final', 'neige'), E('pikes', 'monte', 'tout')] },
+  monde: { nom: 'Le toit du monde', t: 'Neuf étapes, de la Norvège au Ladakh', col: '#7a4fd0', maillot: 'Maillot violet', E: [E('trollstigen', 'descend', 'tout'), E('glockner', 'monte'), E('tremola', 'descend'), E('transfa', 'descend', 'moitie'), E('hafeet', 'monte', 'tout', 'nuit'), E('irohazaka', 'descend', 'tout'), E('tianmen', 'monte', 'final', 'pluie'), E('caracoles', 'descend', 'moitie'), E('khardung', 'monte', 'moitie')] },
+};

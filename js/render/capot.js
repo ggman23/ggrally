@@ -12,9 +12,9 @@ function oeil(v) {
   // plus l'œil avance, moins il y a de choses devant lui : on prend le premier endroit d'où le capot ne monte plus
   let b = null; for (let i = 0; i < 4; i++) { const m = Math.max(...X.slice(i).map((q) => q[1])); if (!b || m < b.y - 0.12) b = { x: X[i][0], y: m }; } return (v.oeil = { x: b.x, y: Math.max(b.y + 0.32, 0.98) });
 }
-function ciel(V) {
+export function ciel(V) {
   if (V.ciel && V.cielS === V.world.scene) return V.ciel; V.ciel?.geometry.dispose(); V.ciel?.material.dispose(); V.cielS = V.world.scene; const th = V.world.th, e = th.env || {}, table = V.T.table ? 1 : 0;
-  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { h: { value: new THREE.Color() }, a: { value: new THREE.Color(e.top || '#5b7fa8') }, b: { value: new THREE.Color(e.mid || '#c9d3da') }, s: { value: new THREE.Color(e.sun || '#fff2d8') }, d: { value: new THREE.Vector3(0.5, 0.7, 0.3) }, nuit: { value: 0 }, gris: { value: 0 }, plat: { value: table }, gr: { value: (V.T.seed || 1) % 97 }, mont: { value: th.hills?.[0] > 6 || /neige|alp|mont/.test(th.id || '') ? 1 : 0.45 } },
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { h: { value: new THREE.Color() }, a: { value: new THREE.Color(e.top || '#5b7fa8') }, b: { value: new THREE.Color(e.mid || '#c9d3da') }, s: { value: new THREE.Color(e.sun || '#fff2d8') }, d: { value: new THREE.Vector3(0.5, 0.7, 0.3) }, nuit: { value: 0 }, gris: { value: 0 }, plat: { value: table }, gr: { value: (V.T.seed || 1) % 97 }, mont: { value: V.T.col ? 0 : th.hills?.[0] > 6 || /neige|alp|mont/.test(th.id || '') ? 1 : 0.45 } },
     vertexShader: 'varying vec3 v; void main(){ v = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
     fragmentShader: `varying vec3 v; uniform vec3 h,a,b,s,d; uniform float nuit,gris,plat,gr,mont;
       float H(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
@@ -25,7 +25,7 @@ function ciel(V) {
         vec2 u = n.xz / (y + .16); float c = smoothstep(.46, .74, F(u*1.35 + gr)) * smoothstep(.02, .2, y); k = mix(k, mix(b, vec3(dot(b, vec3(.33))), .4) * mix(1.06, .7, gris), c * .75);
         float o = max(0., dot(n, normalize(d))); k += s * (pow(o, 900.) * 5. * (1.-gris) + pow(o, 14.) * .22) * (1.-nuit*.75);
         if (nuit > .5) { vec2 g = floor(vec2(an*90., y*110.)); k += step(.9965, H(g)) * smoothstep(.06, .3, y) * (1.-gris) * .8; }
-        float z1 = (F(q*3.1 + gr*.7) * .13 - .02) * mont, z2 = (F(q*5.7 + gr) * .075 - .008) * (.55 + .45*mont);
+        float z1 = (F(q*3.1 + gr*.7) * .13 - .02) * mont, z2 = (F(q*5.7 + gr) * .075 - .008) * (mont > 0. ? .55 + .45*mont : 0.) - step(mont, 0.);
         vec3 t = mix(h, a * .5, .3); k = mix(k, mix(h, t, .75), smoothstep(-.0015, .0015, z1 - n.y)); k = mix(k, mix(h, t*.72, .85) , smoothstep(-.0015, .0015, z2 - n.y));
         k = mix(h, k, smoothstep(-.004, .018, n.y)); gl_FragColor = vec4(mix(k, h, plat), 1.); }` });
   const M = (V.ciel = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), m)); M.frustumCulled = false; M.renderOrder = -20; M.onBeforeRender = () => { const w = V.world, U = m.uniforms, f = w.scene.fog; U.h.value.copy(f.color); w.sun?.position && U.d.value.copy(w.sun.position).sub(w.sun.target?.position || P.set(0, 0, 0)); U.nuit.value = clamp01(w.nk || 0); U.gris.value = clamp01(Math.max(V.vi?.flou || 0, V.race.wet || 0, w.th.wet ? 0.7 : 0)); if (w.sky0?.e) { U.a.value.set(w.sky0.e.top); U.b.value.set(w.sky0.e.mid); } }; V.world.scene.add(M); return M;

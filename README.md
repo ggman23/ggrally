@@ -59,6 +59,7 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | Contre soi-même | Chaque tour bouclé reste en piste : ta propre voiture, bien solide, refait ton chemin en boucle. Trois vies |
 | Endurance | Météo changeante, pneus, essence et arrêts aux stands |
 | Course de côte | Cinq montagnes, du bas en haut, un seul passage. Neuf temps déjà affichés à battre |
+| Grands cols | 37 vraies routes, en montée et en descente : pente, altitude, freins qui chauffent, ravins. Cinq grands tours |
 | Grand voyage | Une seule longue course en 4, 8 ou 12 étapes, contre quatre pilotes. Temps, carrosserie, nitro et argent se gardent d'un relais à l'autre |
 | Démolition | Aucun sens de circulation : le dernier qui roule a gagné |
 | Adresse | Dix parcours au chronomètre, médailles calculées pour chaque engin |
@@ -364,6 +365,21 @@ Au chrono, un **entraîneur** écrit ou parlé donne un conseil avant chaque vir
 ![L'assistance du rallye](docs/aide-assistance.jpg)
 ![Court ou long ?](docs/aide-fourche.jpg)
 
+## Les grands cols
+
+Trente-sept vraies routes de montagne, en montée et en descente : l'Alpe d'Huez, le Tourmalet, le Ventoux, le Galibier, le Stelvio, le Mortirolo, le Zoncolan, l'Angliru, les Lacs de Covadonga, le Turini, Pikes Peak, la Transfăgărășan, Tianmen, Khardung La…
+
+- **La route et le relief** : tracé d'OpenStreetMap, altitudes de l'IGN ou de Mapzen (`tools/cols.py`, `js/data/cols/`). Un col est réduit à 62 %, en long comme en hauteur : les pentes restent les vraies
+- **La pente** (`js/grimpe.js`) : elle freine en montée, pousse en descente, allonge les freinages. Le moteur et les freins chauffent ; l'air manque en altitude, et la carburation se règle au pied du col
+- **Le vide** : muret, glissière, bornes ou rien. Un choc assez fort passe au travers, et la voiture dévale la pente en tonneaux. Trois règles : on peut tomber, sans filet, murets partout
+- **La descente** est une épreuve à part, avec ses temps, ses médailles et la caisse à savon
+- **Contre la montre** face à neuf temps, ou **tous ensemble** à huit ; championnats et tournois jusqu'à seize joueurs
+- **Cinq grands tours** (`js/data/tours.js`) : cinq à neuf étapes, onze rivaux fixes, un classement général au temps, un grimpeur et un descendeur
+- **Pikes Peak** : le temps de Sébastien Loeb en 2013, 8 min 13 s 878, est dans la feuille
+
+![Le Ventoux](docs/cols.jpg)
+![La descente du Stelvio](docs/cols-descente.jpg)
+
 ## Ton trajet, les saisons et les fêtes
 
 **Ton trajet devient un circuit** : charge une sortie enregistrée (GPX, TCX, KML ou GeoJSON), choisis la longueur, la route et le décor, et cours dessus. Le fichier est lu sur l'appareil, rien n'est envoyé, et seule la forme est gardée.
@@ -381,7 +397,7 @@ Dix engins de plus roulent partout : aéroglisseur, motoneige, dameuse, quad, tr
 
 Chaque voiture du garage prend de l'expérience en roulant : dix niveaux, et cinq talents à choisir pour de bon. Son carnet garde ses kilomètres, ses victoires et ses souvenirs.
 
-116 succès et trois défis par circuit avancent tout seuls dans tous les modes. Ils paient des primes et ouvrent six décorations.
+122 succès et trois défis par circuit avancent tout seuls dans tous les modes. Ils paient des primes et ouvrent six décorations.
 
 ![Trophées](docs/aide-trophees.jpg)
 
@@ -489,6 +505,8 @@ L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-too
 Tracés des circuits réels : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), licence ODbL, simplifiés pour le jeu.
 
 Les vraies villes (`js/data/villes/`) : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), licence [ODbL](https://opendatacommons.org/licenses/odbl/) ; ces fichiers dérivés restent sous la même licence. Hauteurs : IGN, BD TOPO et RGE ALTI, [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/).
+
+Les grands cols (`js/data/cols/`) : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), licence [ODbL](https://opendatacommons.org/licenses/odbl/) ; ces fichiers dérivés restent sous la même licence. Relief : IGN, RGE ALTI (Licence Ouverte 2.0), et [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) de Mapzen.
 
 Ferraille Royale n'est lié à aucun championnat, circuit ou constructeur.
 

@@ -1,0 +1,23 @@
+// Poursuite en montagne : basse, juste derrière la voiture, inclinée comme la route. En montée on voit le ciel, en descente la vallée.
+// Quand la voiture part dans le vide, la caméra reste au bord et la regarde tomber.
+import { clamp, clamp01, lerp, damp, angleLerp } from '../util.js';
+import { ciel } from './capot.js';
+
+const VOIR = { beau: [240, 9200], pluie: [26, 950], neige: [14, 520], nuit: [90, 2600] };
+export function brumer(V) { const f = V.world.scene.fog, m = V.race.rules?.game?.o?.meteo || 'beau', [a, b] = VOIR[m] || VOIR.beau, q = Math.sqrt(V.vi?.flou || 0); f.near = lerp(a, 8, q); f.far = lerp(b, 120, q); }
+export function alpin(V, dt, v) {
+  const { cam, T } = V, c = v.c, sp = clamp01(Math.abs(c.vf) / 55), haut = cam.aspect < 1, fov = (haut ? 74 : 54) + 9 * sp + (c.boosting ? 5 : 0), net = !V.alp || !V.mode3; if (net) { V.alp = true; V.mode3 = true; V.large = V.haut = false; V.yw = v.a; V.pc = c.penteV || 0; V.afov = fov; V.ey = undefined; V.tomb = null; } V.zf = 1; ciel(V).visible = true;
+  V.afov = damp(V.afov, fov, 2.4, dt); if (Math.abs(cam.fov - V.afov) > 0.03 || cam.near !== 0.6) { cam.near = 0.6; cam.fov = V.afov; cam.updateProjectionMatrix(); } if (V.intro > 0) V.intro = Math.max(0, V.intro - dt / 3.2); const e = V.intro ** 2 * (3 - 2 * V.intro), s = V.shake ** 2 * 0.5 + (sp > 0.8 ? (sp - 0.8) * 0.05 : 0), t = V.time, sx = Math.sin(t * 61) * s, sy = Math.sin(t * 53 + 2) * s;
+  // la chute : du bord de la route, on suit des yeux
+  if (c.ch) {
+    const q = (V.tomb ||= { x: v.x, z: v.z, t: 0, px: cam.position.x, py: cam.position.y, pz: cam.position.z, lx: v.x, ly: v.y, lz: v.z }); q.t += dt; let ux = q.x - v.x, uz = q.z - v.z; const d = Math.hypot(ux, uz); if (d > 1.5) { ux /= d; uz /= d; } else { ux = -Math.cos(v.a); uz = -Math.sin(v.a); } const r = Math.min(13, 9 + d * 0.3), px = v.x + ux * r, pz = v.z + uz * r, sol = (k) => T.mont.alt(v.x + ux * r * k, v.z + uz * r * k); const py = Math.max(v.y + 5.5, sol(1) + 2.2, v.y + (sol(0.66) + 1 - v.y) / 0.66, v.y + (sol(0.33) + 0.9 - v.y) / 0.33 * 0.8), k = 1 - Math.exp(-(1.2 + 5 * clamp01(q.t / 0.9)) * dt);
+    q.px = lerp(q.px, px, k); q.pz = lerp(q.pz, pz, k); q.py = Math.max(lerp(q.py, py, k), T.mont.alt(q.px, q.pz) + 1.4); q.lx = damp(q.lx, v.x, 11, dt); q.ly = damp(q.ly, v.y + 0.7, 11, dt); q.lz = damp(q.lz, v.z, 11, dt); cam.up.set(0, 1, 0); cam.position.set(q.px + sx, q.py + sy, q.pz); cam.lookAt(q.lx, q.ly, q.lz); V.cx = v.x; V.cz = v.z; V.yaw = -(Math.atan2(v.z - q.pz, v.x - q.px) + Math.PI / 2); brumer(V); return;
+  }
+  if (V.tomb) { V.tomb = null; V.yw = v.a; V.pc = T.pente[c.i] * (Math.cos(c.a) * T.tx[c.i] + Math.sin(c.a) * T.ty[c.i]); V.ey = undefined; }
+  V.yw = angleLerp(V.yw, v.a + clamp(c.w * 0.1, -0.16, 0.16), 1 - Math.exp(-5.2 * dt)); const p = T.pente[c.i] * (Math.cos(v.a) * T.tx[c.i] + Math.sin(v.a) * T.ty[c.i]); V.pc = damp(V.pc, clamp(p, -0.34, 0.34), 3.4, dt);
+  const yw = V.yw + e * 0.26, dx = Math.cos(yw), dz = Math.sin(yw), L = (haut ? 11.5 : 8.6) + 2.6 * sp + e * 13 + c.len * 0.35, h = (haut ? 4.6 : 3.3) + 0.5 * sp + e * 9, pc = V.pc * (1 - e); const el = c.el || 0, X = v.x - dx * L, Z = v.z - dz * L; let y = el + h - pc * L * 0.86;
+  // jamais dans la pente : ni l'œil, ni le regard jusqu'à la voiture
+  for (const [k, m] of [[1, 1.5], [0.66, 1.1], [0.33, 0.5]]) { const g = T.mont.alt(v.x - dx * L * k, v.z - dz * L * k) + m, b = (g - (el + 1) * (1 - k)) / k; if (b > y) y = b; } V.ey = V.ey === undefined || net ? y : damp(V.ey, y, y > V.ey ? 9 : 5, dt); y = Math.max(V.ey, T.mont.alt(X, Z) + 0.9);
+  const av = 16 + 8 * sp; cam.up.set(0, 1, 0); cam.position.set(X + sx, y + sy, Z); cam.lookAt(v.x + dx * av, el + (c.z || 0) * 0.5 + 0.9 + pc * av * 0.92, v.z + dz * av); V.yaw = -(V.yw + Math.PI / 2); V.cx = v.x + dx * 52; V.cz = v.z + dz * 52; brumer(V);
+}
+export function quitterAlpin(V) { V.alp = false; V.mode3 = false; V.tomb = null; V.cam.near = 2; V.cam.fov = 34; V.cam.updateProjectionMatrix(); V.hh = V.lx = V.lz = undefined; if (V.ciel) V.ciel.visible = false; }

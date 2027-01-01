@@ -68,6 +68,7 @@ export class Race {
     this.heatAt = this.derby ? opts.heatAt ?? 180 : Infinity; this.count = entrants.filter((e) => !e.npc).length;
     this.rubber = opts.rubber ?? 1; this.g = 32; this.triche = null;
     this.assist = opts.assist ?? 0; this.heat = opts.heat ?? 1; // acharnement sur le joueur
+    if (track.borner) track.borner(opts.rules?.col?.part); // un col : où l'on part, où l'on arrive
     this.cars = entrants.map((e, i) => this.makeCar(e, i));
     this.player = this.cars.find((c) => c.isPlayer) || null; this.humains = this.cars.filter((c) => c.isPlayer); // plusieurs au même endroit : tous sont des joueurs, le premier sert de repère
     this.racers = this.cars.filter((c) => !c.npc); this.order = this.racers.slice();
@@ -188,9 +189,10 @@ export class Race {
       if (ctl.brake > 0) {
         if (vf > 0.6) { if (!simu) vf = Math.max(0, vf - (st.brk || 46) * S.g * (mb ? mb[1] : 1) * gm * (st.df ? 1 + 0.5 * st.df * (vf / st.vmax) ** 2 : 1) * ctl.brake * (kx ? kx[3] : 1) * (fk ? fk[3] : 1) * dt); }
         else if (vf > -11) vf -= acc * 0.7 * ctl.brake * dt;
-      } else if (!gas && !cs && !simu) vf -= vf * 0.55 * dt;
+      } else if (!gas && !cs && !simu) vf -= vf * 0.55 * (kx?.[5] ?? 1) * dt;
       if (!cs) vf -= vf * 0.04 * dt;
-      if (T.pente) vf -= (T.grav || 8) * (cs ? 3 : 1) * T.pente[c.i] * (ca * T.tx[c.i] + sa * T.ty[c.i]) * dt; // la rampe d'un pont se sent
+      if (T.col) { const p = T.grav * (cs ? T.gravC : 1) * T.pente[c.i] * (ca * T.tx[c.i] + sa * T.ty[c.i]); vf -= (p > 0 && !cs ? Math.min(p, acc * 0.7) : p > 0 && ctl.gas > 0 && vf < 6.5 ? Math.min(p, acc * cs[3] * 0.34) : p) * dt; } // en première, tout finit par monter
+      else if (T.pente) vf -= (T.grav || 8) * (cs ? 3 : 1) * T.pente[c.i] * (ca * T.tx[c.i] + sa * T.ty[c.i]) * dt; // la rampe d'un pont se sent
       else if (T.libre) { T.sol(c.x, c.y, PENTE); vf -= 8 * (ca * PENTE[0] + sa * PENTE[1]) * dt; } // les côtes aussi
       // adhérence latérale : la voiture glisse un peu, puis franchement au-delà
       if (!simu) {
@@ -282,7 +284,7 @@ export class Race {
     for (const o of CIRC) {
       const ox = ca * c.off * o, oy = sa * c.off * o, x = c.x + ox, y = c.y + oy;
       const pen = T.big ? T.hit(c.i, x, y, c.r, n) : (T.murAt ? T.murAt(c.i, x, y) : T.wallAt(x, y)) + c.r;
-      if (pen <= 0) continue;
+      if (pen <= 0 || (T.garde && this.rules?.game?.passe?.(c, n, pen))) continue;
       if (!T.big) if (T.murAt) T.murNormal(c.i, x, y, n); else T.wallNormal(x, y, n);
       c.x -= n.x * pen; c.y -= n.y * pen; if (this.simu) c.colle = 0.5;
       const vn = c.vx * n.x + c.vy * n.y;
@@ -344,7 +346,7 @@ export class Race {
     if (c.blinde && !c.dead && d > 0) d = c.blinde(d, how, x, y, by);
     if (c.dead || c.finished || c.out || d <= 0 || (by && by !== c && this.friends(c, by))) return; if (this.soft) { this.rules?.game?.frappe?.(c, how, by, d); this.emit('hurt', { car: c, d: d * 0.3, by, how }); return; }
     // en course pure la tôle ne tue pas ; en endurance elle s'abîme et se répare aux stands
-    if (this.pure) { if (this.endu) c.hp = Math.max(c.hpMax * 0.12, c.hp - d * 0.5); this.emit('hurt', { car: c, d: d * 0.4, by, how }); return; }
+    if (this.pure) { if (this.endu || this.rules?.game?.tole) c.hp = Math.max(c.hpMax * 0.12, c.hp - d * 0.5); this.emit('hurt', { car: c, d: d * 0.4, by, how }); return; }
     if (this.derby && how === 'mur') d *= 0.35;
     if (c.isPlayer) d *= this.playerDmg ?? 1;
     c.hp -= d; c.dmgTaken += d;

@@ -4,6 +4,7 @@ import { clamp, clamp01, lerp, rng, vnoise, wrapAngle, smooth } from './util.js'
 import { SURF } from './track.js';
 import { tracer, relief, enHaut } from './cote.js';
 import { caler, evaser } from './raccord.js';
+import { formeCol, poserCol } from './col.js';
 
 const DS = 2, STEP = 1;
 export function decode(enc) { const v = enc.match(/-?\d+/g).map(Number), P = [[v[0], v[1]]]; for (let i = 2; i < v.length; i += 2) { const q = P[P.length - 1]; P.push([q[0] + v[i], q[1] + v[i + 1]]); } return P; }
@@ -44,13 +45,14 @@ function shape(P, hw, gap, rmin, passes) {
 
 // l'axe de la piste, avant tout le reste
 export function forme(def, rev = false) {
+  if (def.col) return formeCol(def, rev);
   const rally = def.cat === 'rallye' || def.cat === 'raid' || !!def.terre; let P = def.lacets ? tracer(def) : def.raw ? def.raw.map((p) => p.slice()) : def.enc ? decode(def.enc).map((p) => [p[0] * def.sc, p[1] * def.sc]) : wander(def.gen);
   if (rev) P = [P[0], ...P.slice(1).reverse()]; return shape(P, def.hw, def.style === 'ville' ? 3 : rally ? 7 : 5, def.hw + (def.style === 'ville' ? 1.6 : 2.6), def.enc ? 5 : 9);
 }
 export function buildBig(def, opts = {}) {
   const rev = !!opts.reverse, rally = def.cat === 'rallye' || def.cat === 'raid' || !!def.terre, R = rng(def.seed * 7919), J = opts.raccord || null;
   const baseHw = def.hw, S = opts.S || forme(def, rev), { n, ds } = S, len = n * ds;
-  const F = () => new Float32Array(n), px = Float32Array.from(S.X), py = Float32Array.from(S.Y), tx = F(), ty = F(), k = F(), hw = F(), line = F(), lk = F(); const w = (i) => ((i % n) + n) % n;
+  const F = () => new Float32Array(n), px = Float32Array.from(S.X), py = Float32Array.from(S.Y), tx = F(), ty = F(), k = F(), hw = F(), line = F(), lk = F(), col = !!def.col; const w = col ? (i) => (i < 0 ? 0 : i >= n ? n - 1 : i) : (i) => ((i % n) + n) % n; // un col n'est pas une boucle
   for (let i = 0; i < n; i++) { const a = w(i - 1), b = w(i + 1), dx = px[b] - px[a], dy = py[b] - py[a], l = Math.hypot(dx, dy); tx[i] = dx / l; ty[i] = dy / l; }
   for (let i = 0; i < n; i++) { const a = w(i - 2), b = w(i + 2); k[i] = wrapAngle(Math.atan2(ty[b], tx[b]) - Math.atan2(ty[a], tx[a])) / (4 * ds); }
   const soft = (A, it) => { for (; it > 0; it--) { let p = A[n - 1]; const z = A[0]; for (let i = 0; i < n; i++) { const c = A[i], q = i === n - 1 ? z : A[i + 1]; A[i] = (p + 2 * c + q) / 4; p = c; } } return A; };
@@ -66,10 +68,10 @@ export function buildBig(def, opts = {}) {
   const wall = [F(), F()], run = [F(), F()], kerb = [F(), F()], cn = [F(), F()], near = hash(px, py, n, 24);
   const reach = 40; for (const s of [0, 1]) { // ampleur du virage vue de l'extérieur, étalée vers la sortie
     const g = s ? -1 : 1; for (let i = 0; i < n; i++) { const c = clamp01((k[i] * g - 0.006) / 0.03); if (!c) continue; for (let q = -6; q <= reach / ds; q++) { const j = w(i + q), v = c * (q < 0 ? 1 + q / 7 : 1 - (q * ds) / reach); if (v > cn[s][j]) cn[s][j] = v; } }
-    for (let i = 0; i < n; i++) { let v = 0; for (let q = -5; q <= 5; q++) v = Math.max(v, k[w(i + q)] * (s ? 1 : -1)); kerb[s][i] = rally || def.style === 'oval' ? 0 : clamp01((v - 0.012) * 90) || clamp01((cn[s][i] - 0.35) * 5) * (def.style === 'ville' ? 0 : 1); }
+    for (let i = 0; i < n; i++) { let v = 0; for (let q = -5; q <= 5; q++) v = Math.max(v, k[w(i + q)] * (s ? 1 : -1)); kerb[s][i] = rally || col || def.style === 'oval' ? 0 : clamp01((v - 0.012) * 90) || clamp01((cn[s][i] - 0.35) * 5) * (def.style === 'ville' ? 0 : 1); }
   }
-  const W = { ville: [1.5, 1.4], mixte: [3.4, 6], perm: [6, 12], oval: [2, 0], route: [2.6, 2.4], rally: [3, 3], desert: [26, 6] }[def.style] || [5, 8], cross = S.cross;
-  const cdi = (i, j) => { const d = Math.abs(i - j); return Math.min(d, n - d); };
+  const W = { ville: [1.5, 1.4], mixte: [3.4, 6], perm: [6, 12], oval: [2, 0], route: [2.6, 2.4], rally: [3, 3], desert: [26, 6], col: [1.5, 1.5] }[def.style] || [5, 8], cross = S.cross;
+  const cdi = (i, j) => { const d = Math.abs(i - j); return col ? d : Math.min(d, n - d); };
   for (const s of [0, 1]) { const g = s ? 1 : -1;
     for (let i = 0; i < n; i++) {
       let want = W[0] + W[1] * cn[s][i] + (vnoise((i / n) * per * 2, 7.7 + s * 5, def.seed + 1, per * 2) - 0.3) * W[0] * 0.5; if (def.style === 'oval' && s === (k[Math.round(n * 0.2)] > 0 ? 1 : 0)) want = 14;
@@ -81,7 +83,7 @@ export function buildBig(def, opts = {}) {
   }
 
   // --- voie des stands, du côté le plus dégagé de la ligne droite
-  let pit = null; if (!rally && !J && def.style !== 'route0') {
+  let pit = null; if (!rally && !J && !col) {
     const room = [0, 1].map((s) => { let m = 1e9; for (let i = -Math.round(90 / ds); i <= Math.round(70 / ds); i++) { const j = w(i), g = s ? 1 : -1; let o = 1; for (; o < 13; o += 0.7) { const q = hw[j] + o, x = px[j] - ty[j] * g * q, y = py[j] + tx[j] * g * q; let ok = true; near(x, y, (z) => { if (!ok || cdi(j, z) * ds < 26) return; if (Math.hypot(px[z] - x, py[z] - y) - hw[z] < 1.6) ok = false; }); if (!ok) break; } const inn = k[j] * g; if (inn > 0.004) o = Math.min(o, (1 / inn) * 0.9 - hw[j]); m = Math.min(m, o); } return m; });
     const right = room[1] >= Math.min(9, room[0]), s = right ? 1 : 0, m = Math.max(5.6, Math.min(11.5, room[s])), a = 100, b = 80, lane = Math.min(5.4, m - 2.2);
     pit = { side: s, g: s ? 1 : -1, a, b, lane, room: m, box: -22 }; for (let i = -Math.ceil(a / ds); i <= Math.ceil(b / ds); i++) { const j = w(i), q = i * ds, f = smooth(-a, -a + 26, q) * (1 - smooth(b - 26, b, q)); wall[s][j] = Math.max(wall[s][j], hw[j] + lerp(1.4, m, f)); }
@@ -108,10 +110,10 @@ export function buildBig(def, opts = {}) {
   T.nearestIdx = (x, y) => { let best = 1e18, bi = 0; for (let i = 0; i < n; i += 4) { const d = (x - px[i]) ** 2 + (y - py[i]) ** 2; if (d < best) { best = d; bi = i; } } const c = bi; for (let q = -4; q <= 4; q++) { const i = w(c + q), d = (x - px[i]) ** 2 + (y - py[i]) ** 2; if (d < best) { best = d; bi = i; } } return bi; };
   T.track = (idx, x, y) => { let best = 1e18, bi = idx; for (let o = -12; o <= 12; o++) { const i = w(idx + o), d = (x - px[i]) ** 2 + (y - py[i]) ** 2; if (d < best) { best = d; bi = i; } } return best > 70 * 70 ? T.nearestIdx(x, y) : bi; };
   T.offsetAt = (i, x, y) => (x - px[i]) * -ty[i] + (y - py[i]) * tx[i];
-  T.at = (s, off = 0) => { let f = (((s / ds) % n) + n) % n; const i = Math.floor(f) % n, j = (i + 1) % n; f -= Math.floor(f); const X = lerp(px[i], px[j], f), Y = lerp(py[i], py[j], f); let ux = lerp(tx[i], tx[j], f), uy = lerp(ty[i], ty[j], f); const l = Math.hypot(ux, uy); ux /= l; uy /= l; return { x: X - uy * off, y: Y + ux * off, a: Math.atan2(uy, ux), i }; };
+  T.at = (s, off = 0) => { let f = col ? clamp(s / ds, 0, n - 1.001) : (((s / ds) % n) + n) % n; const i = Math.floor(f) % n, j = w(i + 1); f -= Math.floor(f); const X = lerp(px[i], px[j], f), Y = lerp(py[i], py[j], f); let ux = lerp(tx[i], tx[j], f), uy = lerp(ty[i], ty[j], f); const l = Math.hypot(ux, uy); ux /= l; uy /= l; return { x: X - uy * off, y: Y + ux * off, a: Math.atan2(uy, ux), i }; };
   if (!T.mont) T.elAt = (i, x, y) => { if (!cross) return 0; const u = ((x - px[i]) * tx[i] + (y - py[i]) * ty[i]) / ds, j = w(i + (u < 0 ? -1 : 1)); return lerp(el[i], el[j], clamp01(Math.abs(u))); };
   // pénétration dans la barrière la plus proche ; `out` reçoit la normale vers l'extérieur
-  T.hit = (i, x, y, r, out) => { i = T.track(i, x, y); const o = T.offsetAt(i, x, y), s = o > 0 ? 1 : 0, g = s ? 1 : -1, u = clamp(((x - px[i]) * tx[i] + (y - py[i]) * ty[i]) / ds, -1, 1), j = w(i + (u < 0 ? -1 : 1)), wl = lerp(wall[s][i], wall[s][j], Math.abs(u)); out.x = -ty[i] * g; out.y = tx[i] * g; return Math.abs(o) + r - wl; };
+  T.hit = (i, x, y, r, out) => { i = T.track(i, x, y); const o = T.offsetAt(i, x, y), s = o > 0 ? 1 : 0, g = s ? 1 : -1, u = clamp(((x - px[i]) * tx[i] + (y - py[i]) * ty[i]) / ds, -1, 1), j = w(i + (u < 0 ? -1 : 1)), wl = lerp(wall[s][i], wall[s][j], Math.abs(u)); out.x = -ty[i] * g; out.y = tx[i] * g; out.s = s; out.i = i; return Math.abs(o) + r - wl; };
   T.surfaceAt = (x, y, i = T.nearestIdx(x, y)) => { const o = T.offsetAt(i, x, y), a = Math.abs(o), s = o > 0 ? 1 : 0, e = a - hw[i]; if (e < 0.15) return T.iceAt && T.iceAt(x, y) ? SURF.ICE : rs[i]; if (pit && s === pit.side) { const q = i * ds > len / 2 ? i * ds - len : i * ds; if (q > -pit.a && q < pit.b) return SURF.RUNOFF; } if (e < 1.1 && kerb[s][i] > 0.4) return SURF.KERB; if (def.style === 'ville') return SURF.RUNOFF; return run[s][i] > 0.5 ? trap : side; };
   // recherche locale par cases : -1 si la piste est à plus d'une cinquantaine de mètres
   T.close = (x, y, r = 2) => { let best = 1e18, bi = -1; near(x, y, (i) => { const d = (x - px[i]) ** 2 + (y - py[i]) ** 2; if (d < best) { best = d; bi = i; } }, 1); if (bi < 0 && r > 1) near(x, y, (i) => { const d = (x - px[i]) ** 2 + (y - py[i]) ** 2; if (d < best) { best = d; bi = i; } }, r); return bi; };
@@ -119,6 +121,7 @@ export function buildBig(def, opts = {}) {
   T.roadAt = (x, y) => { const i = T.close(x, y); return i < 0 ? 60 : Math.abs(T.offsetAt(i, x, y)) - hw[i]; };
   T.dirtAt = () => 1e3; T.wallNormal = (x, y, out) => { T.hit(T.nearestIdx(x, y), x, y, 0, out); return out; };
   T.grid = (slot) => T.at(-8 - slot * 6.6, (slot % 2 ? 1 : -1) * Math.min(3, hw[0] * 0.5));
+  if (col) poserCol(T, S.croix);
   if (def.jumps) for (let i = 0; i < def.jumps; i++) { let s = ((i + 0.35 + R() * 0.4) / def.jumps) * len; for (let t = 0; t < 60 && Math.abs(k[w(Math.round(s / ds))]) + Math.abs(k[w(Math.round(s / ds) + 14)]) > 0.012; t++) s += 5; const p = T.at(s, 0); if (s > 60 && s < len - 60) T.ramps.push({ s, x: p.x, y: p.y, a: p.a, w: hw[p.i] * 2 - 0.4, l: 7, h: 1.05, bump: true }); }
   if (def.gen?.puddles) { T.iceSpots = []; for (let i = 0; i < def.gen.puddles; i++) { const p = T.at(((i + R()) / def.gen.puddles) * len, R.range(-0.7, 0.7) * baseHw); T.iceSpots.push({ x: p.x, y: p.y, r: R.range(1.8, 3.2), a: p.a, i: p.i }); } T.iceAt = (x, y) => T.iceSpots.some((q) => (x - q.x) ** 2 + (y - q.y) ** 2 < q.r * q.r * 0.8); }
   // annonces de virage : [abscisse, sens, sévérité 1 (serré) à 5 (rapide)]

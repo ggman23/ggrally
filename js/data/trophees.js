@@ -15,6 +15,9 @@ import { RALLYES } from './rallyes.js';
 import { niveauDe } from '../carnet.js';
 import { rankOf } from '../career.js';
 import { placesOf } from './places.js';
+import { COLS } from './cols.js';
+import { TOURS, EVEREST } from './tours.js';
+import { medailleCol, faitsCols } from '../grandscols.js';
 
 export const FAMS = { route: 'Au volant', propre: 'Proprement', gagne: 'Gagner', temps: 'Contre le chrono', sport: 'Sports et arcade', histoire: 'Les grandes histoires', pays: 'Routes et missions', garage: 'Garage et carrière', drole: 'Pour la beauté du geste' };
 export const RANGS = ['Bronze', 'Argent', 'Or'], PRIMES = [500, 1500, 5000];
@@ -44,6 +47,8 @@ export const SUCCES = [
   S('ce1', 'temps', 0, 'Dans les cinquante', 'Entrer dans les 50 premiers d\'une échelle des cent temps', 1, (c) => Object.values(c.p.cent || {}).filter((e) => e.r <= 50).length), S('ce2', 'temps', 1, 'Dans les dix', 'Entrer dans les 10 premiers des cent temps', 1, (c) => Object.values(c.p.cent || {}).filter((e) => e.r <= 10).length), S('ce3', 'temps', 2, 'Cent de moins', 'Prendre la tête des cent temps', 1, (c) => Object.values(c.p.cent || {}).filter((e) => e.r === 1).length),
   S('ad1', 'temps', 0, 'Au millimètre', 'Réussir 5 parcours d\'adresse', 5, (c) => new Set(Object.entries(c.p.adr).filter(([, e]) => e.m >= 0).map(([k]) => k.split('|')[0])).size), S('ad2', 'temps', 2, 'Les cônes te saluent', 'Avoir l\'or sur tous les parcours d\'adresse', EXOS.length, (c) => new Set(Object.entries(c.p.adr).filter(([, e]) => e.m === 0).map(([k]) => k.split('|')[0])).size),
   S('co1', 'temps', 0, 'Le roi de la montagne', 'Gagner une course de côte', 1, (c) => Object.values(c.p.cotes || {}).filter((e) => e.v).length), S('co2', 'temps', 2, 'Tous les sommets', 'Gagner chaque course de côte', COTES.length, (c) => Object.values(c.p.cotes || {}).filter((e) => e.v).length), S('ac1', 'temps', 0, 'Feu vert', 'Gagner une soirée d\'accélération', 1, (c) => c.t.mo.accel || 0),
+  S('gc1', 'temps', 0, 'Le premier col', 'Arriver en haut d\'un grand col', 1, (c) => faitsCols(c.p, 'monte')), S('gc2', 'temps', 1, 'Un Everest', 'Grimper 8 849 mètres de dénivelé dans les grands cols', EVEREST, (c) => c.p.cols?.h || 0, 'm'), S('gc3', 'temps', 1, 'Descendeur', 'Décrocher l\'or dans 8 descentes de grands cols', 8, (c) => COLS.filter((q) => medailleCol(c.p, q, 'descend')?.m === 0).length),
+  S('gc4', 'temps', 2, 'Plus vite que Loeb', 'Monter tout Pikes Peak en moins de 8 min 13 s 878', 1, (c) => c.p.cols?.loeb || 0), S('gc5', 'histoire', 1, 'Le maillot sur les épaules', 'Gagner un grand tour', 1, (c) => somme(c.p.cols?.t, (e) => (e.v ? 1 : 0))), S('gc6', 'histoire', 2, 'Tous les maillots', 'Gagner les cinq grands tours', n(TOURS), (c) => somme(c.p.cols?.t, (e) => (e.v ? 1 : 0))),
   // sports et arcade
   S('fo1', 'sport', 0, 'Buteur', 'Gagner 3 matchs de football', 3, (c) => c.p.stats.foot), S('fo2', 'sport', 1, 'Ballon de tôle', 'Gagner 20 matchs de football', 20, (c) => c.p.stats.foot),
   S('sp1', 'sport', 0, 'Touche-à-tout', 'Gagner dans 3 sports', 3, (c) => n(Object.fromEntries(Object.entries(c.p.sports || {}).filter(([, e]) => e.v)))), S('sp2', 'sport', 1, 'Omnisports', 'Gagner dans 6 sports', 6, (c) => n(Object.fromEntries(Object.entries(c.p.sports || {}).filter(([, e]) => e.v)))), S('sp3', 'sport', 2, 'Jeux olympiques de la ferraille', 'Gagner dans tous les sports', n(SPORTS), (c) => n(Object.fromEntries(Object.entries(c.p.sports || {}).filter(([, e]) => e.v)))),

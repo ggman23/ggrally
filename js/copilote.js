@@ -18,7 +18,7 @@ export class Copilote {
   // prochaine note, sa distance, celle qui s'enchaîne, et ce qu'il faut dire maintenant
   read() {
     const { r, N } = this, p = r.player, T = r.track; if (!N.length || !p || p.dead || p.finished || p.pit || r.countdown > 0) return null;
-    const at = (((p.prog % T.len) + T.len) % T.len), ahead = (n) => { const d = n.s - at; return d < -0.5 * T.len ? d + T.len : d; }; let best = null, bd = 1e9, k = -1; N.forEach((n, i) => { let d = ahead(n); if (d < 0 && n.e - at > (n.e - n.s) * 0.45 && n.e > at) d = 0; if (d < 0) d += T.len; if (d < bd) { bd = d; best = n; k = i; } });
+    const at = (((p.prog % T.len) + T.len) % T.len), ahead = (n) => { const d = n.s - at; return d < -0.5 * T.len ? d + T.len : d; }; let best = null, bd = 1e9, k = -1; N.forEach((n, i) => { let d = ahead(n); if (d < 0 && n.e - at > (n.e - n.s) * 0.45 && n.e > at) d = 0; if (d < 0) d += T.col ? 1e9 : T.len; if (d < bd) { bd = d; best = n; k = i; } });
     const v = Math.max(12, Math.abs(p.vf)), look = clamp(v * 3.4, 45, 260); if (bd > look * 1.5) return null; const nx = N[(k + 1) % N.length], gap = (((nx.s - best.e) % T.len) + T.len) % T.len, chain = gap < Math.max(26, v * 1.1) && nx !== best ? nx : null; let say = null; const key = Math.floor((p.prog + bd) / T.len) + '/' + k;
     if (bd < look && key !== this.last) { if (this.next !== key) say = dire(best) + (chain ? `, puis ${dire(chain)}` : ''); this.last = key; this.next = chain ? Math.floor((p.prog + bd + gap) / T.len) + '/' + ((k + 1) % N.length) : null; }
     return { n: best, d: bd, chain, say, loud: best.sev <= 2 };
