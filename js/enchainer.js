@@ -2,6 +2,7 @@
 // et montrer en direct sa place parmi ceux qui sont déjà passés. S'ajoute à l'application (voir main.js).
 import { monterCumul } from './cumul.js';
 import { placeById } from './data/places.js';
+import { compteM } from './data/monuments.js';
 import { makeProfile, lapTime } from './ai.js';
 import { brider } from './conduite.js';
 import { everyone, lieuC, matchC, qui, robots } from './coupe.js';
@@ -25,7 +26,7 @@ export const Enchainer = {
     if (k || p.lap < r.laps - 1) this.msg(C.subs[k].def.name, '', 1500); const e = this.rangC(), L = e ? [e.av, e.ar].filter(Boolean).map((q) => `<div><span>${esc(q.name)}</span><b class="${q.d < 0 ? 'good' : 'bad'}">${gapTxt(q.d)}</b></div>`).join('') : ''; if (!k) return; // au premier circuit, c'est le temps du tour qui s'affiche
     const b = $('#lapbox'); b.innerHTML = `<div class="t"><small>${esc(C.subs[av].def.name)}</small><strong>${court(t)}</strong></div><div class="n">${L}</div>`; b.className = 'on'; clearTimeout(this.lt); this.lt = setTimeout(() => (b.className = ''), 2600);
   },
-  tourC() { const r = this.race, C = r.track.cumul, p = r.player; return `Tour ${clamp(p.lap + 1, 1, r.laps)}/${r.laps}\nCircuit ${(p.prog < 3 ? 0 : C.segs[C.segOf[p.i]].s) + 1}/${C.N}`; },
+  tourC() { const r = this.race, C = r.track.cumul, p = r.player, m = this.offer.kind === 'chrono' && this.pro.chrono; if (m?.mon) { const q = compteM(m.places, m.round); return `Étape ${m.round + 1}/${m.places.length}\nCircuit ${q.avant + (p.prog < 3 ? 0 : C.segs[C.segOf[p.i]].s) + 1}/${q.tous}`; } return `Tour ${clamp(p.lap + 1, 1, r.laps)}/${r.laps}\nCircuit ${(p.prog < 3 ? 0 : C.segs[C.segOf[p.i]].s) + 1}/${C.N}`; },
 
   // avec des portes : où l'on en est dans le tour
   tourP() { const r = this.race, P = r.portes, n = P.G.length; return `Tour ${clamp(r.player.lap + 1, 1, r.laps)}/${r.laps}\nPorte ${Math.min(n, (P.k % n) + (P.k < P.total ? 1 : n))}/${n}`; },

@@ -64,6 +64,8 @@ export function fbm(x, y, oct = 4, seed = 0, per = 0) {
 
 export const money = (v) => Math.round(v).toLocaleString('fr-FR').replace(/[\u202f ]/g, '\u00a0') + '\u00a0₣';
 export const ordinal = (n) => (n === 1 ? '1er' : n + 'e');
+// un long cumul se lit en heures
+export const fmtLong = (t) => (t >= 3600 ? `${Math.floor(t / 3600)} h ${fmtTime((t % 3600) + 1e-6).padStart(8, '0')}` : fmtTime(t));
 export function fmtTime(t) {
   if (t == null || !isFinite(t)) return '—';
   const m = Math.floor(t / 60), s = Math.floor(t % 60), c = Math.floor((t * 100) % 100);

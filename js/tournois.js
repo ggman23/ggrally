@@ -5,6 +5,7 @@ import * as D from './disciplines.js';
 import * as M from './modes.js';
 import { racerById } from './data/race.js';
 import { vault } from './save.js';
+import { rangerM } from './monument.js';
 
 export const Tournois = {
   // la partie dont parle l'écran
@@ -16,10 +17,13 @@ export const Tournois = {
   // le passage est noté, on passe à la suite
   nextTurn() { const c = this.cc(), k = c.round, r = K.suite(c, this.mesure(c)); this.savePro(); if (r.quoi === 'egal' && !c.jeu) this.oublierT(Array.from({ length: K.manchesT(c) }, (_, q) => c.round + q)); if (r.quoi === 'passe') this.versC('turn'); else if (r.quoi === 'manche') this.versC('chronoRound'); else this.versC('finMatch', r, k); },
   apresMatch() { const c = this.cc(), t = c.tn.t, r = K.prochain(c, this.mesure(c)); if (r !== 'passe' && !c.jeu) this.oublierT(Array.from({ length: K.manchesT(c, t) }, (_, q) => K.debutT(c, t) + q)); this.savePro(); this.ui[r === 'fin' ? 'finTournoi' : 'tableauT'](true); },
-  nextRound() { const c = this.cc(); if (!c.jeu) this.oublierT([c.round]); c.round++; c.ord = (c.ord ?? c.round - 1) + 1; c.turn = 0; this.savePro(); this.versC('turn'); },
+  nextRound() { this.etapeFaite(); this.savePro(); this.versC('turn'); },
+  etapeFaite() { const c = this.cc(); if (!c.jeu) this.oublierT([c.round]); c.round++; c.ord = (c.ord ?? c.round - 1) + 1; c.turn = 0; },
   // une nouvelle tentative : tout le monde repasse, dans un autre ordre, et garde son meilleur essai
-  againRound() { const c = this.cc(); c.ord = (c.ord ?? c.round) + 1; c.turn = 0; this.savePro(); this.versC('turn'); },
+  againRound() { const c = this.cc(); if (c.mon) c.rep = (c.rep || 0) + 1; c.ord = (c.ord ?? c.round) + 1; c.turn = 0; this.savePro(); this.versC('turn'); },
   dropChrono() { const c = this.pro.chrono; if (c) this.oublierT(Array.from({ length: Math.max(c.results.length, c.round + 1) }, (_, k) => k)); this.pro.chrono = null; },
+  // une autre partie commence : un monument en route attend son tour, le reste s'efface
+  libererChrono() { if (!rangerM(this.pro)) this.dropChrono(); },
   endChrono() { if (this.ui.m === 'coupe') this.pro.coupe = null; else this.dropChrono(); this.savePro(); this.toModes(this.ui.m); },
   startChrono() { return this.ui.m === 'coupe' ? this.startCoupe() : this.startTT(M.chronoOffer(this.pro.chrono)); },
   // un temps de référence par circuit : les pilotes artificiels s'y mesurent

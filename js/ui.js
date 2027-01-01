@@ -123,7 +123,7 @@ ${tit('Boutons et vibrations')}${se('size', 'Taille des touches', [[0.85, 'Petit
 ${tit('Conduire')}${se('diff', 'Difficulté', [[0, 'Détendue'], [1, 'Normale'], [2, 'Coriace']])}${se('nitro', 'Nitro', [['seule', 'Se recharge seule'], ['merite', 'Se gagne en pilotant']])}${se('autoFire', 'Tir automatique', [['touch', 'Au doigt'], ['always', 'Toujours'], ['never', 'Jamais']])}${ck('autoGas', 'Accélération automatique (tactile)')}${se('pouce', 'Conduite à un pouce (tactile)', POUCE, 'les gaz sont automatiques, un doigt choisit la file')}${se('copilote', 'Copilote', [[0, 'Jamais'], [1, 'En rallye'], [2, 'Partout']])}${ck('voix', 'Le copilote parle')}
 ${tit('Décor')}${se('saison', 'Saison des circuits', OPT_SAISON, 'le décor seulement, l\'adhérence ne change pas')}${se('fete', 'Jours de fête', OPT_FETE)}
 ${tit('Caméra')}${se('camera', 'Circuits courts', CAMS)}${se('camBig', 'Grands circuits', CAMS)}${se('camFoot', 'Football', camsDe('camFoot'))}${se('camQuil', 'Quilles', camsDe('camQuil'))}${se('camDrag', 'Accélération', camsDe('camDrag'))}${se('camSport', 'Boules, froussard', camsDe('camSport'))}${se('camArene', 'Plancher, balai', camsDe('camArene'))}${se('camElec', 'Circuit électrique', camsDe('camElec'))}${se('recul', 'Vue très éloignée', RECULS, 'jusqu\'à montrer le circuit entier quand il est court')}
-${tit('Son')}${sl('music', 'Musique')}${sl('sfx', 'Bruitages')}
+${tit('Son')}${sl('music', 'Musique')}${sl('sfx', 'Bruitages')}${sl('pneus', 'Pneus qui crissent')}
 </div></div><div class="acts"><button class="btn go" data-f data-back data-a="back">Fermer</button></div></div></div>`);
   }
   back1() { const b = $('[data-back]', this.el) || (this.screen === 'res' && $('[data-f]', this.el)); if (b) b.click(); return !!b || this.screen !== 'title'; }
