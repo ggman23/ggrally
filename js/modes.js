@@ -98,7 +98,7 @@ export function putRecord(p, o, run) {
 }
 export const tuneOf = (p, id) => ({ ...TUNE0, ...(p.tunes[id] || {}) });
 export const tuneMean = (u) => Object.keys(TUNE).reduce((s, k) => s + (u[k] || 0), 0) / 4;
-export const tuneCost = (id, l) => { const c = racerById(id), k = { f1: 1.35, endu: 1.3, montagne: 1.3, gt: 1.1, ferraille: 0.6, route: 0.6 }[c.cls] || 0.9; return Math.round((COST[l] * k) / 100) * 100; };
+export const tuneCost = (id, l) => { const c = racerById(id), k = { f1: 1.35, endu: 1.3, montagne: 1.3, gt: 1.1, tourisme: 1, glace: 1, motos: 1, ferraille: 0.6, route: 0.6, petites: 0.5, popu: 0.35 }[c.cls] || 0.9; return Math.round((COST[l] * k) / 100) * 100; };
 // les voitures du garage se préparent à l'atelier, pas au niveau d'amélioration
 export const perso = (id) => /^[gc]-/.test(id);
 export function buyTune(p, id, k) { if (perso(id)) return false; const u = tuneOf(p, id), l = u[k]; if (l >= TUNE[k].max) return false; const c = tuneCost(id, l); if (p.cash < c) return false; p.cash -= c; u[k]++; p.tunes[id] = u; p.t = Date.now(); return true; }
@@ -136,6 +136,7 @@ export const CALENDARS = [
   { id: 'f1', name: 'Saison 2026', cat: ['f1'], cls: ['f1', 'gt', 'endu', 'route', 'camion'], desc: 'Les vingt-quatre Grands Prix de l\'année, dans l\'ordre du calendrier.' },
   { id: 'legende', name: 'Trophée des légendes', cat: ['legende'], cls: ['endu', 'gt', 'f1', 'route', 'camion'], desc: 'Le Mans, la Boucle Nord, les vieux monstres et ceux qu\'on a oubliés.' },
   { id: 'rallye', name: 'Coupe des spéciales', cat: ['rallye'], cls: ['rallye', 'raid', 'route'], desc: 'Terre, neige, glace et boue.' },
+  { id: 'glace', name: 'Trophée sur glace', cat: ['glace'], cls: ['glace', 'rallye', 'petites', 'popu'], lest: true, desc: 'Six vraies stations, de Val Thorens à Super-Besse. Le vainqueur emporte 60 kg de lest à la course suivante, le deuxième 40, le troisième 20.' },
   { id: 'raid', name: 'Grand Raid', cat: ['raid'], cls: ['raid', 'rallye'], desc: 'Dunes, plateaux de pierre et nuit du désert.' },
   { id: 'court', name: 'Coupe des courts', cat: ['ferraille'], cls: ['ferraille', 'route', 'rallye', 'gt'], desc: 'Les circuits de la Côte de Fer, sans une seule balle.' },
   { id: 'dur', name: 'Coupe des difficiles', cat: ['dur'], cls: ['ferraille', 'route', 'rallye', 'gt', 'f1'], desc: 'Huit circuits étroits, tout en angles droits, épingles et chicanes.' },
@@ -154,6 +155,11 @@ export function newChamp({ cal = 'libre', car, places, laps, size = 12, diff = 1
 }
 export const raceLaps = (place, base) => route(place) ? 1 : Math.max(1, placeById(place).big ? base : Math.round(base * 1.6));
 export function champTable(c) { const P = { me: { id: 'me', name: c.me, pts: 0, wins: 0, me: true } }; for (const d of c.field) P[d.id] = { ...d, pts: 0, wins: 0 }; for (const r of c.results) r.order.forEach((id, i) => { if (!P[id]) return; P[id].pts += PTS_GP[i] || 0; if (!i) P[id].wins++; }); return Object.values(P).sort((a, b) => b.pts - a.pts || b.wins - a.wins || (a.me ? -1 : b.me ? 1 : 0)).map((e, i) => ({ ...e, pos: i + 1 })); }
+// le lest : un podium charge la voiture pour la suite (60, 40 ou 20 kg), une course sans podium en retire dix
+export const LEST = [60, 40, 20];
+export const avecLest = (c) => !!CALENDARS.find((q) => q.id === c?.cal)?.lest;
+export const lests = (c) => { const L = {}; if (!avecLest(c)) return L; for (const r of c.results) r.order.forEach((id, i) => { const w = i < 3 ? Math.max(L[id] || 0, LEST[i]) : Math.max(0, (L[id] || 0) - 10); if (w) L[id] = w; else delete L[id]; }); return L; };
+export function lester(c, E) { const L = lests(c); for (const e of E) { const w = L[e.did]; if (!w) continue; const m = e.car.kg || (e.car.mass || 1) * 1200, k = m / (m + w); e.stats = { ...e.stats, acc: e.stats.acc * k, brk: e.stats.brk * Math.sqrt(k), grip: e.stats.grip * k ** 0.35 }; e.lest = w; } return E; }
 export function champResult(c, order) { c.results.push({ place: c.places[c.round], order: order.slice() }); c.round++; c.t = Date.now(); return c.round >= c.places.length; }
 
 // Primes : selon la place, la longueur et le nombre d'adversaires.

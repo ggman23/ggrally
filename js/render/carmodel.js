@@ -6,7 +6,7 @@ import { cv, tex, shade, hex, rgb } from './textures.js';
 import { Mesher, mat, boxGeo, cylGeo } from './geom.js';
 import { lit } from './lit.js';
 import { buildFormula } from './formula.js';
-import { ODD, oddTrim, isBike, buildOdd } from './odd.js';
+import { ODD, oddTrim, isBike, buildOdd, gyro } from './odd.js';
 import { ZONES_E } from './engins.js';
 import { PLUS, motifPlus, autocollants, neon } from './deco.js';
 import { BODY_R, LIVREES, equiper, livreeReelle } from './reelles.js';
@@ -243,7 +243,7 @@ export function buildCar(car, o = {}) {
   add(sh.g, paint); add(o.num === 0 ? cab.roof : badges(B, L, W, sh, cab.roof), paint); add(cab.glass, glassM);
 
   // accessoires
-  const cls = car.cls || 'ferraille', slick = cls === 'gt' || cls === 'endu' || cls === 'route' || cls === 'montagne', road = slick || cls === 'rallye', T = new Mesher(), H = W / 2, X = (u) => (u - 0.5) * L, dark = '#1c1d20', steel = '#8b8f95', gun = '#2c2e33';
+  const cls = car.cls || 'ferraille', slick = cls === 'gt' || cls === 'endu' || cls === 'route' || cls === 'montagne' || cls === 'tourisme', road = slick || ['rallye', 'petites', 'glace'].includes(cls), T = new Mesher(), H = W / 2, X = (u) => (u - 0.5) * L, dark = '#1c1d20', steel = '#8b8f95', gun = '#2c2e33';
   T.box(L * 0.92, 0.1, W * 0.82, '#101113', 0, B.sill + 0.02, 0); // plancher
   for (const a of B.ax) { const top = Math.min(B.wr * 1.9, sh.sh(a) - 0.12), h = top - B.sill; if (h > 0) T.box(B.wr * 2.2, h, W * Math.min(0.7, B.waist * 0.8), '#0b0b0c', X(a), B.sill + h / 2, 0); }
   if (road) { T.box(0.14, 0.08, W * 0.6, dark, L / 2 - 0.03, B.sill + 0.1, 0); T.box(0.14, 0.1, W * 0.66, dark, -L / 2 + 0.02, B.sill + 0.14, 0); } else { T.box(0.16, 0.17, W * 0.8, dark, L / 2 + 0.01, B.sill + 0.14, 0); T.box(0.16, 0.17, W * 0.82, dark, -L / 2 - 0.01, B.sill + 0.16, 0); }
@@ -285,7 +285,7 @@ export function buildCar(car, o = {}) {
   if (tail === 'groupc') { const y = 0.86; T.box(0.4, 0.05, W * 0.98, c2, X(-0.005), y, 0, 0, 0, 0.1); for (const s of [-1, 1]) T.box(0.9, 0.36, 0.05, col, X(0.04), y - 0.14, s * W * 0.485); lamps(X(0.955), sh.sh(0.92) + 0.03, 2, W * 0.7, '#ffe98a'); }
   if (tail === 'wrc') { const y = B.cab.h + 0.16; T.box(0.44, 0.05, W * 0.9, col, X(0.015), y, 0, 0, 0, 0.1); T.box(0.3, 0.04, W * 0.88, '#17181b', X(0.02), y - 0.2, 0, 0, 0, 0.1); for (const s of [-1, 1]) T.box(0.62, 0.42, 0.04, c2, X(0.025), y - 0.12, s * W * 0.45); T.box(0.5, 0.14, 0.44, '#17181b', X(0.44), B.cab.h + 0.03, 0); for (const a of B.ax) for (const s of [-1, 1]) T.box(0.03, 0.34, 0.32, '#c8281a', X(a) - B.wr - 0.1, 0.24, s * H * 0.9); }
   if (tail === 'groupb') { const y = B.cab.h + 0.02; T.box(0.5, 0.08, W * 0.9, col, X(0.02), y, 0, 0, 0, 0.12); for (const s of [-1, 1]) T.box(0.5, 0.4, 0.06, col, X(0.03), y - 0.2, s * W * 0.44); T.box(0.3, 0.3, W * 0.62, '#17181b', X(0.95), sh.sh(0.93) + 0.1, 0); lamps(X(0.985), sh.sh(0.93) + 0.12, 4, 0.31, '#ffe98a'); }
-  if (B.E) equiper(T, B.E, { B, L, W, H, X, sh, topAt, col, c2 });
+  if (B.E) { equiper(T, B.E, { B, L, W, H, X, sh, topAt, col, c2 }); if (B.E.gyro) { const [u, y, e] = B.E.gyro; T.box(0.3, 0.05, W * e, '#17181b', X(u), y - 0.07, 0); UX.gyro = gyro(body, X(u), y, W * e * 0.94); } }
   if (tail === 'fogs') { lamps(X(0.985), 0.44, 4, 0.36, '#ffe27a'); T.box(0.1, 0.05, W * 0.7, steel, X(0.0), 0.5, 0); }
   if (tail === 'buggy') { for (const s of [-1, 1]) { T.cyl(0.045, 0.045, 1.5, '#26272b', X(0.24), 1.42, s * 0.52, 0, 0, -0.95, 8); wg0(X(0.06), 1.26, s * 0.36, 0.44, 0.3, 0.3 * s); } T.box(0.9, 0.36, 0.7, '#33363c', X(0.16), 1.05, 0); T.cyl(0.08, 0.1, 0.5, '#c9ccd1', X(0.0), 1.0, 0.25, 0, 0, 1.3, 10); T.box(0.12, 0.12, W * 0.42, dark, X(0.5), B.cab.h + 0.06, 0); lamps(X(0.51), B.cab.h + 0.1, 4, 0.24); }
   if (tail === 'raid') { wg0(X(0.09), 1.36, -0.42, 0.46, 0.3); wg0(X(0.09), 1.36, 0.42, 0.46, 0.3); T.box(0.5, 0.2, 0.5, '#17181b', X(0.42), B.cab.h + 0.05, 0); T.box(0.14, 0.12, W * 0.56, dark, X(0.57), B.cab.h + 0.05, 0); lamps(X(0.58), B.cab.h + 0.1, 4, 0.3); T.box(0.2, 0.12, W * 0.7, dark, L / 2 + 0.1, B.sill + 0.5, 0); lamps(L / 2 + 0.14, B.sill + 0.62, 2, 0.9); T.cyl(0.014, 0.014, 1.8, '#222', X(0.24), 2.3, H * 0.6, 0, 0, 0.2, 4); for (const a of B.ax) for (const s of [-1, 1]) T.box(0.03, 0.5, 0.36, dark, X(a) - B.wr - 0.12, 0.4, s * H * 0.86); }

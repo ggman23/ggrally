@@ -22,12 +22,12 @@ export function cleanDefi(k, s) {
 const RANGS = new Map();
 export function rangs(T, cle, big) { if (!RANGS.has(cle)) { if (RANGS.size > 12) RANGS.clear(); RANGS.set(cle, ALL.map((c) => ({ c, t: V.idealV(T, raceStats(c, {}, big)) })).filter((e) => Number.isFinite(e.t)).sort((a, b) => a.t - b.t)); } return RANGS.get(cle); }
 const points = (p, n = 4) => `<span class="ets" aria-label="${p} sur ${n}">${Array.from({ length: n }, (_, i) => `<i class="${i < p ? 'on' : ''}"></i>`).join('')}</span>`;
-const FAM = [['cote', 'Course de côte', ['montagne']], ['rallye', 'Rallye', ['rallye']], ['raid', 'Rallye-raid', ['raid']], ['piste', 'Endurance et GT', ['endu', 'gt']], ['f1', 'Formule 1', ['f1']]];
+const FAM = [['cote', 'Course de côte', ['montagne']], ['rallye', 'Rallye', ['rallye']], ['raid', 'Rallye-raid', ['raid']], ['piste', 'Endurance et GT', ['endu', 'gt']], ['tourisme', 'Tourisme', ['tourisme']], ['petites', 'Petites sportives', ['petites']], ['popu', 'Populaires', ['popu']], ['motos', 'Motos de course', ['motos']], ['gend', 'Gendarmerie', ['route']], ['glace', 'Trophée sur glace', ['glace']], ['f1', 'Formule 1', ['f1']]];
 
 export class DefisUI extends ColsUI {
   constructor(app) { super(app); const o = app.opts.parties || {}; for (const k of MODES_D) this.x[k] = cleanDefi(k, o[k]); }
   relire() { super.relire(); if (this.s) for (const k of MODES_D) this.x[k] = cleanDefi(k, this.x[k]); }
-  cats() { return this.m === 'rapide' ? ['f1', 'legende', 'rue', 'col', 'cote', 'rallye', 'raid', 'ferraille', 'dur', 'mini', 'perso'] : super.cats(); }
+  cats() { return this.m === 'rapide' ? ['f1', 'legende', 'rue', 'col', 'cote', 'rallye', 'raid', 'glace', 'ferraille', 'dur', 'mini', 'perso'] : super.cats(); }
   setup(m = this.m) { if (!MODES_D.includes(m)) return super.setup(m); this.m = m; this['d_' + m](this.cur); }
 
   // --- bats le vrai temps

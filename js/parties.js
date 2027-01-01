@@ -104,8 +104,8 @@ export const Parties = {
   // --- qualifications : deux tours seul en piste, puis la grille
   async startQualif(o) {
     if (o.kind === 'filiere') return this.qualifFiliere(o);
-    const seed = o.seed || hasard(), big = !!placeById(o.track).big, q = { ...o, seed, kind: 'qualif', of: o.kind, laps: 2, but: o.laps }, wet = o.weather === 'pluie' ? 0.75 : 0; await this.launch(q, [this.mine(o.car, M.tuneOf(this.pro, o.car), big, { slot: 0 })], { mode: 'chrono', seed, wet, rubber: 0, countdown: 3, sansBoost: o.boost === false });
-    const L = M.pureField(this.pro, { ...o, seed }); this.tt = { quali: M.qualiTimes(this.race.track, L, seed, wet), lines: [], lap: {}, par: 0 };
+    const seed = o.seed || hasard(), big = !!placeById(o.track).big, q = { ...o, seed, kind: 'qualif', of: o.kind, laps: 2, but: o.laps }, wet = o.weather === 'pluie' ? 0.75 : 0; await this.launch(q, M.lester(o.champ, [this.mine(o.car, M.tuneOf(this.pro, o.car), big, { slot: 0 })]), { mode: 'chrono', seed, wet, rubber: 0, countdown: 3, sansBoost: o.boost === false });
+    const L = M.lester(o.champ, M.pureField(this.pro, { ...o, seed })); this.tt = { quali: M.qualiTimes(this.race.track, L, seed, wet), lines: [], lap: {}, par: 0 };
   },
   endQualif(o) { const p = this.race.player, t = p.laps.length ? Math.min(...p.laps) : null, L = [...this.tt.quali.map((e) => ({ ...e })), { did: 'me', me: true, name: this.me().name, color: this.me().color, car: racerById(o.car), time: t }].sort((a, b) => (a.time ?? 1e9) - (b.time ?? 1e9)); this.tt = null; this.ui.grille(o, L); },
   startGrid(o, L) { const k = { ...o, kind: o.of, laps: o.but, grille: L.map((e) => e.did) }; delete k.of; delete k.but; return this.startPure(k); },

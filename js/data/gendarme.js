@@ -15,7 +15,9 @@ export const PARC = {
   moto: [4, 'Rien ne lui échappe. Mais elle ne bouscule personne.'],
   rs: [4, 'Petite, vive, et le blason tient presque sur la porte.'],
   electrique: [6, 'Personne ne l\'entend : en filature, on te repère deux fois moins vite.'],
+  wrxg: [7, 'Bleue d\'origine. Sur route mouillée, c\'est la seule qui reste calme.'],
   gt9: [9, 'Saisie à un trafiquant. Il demande de ses nouvelles.'],
+  a110g: [10, 'La plus légère du parc. Le carnet de contraventions compte déjà comme une option.'],
   gtv8: [12, 'Pour l\'autoroute, et pour le plaisir du colonel.'],
 };
 export const MATERIEL = {

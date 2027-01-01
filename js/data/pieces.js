@@ -17,7 +17,7 @@ export const MOTEURS = {
   tondeuse: [14, 22, 1, 'Moteur de tondeuse'], elec: [480, 260, 1.45, 'Moteur électrique'], reacteur: [2400, 380, 0.26, 'Réacteur d\'avion'],
 };
 // les vraies voitures de course : leur moteur et leur prix se déduisent de leur fiche
-const GAMME = { rallye: [30000, 70], raid: [30000, 70], montagne: [60000, 80], endu: [60000, 75], gt: [45000, 60], f1: [80000, 75] };
+const GAMME = { rallye: [30000, 70], raid: [30000, 70], montagne: [60000, 80], endu: [60000, 75], gt: [45000, 60], f1: [80000, 75], tourisme: [40000, 65], petites: [9000, 90], popu: [3000, 110], motos: [25000, 320], route: [12000, 190], glace: [35000, 70] };
 export const DE_LEGENDE = new Set(REELLES.map((c) => c.id));
 for (const c of REELLES) MOTEURS[c.id] = [c.x.ch, c.id === 'kamaz' ? 900 : Math.round(70 + c.x.ch * 0.13 + (c.x.elec ? 90 : 0)), c.x.elec ? 1.2 : 1.02, `Moteur de ${c.name}`];
 export const CURIEUX = ['tondeuse', 'elec', 'reacteur'];

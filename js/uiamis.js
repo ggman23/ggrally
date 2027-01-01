@@ -24,7 +24,7 @@ export function cleanAmis(k, o) {
 export class AmisUI extends FeteUI {
   constructor(app) { super(app); const o = app.opts.parties || {}; for (const k of AMIS) this.x[k] = cleanAmis(k, o[k]); this.li = { t: 'class', jeu: null, j: null }; }
   relire() { super.relire(); if (this.s) for (const k of AMIS) this.x[k] = cleanAmis(k, this.x[k]); }
-  cats() { return this.m === 'nous' ? ['ferraille', 'dur', 'f1', 'legende', 'rue', 'rallye', 'raid', 'mini', 'kart', 'perso'] : super.cats(); }
+  cats() { return this.m === 'nous' ? ['ferraille', 'dur', 'f1', 'legende', 'rue', 'rallye', 'raid', 'glace', 'mini', 'kart', 'perso'] : super.cats(); }
   setup(m = this.m) { if (!AMIS.includes(m)) return super.setup(m); this.m = m; if (this.app.pro[m]) return this.passe(m); this['prep_' + m](this.cur); }
   // --- les joueurs, avec les noms de la ligue sous la main
   tables(n) { const p = this.app.pro, m = this.app.me(); return n === 1 ? [{ nom: m.name, col: m.color }] : Array.from({ length: n }, (_, i) => { const nom = (p.names[i] ?? '').trim() || `Joueur ${i + 1}`; return { nom, col: M.PLAYER_TINTS[i] }; }); }

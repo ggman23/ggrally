@@ -55,7 +55,7 @@ function hauteurs(Z, rev, el, n, ds) { const m = Z.length; for (let i = 0; i < n
 export function forme(def, rev = false) {
   if (def.col) return formeCol(def, rev); if (def.rue) return shape(rev ? [def.raw[0], ...def.raw.slice(1).reverse()] : def.raw, def.hw, 0.5, def.hw + 2.4, 3); // dans une vraie ville, l'axe est déjà le bon
   const rally = def.cat === 'rallye' || def.cat === 'raid' || !!def.terre; let P = def.lacets ? tracer(def) : def.raw ? def.raw.map((p) => p.slice()) : def.enc ? decode(def.enc).map((p) => [p[0] * def.sc, p[1] * def.sc]) : wander(def.gen);
-  if (rev) P = [P[0], ...P.slice(1).reverse()]; return shape(P, def.hw, def.style === 'ville' ? 3 : rally ? 7 : 5, def.hw + (def.style === 'ville' ? 1.6 : 2.6), def.enc ? 5 : 9);
+  if (rev) P = [P[0], ...P.slice(1).reverse()]; return shape(P, def.hw, def.gap || (def.style === 'ville' ? 3 : rally ? 7 : 5), def.hw + (def.style === 'ville' ? 1.6 : 2.6), def.enc ? 5 : 9);
 }
 export function buildBig(def, opts = {}) {
   const rev = !!opts.reverse, rally = def.cat === 'rallye' || def.cat === 'raid' || !!def.terre, R = rng(def.seed * 7919), J = opts.raccord || null;
@@ -79,7 +79,7 @@ export function buildBig(def, opts = {}) {
     const g = s ? -1 : 1; for (let i = 0; i < n; i++) { const c = clamp01((k[i] * g - 0.006) / 0.03); if (!c) continue; for (let q = -6; q <= reach / ds; q++) { const j = w(i + q), v = c * (q < 0 ? 1 + q / 7 : 1 - (q * ds) / reach); if (v > cn[s][j]) cn[s][j] = v; } }
     for (let i = 0; i < n; i++) { let v = 0; for (let q = -5; q <= 5; q++) v = Math.max(v, k[w(i + q)] * (s ? 1 : -1)); kerb[s][i] = rally || col || def.style === 'oval' ? 0 : clamp01((v - 0.012) * 90) || clamp01((cn[s][i] - 0.35) * 5) * (def.style === 'ville' ? 0 : 1); }
   }
-  const W = def.rue ? [0.95, 0.15] : { ville: [1.5, 1.4], mixte: [3.4, 6], perm: [6, 12], oval: [2, 0], route: [2.6, 2.4], rally: [3, 3], desert: [26, 6], col: [1.5, 1.5] }[def.style] || [5, 8], cross = S.cross;
+  const W = def.bords || (def.rue ? [0.95, 0.15] : { ville: [1.5, 1.4], mixte: [3.4, 6], perm: [6, 12], oval: [2, 0], route: [2.6, 2.4], rally: [3, 3], desert: [26, 6], col: [1.5, 1.5] }[def.style] || [5, 8]), cross = S.cross;
   const cdi = (i, j) => { const d = Math.abs(i - j); return col ? d : Math.min(d, n - d); };
   for (const s of [0, 1]) { const g = s ? 1 : -1;
     for (let i = 0; i < n; i++) {

@@ -9,7 +9,7 @@ export const neufs = () => ({ ...Object.fromEntries(NOMBRES.map((k) => [k, 0])),
 export const tro = (p) => (p.tro ||= { c: neufs(), ok: {}, d: {}, dep: 0 });
 
 // --- trois défis par circuit : un facile, un sérieux, un dur, toujours les mêmes ---------------
-export const CATS_D = ['ferraille', 'dur', 'f1', 'legende', 'rallye', 'raid', 'kart', 'fourche'], PRIME_D = [300, 600, 1200], PRIME_T = 1500;
+export const CATS_D = ['ferraille', 'dur', 'f1', 'legende', 'rallye', 'raid', 'glace', 'kart', 'fourche'], PRIME_D = [300, 600, 1200], PRIME_T = 1500;
 const G = (f) => f.course && f.gagne, DEFIS = {
   podium: ['Monter sur le podium', (f) => f.course && f.pos > 0 && f.pos <= 3], medaille: ['Une médaille au chrono, n\'importe laquelle', (f) => f.mode === 'tt' && f.medaille >= 0 && f.medaille < 3], tour: ['Boucler un tour sans rien toucher', (f, w) => !!w && w.propres > 0],
   gagne: ['Gagner', G], boost: ['Finir sur le podium sans toucher au boost', (f, w) => f.course && f.pos > 0 && f.pos <= 3 && w && !w.boost], inverse: ['Gagner à l\'envers', (f) => G(f) && f.inv], pluie: ['Gagner sous la pluie', (f) => G(f) && ['pluie', 'averses', 'tempete'].includes(f.meteo)],
