@@ -6,7 +6,7 @@ import * as C from './career.js';
 import { CARS, UPGRADES, ITEMS, ARMOIRE, carById, carStats, upgradePrice, itemPrice } from './data/cars.js';
 import { ARMS, ARM_IDS } from './arms.js';
 import { DRIVERS, BOSS, PLAYER_COLORS, HELMET_PATTERNS } from './data/drivers.js';
-import { placeById } from './data/places.js';
+import { placeById, ouverte } from './data/places.js';
 import { decode, wander } from './bigtrack.js';
 import { montee } from './cote.js';
 import { lireCol } from './col.js';
@@ -100,7 +100,7 @@ export class UI {
   }
   tab_rank(c) { return `<table>${`<tr>${`<td>${c.champion > c.level ? '★' : '–'}</td>`}<td>${helmOf('boss')}</td><td>${esc(BOSS.name)}<small>${c.champion > c.level ? 'Détrôné' : 'Champion en titre'}</small></td><td></td></tr>`}${C.standings(c).map((e) => `<tr class="${e.me ? 'me' : ''}"><td>${e.rank}</td><td>${helmOf(e.id, c)}</td><td>${esc(e.name)}${e.d ? `<small>« ${esc(e.d.line)} »</small>` : ''}</td><td>${e.pts} pts</td></tr>`).join('')}</table>`; }
 
-  loading(o) { const t = placeById(o.track); this.set('load', `<div class="load"><div><h2>${esc(t.name)}</h2><p>${esc(t.blurb)}</p><p>${o.laps} tour${o.laps > 1 ? 's' : ''}${o.reverse ? ', sens inverse' : ''}${o.contract ? `. Contrat : ${esc(o.contract.text)}.` : '.'}</p></div>${mapSvg(o.track)}<div class="step" id="l-t">Ouverture des grilles</div><div class="bar2"><i id="l-b" style="width:2%"></i></div></div>`); }
+  loading(o) { const t = placeById(o.track); this.set('load', `<div class="load"><div><h2>${esc(t.name)}</h2><p>${esc(t.blurb)}</p><p>${ouverte(t) ? `${o.reverse ? 'Une seule descente' : 'Une seule montée'}, ${t.km ? `${String(t.km).replace('.', ',')} km` : `sommet à ${t.mont.alt[1].toLocaleString('fr-FR')} m`}` : `${o.laps} tour${o.laps > 1 ? 's' : ''}${o.reverse ? ', sens inverse' : ''}`}${o.contract ? `. Contrat : ${esc(o.contract.text)}.` : '.'}</p></div>${mapSvg(o.track)}<div class="step" id="l-t">Ouverture des grilles</div><div class="bar2"><i id="l-b" style="width:2%"></i></div></div>`); }
   progress(p, t) { const b = $('#l-b'); if (b) { b.style.width = p * 100 + '%'; $('#l-t').textContent = t; } }
 
   results(o, r, race) {

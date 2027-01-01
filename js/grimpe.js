@@ -31,7 +31,7 @@ export class Grimpe {
   }
   // ce que la montagne fait à cette voiture, à cet instant
   etat(c, dt) {
-    const { T, r } = this, i = c.i, st = c.st, cs = !!st.caisse, sens = Math.cos(c.a) * T.tx[i] + Math.sin(c.a) * T.ty[i] < 0 ? -1 : 1, p = T.pente[i] * sens, h = T.mont.metres(c.el || 0), air = T.mont.air(c.el || 0), v = Math.max(0, c.vf), s = T.rs[i], blanc = s === 5 || s === 10 || s === 3 || s === 11, kx = c.kx, robot = c !== this.P;
+    const { T, r } = this, i = c.i, st = c.st, cs = !!st.caisse, sens = Math.cos(c.a) * T.tx[i] + Math.sin(c.a) * T.ty[i] < 0 ? -1 : 1, p = T.pente[i] * sens, h = T.mont.metres(c.el || 0), air = T.mont.air(c.el || 0), v = Math.max(0, c.vf), s = T.rs[i], blanc = s === 5 || s === 10 || s === 3 || s === 11, kx = c.kx, robot = !c.isPlayer;
     c.penteV = p; if (this.eauB && T.def.blanc) c.eau = blanc ? 0 : this.eauB;
     if (!cs) {
       const gaz = c.boosting ? 1 : c.ctl.gas, chauffe = gaz * (0.03 + 0.155 * Math.max(0, p)) * (c.boosting ? 2.1 : 1) * (c.watt ? 0.55 : 1), refroidi = (0.03 + 0.0023 * v) * lerp(0.72, 1, air); c.mo = clamp(c.mo + (chauffe - refroidi * c.mo) * dt, 0, 1.25);
@@ -56,7 +56,7 @@ export class Grimpe {
   // --- le vide ----------------------------------------------------------------------------
   // la voiture touche le bord : vrai si rien ne la retient
   passe(c, n, pen) {
-    if (c !== this.P || this.chute === 'non' || c.dead || c.finished || c.air) return false; const { T } = this, g = T.garde[n.s][n.i], vn = c.vx * n.x + c.vy * n.y; if (g === GARDE.vide) { const o = Math.abs(T.offsetAt(c.i, c.x, c.y)) - T.wall[n.s][c.i]; if (o > 0.35 || (o > -0.4 && vn > 4)) this.tomber(c, n, null); return true; }
+    if (!c.isPlayer || this.chute === 'non' || c.dead || c.finished || c.air) return false; const { T } = this, g = T.garde[n.s][n.i], vn = c.vx * n.x + c.vy * n.y; if (g === GARDE.vide) { const o = Math.abs(T.offsetAt(c.i, c.x, c.y)) - T.wall[n.s][c.i]; if (o > 0.35 || (o > -0.4 && vn > 4)) this.tomber(c, n, null); return true; }
     if ((g === GARDE.rail && vn > CASSE_RAIL) || (g === GARDE.muret && vn > CASSE_MURET)) { this.tomber(c, n, g === GARDE.rail ? 'rail' : 'muret'); return true; } return false;
   }
   tomber(c, n, casse) {

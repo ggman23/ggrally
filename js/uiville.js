@@ -3,17 +3,17 @@ import { MonuUI } from './uimonu.js';
 import { esc, money, fmtTime } from './util.js';
 import { gapTxt } from './uimodes.js';
 import { racerById } from './data/race.js';
-import { VILLES, villeById, epreuveById, NIVEAUX, NOMBRES, PEINE_AIDE, PRIME_RUE, CREDIT } from './data/ville.js';
+import { VILLES, COMMUNES, REGIONS, villeById, epreuveById, NIVEAUX, NOMBRES, PEINE_AIDE, PRIME_RUE, CREDIT } from './data/ville.js';
 import { HEURES_VILLE, CIELS_VILLE } from './envilles.js';
 import { cleRue } from './viree.js';
 import { distTxt } from './balade.js';
 import { sobre, noter } from './chercher.js';
-import { rues, relever, passer, chezVoisin } from './ville.js';
+import { rues, relever, passer, chezVoisin, prete, chargerVille } from './ville.js';
 import { dessinerPlan, toucher, GENRES_VILLE, enseigne } from './plan.js';
 
 const $ = (s, r = document) => r.querySelector(s), TRAFIC = [['aucun', 'Aucune'], ['normal', 'Normale'], ['dense', 'Dense']], ONGLETS = [['rouler', 'Se promener'], ['rue', 'Trouve la rue'], ['course', 'Trajets'], ['plan', 'Plan']];
 const km = (m) => `${(m / 1000).toFixed(1).replace('.', ',')} km`, FLECHE = '<svg viewBox="0 0 24 24"><path d="M12 1 21 22 12 17 3 22z"/></svg>';
-const PLURIEL = { camping: 'Campings', plage: 'Plages', ecole: 'Écoles', eglise: 'Églises', terril: 'Terrils', moulin: 'Moulins', hameau: 'Hameaux', parc: 'Parcs', sport: 'Sport', culture: 'Culture' };
+const PLURIEL = { monument: 'Monuments', place: 'Places', camping: 'Campings', plage: 'Plages', ecole: 'Écoles', eglise: 'Églises', terril: 'Terrils', moulin: 'Moulins', hameau: 'Hameaux', parc: 'Parcs', sport: 'Sport', culture: 'Culture' };
 const puces = {}; const puce = (k) => { if (!puces[k]) { const c = document.createElement('canvas'); c.width = c.height = 88; enseigne(c.getContext('2d'), k, 44, 44, 42); puces[k] = c.toDataURL(); } return puces[k]; };
 const un = (v, L, d) => (L.some((q) => String(q[0] ?? q) === String(v)) ? v : d);
 export const defVille = (o) => { const v = o && typeof o === 'object' ? o : {}; return { heure: un(v.heure, HEURES_VILLE, 'vraie'), ciel: un(v.ciel, CIELS_VILLE, 'beau'), trafic: un(v.trafic, TRAFIC, 'normal'), niv: un(v.niv, NIVEAUX, 'boussole'), n: un(+v.n, NOMBRES, 5), seul: v.seul === true || v.seul === 'true' }; };
@@ -24,18 +24,21 @@ export class VilleUI extends MonuUI {
   relire() { super.relire(); if (this.s) this.x.ville = this.ficheVille(this.x.ville); }
   setup(m = this.m) { if (m !== 'ville') return super.setup(m); this.m = m; if (this.vl.liste) { this.vl.liste = false; return this.villes(); } return this.ville(); }
   launchMode() { if (this.m !== 'ville') return super.launchMode(); this.partirVille(); }
-  loading(o) { if (o.kind !== 'ville') { super.loading(o); return; } const [a, b] = this.app.nbRues(); this.set('load', `<div class="load vil"><div><h2>${esc(this.dv.name)}</h2><p>${a ? `${a} rues parcourues sur ${b}.` : `${this.dv.blurb}, à l'échelle.`}</p><small class="credit">${CREDIT}</small></div><div class="lplan"><canvas id="v-mini"></canvas></div><div class="step" id="l-t">On déplie le plan</div><div class="bar2"><i id="l-b" style="width:2%"></i></div></div>`); const c = $('#v-mini', this.el), d = Math.min(2, devicePixelRatio || 1); c.width = c.clientWidth * d; c.height = c.clientHeight * d; const [x, y, l] = this.dv.vue; if (c.width) dessinerPlan(this.dv.id, c.getContext('2d'), x, y, Math.min(c.width / l, c.height / (l * 0.64)), c.width, c.height, { noms: false, px: d, vues: this.app.ruesVues() }); }
+  loading(o) { if (o.kind !== 'ville') { super.loading(o); return; } const [a, b] = this.app.nbRues(); this.set('load', `<div class="load vil"><div><h2>${esc(this.dv.name)}</h2><p>${a ? `${a} rues parcourues sur ${b}.` : `${this.dv.blurb}, à l'échelle.`}</p><small class="credit">${CREDIT}</small></div><div class="lplan"><canvas id="v-mini"></canvas></div><div class="step" id="l-t">On déplie le plan</div><div class="bar2"><i id="l-b" style="width:2%"></i></div></div>`); const c = $('#v-mini', this.el), d = Math.min(2, devicePixelRatio || 1); c.width = c.clientWidth * d; c.height = c.clientHeight * d; const [x, y, l] = this.dv.vue; if (c.width && prete(this.dv.id)) dessinerPlan(this.dv.id, c.getContext('2d'), x, y, Math.min(c.width / l, c.height / (l * 0.64)), c.width, c.height, { noms: false, px: d, vues: this.app.ruesVues() }); }
 
   // --- choisir la ville ------------------------------------------------------------------
   get dv() { return villeById(this.app.villeId); }
   villes() {
-    const A = this.app, P = A.pro.ville, tot = Object.values(P.v).reduce((s, f) => s + f.rues.length, 0); this.m = 'ville';
-    this.set('villes', `<div class="famv"><div class="whead"><div><h2>Les vraies villes</h2><p>${tot ? `${tot} rues parcourues en tout` : 'Chaque rue à son nom, chaque maison à sa place'}</p></div><div class="acts"><button class="btn" data-a="aide" data-v="villes">Aide</button><button class="btn" data-a="title" data-back>Accueil</button></div></div><div class="scroll gr">${VILLES.map((v) => { const [a, b] = A.nbRues(v.id); return `<button class="tile v v-v-${v.id}" data-a="vl-ville" data-v="${v.id}" ${v.id === P.ici ? 'data-f' : ''}><b>${v.name}</b><span>${a ? `${a} rues sur ${b}` : v.blurb}</span></button>`; }).join('')}</div><small class="src">${CREDIT}</small></div>`);
+    const A = this.app, P = A.pro.ville, tot = Object.values(P.v).reduce((s, f) => s + f.rues.length, 0), reg = (this.vl.reg ||= this.dv.region || 'france'), L = reg === 'france' ? COMMUNES : VILLES.filter((v) => v.region === reg); this.m = 'ville';
+    this.set('villes', `<div class="famv"><div class="whead"><div><h2>Les vraies villes</h2><p>${tot ? `${tot} rues parcourues en tout` : 'Chaque rue à son nom, chaque maison à sa place'}</p></div><div class="acts"><button class="btn" data-a="aide" data-v="villes">Aide</button><button class="btn" data-a="title" data-back>Accueil</button></div></div>${this.onglets([['france', 'Communes de France'], ...REGIONS], reg, 'vl-reg')}<div class="scroll gr">${L.map((v) => { const [a, b] = A.nbRues(v.id); return `<button class="tile v v-v-${v.id}" data-a="vl-ville" data-v="${v.id}" ${v.id === P.ici ? 'data-f' : ''}><b>${v.name}</b><span>${a ? `${a} rues sur ${b}` : v.blurb}</span></button>`; }).join('')}</div><small class="src">${CREDIT}</small></div>`);
   }
+  // un relevé lourd se lit avant d'ouvrir la fiche : un court écran d'attente, sauf s'il est déjà là
+  async lireVille(id, suite) { if (prete(id)) return suite(); this.set('villes', `<div class="famv attente"><div class="whead"><div><h2>${esc(villeById(id).name)}</h2><p>On déplie le plan...</p></div></div></div>`); try { await chargerVille(id); } catch (e) { console.error(e); this.app.sound.ui('no'); this.vl.liste = false; if (this.screen === 'villes') this.villes(); return; } if (this.screen === 'villes' && this.app.mode === 'garage') suite(); }
   choisirVille(id) { const A = this.app, w = this.vl; if (A.pro.ville.ici !== id) { A.pro.ville.ici = id; A.savePro(); } Object.assign(w, { tab: 'rouler', sel: null, q: '', vue: null, ep: null }); this.ville('rouler'); }
 
   // --- la fiche de départ ---------------------------------------------------------------
   ville(tab = this.vl.tab) {
+    if (!prete(this.app.villeId)) { this.lireVille(this.app.villeId, () => this.ville(tab)); return; }
     const w = this.vl, A = this.app, m = A.ficheV, s = this.x.ville, D = this.dv, c = racerById(A.pro.ville.car) || racerById('mistral'), [a, b] = A.nbRues(); this.m = 'ville'; w.tab = tab; let gauche, corps, bas = ''; A.previewPure(c.id);
     const choix = `<div class="field"><span>Voiture</span>${this.carBtn(c.id)}</div>${this.fieldRow('Heure', this.chips('heure', HEURES_VILLE, s.heure), s.heure === 'vraie' ? 'celle de ton téléphone : la nuit tombe en même temps que chez toi' : '')}${this.fieldRow('Ciel', this.chips('ciel', CIELS_VILLE, s.ciel))}${this.fieldRow('Circulation', this.chips('trafic', TRAFIC, s.trafic))}`, avance = `<div class="wb"><div class="wt"><b>${a}/${b}</b><span>rues parcourues</span></div><div class="bar2"><i style="width:${((a / b) * 100).toFixed(1)}%"></i></div></div>`;
     if (tab === 'plan') { gauche = this.planHtml(); corps = this.fichePlan(); bas = '<button class="btn go" data-a="vl-partir">Prendre la route</button>'; } else {
@@ -104,7 +107,7 @@ export class VilleUI extends MonuUI {
 
   async act(a, v, b) {
     const A = this.app, w = this.vl, s = this.x.ville, snd = (k = 'click') => A.sound.ui(k), refaire = () => (this.screen === 'pause' ? this.pause() : this.ville()), R = A.enVille && A.race.rules; switch (a) {
-      case 'm-ville': snd(); this.carBack = null; w.tab = 'rouler'; if (A.mode === 'garage') this.villes(); else { w.liste = true; A.toModes('ville'); } return; case 'vl-villes': snd(); this.carBack = null; this.villes(); return; case 'vl-ville': snd(); this.choisirVille(v); return; case 'vl-tab': snd('move'); w.sel = null; this.ville(v); { const q = $('.hub .scroll', this.el); if (q) q.scrollTop = 0; } return;
+      case 'm-ville': snd(); this.carBack = null; w.tab = 'rouler'; if (A.mode === 'garage') this.villes(); else { w.liste = true; A.toModes('ville'); } return; case 'vl-villes': snd(); this.carBack = null; this.villes(); return; case 'vl-ville': snd(); this.choisirVille(v); return; case 'vl-reg': snd('move'); w.reg = v; this.villes(); return; case 'vl-tab': snd('move'); w.sel = null; this.ville(v); { const q = $('.hub .scroll', this.el); if (q) q.scrollTop = 0; } return;
       case 'vl-partir': this.partirVille(); return; case 'vl-chercher': this.partirVille({ rues: { niv: s.niv, n: +s.n } }); return; case 'vl-courir': this.partirVille({ course: { id: w.ep, seul: String(s.seul) === 'true' } }); return; case 'vl-ep': snd('move'); w.ep = v; this.garder(() => this.ville()); return;
       case 'vl-zoom': snd('move'); w.vue.k *= +v; this.replan(); return; case 'vl-moi': { snd('move'); const p = this.moiV; this.cadrer(p.x, p.y, 1.3); this.replan(); return; } case 'vl-genre': { snd('move'); const i = $('#v-q', this.el); w.q = w.q === v ? '' : v; i.value = w.q; $('#v-res', this.el).innerHTML = this.resultats(); return; } case 'vl-sel': { snd('move'); w.q = ''; const i = $('#v-q', this.el), r = $('#v-res', this.el); if (i) i.value = ''; if (r) r.innerHTML = ''; if (!v) { this.choisirV(null); return; } const [k, id] = v.split(':'); this.choisirV({ ...(k[0] === 'l' ? { l: relever(id || this.dv.id).lieux[+k.slice(1)] } : { n: +k.slice(1) }), v: id }); return; }
       case 'vl-gps': { snd(); const q = w.sel; if (q.v) { const o = q.l || rues(q.v).parNom[q.n]; if (!R.viserVoisin(q.v, o.nom, o.x, o.y)) { A.allerVille(q.v, q); return; } } else if (q.l) R.viser({ ...R.but(q.l.nom), r: 12, nom: q.l.nom }); else R.viserRue(q.n); A.resume(); return; } case 'vl-stop': snd('no'); R.viser(null); refaire(); return;

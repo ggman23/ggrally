@@ -16,4 +16,5 @@ export function airDuTemps(o = {}, d = new Date(), force = null) {
 const SANS = new Set(['desert', 'snow', 'cuisine', 'bureau', 'etabli', 'garage', 'tropical', 'savane', 'desertnuit', 'neige', 'rneige', 'rglace', 'rcol', 'ccol', 'cblanc', 'rsafari', 'rsable', 'rpierre', 'rnuit', 'cvolcan']), DOUX = new Set(['corniche', 'riviera', 'sec', 'dunes']);
 // ce que la saison peut faire à un lieu : 0 rien, 1 un peu (jamais de neige au sol), 2 tout
 export const prise = (def) => (!def || def.col || SANS.has(def.theme) || def.cat === 'mini' || def.cat === 'jouet' || def.sport || def.arena?.sport ? 0 : DOUX.has(def.theme) ? 1 : 2);
-export const saisonIci = (def, saison) => { const p = prise(def); return !saison || !p ? null : p === 1 && saison === 'hiver' ? 'doux' : saison; };
+const AUSTRAL = { hiver: 'ete', ete: 'doux', printemps: 'automne', automne: 'printemps' };
+export const saisonIci = (def, saison) => { if (def.climat && saison) return def.climat === 'chaud' ? 'ete' : def.climat === 'sud' ? AUSTRAL[saison] || saison : def.climat === 'doux' && saison === 'hiver' ? 'doux' : saison; const p = prise(def); return !saison || !p ? null : p === 1 && saison === 'hiver' ? 'doux' : saison; };

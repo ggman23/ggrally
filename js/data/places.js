@@ -6,17 +6,21 @@ import { HUITS } from './ouvrages.js';
 import { MONDE_DEF } from './monde.js';
 import { villeById } from './ville.js';
 import { COTES, lieuBlanc } from './cotes.js';
-import { colById } from './cols.js';
+import { COLS, colById } from './cols.js';
 import { TABLES } from './tables.js';
 import { KARTINGS, ELECS, PIEGES } from './kart.js';
 import { lieuDate } from './epoques.js';
 import { FOURCHES } from './fourches.js';
 import { JOUETS } from './jouets.js';
 import { SERRES } from './serres.js';
+import { BOUCLES } from './boucles.js';
 
-export const PLACES = [...TRACKS.map((t) => ({ ...t, cat: t.cat || 'ferraille' })), ...ARENAS, ...CIRCUITS, ...STAGES, ...DISTRICTS, ...GROUNDS, ...HUITS.map((t) => ({ ...t, cat: 'ferraille', neuf: true })), ...SERRES, ...COTES, ...TABLES, ...KARTINGS, ...ELECS, ...PIEGES, ...FOURCHES, ...JOUETS];
+export const PLACES = [...TRACKS.map((t) => ({ ...t, cat: t.cat || 'ferraille' })), ...ARENAS, ...CIRCUITS, ...STAGES, ...DISTRICTS, ...GROUNDS, ...HUITS.map((t) => ({ ...t, cat: 'ferraille', neuf: true })), ...SERRES, ...COTES, ...TABLES, ...KARTINGS, ...ELECS, ...PIEGES, ...FOURCHES, ...JOUETS, ...BOUCLES];
 const by = Object.fromEntries(PLACES.map((p) => [p.id, p]));
 export const placeById = (id) => by[id] || (id === 'monde' ? MONDE_DEF : villeById(id) || colById(id) || (lieuCumul(id) || lieuBlanc(id, (k) => by[k]) || lieuDate(id, (k) => by[k]))); // le pays n'est dans aucune liste de circuits
+
+// une route ouverte : on part d'un bout, on arrive à l'autre, et on n'en fait pas le tour
+export const ouverte = (p) => !!(p?.col || p?.mont);
 
 // --- cumul : plusieurs circuits mis bout à bout pour n'en faire qu'un seul, énorme. Le lieu s'écrit « cumul:a+b+c »
 export const MAX_CUMUL = 12;
@@ -30,7 +34,7 @@ function lieuCumul(id) {
   if (cumuls.has(id)) return cumuls.get(id); const L = partiesC(id); if (!L || soucisCumul(L)) return undefined; const P = L.map((k) => by[k]), durs = L.length === SERRES.length && P.every((p) => p.cat === 'dur');
   const d = { id, cat: 'cumul', cumul: L, name: durs ? `Les ${L.length} difficiles d'un trait` : `Cumul de ${L.length} circuits`, court: `Cumul : ${P[0].name}, ${P[1].name}${L.length > 2 ? ` et ${L.length - 2} autre${L.length > 3 ? 's' : ''}` : ''}`, blurb: `${P.map((p) => p.name).join(', ')}.`, big: !!P[0].big, theme: P[0].theme, seed: P[0].seed, laps: 3, tier: 1, traits: `${L.length} circuits à la suite` }; cumuls.set(id, d); return d;
 }
-export const CATS = { ferraille: 'Circuits courts', dur: 'Circuits difficiles', f1: 'Formule 1, saison 2026', legende: 'Circuits de légende', rallye: 'Rallye', raid: 'Rallye-raid', arene: 'Arènes', quartier: 'Quartiers', cote: 'Courses de côte', mini: 'Sur la table', jouet: 'Sol du garage', kart: 'Karting', elec: 'Circuits électriques', piege: 'Parcours piégé', fourche: 'Routes à embranchements', perso: 'Mes circuits' };
+export const CATS = { ferraille: 'Circuits courts', dur: 'Circuits difficiles', f1: 'Formule 1, saison 2026', legende: 'Circuits de légende', rallye: 'Rallye', raid: 'Rallye-raid', arene: 'Arènes', quartier: 'Quartiers', cote: 'Courses de côte', mini: 'Sur la table', jouet: 'Sol du garage', kart: 'Karting', elec: 'Circuits électriques', piege: 'Parcours piégé', fourche: 'Routes à embranchements', rue: 'Dans les rues', col: 'Les grands cols', perso: 'Mes circuits' };
 // Circuits dessinés par le joueur : la liste vient de son profil et peut changer à tout moment.
 export function setCustom(list) { cumuls.clear(); for (let i = PLACES.length - 1; i >= 0; i--) if (PLACES[i].cat === 'perso') { delete by[PLACES[i].id]; PLACES.splice(i, 1); } for (const d of list) { const p = { ...d, cat: 'perso', laps: d.laps || 4, tier: 1 }; PLACES.push(p); by[p.id] = p; } }
-export const placesOf = (cat) => PLACES.filter((p) => p.cat === cat);
+export const placesOf = (cat) => (cat === 'col' ? COLS : PLACES.filter((p) => p.cat === cat));

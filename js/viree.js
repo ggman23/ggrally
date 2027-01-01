@@ -15,7 +15,7 @@ export const cleRue = (niv, n) => `rue/${niv}/${n}`;
 const CLES = memo((id) => new Set([...villeById(id).epreuves.flatMap((e) => (e.n ? [e.id, e.id + '/3'] : [e.id])), ...NIVEAUX.flatMap(([k]) => NOMBRES.map((n) => cleRue(k, n)))]));
 export function cleanFiche(id, m) {
   const n = newFiche(), o = ob(m), C = CLES(id); if (Number.isFinite(o.x) && Number.isFinite(o.y)) { n.x = o.x; n.y = o.y; n.a = n0(o.a); } n.h = ((n0(o.h, 10) % 24) + 24) % 24; n.km = Math.max(0, n0(o.km)); n.semes = Math.max(0, n0(o.semes) | 0); n.pris = Math.max(0, n0(o.pris) | 0);
-  const L = Array.isArray(o.rues) ? o.rues.filter((v) => typeof v === 'string') : []; if (L.length) { const S = new Set(nomsLocaux(id)); n.rues = [...new Set(L)].filter((v) => S.has(v)); } // un nom qui n'existe plus dans le relevé s'oublie
+  const L = Array.isArray(o.rues) ? o.rues.filter((v) => typeof v === 'string') : []; if (L.length) { const Z = nomsLocaux(id), S = Z && new Set(Z); n.rues = [...new Set(L)].filter((v) => (S ? S.has(v) : v.length < 90)).slice(0, 3000); } // un nom qui n'existe plus dans le relevé s'oublie
   for (const [k, v] of Object.entries(ob(o.rec))) if (C.has(k) && n0(v?.t) > 0) n.rec[k] = { t: v.t, car: typeof v.car === 'string' ? v.car : 'mistral', n: Math.max(1, n0(v.n) | 0), pos: clamp(n0(v.pos, 1) | 0, 1, 9) }; return n;
 }
 export function cleanVille(m, auto) {

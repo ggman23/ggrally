@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { relever, rues, buildVille, dansPoly, nomsLocaux, SOL, passer, chezVoisin, SEUIL } from '../js/ville.js';
 import { Race } from '../js/sim.js';
 import { newFiche, newVille, ficheDe, cleanVille, joindreVille, tirerRues, cherchables, cleRue } from '../js/viree.js';
-import { VILLES, villeById, NIVEAUX, NOMBRES, PRIME_RUE, PEINE_AIDE, CREDIT } from '../js/data/ville.js';
+import { COMMUNES, VILLES, villeById, NIVEAUX, NOMBRES, PRIME_RUE, PEINE_AIDE, CREDIT } from '../js/data/ville.js';
 import { PLACES, placeById } from '../js/data/places.js';
 import { racerById, fightStats } from '../js/data/race.js';
 import { newPro, sanitizePro } from '../js/modes.js';
@@ -81,9 +81,9 @@ test('une partie d\'avant les autres villes garde ses rues et ses records de Vai
 // --- toutes les villes -------------------------------------------------------------------
 const ATTENDU = { vaires: [5000, 130], meudon: [700, 83], monts: [13000, 439], ndm: [5300, 263], calonne: [5500, 97], auchel: [8500, 211], monce: [3300, 125], monchy: [1300, 38] }; // maisons au moins, rues à découvrir
 test('huit villes, chacune à son adresse', () => {
-  assert.deepEqual(VILLES.map((v) => [v.name, v.cp]), [['Vaires-sur-Marne', 77360], ['Meudon-la-Forêt', 92360], ['Saint-Jean-de-Monts', 85160], ['Notre-Dame-de-Monts', 85690], ['Calonne-Ricouart', 62470], ['Auchel', 62260], ['Moncé-en-Belin', 72230], ['Monchy-Cayeux', 62134]]); assert.equal(new Set(VILLES.map((v) => v.id)).size, 8); assert.ok(VILLES.every((v) => placeById(v.id).ville && !PLACES.some((p) => p.id === v.id)));
+  assert.deepEqual(COMMUNES.map((v) => [v.name, v.cp]), [['Vaires-sur-Marne', 77360], ['Meudon-la-Forêt', 92360], ['Saint-Jean-de-Monts', 85160], ['Notre-Dame-de-Monts', 85690], ['Calonne-Ricouart', 62470], ['Auchel', 62260], ['Moncé-en-Belin', 72230], ['Monchy-Cayeux', 62134]]); assert.equal(new Set(COMMUNES.map((v) => v.id)).size, 8); assert.ok(VILLES.every((v) => placeById(v.id).ville && !PLACES.some((p) => p.id === v.id)));
 });
-for (const V of VILLES) test(`${V.name} : rues reliées et praticables, repères dans le cadre, trajets à la bonne longueur`, () => {
+for (const V of COMMUNES) test(`${V.name} : rues reliées et praticables, repères dans le cadre, trajets à la bonne longueur`, () => {
   const T = buildVille(V.id), [maisons, n] = ATTENDU[V.id], out = { x: 0, y: 0 }; assert.ok(T.batis.length > maisons, `${T.batis.length} maisons`); assert.equal(nomsLocaux(V.id).length, n); assert.equal(T.locales.length, n); assert.ok(T.depart && T.dedans(T.depart.x, T.depart.y)); assert.ok(T.dedans(V.vue[0], V.vue[1]));
   const vus = new Set([0]), file = [0]; while (file.length) { const k = file.pop(); for (const [e, z] of T.par[k]) { const o = z ? e.a : e.b; if (!vus.has(o)) { vus.add(o); file.push(o); } } } assert.equal(vus.size, T.nx.length, 'un carrefour isolé');
   let bloque = 0; for (let i = 0; i < T.n; i++) { assert.ok(Number.isFinite(T.k[i]) && (T.A[T.ed[i]].c > 5 || Math.abs(T.alt(T.px[i], T.py[i])) < 0.6), `${T.nomEn(i)} à ${T.alt(T.px[i], T.py[i])} m`); assert.ok(T.terre(T.px[i], T.py[i]) > 0, `rue noyée : ${T.nomEn(i)}`); if (T.hit(i, T.px[i], T.py[i], 1, out) > 0) bloque++; } assert.ok(bloque < T.n * 0.002, `${bloque} points bouchés sur ${T.n}`);
@@ -117,5 +117,5 @@ test('deux communes qui se touchent : on passe de l\'une à l\'autre, avec sa de
   assert.ok(SEUIL > 60);
 });
 test('chaque décor de circuit a sa propre ambiance, et Bakou garde ses immeubles', async () => {
-  const { readFileSync } = await import('node:fs'), { BIG } = await import('../js/render/themes2.js'), noms = [...readFileSync(new URL('../js/render/themes2.js', import.meta.url), 'utf8').split('export const BIG')[1].matchAll(/^ {2}(\w+): (?:T\(|\{)/gm)].map((m) => m[1]); assert.ok(noms.length > 15); assert.deepEqual(noms.filter((n, i) => noms.indexOf(n) !== i), [], 'une ambiance en remplace une autre'); for (const id of ['bakou', 'madrid']) { const t = BIG[placeById(id).theme]; assert.ok(t.city.n > 0 && t.flora.length, id); } for (const v of VILLES) assert.ok(BIG[v.theme] && !PLACES.some((p) => p.theme === v.theme), v.id);
+  const { readFileSync } = await import('node:fs'), { BIG } = await import('../js/render/themes2.js'), noms = [...readFileSync(new URL('../js/render/themes2.js', import.meta.url), 'utf8').split('export const BIG')[1].matchAll(/^ {2}(\w+): (?:T\(|\{)/gm)].map((m) => m[1]); assert.ok(noms.length > 15); assert.deepEqual(noms.filter((n, i) => noms.indexOf(n) !== i), [], 'une ambiance en remplace une autre'); for (const id of ['bakou', 'madrid']) { const t = BIG[placeById(id).theme]; assert.ok(t.city.n > 0 && t.flora.length, id); } for (const v of VILLES) assert.ok(BIG[v.theme] && !PLACES.some((p) => p.cat !== 'rue' && p.theme === v.theme), v.id);
 });

@@ -25,6 +25,7 @@ export function makeProfile(T, st, skill) {
 
 // Temps d'un tour lancé, d'après ce profil et ce que le sol laisse passer.
 export function lapTime(T, st, skill = 0.95, jal = null) {
+  if (T.tempsRoute && !jal) return T.tempsRoute(st, skill); // une route ouverte : du départ arrêté à l'arrivée
   const v = makeProfile(T, st, skill), off = st.off || 0; let t = 0, s = v[0]; for (let p = 0; p < 2; p++) { t = 0; for (let i = 0; i < T.n; i++) { if (jal) jal[i] = t; const q = T.rs ? T.rs[i] : 0, z = st.sols && st.sols[q], mb = q > 7 && !z ? meuble(q, off) : null, top = st.vmax * (z ? z.v : q > 7 ? (SV[q] + (1 - SV[q]) * 0.78 * off) * (mb ? mb[0] : 1) : 1); s = Math.min(v[i], Math.sqrt(s * s + 2 * T.ds * st.acc * (mb ? mb[2] : 1) * Math.max(0.02, 1.1 - (s / top) ** 2.2)), Math.max(top * 1.01, s - 0.4)); t += (T.ds / Math.max(4, s)) * (mb && q === 11 ? 1.1 : 1); } } return t;
 }
 
@@ -139,7 +140,8 @@ export function drive(race, c, dt) {
   ctl.turbo = !!A.boost && hl === null;
 
   // bloqué : marche arrière, puis remise en piste
-  if (Math.abs(vf) < 2.2 && race.time > 1.5) A.stuck += dt; else A.stuck = Math.max(0, A.stuck - dt * 2);
+  const monte = race.track.col && vf > 0 && vf > (A.vf0 ?? 9) + 0.3 * dt; A.vf0 = vf; // en côte, repartir doucement n'est pas être coincé
+  if (Math.abs(vf) < 2.2 && race.time > 1.5 && !monte) A.stuck += dt; else A.stuck = Math.max(0, A.stuck - dt * 2);
   if (A.stuck > 0.9 && !A.tried) { A.rev = 0.85; A.stuck = 1.1; A.tried = true; } else if (A.stuck < 0.1) A.tried = false;
   if (A.stuck > 4) { A.stuck = 0; race.reset(c); }
   // garde-fou : dix mètres sans avancer pendant cinq secondes, on remet la voiture en piste

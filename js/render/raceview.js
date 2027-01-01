@@ -20,6 +20,7 @@ import { loin } from './haut.js';
 import { PaysVue } from './paysvue.js';
 import { VilleVue } from './villevue.js';
 import { Cite } from './cite.js';
+import { CiteCourse } from './citecourse.js';
 import { Massif } from './massif.js';
 import { alpin, quitterAlpin, brumer } from './alpin.js';
 import { TON } from '../vision.js';
@@ -45,7 +46,7 @@ export class RaceView {
   garnir() { this.ex = new Extras(this); this.vi = new VieVue(this); this.fete = new FeteVue(this); }
   // le décor d'un circuit
   async batir(T, race, progress, nuit, vif) {
-    this.T = T; const w = (this.world = new (T.ville ? Cite : T.col ? Massif : T.libre ? World3 : T.big ? World2 : World)(this.r, T, this.q, nuit, vif)); if (!this.big && race.wet) w.th.wet = Math.max(w.th.wet || 0, race.wet); await w.build(progress);
+    this.T = T; const w = (this.world = new (T.ville ? Cite : T.def.cite ? CiteCourse : T.col ? Massif : T.libre ? World3 : T.big ? World2 : World)(this.r, T, this.q, nuit, vif)); if (!this.big && race.wet) w.th.wet = Math.max(w.th.wet || 0, race.wet); await w.build(progress);
     const night = w.th.night > 0.5; this.night = night; const k = night ? 0.4 : 1.05; this.fx = new Fx(w.scene, this.q.particles, night ? [0.42, 0.42, 0.55] : w.th === undefined ? [1, 1, 1] : [k, k * 0.97, k * 0.92]); this.nk = night ? 1 : 0;
     if (w.wet) w.wet.value = Math.max(race.wet, race.endu ? 0 : w.th.wet || 0); this.oc = undefined; this.wetLoaded = race.wet || 0;
     this.dust = hex(w.th.dustCol).map((v) => (v / 255) ** 1.8);
@@ -200,7 +201,7 @@ export class RaceView {
       for (const [m, [G, l]] of this.mines) { if (!race.mines.includes(m)) { world.scene.remove(G); this.mines.delete(m); } else l.visible = (Tn * (m.t < 0.45 ? 12 : 2.4)) % 1 < 0.5; }
     }
     if (world.feux) { const A = race.rules?.game, f = A?.feu || 0; world.feux.forEach((q, i) => q.m.color.copy(i < 3 ? (f > i && f < 4 ? q.on : q.off) : f === 4 ? q.on : q.off)); }
-    this.reperes(Tn, alpha); this.lumiere(dt, still); this.ex.update(dt, alpha, still); this.vi.update(dt, alpha, still); this.pays?.update(dt, alpha, still);
+    this.reperes(Tn, alpha); this.lumiere(dt, still); this.ex.update(dt, alpha, still); this.vi.update(dt, alpha, still); this.pays?.update(dt, alpha, still); if (world.ville && race.player) world.uVo.value.set(lerp(race.player.px, race.player.x, alpha), 0.8, lerp(race.player.py, race.player.y, alpha), this.capot ? 0 : 1); // en ville, ce qui cache la voiture se troue
     fx.update(dt); for (const b of race.bullets) fx.once(lerp(b.px, b.x, alpha), b.z + (b.el || 0), lerp(b.py, b.y, alpha), b.vx, b.vy, 0.13, 11, 9, 5.2, 1.7); fx.flush(); fx.flushSkids();
     if (this.partage?.split) { this.partage.suivre(dt); return; } world.centres = null;
     world.ouv?.suivre(dt, focus, this.mode3, this.camMode === 5, this.li(focus.c.i ?? 0));

@@ -1,5 +1,7 @@
 // Les vraies villes : ce qu'on y fait. Les relevés eux-mêmes sont dans js/data/villes/, fabriqués par tools/villes.py.
 // Les adresses sont désignées par leur nom dans le relevé : un lieu (voir `lieux`) ou une rue.
+import { CAPITALES } from './capitales.js';
+export { REGIONS } from './capitales.js';
 const V = (id, name, cp, dep, x) => ({ id, name, cp, dep, cat: 'ville', theme: 'commune', big: true, libre: true, ville: true, laps: 1, seed: +cp, style: 'libre', hors: [], ...x });
 // depart : où la voiture attend ; hors : noms qu'on ne demande pas à « Trouve la rue » ; vue : centre et largeur (en mètres) du plan d'accueil ; marge : jusqu'où on sort de la commune
 // epreuves, n : adversaires ; via : les adresses, dans l'ordre ; m : longueur en mètres, par les rues
@@ -68,10 +70,12 @@ export const VILLES = [
     { id: 'facteur', nom: 'La tournée du facteur', de: 'Mairie de Monchy-Cayeux', via: ['Rue d\'En Haut', 'Rue d\'En Bas', 'École maternelle Vallée de la Ternoise RPI 87', 'Rue de Cayeux', 'Rue de la Pisciculture', 'Rue de Capendu', 'Rue du Cimetière'], n: 0, m: 5765, t: 'Tout le village, porte après porte.' },
     { id: 'dimanche', nom: 'Le grand tour', de: 'Mairie de Monchy-Cayeux', via: ['Sautricourt', 'Saint-Martin', 'Mairie de Fleury', 'Gare d\'Anvin', 'La Poste', 'Église Saint-Pierre'], n: 0, m: 14603, t: 'Trois villages, deux hameaux et une gare.' }] }),
 ];
+// d'abord les communes, puis les grandes villes du monde
+export const COMMUNES = VILLES.slice(); VILLES.push(...CAPITALES);
 const parId = new Map(VILLES.map((v) => [v.id, v]));
 export const villeById = (id) => parId.get(id);
 export const epreuveById = (ville, id) => villeById(ville).epreuves.find((e) => e.id === id);
-export const CREDIT = '© les contributeurs d\'OpenStreetMap (licence ODbL), hauteurs IGN BD TOPO et RGE ALTI (Licence Ouverte)';
+export const CREDIT = '© les contributeurs d\'OpenStreetMap (licence ODbL). En France, hors Paris : hauteurs IGN BD TOPO et RGE ALTI (Licence Ouverte)';
 // « Trouve la rue » : deux façons de chercher, et le nombre de rues
 export const NIVEAUX = [['boussole', 'Avec la boussole', 'La direction et la distance à vol d\'oiseau.'], ['memoire', 'De mémoire', 'Le nom de la rue, et rien d\'autre.']];
 export const NOMBRES = [3, 5, 10];

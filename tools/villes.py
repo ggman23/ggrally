@@ -19,6 +19,41 @@ VILLES = {
     'monce': dict(nom='Moncé-en-Belin', cp='72230', o=(47.8950, 0.1990), cadre=(0.1495, 47.9255, 0.2420, 47.8675), rel=107387),
     'monchy': dict(nom='Monchy-Cayeux', cp='62134', o=(50.4370, 2.2740), cadre=(2.2280, 50.4500, 2.3080, 50.4180), rel=2915664, marge=1500, abords=True),
 }
+# Les grandes villes du monde : pas de commune, un cadre ; pas d'IGN, les hauteurs d'OpenStreetMap (hauteur, étages, sinon celle des voisins).
+# h : hauteur courante, e : hauteur d'un étage, bloc : surface jusqu'où l'on réunit les maisons mitoyennes, max : plafond des hauteurs, gare : des noms de lieux à garder ou à écarter
+def M(nom, pays, cadre, h=18, e=3.2, bloc=700, **x): o, n, l, s = cadre; return dict(nom=nom, cp=pays, o=(round((n + s) / 2, 4), round((o + l) / 2, 4)), cadre=tuple(cadre), monde=True, marge=0, petit=24, h=h, e=e, bloc=bloc, max=x.pop('max', 90), **x)
+VILLES.update({
+    'paris': M('Paris', 'France', (2.2840, 48.8765, 2.3540, 48.8500), 19),
+    'londres': M('Londres', 'Royaume-Uni', (-0.1560, 51.5160, -0.0720, 51.4970), 17),
+    'newyork': M('New York', 'États-Unis', (-74.0060, 40.7720, -73.9640, 40.7390), 30, 3.5, 900, max=130),
+    'amsterdam': M('Amsterdam', 'Pays-Bas', (4.8740, 52.3820, 4.9160, 52.3560), 13, 3, 260),
+    'rome': M('Rome', 'Italie', (12.4490, 41.9130, 12.5000, 41.8830), 18, 3.5),
+    'berlin': M('Berlin', 'Allemagne', (13.3480, 52.5260, 13.4170, 52.5050), 20),
+    'madridv': M('Madrid', 'Espagne', (-3.7200, 40.4290, -3.6800, 40.4040), 19),
+    'lisbonne': M('Lisbonne', 'Portugal', (-9.1600, 38.7290, -9.1240, 38.7040), 14, 3, 500),
+    'bruxelles': M('Bruxelles', 'Belgique', (4.3380, 50.8580, 4.3960, 50.8340), 14, 3.2, 500),
+    'vienne': M('Vienne', 'Autriche', (16.3520, 48.2190, 16.3990, 48.1960), 21, 3.6),
+    'prague': M('Prague', 'Tchéquie', (14.3960, 50.0940, 14.4380, 50.0720), 17, 3.4, 600),
+    'athenes': M('Athènes', 'Grèce', (23.7130, 37.9870, 23.7480, 37.9630), 17, 3.1, 500),
+    'budapestv': M('Budapest', 'Hongrie', (19.0300, 47.5170, 19.0800, 47.4930), 20, 3.8),
+    'copenhague': M('Copenhague', 'Danemark', (12.5580, 55.6950, 12.6060, 55.6690), 17),
+    'stockholm': M('Stockholm', 'Suède', (18.0480, 59.3390, 18.0960, 59.3160), 19),
+    'tokyo': M('Tokyo', 'Japon', (139.7420, 35.6890, 139.7720, 35.6560), 26, 3.5, 500, max=130),
+    'washington': M('Washington', 'États-Unis', (-77.0540, 38.9060, -77.0030, 38.8820), 20, 3.5),
+    'lecaire': M('Le Caire', 'Égypte', (31.2200, 30.0560, 31.2650, 30.0270), 18, 3.1),
+    'dakar': M('Dakar', 'Sénégal', (-17.4520, 14.6900, -17.4220, 14.6580), 10, 3.1, 500, large=True),
+    'rabat': M('Rabat', 'Maroc', (-6.8480, 34.0320, -6.8130, 34.0050), 11, 3.1, 500, large=True),
+    'buenosaires': M('Buenos Aires', 'Argentine', (-58.3960, -34.5950, -58.3620, -34.6190), 24, 3, large=True),
+    'mexicov': M('Mexico', 'Mexique', (-99.1720, 19.4400, -99.1290, 19.4180), 12, 3.2, large=True),
+    'ottawa': M('Ottawa', 'Canada', (-75.7200, 45.4340, -75.6840, 45.4110), 14, 3.3),
+    'seoul': M('Séoul', 'Corée du Sud', (126.9650, 37.5810, 126.9960, 37.5530), 14, 3.5, 400, max=110),
+    'delhi': M('New Delhi', 'Inde', (77.1960, 28.6360, 77.2360, 28.6080), 9, 3.2, large=True),
+    'singapourv': M('Singapour', 'Singapour', (103.8440, 1.3000, 103.8690, 1.2740), 26, 3.4, max=130),
+    'pekin': M('Pékin', 'Chine', (116.3780, 39.9260, 116.4180, 39.8960), 9, 3.2),
+    'canberra': M('Canberra', 'Australie', (149.1050, -35.2760, 149.1500, -35.3130), 9, 3.3, large=True),
+    'dublin': M('Dublin', 'Irlande', (-6.2850, 53.3570, -6.2400, 53.3330), 12, 3.1, 400),
+    'varsovie': M('Varsovie', 'Pologne', (20.9960, 52.2530, 21.0350, 52.2240), 18, 3.3, max=110),
+})
 ville, osm, ign = sys.argv[1:4]; sortie = (sys.argv + [f'js/data/villes/{ville}.js'])[4]; VI = VILLES[ville]
 E = json.load(open(osm))['elements']
 LAT0, LON0 = VI['o']
@@ -69,7 +104,8 @@ def objets(ok):          # surfaces : chemins fermés et multipolygones
             A = anneaux([m for m in e['members'] if m.get('role') != 'inner']) + anneaux([m for m in e['members'] if m.get('role') == 'inner'])
             if A: yield t, A
 
-commune = max(anneaux([m for m in next(e for e in E if e['type'] == 'relation' and e['id'] == VI['rel'])['members'] if m.get('role') == 'outer']), key=len)
+MONDE = VI.get('monde', False)
+commune = [(X0, Y0), (X1, Y0), (X1, Y1), (X0, Y1)] if MONDE else max(anneaux([m for m in next(e for e in E if e['type'] == 'relation' and e['id'] == VI['rel'])['members'] if m.get('role') == 'outer']), key=len)
 if 'nord' in VI:          # un quartier : la commune, coupée par une latitude
     y0 = xy(VI['nord'], LON0)[1]; Q = []
     for a, b in zip(commune, commune[1:] + commune[:1]):
@@ -82,9 +118,18 @@ def ici(x, y): return dedans(commune, x, y) or (VI.get('abords', False) and gard
 cache = {}
 def garde(x, y):          # dans la commune, ou juste autour
     if not (X0 < x < X1 and Y0 < y < Y1): return False
+    if MONDE: return True
     k = (int(x // 20), int(y // 20))
     if k not in cache: cx, cy = k[0] * 20 + 10, k[1] * 20 + 10; cache[k] = dedans(commune, cx, cy) or bord(cx, cy) < MARGE
     return cache[k]
+
+# le nom tel qu'on le lit en France : en français s'il existe, sinon en lettres latines
+def latin(s): return bool(s) and all(ord(c) < 0x250 or 0x1E00 <= ord(c) < 0x2070 for c in s)
+def nomme(t, lieu=False):
+    if not MONDE: return t.get('name', '')
+    for k in (['name:fr', 'name', 'int_name', 'name:en'] if lieu else ['name', 'int_name', 'name:en', 'name:fr', 'name:ja-Latn', 'name:ja_rm', 'name:ko-Latn', 'name:zh_pinyin', 'name:el-Latn', 'name:ar-Latn']):
+        if latin(t.get(k, '')): return t[k].strip()
+    return ''
 
 # --- écriture compacte : entiers à longueur variable, signe replié, en base 64
 class Flux:
@@ -103,6 +148,7 @@ V = []
 for e in E:
     t = e.get('tags', {}); h = t.get('highway')
     if e['type'] != 'way' or h not in CL or t.get('area') == 'yes' or t.get('service') in ('drive-through',): continue
+    if MONDE and (h == 'service' and (t.get('service') in ('driveway', 'parking_aisle', 'emergency_access') or t.get('access') in ('private', 'no') or t.get('tunnel')) or t.get('layer', '0').startswith('-') and h in ('service', 'pedestrian') or t.get('indoor') == 'yes'): continue
     c = CL[h]; un = t.get('oneway'); rond = t.get('junction') == 'roundabout'; sens = 1 if un in ('yes', '1') or rond else -1 if un == '-1' else 0; d = DEMI[c]
     if sens and not rond and c < 5: d = {0: 3.6, 1: 3.2, 2: 3.0}.get(c, 2.5)
     try: n = int(t.get('lanes', 0))
@@ -110,7 +156,7 @@ for e in E:
     if n > 2: d = max(d, n * 1.6)
     if t.get('service') in ('driveway', 'parking_aisle'): d = 2.0
     if t.get('tunnel') == 'yes' and sum(math.dist(p, q) for p, q in zip(geom(e), geom(e)[1:])) > 150: continue   # une autoroute sous la ville n'est pas une rue
-    V.append({'n': e['nodes'], 'p': geom(e), 'c': c, 's': sens, 'd': round(d * 10), 'nom': t.get('name', '') if h != 'busway' else '', 'f': (1 if t.get('bridge') else 0) | (2 if t.get('tunnel') else 0) | (4 if rond else 0) | (8 if t.get('service') in ('driveway', 'parking_aisle') or t.get('access') in ('private', 'no') else 0)})
+    V.append({'n': e['nodes'], 'p': geom(e), 'c': c, 's': sens, 'd': round(d * 10), 'nom': nomme(t) if h != 'busway' else '', 'f': (1 if t.get('bridge') else 0) | (2 if t.get('tunnel') else 0) | (4 if rond else 0) | (8 if t.get('service') in ('driveway', 'parking_aisle') or t.get('access') in ('private', 'no') else 0)})
 use = C.Counter(n for v in V for n in set(v['n'])); bouts = {v['n'][0] for v in V} | {v['n'][-1] for v in V}; PT = {}
 A = []
 for v in V:
@@ -157,6 +203,41 @@ for n in D:
     vus |= g
     if len(g) > len(best): best = g
 perdu = [a for a in A if a['n'][0] not in best]; A = [a for a in A if a['n'][0] in best]
+# la vraie largeur d'une avenue n'est presque jamais relevée : on la déduit des façades, et de la chaussée d'à côté quand les deux sens sont séparés
+if MONDE:
+    FA = C.defaultdict(list); VO = C.defaultdict(list); tot0 = sum(a['d'] * 1. for a in A)
+    for e in E:
+        t = e.get('tags', {})
+        if t.get('building') in (None, 'no', 'roof', 'construction') or t.get('layer', '0').startswith('-'): continue
+        for r in ([geom(e)] if e['type'] == 'way' and e.get('geometry') else anneaux([m for m in e.get('members', []) if m.get('role') != 'inner']) if e['type'] == 'relation' else []):
+            for p, q in zip(r, r[1:] + r[:1]):
+                l = math.dist(p, q)
+                for k in range(int(l / 3) + 1): x = p[0] + (q[0] - p[0]) * k * 3 / (l or 1); y = p[1] + (q[1] - p[1]) * k * 3 / (l or 1); FA[int(x // 12), int(y // 12)].append((x, y))
+    def points_de(a, pas):
+        r = pas / 2
+        for p, q in zip(a['p'], a['p'][1:]):
+            l = math.dist(p, q)
+            while r < l: yield p[0] + (q[0] - p[0]) * r / l, p[1] + (q[1] - p[1]) * r / l, (q[0] - p[0]) / l, (q[1] - p[1]) / l; r += pas
+            r -= l
+    for n, a in enumerate(A):
+        for x, y, u, v in points_de(a, 4): VO[int(x // 12), int(y // 12)].append((x, y, u, v, n))
+    CAP = [86, 76, 64, 50, 42, 26, 17]
+    for n, a in enumerate(A):
+        if a['c'] > 5 or a['f'] & 2: continue
+        L1, L2 = [], []
+        for x, y, u, v in points_de(a, 7):
+            i, j = int(x // 12), int(y // 12); m = o = 19.
+            for di in (-1, 0, 1):
+                for dj in (-1, 0, 1):
+                    for p in FA.get((i + di, j + dj), ()):
+                        if abs(p[0] - x) < m: m = min(m, math.hypot(p[0] - x, p[1] - y))
+                    for p in VO.get((i + di, j + dj), ()):       # une autre chaussée, à peu près parallèle
+                        if p[4] != n and abs(p[2] * u + p[3] * v) > .9 and abs((p[0] - x) * u + (p[1] - y) * v) < 4: o = min(o, abs((p[0] - x) * -v + (p[1] - y) * u))
+            L1.append(m); L2.append(o if o > 2 else 19.)
+        if not L1: continue
+        L1.sort(); L2.sort(); m = L1[len(L1) // 5]; o = L2[len(L2) // 4]; cap = CAP[a['c']] * (.8 if a['s'] else 1)
+        a['d'] = round(max(min(a['d'], (m - .5) * 10, 90), min(cap, (m - 2.6) * 10, (o / 2 + .1) * 10 if o < 18 else 999), 20))
+    print(f"largeur moyenne {tot0 / len(A) / 5:.1f} m -> {sum(a['d'] for a in A) / len(A) / 5:.1f} m")
 noms = sorted({a['nom'] for a in A if a['nom']}); rang = {n: i + 1 for i, n in enumerate(noms)}; rang[''] = 0
 no = {}; F = Flux(); px = py = 0
 for a in A:
@@ -193,7 +274,14 @@ def lignes(ok, e=0.3):
         G.u(k); G.u(len(P))
         for p in P: q = (round(p[0] * 5), round(p[1] * 5)); G.i(q[0] - x); G.i(q[1] - y); x, y = q
     return G, L
-pieds, Lp = lignes(lambda t: None if t.get('footway') in ('sidewalk', 'crossing') or t.get('tunnel') else {'footway': 0, 'path': 1, 'cycleway': 2, 'jetee': 3}.get(t.get('highway')))
+if MONDE:                 # les trottoirs des grandes villes sont relevés un par un : on ne garde que les allées des parcs
+    parcs = [(min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r), r) for t, R in objets(lambda t: t.get('leisure') in ('park', 'garden')) for r in R[:1] if abs(aire(r)) > 9000]
+    for e in E:
+        t = e.get('tags', {})
+        if e['type'] == 'way' and t.get('highway') in ('footway', 'path', 'cycleway'):
+            P = geom(e) if e.get('geometry') else []; m = P[len(P) // 2] if P else (1e9, 1e9)
+            if sum(math.dist(a, b) for a, b in zip(P, P[1:])) < 32 or not any(a < m[0] < c and b < m[1] < d and dedans(r, *m) for a, b, c, d, r in parcs): t['highway'] = 'aucun'
+pieds, Lp = lignes(lambda t: None if t.get('footway') in ('sidewalk', 'crossing') or t.get('tunnel') else {'footway': 0, 'path': 1, 'cycleway': 2, 'jetee': 3}.get(t.get('highway')), 0.8 if MONDE else 0.3)
 rails, Lr = lignes(lambda t: 0 if t.get('railway') == 'rail' and not t.get('tunnel') else 1 if t.get('railway') == 'disused' else None, 0.1)
 clos, Lc = lignes(lambda t: {'hedge': 0, 'wall': 1, 'fence': 2}.get(t.get('barrier')))
 print(f'chemins {len(Lp)}, voies ferrées {len(Lr)}, clôtures {len(Lc)}')
@@ -251,7 +339,53 @@ if camps:                 # les piscines des campings, et les grandes ailleurs
         if t.get('leisure') == 'swimming_pool' and e['type'] == 'way' and e.get('geometry') and (abs(aire(P := geom(e))) > 90 or any(dedans(r, *P[0]) for c in camps for r in c['R'])): t['bassin'] = 1
 # la mer : le trait de côte d'OpenStreetMap, l'eau à sa droite ; on la prend à marée basse, plages découvertes
 cotes = [geom(e) for e in E if e['type'] == 'way' and e.get('tags', {}).get('natural') == 'coastline']
-if cotes:
+if cotes and MONDE:       # fleuves et rades au trait de côte en morceaux : une grille, le trait pour mur ; chaque étendue vote, l'eau est à droite du trait ; puis on suit les rives
+    PAS = 5; gx, gy = X0, Y0; nw, nh = int((X1 - X0) / PAS), int((Y1 - Y0) / PAS); M = [bytearray(nw) for _ in range(nh)]; vote = []
+    for c in cotes:
+        for a, b in zip(c, c[1:]):
+            l = math.dist(a, b)
+            if not l: continue
+            ux, uy = (b[0] - a[0]) / l, (b[1] - a[1]) / l
+            for k in range(int(l / 2) + 1):
+                x, y = a[0] + ux * min(l, k * 2), a[1] + uy * min(l, k * 2)
+                for o, v in ((0, 0), (4, 0), (10, 1), (-7, -1)):
+                    i, j = int((x - uy * o - gx) // PAS), int((y + ux * o - gy) // PAS)
+                    if 0 <= i < nw and 0 <= j < nh:
+                        if v: vote.append((i, j, v))
+                        else: M[j][i] = 1
+    voix = {}
+    for i, j, v in vote:
+        if M[j][i] != 1: voix[i, j] = voix.get((i, j), 0) + v
+    for i0, j0 in list(voix):
+        if M[j0][i0]: continue
+        P = [(i0, j0)]; M[j0][i0] = 3; g = []; s = 0
+        while P:
+            i, j = P.pop(); g.append((i, j)); s += voix.get((i, j), 0)
+            for u, v in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                if 0 <= u < nw and 0 <= v < nh and not M[v][u]: M[v][u] = 3; P.append((u, v))
+        if s > 0:
+            for i, j in g: M[j][i] = 2
+    m = 14; M = [bytearray([l[0]] * m) + l + bytearray([l[-1]] * m) for l in [M[max(0, min(nh - 1, j))] for j in range(-m, nh + m)]]; gx -= m * PAS; gy -= m * PAS; nw += 2 * m; nh += 2 * m   # et l'eau continue un peu au-delà du cadre
+    suite = {}; eau = lambda i, j: 0 <= i < nw and 0 <= j < nh and M[j][i] == 2
+    for j in range(nh):
+        for i in range(nw):
+            if M[j][i] == 2:
+                for (di, dj), a, b in (((0, -1), (0, 0), (1, 0)), ((1, 0), (1, 0), (1, 1)), ((0, 1), (1, 1), (0, 1)), ((-1, 0), (0, 1), (0, 0))):
+                    if not eau(i + di, j + dj): suite.setdefault((i + a[0], j + a[1]), []).append((i + b[0], j + b[1]))
+    An = []
+    while suite:
+        p = next(iter(suite)); r = [p]
+        while p in suite:
+            L = suite[p]; q = L.pop()
+            if not L: del suite[p]
+            p = q; r.append(p)
+            if p == r[0]: break
+        r = r[:-1]; n = len(r)
+        if n < 24: continue
+        O = [(gx + i * PAS, gy + j * PAS) for i, j in r]; O = [(sum(O[(q + d) % n][0] for d in range(-3, 4)) / 7, sum(O[(q + d) % n][1] for d in range(-3, 4)) / 7) for q in range(n)]; An.append(simplifier(O + O[:1], .9)[:-1])
+    print(f'rades : {sum(v == 2 for l in M for v in l) * PAS * PAS / 1e4:.0f} ha, {len(An)} rives')
+    if An: Z.append((ordre.index(9), -1e12, 9, {}, An))
+elif cotes:
     while len(cotes) > 1:
         a = cotes.pop(0); k = next((i for i, c in enumerate(cotes) if c[0] == a[-1]), None)
         if k is not None: cotes[k] = a + cotes[k][1:]
@@ -321,7 +455,75 @@ def dansplus(r):          # un point sûrement à l'intérieur
         if dedans(r, x, y): return x, y
     return cx, cy
 B = []; src = C.Counter()
-for t, R in objets(lambda t: t.get('building') not in (None, 'no', 'roof', 'carport') ):
+def metres(s):
+    try: return float(str(s).replace(',', '.').split()[0].rstrip('m'))
+    except (ValueError, IndexError): return 0
+def reunir():             # les maisons mitoyennes de même hauteur ne font plus qu'un contour : on efface les murs communs
+    L = []; coin = {}
+    for e in E:
+        t = e.get('tags', {}); b = t.get('building')
+        if b in (None, 'no', 'roof', 'carport', 'construction') or t.get('layer', '0').startswith('-') or t.get('location') == 'underground': continue
+        for r in ([geom(e)] if e['type'] == 'way' and e.get('geometry') else anneaux([m for m in e.get('members', []) if m.get('role') != 'inner']) if e['type'] == 'relation' else []):
+            if r[0] == r[-1]: r = r[:-1]
+            r = [(round(x, 2), round(y, 2)) for x, y in r]; r = [p for i, p in enumerate(r) if p != r[i - 1]]
+            if len(r) < 3 or abs(aire(r)) < 6: continue
+            if aire(r) < 0: r.reverse()
+            x = sum(p[0] for p in r) / len(r); y = sum(p[1] for p in r) / len(r)
+            if not garde(x, y): continue
+            h = metres(t.get('height', 0)) or metres(t.get('building:levels', 0)) * VI['e'] + (1.5 if t.get('building:levels') else 0)
+            L.append({'r': r, 'a': aire(r), 'h': h, 't': t, 'c': (x, y), 's': bool(h)})
+    G2 = C.defaultdict(list)
+    for o in L:
+        if o['s']: G2[int(o['c'][0] // 60), int(o['c'][1] // 60)].append(o['h'])
+    for o in L:           # hauteur inconnue : celle des voisins, sinon celle de la ville ; un petit bâtiment reste bas
+        src['hauteur' if o['s'] else 'estimée'] += 1
+        if o['s']: continue
+        i, j = int(o['c'][0] // 60), int(o['c'][1] // 60); V = sorted(h for u in (-1, 0, 1) for v in (-1, 0, 1) for h in G2.get((i + u, j + v), [])); m = V[len(V) // 2] if len(V) > 2 else VI['h']; g = ((o['a'] * 7.3) % 1 - .5) * .22 + 1
+        o['h'] = 3.4 if o['a'] < 40 else min(m, 8) if o['a'] < 90 else min(m, 40) * g
+    seul = lambda o: o['t'].get('amenity') == 'place_of_worship' or o['t'].get('building') in ('church', 'cathedral', 'chapel', 'mosque', 'temple') or o['t'].get('wikidata') or o['t'].get('tourism') or o['h'] > 45
+    for n, o in enumerate(L):
+        for a, b in zip(o['r'], o['r'][1:] + o['r'][:1]): coin[a, b] = n
+    pere = list(range(len(L))); tot = [o['a'] for o in L]; haut = [(o['h'], o['h']) for o in L]
+    def chef(i):
+        while pere[i] != i: pere[i] = pere[pere[i]]; i = pere[i]
+        return i
+    for (a, b), n in sorted(coin.items(), key=lambda c: -math.dist(*c[0])):
+        m = coin.get((b, a))
+        if m is None or seul(L[n]) or seul(L[m]): continue
+        p, q = chef(n), chef(m)
+        if p == q or tot[p] + tot[q] > VI['bloc']: continue
+        u = (min(haut[p][0], haut[q][0]), max(haut[p][1], haut[q][1]))
+        if u[1] - u[0] > 3.6: continue
+        pere[q] = p; tot[p] += tot[q]; haut[p] = u
+    gr = C.defaultdict(list)
+    for n in range(len(L)): gr[chef(n)].append(n)
+    for g in gr.values():
+        o = max((L[n] for n in g), key=lambda o: o['a'])
+        if len(g) == 1: yield o['t'], o['r'], o['h']; continue
+        A = {}
+        for n in g:
+            for a, b in zip(L[n]['r'], L[n]['r'][1:] + L[n]['r'][:1]): A[a, b] = 1
+        A = [c for c in A if (c[1], c[0]) not in A]; S = C.defaultdict(list); [S[a].append(b) for a, b in A]; R = []
+        while S:
+            p = next(iter(S)); r = [p]
+            while p in S:
+                q = S[p].pop(); 
+                if not S[p]: del S[p]
+                p = q; r.append(p)
+                if p == r[0]: break
+            R.append(r[:-1])
+        r = max(R, key=lambda r: aire(r) if len(r) > 2 else 0); yield o['t'], r, sum(L[n]['h'] * L[n]['a'] for n in g) / sum(L[n]['a'] for n in g)
+for t, r, h in (reunir() if MONDE else ()):
+    r = simplifier(r + [r[0]], 0.7)[:-1]; a = abs(aire(r)); b = t['building']
+    if len(r) < 3 or a < VI['petit']: continue
+    x, y = r[0]; culte = t.get('amenity') == 'place_of_worship' or b in ('church', 'cathedral', 'chapel', 'mosque', 'temple', 'synagogue', 'shrine')
+    if culte: k = 5 if t.get('religion', 'christian') == 'christian' and b not in ('mosque', 'temple', 'shrine', 'synagogue') and a > 140 else 4
+    elif b in ('civic', 'public', 'government', 'train_station', 'museum', 'palace', 'castle', 'townhall', 'theatre', 'university', 'triumphal_arch') or t.get('amenity') in ('townhall', 'theatre', 'courthouse', 'university', 'library') or t.get('tourism') in ('museum', 'attraction') or t.get('historic') or t.get('railway') == 'station': k = 4
+    elif h < 4.5 and a < 60: k = 3
+    elif h < 9.5 and a < 260: k = 0
+    else: k = 1
+    B.append((int(y // 128), int(x // 128), k, min(VI['max'], max(2.4, h)), r, t))
+for t, R in () if MONDE else objets(lambda t: t.get('building') not in (None, 'no', 'roof', 'carport') ):
     r = simplifier(R[0] + [R[0][0]], 0.25)[:-1]; a = abs(aire(r))
     if len(r) < 3 or a < VI.get('petit', 7): continue
     x, y = dansplus(r)
@@ -339,10 +541,10 @@ for t, R in objets(lambda t: t.get('building') not in (None, 'no', 'roof', 'carp
     else: k = 0
     if aire(r) < 0: r = r[::-1]
     B.append((int(y // 128), int(x // 128), k, min(60, max(2, h)), r, t))
-B.sort(key=lambda b: b[:2]); T = Flux(); T.u(len(B)); x = y = 0
+QT = 0.4 if MONDE else 0.2; B.sort(key=lambda b: b[:2]); T = Flux(); T.u(len(B)); x = y = 0
 for _, _, k, h, r, t in B:
     T.u(k); T.u(round(h * 5)); T.u(len(r))
-    for p in r: q = (round(p[0] * 5), round(p[1] * 5)); T.i(q[0] - x); T.i(q[1] - y); x, y = q
+    for p in r: q = (round(p[0] / QT), round(p[1] / QT)); T.i(q[0] - x); T.i(q[1] - y); x, y = q
 print(f'bâtiments : {len(B)}, {dict(src)}, genres {dict(C.Counter(b[2] for b in B))}, plus haut {max(b[3] for b in B):.1f} m')
 
 # --- arbres et passages pour piétons
@@ -351,6 +553,7 @@ def points(L):
     for p in L: G.i(p[0] - x); G.i(p[1] - y); x, y = p
     return G, len(L)
 Ar = [xy(e['lat'], e['lon']) for e in E if e['type'] == 'node' and e.get('tags', {}).get('natural') == 'tree']
+if MONDE and len(Ar) > 7000: Ar = Ar[::math.ceil(len(Ar) / 7000)]
 for e in E:
     if e['type'] == 'way' and e.get('tags', {}).get('natural') == 'tree_row' and e.get('geometry'):
         P = geom(e); r = 0
@@ -364,6 +567,19 @@ print('arbres', na, 'passages', np)
 # --- lieux connus : équipements publics, pas les commerces
 def genre(t):
     a, l = t.get('amenity'), t.get('leisure')
+    if MONDE:             # monuments, places, gares, parcs et musées
+        h, o = t.get('historic'), t.get('tourism')
+        if t.get('office') == 'diplomatic' or a == 'embassy' or 'mbass' in t['name'] or 'Toit' in t['name'] or t['name'].startswith('Statue of'): return None
+        if t.get('railway') == 'station' and t.get('station') not in ('subway', 'light_rail') and not t.get('subway') or t.get('building') == 'train_station' and t.get('wikidata'): return 'gare'
+        if not (t.get('wikidata') or t.get('wikipedia')) and not LARGE: return None
+        if a == 'townhall': return 'mairie'
+        if a == 'place_of_worship' and t.get('religion', 'christian') == 'christian': return 'eglise'
+        if o == 'museum' or a in ('theatre', 'library', 'arts_centre'): return 'culture'
+        if h in ('monument', 'castle', 'city_gate', 'ruins', 'palace', 'fort', 'triumphal_arch', 'archaeological_site', 'temple', 'tower', 'memorial') and (h != 'memorial' or 'name:fr' in t) or o in ('attraction', 'viewpoint') or a in ('place_of_worship', 'fountain') or t.get('man_made') in ('tower', 'obelisk', 'bridge') or t.get('building') in ('palace', 'tower', 'skyscraper', 'government', 'triumphal_arch'): return 'monument'
+        if t.get('place') == 'square': return 'place'
+        if l in ('park', 'garden'): return 'parc'
+        if l == 'stadium': return 'sport'
+        return None
     if a == 'townhall': return 'mairie'
     if t.get('building') == 'train_station': return 'gare'
     if a == 'place_of_worship': return 'eglise'
@@ -378,17 +594,21 @@ def genre(t):
     if t.get('tourism') == 'viewpoint': return 'vue'
     if 'erril' in t['name'] and (t.get('landuse') == 'landfill' or t.get('man_made') == 'spoil_heap') and 'ncien' not in t['name']: return 'terril'
     if t.get('historic') == 'memorial' and t['name'].startswith('Puits'): return 'puits'
-L = {}
+L = {}; cote = {}; LARGE = VI.get('large', False)   # large : peu de lieux décrits, on prend aussi ceux qui n'ont pas de fiche
 for e in E:
     t = e.get('tags', {}); g = t.get('name') and genre(t)
-    if not g or t.get('access') == 'private': continue
+    if not g or t.get('access') == 'private' and not MONDE: continue
+    if MONDE:
+        t = {**t, 'name': (n := nomme(t, True))[:1].upper() + n[1:]}
+        if not n: continue
     if e['type'] == 'node': p = xy(e['lat'], e['lon'])
     elif e['type'] == 'way' and e.get('geometry'): p = dansplus(geom(e))
     elif e['type'] == 'relation': R = anneaux(e.get('members', [])); p = dansplus(max(R, key=len)) if R else None
     else: p = None
     if t.get('amenity') == 'post_office' and 'oste' not in t['name']: t = {**t, 'name': 'La Poste'}
     if p and (ici(*p) or g in ('plage', 'vue') and garde(*p)) and len(t['name']) < 60: L.setdefault(t['name'], [g, round(p[0], 1), round(p[1], 1)])
-if not any(v[0] == 'gare' for v in L.values()):   # une halte sans bâtiment à son nom
+    if MONDE and p and t['name'] in L: cote[t['name']] = max(cote.get(t['name'], 0), sum(k.startswith('name:') for k in t) + 4 * ('name:fr' in t))
+if not MONDE and not any(v[0] == 'gare' for v in L.values()):   # une halte sans bâtiment à son nom
     for e in E:
         t = e.get('tags', {})
         if e['type'] == 'node' and t.get('railway') in ('station', 'halt') and ici(*(p := xy(e['lat'], e['lon']))): L.setdefault('Gare de ' + t['name'] if t['name'][0] not in 'AEIOUÉH' else "Gare d'" + t['name'], ['gare', round(p[0], 1), round(p[1], 1)])
@@ -398,6 +618,11 @@ for c in camps:
 for e in E if camps else []:   # une ferme ou un petit camping relevés par un simple point
     t = e.get('tags', {})
     if e['type'] == 'node' and t.get('tourism') in CAMP and t.get('name') and ici(*(p := xy(e['lat'], e['lon']))): n = t['name'] if 'amping' in t['name'] else 'Camping ' + t['name']; L.setdefault(n, ['camping', round(p[0], 1), round(p[1], 1)])
+if MONDE:                 # les plus connus d'abord : on compte les langues où le lieu a un nom
+    for g, m in (('gare', 7), ('mairie', 3), ('eglise', 9), ('culture', 12), ('monument', 28), ('place', 14), ('parc', 9), ('sport', 3)):
+        for i, n in enumerate(sorted((n for n in L if L[n][0] == g), key=lambda n: -cote.get(n, 0))):
+            if i >= m or g in ('place', 'parc', 'culture', 'monument') and i > 5 and cote.get(n, 0) < 2: del L[n]
+    print('TOP:', ' | '.join(f'{L[n][0][:2]} {n}' for n in sorted(L, key=lambda n: -cote.get(n, 0))[:30]))
 L = [[g, n, x, y] for n, (g, x, y) in sorted(L.items())]
 print(len(L), 'lieux'); [print('  ', *l) for l in L]
 
@@ -444,9 +669,9 @@ for p in P: q = (round(p[0] * 5), round(p[1] * 5)); cont.i(q[0] - x); cont.i(q[1
 J = lambda v: json.dumps(v, ensure_ascii=False, separators=(',', ':'))
 t = f'''// {VI['nom']} ({VI['cp']}), fabriqué par tools/villes.py : ne pas modifier à la main.
 // © les contributeurs d'OpenStreetMap, données sous licence ODbL (openstreetmap.org/copyright).
-// Hauteurs des bâtiments{' et relief des terrils' if nt else ''} : IGN, BD TOPO{' et RGE ALTI' if nt else ''}, Licence Ouverte Etalab.
+// {'Le centre seulement ; hauteurs des bâtiments : OpenStreetMap, ou celles des voisins.' if MONDE else f"Hauteurs des bâtiments{' et relief des terrils' if nt else ''} : IGN, BD TOPO{' et RGE ALTI' if nt else ''}, Licence Ouverte Etalab."}
 export const RELEVE = {{
-  nom: '{VI['nom']}', cadre: {J([round(X0), round(Y0), round(X1), round(Y1)])}, origine: {J([LAT0, LON0])},
+  nom: '{VI['nom']}', cadre: {J([round(X0), round(Y0), round(X1), round(Y1)])}, origine: {J([LAT0, LON0])},{' q: 0.4,' if MONDE else ''}
   noms: {J(noms)},
   locales: {J([[rang[n], round(l)] for n, l in sorted(com.items())])},
   lieux: {J(L)},

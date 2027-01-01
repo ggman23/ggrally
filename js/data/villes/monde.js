@@ -1,0 +1,36 @@
+// Les grandes villes du monde, fabriqué par tools/monde.mjs : chaque relevé est lu à la demande.
+export const LOIN = {
+  paris: () => import('./paris.js'),
+  londres: () => import('./londres.js'),
+  newyork: () => import('./newyork.js'),
+  amsterdam: () => import('./amsterdam.js'),
+  rome: () => import('./rome.js'),
+  berlin: () => import('./berlin.js'),
+  madridv: () => import('./madridv.js'),
+  lisbonne: () => import('./lisbonne.js'),
+  bruxelles: () => import('./bruxelles.js'),
+  vienne: () => import('./vienne.js'),
+  prague: () => import('./prague.js'),
+  athenes: () => import('./athenes.js'),
+  budapestv: () => import('./budapestv.js'),
+  copenhague: () => import('./copenhague.js'),
+  stockholm: () => import('./stockholm.js'),
+  tokyo: () => import('./tokyo.js'),
+  washington: () => import('./washington.js'),
+  lecaire: () => import('./lecaire.js'),
+  dakar: () => import('./dakar.js'),
+  rabat: () => import('./rabat.js'),
+  buenosaires: () => import('./buenosaires.js'),
+  mexicov: () => import('./mexicov.js'),
+  ottawa: () => import('./ottawa.js'),
+  seoul: () => import('./seoul.js'),
+  delhi: () => import('./delhi.js'),
+  singapourv: () => import('./singapourv.js'),
+  pekin: () => import('./pekin.js'),
+  canberra: () => import('./canberra.js'),
+  dublin: () => import('./dublin.js'),
+  varsovie: () => import('./varsovie.js'),
+};
+export const RUES = { paris: 1040, londres: 1257, newyork: 154, amsterdam: 637, rome: 1430, berlin: 321, madridv: 742, lisbonne: 901, bruxelles: 848, vienne: 629, prague: 377, athenes: 539, budapestv: 430, copenhague: 400, stockholm: 389, tokyo: 155, washington: 171, lecaire: 2339, dakar: 198, rabat: 378, buenosaires: 112, mexicov: 410, ottawa: 157, seoul: 333, delhi: 140, singapourv: 197, pekin: 139, canberra: 220, dublin: 878, varsovie: 252 };
+export const VUES = {"paris":[0,0,4512],"londres":[0,0,5108],"newyork":[0,0,3149],"amsterdam":[0,0,2558],"rome":[0,0,3738],"berlin":[0,0,4123],"madridv":[0,0,3019],"lisbonne":[0,0,2792],"bruxelles":[0,0,3609],"vienne":[0,0,3101],"prague":[0,0,2683],"athenes":[0,0,2745],"budapestv":[0,0,3337],"copenhague":[0,0,2694],"stockholm":[0,0,2448],"dublin":[0,0,2675],"varsovie":[0,0,2389],"washington":[0,0,3903],"ottawa":[0,0,2522],"mexicov":[0,0,3985],"buenosaires":[0,0,2783],"tokyo":[0,0,2436],"seoul":[0,0,2456],"pekin":[0,0,3041],"delhi":[0,0,3464],"singapourv":[0,0,2496],"canberra":[0,0,3619],"lecaire":[0,0,3832],"rabat":[0,0,2881],"dakar":[0,0,2881]};
+export const TRAJETS = {"paris":{"c1":3527,"c2":4855,"t1":14922,"t2":5529},"londres":{"c1":3885,"c2":4146,"t1":11217,"t2":6726},"newyork":{"c1":2331,"c2":3574,"t1":7959,"t2":5904},"amsterdam":{"c1":3688,"c2":2513,"t1":9789},"rome":{"c1":3804,"c2":2144,"t1":10728},"berlin":{"c1":3041,"c2":2559,"t1":11547},"madridv":{"c1":2515,"c2":4588,"t1":9988},"lisbonne":{"c1":1274,"c2":1876,"t1":7408},"bruxelles":{"c1":3942,"c2":1507,"t1":7928},"vienne":{"c1":3282,"c2":3174,"t1":9024},"prague":{"c1":3140,"c2":1830,"t1":8270},"athenes":{"c1":1549,"c2":1564,"t1":5876},"budapestv":{"c1":3437,"c2":2921,"t1":12546},"copenhague":{"c1":2325,"c2":1606,"t1":6987},"stockholm":{"c1":2245,"c2":2095,"t1":8291},"dublin":{"c1":1822,"c2":2362,"t1":7589},"varsovie":{"c1":4390,"c2":1836,"t1":8486},"washington":{"c1":2020,"c2":4245,"t1":11613},"ottawa":{"c1":1739,"c2":1558,"t1":7212},"mexicov":{"c1":2701,"c2":3858,"t1":9910},"buenosaires":{"c1":3423,"c2":3250,"t1":10662},"tokyo":{"c1":2787,"c2":3802,"t1":10340},"seoul":{"c1":2706,"c2":3891,"t1":10339},"pekin":{"c1":2804,"c2":3426,"t1":11774},"delhi":{"c1":3672,"c2":2398,"t1":9758},"singapourv":{"c1":2616,"c2":2680,"t1":8913},"canberra":{"c1":2972,"c2":2380,"t1":11207},"lecaire":{"c1":4411,"c2":2004,"t1":11317},"rabat":{"c1":3553,"c2":1959,"t1":12162},"dakar":{"c1":1921,"c2":232,"t1":5803}};

@@ -65,5 +65,5 @@ export const EnVille = {
       case 'decouvert': case 'region': return true; default: return false;
     }
   },
-  nbRues(id = this.villeId) { return [this.pro.ville.v[id]?.rues.length || 0, nomsLocaux(id).length]; },
+  nbRues(id = this.villeId) { return [this.pro.ville.v[id]?.rues.length || 0, nomsLocaux(id)?.length ?? villeById(id).nbRues]; },
 };

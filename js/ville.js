@@ -12,11 +12,17 @@ import { RELEVE as auchel } from './data/villes/auchel.js';
 import { RELEVE as monce } from './data/villes/monce.js';
 import { RELEVE as monchy } from './data/villes/monchy.js';
 
+import { LOIN } from './data/villes/monde.js';
+import { MONUMENTS } from './data/reperes.js';
+
 const RELEVES = { vaires, meudon, monts, ndm, calonne, auchel, monce, monchy };
+// les grandes villes du monde pèsent lourd : leur relevé n'est lu qu'au moment où l'on y va
+export const prete = (id) => !LOIN[id] || !!RELEVES[id];
+export const chargerVille = async (id) => { if (!prete(id)) RELEVES[id] = (await LOIN[id]()).RELEVE; return id; };
 // une ville lue pèse lourd : on garde les deux dernières
 export const memoire = (fn, max = 2) => { const M = new Map(); return (id) => { let v = M.get(id); if (v) M.delete(id); else v = fn(id); M.set(id, v); if (M.size > max) M.delete(M.keys().next().value); return v; }; };
 // les noms des rues de la commune, sans rien décoder
-export const nomsLocaux = (id) => RELEVES[id].locales.map(([n]) => RELEVES[id].noms[n - 1]);
+export const nomsLocaux = (id) => RELEVES[id] && RELEVES[id].locales.map(([n]) => RELEVES[id].noms[n - 1]);
 const DS = 4, CASE = 32, GC = 4;
 // classes de rues : [genre pour la circulation, revêtement]
 const GENRES = [['n', 'bitume'], ['r', 'bitume'], ['r', 'bitume'], ['v', 'bitume'], ['v', 'bitume'], ['p', 'bitume'], ['t', 'terre']];
@@ -34,8 +40,10 @@ export const relever = memoire((id) => {
   const sols = (() => { const g = lecteur(V.sols), L = []; let X = 0, Y = 0; for (let n = g.u(); n > 0; n--) { const o = { k: g.u(), R: [] }; for (let r = g.u(); r > 0; r--) { const P = []; for (let m = g.u(); m > 0; m--) P.push([(X += g.i()) * 0.5, (Y += g.i()) * 0.5]); o.R.push(P); } L.push(o); } return L; })();
   const terrils = []; if (V.monts) { const g = lecteur(V.monts); for (let n = g.u(); n > 0; n--) { const o = { x: g.i(), y: g.i(), n: g.u(), m: g.u() }; o.h = Float32Array.from({ length: o.n * o.m }, () => g.u() / 2); terrils.push(o); } }
   const camps = []; if (V.camps) { const g = lecteur(V.camps); let X = 0, Y = 0; for (let n = g.u(); n > 0; n--) { const q = g.u(), b = Uint8Array.from({ length: g.u() }, () => g.u()), o = { nom: q ? V.lieux[q - 1][1] : new TextDecoder().decode(b), x: (X += g.i()) * 0.5, y: (Y += g.i()) * 0.5, P: [] }; for (let m = g.u(); m > 0; m--) o.P.push([(X += g.i()) * 0.5, (Y += g.i()) * 0.5]); const A = o.P.map((p) => p[0]), B = o.P.map((p) => p[1]); Object.assign(o, { x0: Math.min(...A), x1: Math.max(...A), y0: Math.min(...B), y1: Math.max(...B) }); camps.push(o); } }
-  return { nom: V.nom, camps, terrils, cadre: V.cadre, noms: ['', ...V.noms], locales: V.locales, lieux: V.lieux.map(([k, nom, a, b], n) => ({ k, nom, x: a, y: b, n })), N: N.map(([a, b]) => [a * 0.2, b * 0.2]), R, pieds: suites(V.pieds), rails: suites(V.rails), clos: suites(V.clos), sols, toits: suites(V.toits, 0.2, (g) => ({ k: g.u(), h: g.u() / 5 })), arbres: nuage(V.arbres), passages: nuage(V.passages), contour: suites(V.contour)[0].P };
+  return { nom: V.nom, camps, terrils, cadre: V.cadre, noms: ['', ...V.noms], locales: V.locales, lieux: V.lieux.map(([k, nom, a, b], n) => ({ k, nom, x: a, y: b, n })), N: N.map(([a, b]) => [a * 0.2, b * 0.2]), R, pieds: suites(V.pieds), rails: suites(V.rails), clos: suites(V.clos), sols, toits: suites(V.toits, V.q || 0.2, (g) => ({ k: g.u(), h: g.u() / 5 })), arbres: nuage(V.arbres), passages: nuage(V.passages), contour: suites(V.contour)[0].P };
 });
+// la plus petite boîte qui contient un contour : centre, axe du grand côté, demi-mesures
+export function boite(P) { let m = null; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const l = Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]); if (l < 0.5) continue; const ux = (P[i][0] - P[j][0]) / l, uy = (P[i][1] - P[j][1]) / l; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, y] of P) { const u = x * ux + y * uy, v = -x * uy + y * ux; if (u < a) a = u; if (u > b) b = u; if (v < c) c = v; if (v > d) d = v; } const S = (b - a) * (d - c); if (!m || S < m.S) m = { S, ux, uy, a, b, c, d }; } if (!m) return null; const u = (m.a + m.b) / 2, v = (m.c + m.d) / 2, o = { S: m.S, x: u * m.ux - v * m.uy, y: u * m.uy + v * m.ux, ux: m.ux, uy: m.uy, l: (m.b - m.a) / 2, w: (m.d - m.c) / 2 }; if (o.w > o.l) { [o.l, o.w] = [o.w, o.l]; [o.ux, o.uy] = [-o.uy, o.ux]; } return o; }
 export function dansPoly(P, x, y) { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[j], b = P[i]; if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) r = !r; } return r; }
 const dSeg = (x, y, a, b) => { const ux = b[0] - a[0], uy = b[1] - a[1], t = clamp01(((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy || 1)); return Math.hypot(x - a[0] - ux * t, y - a[1] - uy * t); };
 // remplit une grille avec des anneaux, à la règle pair-impair
@@ -77,7 +85,7 @@ export const buildVille = memoire((id) => {
   const bord = (x, y, r = 1, ok = null) => { let b = 60; near(x, y, (i) => { const dx = x - px[i], dy = y - py[i]; if (dx * dx + dy * dy > 4900 || (ok && !ok(A[ed[i]]))) return; const u = dx * tx[i] + dy * ty[i], o = Math.abs(u) < 2.4 ? Math.abs(dy * tx[i] - dx * ty[i]) : Math.hypot(Math.abs(u) - 2.4, dy * tx[i] - dx * ty[i]); if (o - hw[i] < b) b = o - hw[i]; }, r); return b; };
 
   // --- le sol : une classe tous les quatre mètres, et la distance exacte à la rive
-  const gw = Math.ceil((x1 - x0) / GC) + 2, gh = Math.ceil((y1 - y0) / GC) + 2, classe = new Uint8Array(gw * gh), rive = new Float32Array(gw * gh).fill(40), eau = B.sols.filter((s) => s.k === SOL.eau);
+  const gw = Math.ceil((x1 - x0) / GC) + 2, gh = Math.ceil((y1 - y0) / GC) + 2, classe = new Uint8Array(gw * gh).fill(def.monde ? SOL.dur : 0), rive = new Float32Array(gw * gh).fill(40), eau = B.sols.filter((s) => s.k === SOL.eau);
   for (const s of B.sols) remplir(s.R, x0, y0, GC, gw, gh, (q) => { classe[q] = s.k; });
   for (const s of eau) for (const P of s.R) for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[j], b = P[i]; for (let v = Math.max(0, Math.floor((Math.min(a[1], b[1]) - 40 - y0) / GC)); v <= Math.min(gh - 1, (Math.max(a[1], b[1]) + 40 - y0) / GC); v++) for (let u = Math.max(0, Math.floor((Math.min(a[0], b[0]) - 40 - x0) / GC)); u <= Math.min(gw - 1, (Math.max(a[0], b[0]) + 40 - x0) / GC); u++) { const d = dSeg(x0 + u * GC, y0 + v * GC, a, b); if (d < rive[v * gw + u]) rive[v * gw + u] = d; } }
   for (let q = 0; q < rive.length; q++) if (classe[q] === SOL.eau) rive[q] = -rive[q];
@@ -92,9 +100,16 @@ export const buildVille = memoire((id) => {
   const dansCache = new Map(), dedans = (x, y) => { const u = Math.floor(x / 20), v = Math.floor(y / 20), q = cle(u, v); let d = dansCache.get(q); if (d === undefined) { const X = u * 20 + 10, Y = v * 20 + 10, C = B.contour; d = X > cx0 && X < cx1 && Y > cy0 && Y < cy1 && (dansPoly(C, X, Y) || C.some((p, i) => dSeg(X, Y, C[i ? i - 1 : C.length - 1], p) < (def.marge || 185))); dansCache.set(q, d); } return d; };
 
   // --- bâtiments : contours, et les pans de mur qui arrêtent une voiture
-  const murs = new Map(), batis = [], parCase = new Map(); let perces = 0;
-  for (const b of B.toits) {
-    const P = b.P, X = P.map((p) => p[0]), Y = P.map((p) => p[1]), o = { n: batis.length, k: b.k, h: b.h, P, x0: Math.min(...X), x1: Math.max(...X), y0: Math.min(...Y), y1: Math.max(...Y) }; o.x = (o.x0 + o.x1) / 2; o.y = (o.y0 + o.y1) / 2;
+  const murs = new Map(), batis = [], parCase = new Map(), monuments = [], pris = new Map(); let perces = 0;
+  for (const [nom, M] of Object.entries(MONUMENTS[id] || {})) { // un monument remplace, habille ou complète la maison relevée à sa place
+    const Z = RELEVES[id], l = M.pos ? { x: (M.pos[1] - Z.origine[1]) * KX(Z), y: (Z.origine[0] - M.pos[0]) * KY } : B.lieux.find((q) => q.nom === nom); if (!l || l.x < cx0 || l.x > cx1 || l.y < cy0 || l.y > cy1) continue;
+    let t = M.rue ? null : B.toits.find((b) => dansPoly(b.P, l.x, l.y)); if (!t && M.pres) t = B.toits.map((b) => [Math.hypot(b.P[0][0] - l.x, b.P[0][1] - l.y), b]).sort((a, b) => a[0] - b[0])[0][1]; let q = t && boite(t.P); if (q && (q.ux < -0.01 || (Math.abs(q.ux) <= 0.01 && q.uy < 0))) { q.ux = -q.ux; q.uy = -q.uy; }
+    if (!q) { const i = M.rue ? proche(l.x, l.y, 3) : -1; q = i < 0 ? { x: l.x, y: l.y, ux: 1, uy: 0, l: 0, w: 0 } : { x: px[i], y: py[i], ux: tx[i], uy: ty[i], l: 0, w: 0, hw: hw[i] }; } const m = { nom, ...q, h: M.h ?? t?.h ?? 0, A: M.A || [] }; monuments.push(m); if (t && !M.garde) { pris.set(t, M); for (const b of B.toits) if (b !== t && Math.abs(b.P[0][0] - m.x) < 260 && Math.abs(b.P[0][1] - m.y) < 260) { const q = boite(b.P); if (q && dansPoly(t.P, q.x, q.y)) pris.set(b, null); } }
+    for (const [u, v, a, b] of M.pieds || []) pris.set({}, { ...M, sol: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const U = u + i * a, V = v + j * b; return [m.x + m.ux * U - m.uy * V, m.y + m.uy * U + m.ux * V]; }) });
+  }
+  const toits = []; for (const b of B.toits) { const M = pris.get(b); if (M === null) continue; if (!M) toits.push(b); else if (!M.pieds) toits.push({ k: M.k ?? b.k, h: M.h ?? b.h, P: b.P, mo: M, cache: !!M.cache }); } for (const M of pris.values()) if (M?.sol) toits.push({ k: 4, h: 3, P: M.sol, mo: M, cache: true });
+  for (const b of toits) {
+    const P = b.P, X = P.map((p) => p[0]), Y = P.map((p) => p[1]), o = { n: batis.length, k: b.k, h: b.h, P, mo: b.mo, cache: b.cache, x0: Math.min(...X), x1: Math.max(...X), y0: Math.min(...Y), y1: Math.max(...Y) }; o.x = (o.x0 + o.x1) / 2; o.y = (o.y0 + o.y1) / 2;
     // une rue qui le traverse : un petit disparaît, un grand garde un porche
     let traverse = false; near(o.x, o.y, (i) => { if (!traverse && px[i] > o.x0 && px[i] < o.x1 && py[i] > o.y0 && py[i] < o.y1 && dansPoly(P, px[i], py[i])) traverse = true; }, Math.ceil(Math.max(o.x1 - o.x0, o.y1 - o.y0) / 2 / CASE) + 1); const aire = (o.x1 - o.x0) * (o.y1 - o.y0); if (traverse) { perces++; if (aire < 260) continue; o.porche = true; }
     batis.push(o); for (let u = Math.floor(o.x0 / CASE); u <= Math.floor(o.x1 / CASE); u++) for (let v = Math.floor(o.y0 / CASE); v <= Math.floor(o.y1 / CASE); v++) mettre(parCase, cle(u, v), o);
@@ -134,7 +149,7 @@ export const buildVille = memoire((id) => {
   for (const e of A) { if (e.t === 'p' || e.t === 't' || e.len < 14) continue; let c = e.i % 2 ? 1 : -1; for (let q = 3; q < e.n - 1; q += e.t === 'v' ? 8 : 7) { const i = e.o + q, o = (hw[i] + 1.35) * c, x = px[i] - ty[i] * o, y = py[i] + tx[i] * o; c = -c; if (bord(x, y) < 1 || cote(x, y) < 0 || mursPres(x, y, 1) < 0.5) continue; poser({ t: 'lamp', v: 0, x, y, a: Math.atan2(tx[i] * c, -ty[i] * c), s: 1, r: 0.2 }); lampes.push([x - ty[i] * 2.4 * c, y + tx[i] * 2.4 * c]); } }
   const cases = new Map();
   // [genre, variantes, nombre pour 1000 m², échelles, rayon occupé, rayon solide, distance à la rue, regroupement]
-  const FLORE = { [SOL.bois]: [['tree', [0, 1, 2], 11, 0.95, 1.7, 1.8, 0.45, 2.2, 0.2], ['bush', [0, 1, 2], 7, 0.6, 1.3, 0.8, 0, 1, 0.25]], [SOL.jardin]: [['tree', [0, 1, 2], 1.5, 0.55, 1, 1.5, 0.3, 2.6, 0.35], ['bush', [0, 1, 2], 5, 0.5, 1, 0.7, 0, 2.1, 0.3]], [SOL.pelouse]: [['tree', [0, 1, 2], 1.3, 0.8, 1.45, 1.8, 0.4, 3, 0.42], ['bush', [0, 1], 1, 0.6, 1, 0.8, 0, 2, 0.45]], [SOL.pre]: [['bush', [0, 1, 2], 2.4, 0.5, 1.1, 0.8, 0, 1.5, 0.45], ['tree', [0, 2], 0.5, 0.8, 1.3, 1.8, 0.4, 3, 0.5]], [SOL.cimetiere]: [['tree', [1], 1, 0.7, 1, 1.5, 0.35, 2, 0.3]], [SOL.dur]: [['bush', [0, 2], 0.7, 0.5, 0.8, 0.8, 0, 1.6, 0.55]], [SOL.schiste]: [['bush', [0, 1, 2], 2.2, 0.4, 1, 0.7, 0, 1.4, 0.5], ['tree', [1, 2], 1.1, 0.5, 0.95, 1.4, 0.3, 2.2, 0.58]] };
+  const FLORE = { [SOL.bois]: [['tree', [0, 1, 2], 11, 0.95, 1.7, 1.8, 0.45, 2.2, 0.2], ['bush', [0, 1, 2], 7, 0.6, 1.3, 0.8, 0, 1, 0.25]], [SOL.jardin]: [['tree', [0, 1, 2], 1.5, 0.55, 1, 1.5, 0.3, 2.6, 0.35], ['bush', [0, 1, 2], 5, 0.5, 1, 0.7, 0, 2.1, 0.3]], [SOL.pelouse]: [['tree', [0, 1, 2], 1.3, 0.8, 1.45, 1.8, 0.4, 3, 0.42], ['bush', [0, 1], 1, 0.6, 1, 0.8, 0, 2, 0.45]], [SOL.pre]: [['bush', [0, 1, 2], 2.4, 0.5, 1.1, 0.8, 0, 1.5, 0.45], ['tree', [0, 2], 0.5, 0.8, 1.3, 1.8, 0.4, 3, 0.5]], [SOL.cimetiere]: [['tree', [1], 1, 0.7, 1, 1.5, 0.35, 2, 0.3]], [SOL.dur]: def.monde ? [] : [['bush', [0, 2], 0.7, 0.5, 0.8, 0.8, 0, 1.6, 0.55]], [SOL.schiste]: [['bush', [0, 1, 2], 2.2, 0.4, 1, 0.7, 0, 1.4, 0.5], ['tree', [1, 2], 1.1, 0.5, 0.95, 1.4, 0.3, 2.2, 0.58]] };
   const GENRES_OBJ = ['tree|0', 'tree|1', 'tree|2', 'bush|0', 'bush|1', 'bush|2', 'lamp|0'];
   function cell(cx, cy) {
     const q = cle(cx, cy); let c = cases.get(q); if (c) return c; c = (fixes.get(q) || []).slice(); const G = rng((cx * 73856093) ^ (cy * 19349663) ^ (seed * 83492791)), P = [], own = c.map((o) => [o.x, o.y, o.t === 'tree' ? 1.6 : 0.5]); near((cx + 0.5) * CASE, (cy + 0.5) * CASE, (i) => P.push(i)); const rue = (x, y) => { let b = 60; for (const i of P) { const d = Math.hypot(x - px[i], y - py[i]) - hw[i]; if (d < b) b = d; } return b; };
@@ -145,7 +160,7 @@ export const buildVille = memoire((id) => {
 
   // --- interface de la simulation ------------------------------------------------
   const depart = B.lieux.find((l) => l.nom === def.depart) || B.lieux[0];
-  const T = { def, depart, big: true, libre: true, ville: true, rally: false, n, ds: DS, len: n * DS, px, py, tx, ty, k, hw, line: zero, lk, cuts: [], reverse: false, x0, y0, x1, y1, seed, wall: [zero, zero], run: [zero, zero], kerb: [zero, zero], cn: [zero, zero], pit: null, cross: null, rs, ed, ramps: [], pickups: [], near, notes: [], el: true, A, par, nx, ny, lieux: [], repere: B.lieux, radars: [], sauts: [], glisses: [], granges: [], nains: [], lampes, camps, campEn, portiques, parNom, locales, noms: B.noms, batis, clos, parapets, pieds: B.pieds, rails: B.rails, sols: B.sols, passages: B.passages, contour: B.contour, bord, terre, cote, large, lit, sol, haut, relief: !!tas, alt, cell, fixes, CASE, solEn, dedans, dansBati, perces, genres: GENRES_OBJ, region: () => 'ville', lac: () => -1 };
+  const T = { def, depart, big: true, libre: true, ville: true, rally: false, n, ds: DS, len: n * DS, px, py, tx, ty, k, hw, line: zero, lk, cuts: [], reverse: false, x0, y0, x1, y1, seed, wall: [zero, zero], run: [zero, zero], kerb: [zero, zero], cn: [zero, zero], pit: null, cross: null, rs, ed, ramps: [], pickups: [], near, notes: [], el: true, A, par, nx, ny, lieux: [], repere: B.lieux, radars: [], sauts: [], glisses: [], granges: [], nains: [], lampes, monuments, camps, campEn, portiques, parNom, locales, noms: B.noms, batis, clos, parapets, pieds: B.pieds, rails: B.rails, sols: B.sols, passages: B.passages, contour: B.contour, bord, terre, cote, large, lit, sol, haut, relief: !!tas, alt, cell, fixes, CASE, solEn, dedans, dansBati, perces, genres: GENRES_OBJ, region: () => 'ville', lac: () => -1 };
   T.close = proche; T.nearestIdx = (x, y) => { for (const r of [1, 2, 4, 8]) { const i = proche(x, y, r); if (i >= 0) return i; } let b = 1e18, bi = 0; for (let i = 0; i < n; i++) { const d = (x - px[i]) ** 2 + (y - py[i]) ** 2; if (d < b) { b = d; bi = i; } } return bi; };
   // la vraie rue la plus proche d'une adresse : ni allée privée, ni chemin
   T.rueProche = (x, y) => { let b = 1e9, bi = -1; near(x, y, (i) => { const e = A[ed[i]]; if (e.prive || e.c > 4) return; const d = Math.hypot(x - px[i], y - py[i]); if (d < b) { b = d; bi = i; } }, 5); return bi < 0 ? T.nearestIdx(x, y) : bi; };

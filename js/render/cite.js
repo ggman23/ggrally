@@ -7,25 +7,28 @@ import * as TX from './textures.js';
 import { World3, RELIEF, BRUIT, EAU, RUG } from './pays.js';
 import { Mesher } from './geom.js';
 import { lit } from './lit.js';
-import { SOL } from '../ville.js';
+import { SOL, boite } from '../ville.js';
+import { batir } from './monuments.js';
 
 const tick = () => new Promise((r) => setTimeout(r)), TILE = 48, MAILLE = 144;
 const CREPI = ['#e7dcc6', '#efe6d6', '#d9c7a8', '#e3cdb0', '#cfc6b8', '#f1ece2', '#dcb898', '#e9d9bd', '#c9a27c', '#b5785a'], IMM = ['#e8e2d6', '#d8d2c8', '#cdbfae', '#e0cfc0', '#dfe0dd', '#c8b49c'], TOLE = ['#c9ced2', '#b4bcc4', '#d8d6cf', '#9fabb5', '#c4b8a8'], TUILE = ['#9a5a41', '#a8674a', '#86503d', '#93644f', '#b0714f', '#7c5143', '#575c66'], PLAT = ['#8d8b86', '#77767a', '#a09c94'];
 // boîte orientée la plus serrée : centre, axe long, demi-dimensions
-export function boite(P) { let m = null; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const l = Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]); if (l < 0.5) continue; const ux = (P[i][0] - P[j][0]) / l, uy = (P[i][1] - P[j][1]) / l; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, y] of P) { const u = x * ux + y * uy, v = -x * uy + y * ux; if (u < a) a = u; if (u > b) b = u; if (v < c) c = v; if (v > d) d = v; } const S = (b - a) * (d - c); if (!m || S < m.S) m = { S, ux, uy, a, b, c, d }; } if (!m) return null; const u = (m.a + m.b) / 2, v = (m.c + m.d) / 2, o = { S: m.S, x: u * m.ux - v * m.uy, y: u * m.uy + v * m.ux, ux: m.ux, uy: m.uy, l: (m.b - m.a) / 2, w: (m.d - m.c) / 2 }; if (o.w > o.l) { [o.l, o.w] = [o.w, o.l]; [o.ux, o.uy] = [-o.uy, o.ux]; } return o; }
+export { boite };
 const aire = (P) => { let s = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) s += P[j][0] * P[i][1] - P[i][0] * P[j][1]; return s / 2; };
 // rentre un contour de `d` mètres ; null s'il se retourne
 function rentrer(P, d) { const n = P.length, Q = []; for (let i = 0; i < n; i++) { const a = P[(i + n - 1) % n], b = P[i], c = P[(i + 1) % n], l1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, l2 = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, n1 = [-(b[1] - a[1]) / l1, (b[0] - a[0]) / l1], n2 = [-(c[1] - b[1]) / l2, (c[0] - b[0]) / l2], k = 1 + n1[0] * n2[0] + n1[1] * n2[1]; if (k < 0.15) return null; Q.push([b[0] + ((n1[0] + n2[0]) * d) / k, b[1] + ((n1[1] + n2[1]) * d) / k]); } for (let i = 0; i < n; i++) { const j = (i + 1) % n; if ((Q[j][0] - Q[i][0]) * (P[j][0] - P[i][0]) + (Q[j][1] - Q[i][1]) * (P[j][1] - P[i][1]) <= 0) return null; } return Q; }
 
 // un carreau qui grossit : positions, normales, couleurs, et deux jeux de mesures pour les matières
-class Lot {
+export class Lot {
   constructor() { this.P = []; this.N = []; this.C = []; this.F = []; this.G = []; this.I = []; this.n = 0; }
   pt(x, y, z, nx, ny, nz, c, f, k, s) { this.P.push(x, y, z); this.N.push(nx, ny, nz); this.C.push(c[0], c[1], c[2]); this.F.push(...f); this.G.push(k, s); return this.n++; }
-  tri(a, b, c) { this.I.push(a, b, c); } quad(a, b, c, d) { this.I.push(a, b, c, a, c, d); }
+  // un triangle se tourne tout seul du côté de sa normale : sans cela, la face éclairée est celle du dessous
+  tri(a, b, c) { const P = this.P, N = this.N, x = P[3 * b] - P[3 * a], y = P[3 * b + 1] - P[3 * a + 1], z = P[3 * b + 2] - P[3 * a + 2], u = P[3 * c] - P[3 * a], v = P[3 * c + 1] - P[3 * a + 1], w = P[3 * c + 2] - P[3 * a + 2]; if ((y * w - z * v) * N[3 * a] + (z * u - x * w) * N[3 * a + 1] + (x * v - y * u) * N[3 * a + 2] < 0) this.I.push(a, c, b); else this.I.push(a, b, c); }
+  quad(a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); }
 }
 export class Cite extends World3 {
   async build(progress = () => {}) {
-    const { T } = this; this.carreaux = []; progress(0.05, 'Relevé de la ville'); await tick();
+    const T = this.ville || this.T; this.carreaux = []; progress(0.05, 'Relevé de la ville'); await tick();
     this.ambiance(); this.heights(); this.lightCanvas(); progress(0.16, 'Pelouses, quais et ballast'); await tick();
     this.materials(); this.moreMaterials(); this.sols(); this.solsVille(); this.nommer(); progress(0.3, 'Pavage des rues'); await tick();
     this.decalMat = (o) => this.keep(lit(new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2600, ...o }), { grunge: 0.2, ao: 0 })); this.startMat = this.keep(new THREE.MeshBasicMaterial());
@@ -46,13 +49,13 @@ export class Cite extends World3 {
   solsVille() {
     const { M, T } = this, tx = TX.ground, std = (o, l) => this.keep(lit(new THREE.MeshStandardMaterial(o), { neige: this.neige, ...l })), relief = (m) => { const o = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { o(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', RELIEF); }; return m; };
     const U = { uWet: this.wet, tA: { value: tx('grass') }, tB: { value: tx('dirt') }, tE: { value: tx('gravel') }, tF: { value: tx('concrete') }, tG: { value: tx('drygrass') } }, blanc = this.th.neige;
-    M.terrain = relief(std({ roughness: 0.95 }, { grunge: 0, ao: 0, neige: '', key: 'cite' + (this.th.saison || ''), uniforms: U, vpars: 'attribute vec4 aW1, aW2; varying vec4 vW1, vW2;', vert: 'vW1 = aW1; vW2 = aW2;', rough: RUG,
+    M.terrain = relief(std({ roughness: 0.95 }, { grunge: 0, ao: 0, neige: '', key: 'cite' + (T.def.monde ? 'm' : '') + (this.th.saison || ''), uniforms: U, vpars: 'attribute vec4 aW1, aW2; varying vec4 vW1, vW2;', vert: 'vW1 = aW1; vW2 = aW2;', rough: RUG,
       pars: 'varying vec4 vW1, vW2; uniform sampler2D tA,tB,tE,tF,tG; uniform float uWet; float gH = .5, gWet = 0., gRo = .96;',
       color: `{ vec2 p = vWP.xz; ${BRUIT} float m = n1.r*.75+n2.g*.35;
         vec4 he = mix(texture2D(tA,p/8.6), texture2D(tA,p.yx/23.+.3), .35), te = texture2D(tB,p/7.3), gr = texture2D(tE,p/5.2), be = texture2D(tF,p/9.7), se = mix(texture2D(tG,p/8.1), texture2D(tG,p.yx/19.), .3);
         vec4 jardin = mix(he*vec4(1.,1.03,.8,1.), mix(be*vec4(.95,.9,.82,1.), gr*vec4(1.15,1.08,.98,1.), step(.5,n1.g)), smoothstep(.56,.66, n1.b*.7+n2.r*.35)*.85);
         vec4 pre = mix(he*vec4(1.05,1.04,.8,1.), se*vec4(1.05,1.,.75,1.), smoothstep(.42,.7,m)), bois = mix(he*vec4(.8,.86,.66,1.), te*vec4(.85,.8,.7,1.), smoothstep(.46,.68, m+(te.a-he.a)*.35)), pel = he*vec4(1.06,1.12,.84,1.);
-        vec4 dur = mix(be*vec4(.82,.81,.78,1.), gr*vec4(.9,.88,.85,1.), smoothstep(.5,.62, n1.b*.8+n2.b*.25)*.7); dur = mix(dur, he, smoothstep(.62,.74,n2.r*.6+n1.g*.45)*.6);
+        vec4 dur = mix(be*vec4(.82,.81,.78,1.), gr*vec4(.9,.88,.85,1.), smoothstep(.5,.62, n1.b*.8+n2.b*.25)*.7); dur = mix(dur, he, smoothstep(.62,.74,n2.r*.6+n1.g*.45)*.6);${T.def.monde ? ' { vec2 jt = fract(p*.42); dur = be*vec4(1.0,.97,.9,1.)*(.84+.24*n2.g); dur.rgb *= (1.-.2*max(step(.965,jt.x),step(.965,jt.y)))*(.9+.16*n1.r); }' : ''}
         vec4 bal = gr*vec4(.82,.76,.72,1.); bal.rgb *= .8+.4*n2.g; vec4 sable = vec4(vec3(.60,.50,.35)*(.66+1.5*dot(te.rgb,vec3(.333)))*(.86+.26*n2.g), te.a); float lt = dot(te.rgb,vec3(.333)); vec4 schiste = mix(gr*vec4(.46,.44,.45,1.), vec4(mix(vec3(.12,.11,.115), vec3(.2,.12,.09), smoothstep(.55,.75,n2.b))*(.55+3.*lt), te.a), smoothstep(.4,.62,n1.b)); schiste = mix(schiste, he*vec4(.92,.9,.66,1.), smoothstep(.6,.72,n2.r*.55+n1.g*.5)*.7);
         vec4 A = max(vW1*(.3+vec4(jardin.a,pre.a,bois.a,pel.a)+(vec4(n2.rgb,n3.r)-.5)*.7), 0.), B = max(vW2*(.3+vec4(dur.a,bal.a,schiste.a,sable.a)+(vec4(n2.gbr,n3.g)-.5)*.7), 0.); A *= A*A; B *= B*B; float s = dot(A,vec4(1.))+dot(B,vec4(1.))+1e-5;
         vec4 k = (jardin*A.x+pre*A.y+bois*A.z+pel*A.w+dur*B.x+bal*B.y+schiste*B.z+sable*B.w)/s; k.rgb *= .78+.46*n1.g; ${blanc ? 'k.rgb = mix(k.rgb, vec3(.86,.9,.95)*(.85+.25*n2.r), smoothstep(.3,.5,n1.r*.6+n2.g*.5)*.9);' : ''} float sec = 1., rv = smoothstep(.1,-.3,vWP.y)*(1.-smoothstep(.3,.7,B.w/s));
@@ -75,7 +78,7 @@ export class Cite extends World3 {
       pars: 'varying vec4 vF; varying vec2 vG; uniform float uNi; float gW = 0., gR = 0.; float hh(vec2 p) { return fract(sin(dot(p, vec2(12.71, 78.23)))*4375.85); } float cadre(vec2 m, vec2 d, vec2 w) { vec2 q = smoothstep(d+w, d-w, abs(m)); return q.x*q.y; }',
       color: `{ float sd = vG.y; vec2 p = vF.xy; if (vG.x > 9.5) {
           float kd = vG.x-10.; if (kd < .5) { float l = fwidth(p.y)/.34, rg = fract(p.y/.34), t = hh(floor(vec2(p.x/.27+step(.5,fract(p.y/.68))*.5, p.y/.34))); diffuseColor.rgb *= mix(1., (.78+.3*smoothstep(0.,.4,rg))*(.88+.26*t), clamp(1.4-l,0.,1.)); }
-          else if (kd < 1.5) { vec3 g = texture2D(uNz, vWP.xz*.21).rgb; diffuseColor.rgb *= .82+.34*g.g; } else { diffuseColor.rgb *= .9+.14*step(.5,fract(p.x/1.1)); if (kd > 2.5) diffuseColor.rgb *= .9; }
+          else if (kd < 1.5) { vec3 g = texture2D(uNz, vWP.xz*.21).rgb; diffuseColor.rgb *= .7+.3*g.g; } else { diffuseColor.rgb *= .9+.14*step(.5,fract(p.x/1.1)); if (kd > 2.5) diffuseColor.rgb *= .9; }
         } else { float kd = vG.x, L = vF.z, H = vF.w, ne = max(1., floor(H/2.8+.3)), he = H/ne, pas = kd > .5 && kd < 1.5 ? 2.9 : kd > 3.5 ? 3.1 : 3.5, nx = max(1., floor(L/pas+.35)), lx = L/nx; vec2 q = vec2(p.x/lx, p.y/he), c = floor(q), m = (fract(q)-vec2(.5,.5))*vec2(lx,he), w = fwidth(p)*.7+.008; gR = hh(c+floor(sd*91.)+floor(L*7.)); float loin = smoothstep(.25,.9,max(w.x,w.y)), ok = step(2.3,L)*step(p.y,H);
           vec3 mur = diffuseColor.rgb*1.16; mur *= .93+.14*texture2D(uNz, p*.11).g; mur *= 1.-.12*smoothstep(.55,.45,p.y);
           if (kd < .5 || kd > 3.5 && kd < 4.5) { vec2 d = kd < .5 ? vec2(.52,.62) : vec2(.72,.8); float porte = step(c.y,.5)*step(abs(c.x-floor(sd*nx)),.5)*step(5.,L); m.y -= .12; vec2 mp = vec2(m.x, p.y-1.05); gW = mix(cadre(m,d,w), 0., porte)*ok; float po = cadre(mp,vec2(.5,1.05),w)*porte*ok, ca = cadre(m,d+.09,w)*(1.-porte)*ok, me = step(abs(m.x),.035)+step(abs(m.y-.1),.03);
@@ -122,9 +125,9 @@ export class Cite extends World3 {
   // --- maisons ------------------------------------------------------------------------
   maisons() {
     const { T, M } = this, G = this.lots(() => new Lot()), C = (h) => this.clair(h); for (const b of T.batis) {
-      if (b.k >= 6) { this.leger(G.de(b.x, b.y), b); continue; }
-      const R = rng(b.n * 7919 + 13), L = G.de(b.x, b.y), sd = R(), P = b.P, n = P.length, h = b.h, S = Math.abs(aire(P)), B = boite(P), k = b.k, rect = B && S / B.S > 0.8 && n < 9, base = -0.3; let mur = k === 1 ? R.pick(IMM) : k === 2 ? R.pick(TOLE) : k === 4 ? '#e4d8c2' : k === 5 ? '#cfc3ab' : R.pick(CREPI);
-      const pente = k === 1 && S > 230 || k === 2 || !B || B.w > 9 ? 0 : k === 3 ? (S < 9 ? 0 : 0.42) : k === 5 ? 1.05 : 0.72, toit = C(pente ? R.pick(TUILE) : k === 2 ? R.pick(['#c3c7ca', '#a7adb3', '#8f979e', '#cfcac0']) : R.pick(PLAT)), pig = rect && pente, H = pig ? Math.min(B.w * pente, 4.6) : 0, cm = C(mur);
+      if (b.cache) continue; if (b.k >= 6) { this.leger(G.de(b.x, b.y), b); continue; }
+      const R = rng(b.n * 7919 + 13), L = G.de(b.x, b.y), sd = R(), P = b.P, n = P.length, h = b.h, S = Math.abs(aire(P)), B = boite(P), k = b.k, rect = B && S / B.S > 0.8 && n < 9, base = -0.3; const mo = T.def.murs; let mur = mo && k < 2 ? R.pick(mo) : k === 1 ? R.pick(IMM) : k === 2 ? R.pick(TOLE) : k === 4 ? '#e4d8c2' : k === 5 ? '#cfc3ab' : R.pick(CREPI); if (b.mo?.murs) mur = b.mo.murs;
+      const pente = mo && k < 2 && B ? (T.def.pente && h < 34 ? 0.72 : 0) : k === 1 && S > 230 || k === 2 || !B || B.w > 9 ? 0 : k === 3 ? (S < 9 ? 0 : 0.42) : k === 5 ? 1.05 : 0.72, toit = C(b.mo?.toit ? b.mo.toit : mo && k < 2 ? R.pick(T.def.toits) : pente ? R.pick(TUILE) : k === 2 ? R.pick(['#c3c7ca', '#a7adb3', '#8f979e', '#cfcac0']) : R.pick(PLAT)), pig = rect && pente && B.w <= 9, H = pig ? Math.min(B.w * pente, 4.6) : 0, cm = C(mur);
       const croupe = pig && k === 0 && B.l - B.w > 1.2 && R.chance(0.34) ? Math.min(B.l * 0.45, B.w * 0.8) : 0, uv = (q) => [(q[0] - B.x) * B.ux + (q[1] - B.y) * B.uy, -(q[0] - B.x) * B.uy + (q[1] - B.y) * B.ux], sous = (q) => { const [u, v] = uv(q); return h + H * Math.max(0, Math.min(1 - Math.abs(v) / B.w, croupe ? (B.l - Math.abs(u)) / croupe : 1)) - 0.03; };
       // murs : sous un toit à deux pans, le haut du mur suit la pente jusqu'au faîtage
       for (let i = 0, j = n - 1; i < n; j = i++) { const a = P[j], c = P[i], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l < 0.15) continue; const nx = (c[1] - a[1]) / l, nz = -(c[0] - a[0]) / l, f = (u, v) => [u, v, l, h], g = (q, u, v) => L.pt(q[0], v, q[1], nx, 0, nz, cm, f(u, v), k, sd); const p0 = g(a, 0, base), p1 = g(c, l, base), p2 = g(c, l, h), p3 = g(a, 0, h); L.quad(p0, p1, p2, p3);
@@ -136,8 +139,9 @@ export class Cite extends World3 {
       } else { // contour quelconque : des pans rentrants puis un replat, ou une terrasse
         const d = pente ? Math.min(2.4, B.w * 0.42) : 0, Q = d > 0.5 ? rentrer(P, d) || rentrer(P, d * 0.5) : null, V = Q || P, hq = Q ? h + Math.hypot(Q[0][0] - P[0][0], Q[0][1] - P[0][1]) * 0.5 : h, pl = k === 2 ? 12 : Q ? 11 : 11; if (Q) for (let i = 0, j = n - 1; i < n; j = i++) { const a = P[j], c = P[i], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, nx = (c[1] - a[1]) / l, nz = -(c[0] - a[0]) / l, e = 0.3, g = (q, y, u, t) => L.pt(q[0], y, q[1], nx * 0.55, 0.83, nz * 0.55, toit, [u, t, 0, 0], 10, sd); L.quad(g([a[0] + nx * e, a[1] + nz * e], h - 0.12, 0, 0), g([c[0] + nx * e, c[1] + nz * e], h - 0.12, l, 0), g(Q[i], hq, l, d * 1.2), g(Q[j], hq, 0, d * 1.2)); }
         const I = THREE.ShapeUtils.triangulateShape(V.map((p) => new THREE.Vector2(...p)), []), y = Q ? hq : h - (k === 2 || k === 1 ? 0.35 : 0.05), v0 = V.map((p) => L.pt(p[0], y, p[1], 0, 1, 0, toit, [p[0], p[1], 0, 0], pl, sd)); for (const t of I) L.tri(v0[t[0]], v0[t[1]], v0[t[2]]); if (k === 1 && S > 200 && B) this.cheminee(L, [b.x, b.y], h - 0.3, B, sd, 1.6, 2.2); }
-      if (k === 5 && B) this.clocher(L, B, h, sd, cm);
+      if (k === 5 && B && !b.mo) this.clocher(L, B, h, sd, cm);
     }
+    for (const m of T.monuments || []) batir(G.de(m.x, m.y), m, C);
     for (const L of G.tous()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(L.N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(L.C, 3)); g.setAttribute('aF', new THREE.Float32BufferAttribute(L.F, 4)); g.setAttribute('aG', new THREE.Float32BufferAttribute(L.G, 2)); g.setIndex(L.I); g.computeBoundingSphere(); const s = g.boundingSphere; this.carreau(g, M.cite, s.center.x, s.center.z, s.radius, 0, true); }
   }
   // campings : mobil-homes avec leur terrasse, tentes, caravanes
