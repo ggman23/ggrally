@@ -2,13 +2,13 @@
 // Logique pure, sans affichage. Une voiture : { id, m (châssis), name, p (pièces), tole, look, paye, t }.
 // Une pièce montée ou en rayon : [modèle, état de 0 à 1].
 import { clamp, rng, hashStr } from './util.js';
-import { MOTEURS, CURIEUX, PRIX, RAYON, POSTES, MOTIFS, AUTOCOLLANTS, ZONES, TEINTES, NEONS, JANTES } from './data/pieces.js';
+import { DE_LEGENDE, MOTEURS, CURIEUX, PRIX, RAYON, POSTES, MOTIFS, AUTOCOLLANTS, ZONES, TEINTES, NEONS, JANTES } from './data/pieces.js';
 import { ALL, FERRAILLE, racerById, raceStats, fightStats, kmhDe, setGarage } from './data/race.js';
 import { effets, cleanVie } from './carnet.js';
 import { engageeA } from './attente.js';
 
 export const PLACES_GARAGE = 12, PLACES_STOCK = 40;
-const SANS_AILE = ['formula', 'formula80', 'moto', 'sidecar', 'torpedo', 'gp12', 'gp36', 'aeroglisseur', 'motoneige', 'dameuse', 'quad', 'agricole', 'tuktuk', 'golfette', 'fenwick', 'tondeuse'], pc = (v) => Math.round(v / 10) * 10, N = (v, d) => (Number.isFinite(v) ? v : d);
+const SANS_AILE = ['formula', 'formula80', 'formula72', 'formula04', 'moto', 'sidecar', 'torpedo', 'gp12', 'gp36', 'aeroglisseur', 'motoneige', 'dameuse', 'quad', 'agricole', 'tuktuk', 'golfette', 'fenwick', 'tondeuse'], pc = (v) => Math.round(v / 10) * 10, N = (v, d) => (Number.isFinite(v) ? v : d);
 const base = (m) => ALL.find((c) => c.id === m);
 // les karts se louent au karting : ils ne s'achètent pas, et n'ont ni pièces ni atelier
 export const EN_VENTE = ALL.filter((c) => c.cls !== 'kart');
@@ -97,7 +97,7 @@ export const jourDe = (d = new Date()) => Math.floor((d.getTime() - d.getTimezon
 const LOTS = [['deuche', 'clea', 'puce', 'fourgon', 'remorque', 'glaces', 'torpedo', 'traction', 'sept'], ['route8', 'mistral', 'taureau', 'moto', 'sidecar', 'bus', 'moisson', 'ailerons', 'rs', 'patrouille', 'berlinette', 'pompier'], ['baronne', 'buggy', 'raid4', 'craid', 'tracteur', 'orage', 'junior', 'wrc', 'groupeb', 'gtv8', 'gtita', 'gt9'], ['bolide36', 'leviathan', 'groupec', 'hyper', 'turbo86', 'mono']];
 // les engins de la 5.3 n'arrivent dans les annonces qu'à partir du 4 janvier 2027 : celles d'avant ne bougent pas
 const NEUFS = [['golfette', 'tuktuk', 'tondeuse'], ['quad', 'agricole', 'fenwick', 'motoneige'], ['aeroglisseur', 'dameuse', 'electrique'], []], LUNDI = semaineDe(20457 + 365), LOTS2 = LOTS.map((L, i) => [...L, ...NEUFS[i]]), INEDITS = new Set(NEUFS.flat().filter((k) => k !== 'tondeuse'));
-const lots = (w) => (w >= LUNDI ? LOTS2 : LOTS), moteursDe = (w) => Object.keys(MOTEURS).filter((k) => w >= LUNDI || !INEDITS.has(k));
+const lots = (w) => (w >= LUNDI ? LOTS2 : LOTS), moteursDe = (w) => Object.keys(MOTEURS).filter((k) => !DE_LEGENDE.has(k) && (w >= LUNDI || !INEDITS.has(k)));
 const robe = (R) => ({ c1: R.pick(TEINTES), c2: R.pick(['#f3efe6', '#17181a', ...TEINTES]), pat: R() < 0.45 ? 'uni' : R.pick(Object.keys(MOTIFS)), num: R.int(1, 98), jante: R() < 0.7 ? '' : R.pick(Object.keys(JANTES)) });
 function annonce(id, R, lot, w) {
   const m = R.pick(lots(w)[lot]), vk = R.pick(Object.keys(VENDEURS)), V = VENDEURS[vk], c = neuve(m, robe(R)), age = R.range(0.25, 0.95), q = () => clamp(age + R.range(-0.18, 0.18), 0.12, 0.98); c.id = 'g-' + id; c.t = 0; c.tole = q();

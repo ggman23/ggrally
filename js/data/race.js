@@ -2,9 +2,10 @@
 // Ici 1 unité/s = 6 km/h affichés (les grands circuits sont réduits d'autant).
 import { rng, clamp } from '../util.js';
 import { CARS, carStats } from './cars.js';
+import { REELLES } from './reelles.js';
 
 // calage sur les vrais temps au tour : [accélération, adhérence, freins]
-const CAL = { f1: [0.45, 0.45, 0.65], endu: [0.42, 0.42, 0.6], gt: [0.42, 0.42, 0.6], route: [0.42, 0.4, 0.54], camion: [0.42, 0.42, 0.54], rallye: [0.46, 0.4, 0.58], raid: [0.46, 0.42, 0.58], insolite: [0.42, 0.42, 0.54], epoque: [0.42, 0.42, 0.54], kart: [0.42, 0.42, 0.54], drole: [0.42, 0.42, 0.54], caisse: [1, 0.42, 0.54] };
+const CAL = { f1: [0.45, 0.45, 0.65], endu: [0.42, 0.42, 0.6], gt: [0.42, 0.42, 0.6], route: [0.42, 0.4, 0.54], camion: [0.42, 0.42, 0.54], rallye: [0.46, 0.4, 0.58], montagne: [0.46, 0.42, 0.6], raid: [0.46, 0.42, 0.58], insolite: [0.42, 0.42, 0.54], epoque: [0.42, 0.42, 0.54], kart: [0.42, 0.42, 0.54], drole: [0.42, 0.42, 0.54], caisse: [1, 0.42, 0.54] };
 const V = (id, cls, body, name, maker, kmh, acc, grip, brk, df, mass, len, wid, off, blurb, x = {}) => ({ id, cls, body, name, maker, vmax: kmh / 6, acc: acc * CAL[cls][0], grip: grip * CAL[cls][1], brk: brk * CAL[cls][2], df, mass, len, wid, off, blurb, kmh: 6, hp: 100, price: 9000, race: true, ...x });
 export const RACERS = [
   V('mono', 'f1', 'formula', 'Monoplace 26', 'Hybride, ailerons actifs', 342, 35, 44, 66, 0.8, 0.9, 5.4, 2.05, 0, 'Plus elle va vite, plus elle colle. Le contraire de la raison.'),
@@ -18,7 +19,7 @@ export const RACERS = [
   V('clea', 'route', 'city', 'Cléa', 'Citadine cinq portes', 186, 14, 30, 33, 0, 0.9, 4.0, 1.9, 0.1, 'La petite française que tout le monde a conduite un jour.'),
   V('sept', 'route', 'suv', 'Sept-Mille', 'Familiale sept places', 204, 14.5, 28, 32, 0, 1.4, 4.7, 2.05, 0.25, 'Trois rangées de sièges, un coffre plein, et le chrono.'),
   V('route8', 'route', 'sedan', 'Grande Routière', 'Berline', 228, 17, 31, 36, 0, 1.2, 4.7, 2.0, 0.05, 'Confort, autoroute, et une surprise sous le pied droit.'),
-  V('electrique', 'route', 'elec', 'Silence', 'Berline électrique', 262, 27, 32, 39, 0, 1.9, 4.9, 2.05, 0.05, 'Zéro à cent le temps de lire cette phrase. Aucun bruit pour te prévenir.', { recent: true }),
+  V('electrique', 'route', 'elec', 'Silence', 'Berline électrique', 262, 27, 32, 39, 0, 1.9, 4.9, 2.05, 0.05, 'Zéro à cent le temps de lire cette phrase. Aucun bruit pour te prévenir.', { elec: 1, air: 0, recent: true }),
   V('rs', 'route', 'rally', 'Compacte RS', 'Sportive de poche', 262, 22, 35, 42, 0.08, 1, 4.3, 2.0, 0.2, 'Une voiture normale le lundi, plus du tout le dimanche.'),
   V('deuche', 'route', 'deuche', 'Deux-Pattes', 'Populaire des champs', 118, 8.5, 24, 26, 0, 0.6, 3.8, 1.75, 0.6, 'Vingt-neuf chevaux. Penche beaucoup, tombe rarement.'),
   V('fourgon', 'route', 'van', 'Fourgon', 'Livraison express', 168, 11, 25, 29, 0, 1.7, 5.0, 2.1, 0.1, 'Le colis arrivera. Dans quel état, c\'est une autre question.'),
@@ -55,6 +56,7 @@ export const RACERS = [
   V('fenwick', 'drole', 'fenwick', 'Chariot élévateur', 'Cariste de compétition', 76, 13, 33, 34, 0, 3.4, 3.7, 1.6, 0.05, 'Il tourne par l\'arrière, freine sec, et la caisse devant toi est fragile.', { recent: true }),
   V('tondeuse', 'drole', 'tondeuse', 'Tondeuse de course', 'Lames retirées', 80, 11, 28, 27, 0, 0.5, 2.5, 1.4, 0.6, 'Les voisins ne se plaignent plus du bruit. Ils parient.', { recent: true }),
   V('ailerons', 'epoque', 'fins', 'Grand Tourisme 59', 'Cabriolet deux tons', 188, 15, 24, 24, 0, 1.8, 5.6, 2.15, 0, 'Deux tonnes de chrome et des ailerons qui ne servent à rien.'),
+  ...REELLES.map((r) => V(r.id, r.cls, r.body, r.name, r.maker, r.kmh, r.acc, r.grip, r.brk, r.df, r.mass, r.len, r.wid, r.off, r.blurb, r.x)),
 ];
 // Caisses à savon : aucun moteur. caisse : [frottement, traînée assis, traînée couché, poussée au pied]. Elles ne servent qu'à la descente.
 const K = (id, name, maker, acc, grip, brk, mass, len, wid, caisse, blurb) => V(id, 'caisse', id, name, maker, 132, acc, grip, brk, 0, mass, len, wid, 0.35, blurb, { caisse, kmh: 4, price: 0 });
@@ -84,7 +86,7 @@ export const SOLS = {
 const regler = (s, k) => (k ? { ...s, vmax: s.vmax * k.v, acc: s.acc * k.a, grip: s.grip * k.g, brk: (s.brk || 46) * k.b, df: (s.df || 0) + k.df, hp: s.hp * k.hp, mass: s.mass * k.mass, off: k.off, nit: k.nit } : s);
 export const CLASSES = {
   f1: { name: 'Monoplaces', cat: ['f1', 'legende', 'rue'] }, endu: { name: 'Endurance', cat: ['legende', 'f1'] }, gt: { name: 'GT', cat: ['legende', 'f1', 'dur', 'rue', 'col', 'cote'] }, route: { name: 'De la rue', cat: ['f1', 'legende', 'rallye', 'dur', 'rue', 'col', 'cote'] },
-  camion: { name: 'Camions', cat: ['f1', 'legende'] }, rallye: { name: 'Rallye', cat: ['rallye', 'dur', 'col', 'cote'] }, raid: { name: 'Rallye-raid', cat: ['raid', 'rallye'] }, ferraille: { name: 'Ferraille', cat: ['ferraille', 'dur', 'f1', 'legende'] },
+  camion: { name: 'Camions', cat: ['f1', 'legende'] }, rallye: { name: 'Rallye', cat: ['rallye', 'dur', 'col', 'cote'] }, montagne: { name: 'Course de côte', cat: ['col', 'cote'] }, raid: { name: 'Rallye-raid', cat: ['raid', 'rallye'] }, ferraille: { name: 'Ferraille', cat: ['ferraille', 'dur', 'f1', 'legende'] },
   insolite: { name: 'Insolites', cat: [] }, drole: { name: 'Drôles d\'engins', cat: [] }, epoque: { name: 'D\'époque', cat: [] }, kart: { name: 'Karts', cat: ['kart'] },
 };
 
@@ -105,7 +107,7 @@ function origine(car, up, big) {
   const e = up.engine || 0, t = up.tires || 0, b = up.brakes || 0, a = up.boost || 0;
   // les petits circuits sont à l'échelle du jeu d'origine : tout y est deux fois plus vif
   const m = big ? 1 : 2, q = big ? 1 : 1.55;
-  return { vmax: car.vmax * (1 + 0.014 * e), acc: car.acc * (1 + 0.04 * e) * m, grip: car.grip * (1 + 0.024 * t) * m, brk: car.brk * (1 + 0.05 * b) * q, df: car.df + (car.df ? 0.035 : 0.015) * a, mass: car.mass, hp: 100, gun: 0, gunDmg: 0, gunRate: 1, off: car.off, sols: SOLS[car.sols], caisse: car.caisse };
+  return { vmax: car.vmax * (1 + 0.014 * e), acc: car.acc * (1 + 0.04 * e) * m, grip: car.grip * (1 + 0.024 * t) * m, brk: car.brk * (1 + 0.05 * b) * q, df: car.df + (car.df ? 0.035 : 0.015) * a, air: car.air, mass: car.mass, hp: 100, gun: 0, gunDmg: 0, gunRate: 1, off: car.off, sols: SOLS[car.sols], caisse: car.caisse };
 }
 
 // Même véhicule, mais avec de la tôle à perdre et parfois une mitrailleuse : combat, poursuite, règles.
@@ -117,12 +119,20 @@ function combat(car, up, big) {
 
 // Plateau : les seize de la Ferraille, puis des renforts venus d'ailleurs.
 export const EXTRA = [['iris', 'Iris Tangente', '#0ea5a0', '#fef3c7', 'fleche', 0.96], ['milan', 'Milan Corde', '#1e3a8a', '#fbbf24', 'bandes', 0.94], ['ayla', 'Ayla Zéphyr', '#dc2626', '#f8fafc', 'eclair', 0.98], ['oskar', 'Oskar Vrille', '#f97316', '#111827', 'cible', 0.91], ['lou', 'Lou Bitume', '#7c3aed', '#e0f2fe', 'croix', 0.89], ['tomas', 'Tomás Apex', '#15803d', '#fde047', 'damier', 0.93], ['keiko', 'Keiko Dérive', '#e11d48', '#fdf2f8', 'fleche', 0.95], ['abel', 'Abel Turbine', '#0f172a', '#38bdf8', 'bandes', 0.9]].map(([id, name, color, c2, pattern, skill]) => ({ id, name, color, helmet: [color, c2, '#111', pattern], skill, aggr: 0.3 }));
+// Ce que vaut un engin, en gros, pour ne mettre face à face que des voitures qui peuvent se battre.
+const NIV = new Map(), force = (s) => (s.vmax / 40) ** 0.3 * (s.acc / 11) ** 0.3 * (s.grip / 16) ** 0.4;
+export const niveau = (c) => { if (c.k) return force(raceStats(c, {}, true)); if (!NIV.has(c.id)) NIV.set(c.id, force(raceStats(c, {}, true))); return NIV.get(c.id); };
+// Les mieux assorties d'une liste : au moins `n`, et tout ce qui reste à moins de `e` d'écart.
+export function assorties(car, L, n = 4, e = 0.09) { const v = niveau(car), D = L.map((c) => [Math.abs(niveau(c) / v - 1), c]).sort((a, b) => a[0] - b[0]); return D.filter(([d], i) => i < n || d < e).map(([, c]) => c); }
+export const rivauxDe = (car) => assorties(car, ALL.filter((c) => c.cls === car.cls));
+// Une vraie voiture garde ses couleurs de course, sauf si une autre au départ les porte déjà.
+export const habit = (c, d, pris) => { if (!c.liv || pris.has(c.id)) return d; pris.add(c.id); return { ...d, color: c.liv[0], color2: c.liv[1], pattern: c.liv[2], num: c.liv[3] }; };
 export const PTS_GP = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
 export function field(drivers, n, R) { return R.shuffle([...drivers, ...EXTRA]).slice(0, n); }
 // Prépare les adversaires d'une course pure. `lv` : niveau de préparation 0..5, `pace` : allure générale.
 export function rivals(L, car, { lv = 2, pace = 1, seed = 1, mixed = null, big = true } = {}) {
-  const R = rng(seed); return L.map((d, i) => {
+  const R = rng(seed), pris = new Set([car.id]); return L.map((d, i) => {
     const k = mixed ? R.pick(mixed) : car, u = {}; for (const q in TUNE) u[q] = clamp(Math.round(lv + R.range(-1, 0.8)), 0, 5); const s = raceStats(k, u, big), f = pace * (0.955 + 0.045 * clamp((d.skill - 0.7) / 0.28, 0, 1));
-    return { did: d.id, name: d.name, color: d.color, color2: d.helmet[1], pattern: d.helmet[3], num: 2 + i * 4 + (i % 3), car: k, up: { ...u, gun: 0, armor: 0 }, stats: { ...s, vmax: s.vmax * (0.5 + 0.5 * f), acc: s.acc * f, grip: s.grip * f }, skill: clamp(d.skill, 0.74, 1.02), aggr: 0.2, slot: i };
+    return { did: d.id, name: d.name, ...habit(k, { color: d.color, color2: d.helmet[1], pattern: d.helmet[3], num: 2 + i * 4 + (i % 3) }, pris), car: k, up: { ...u, gun: 0, armor: 0 }, stats: { ...s, vmax: s.vmax * (0.5 + 0.5 * f), acc: s.acc * f, grip: s.grip * f }, skill: clamp(d.skill, 0.74, 1.02), aggr: 0.2, slot: i };
   });
 }

@@ -1,6 +1,6 @@
 // Dérapage, accélération, course de côte : engagés, médailles, primes et records. Rien ici ne touche à l'écran.
 import { rng, hashStr, clamp } from './util.js';
-import { ALL, FERRAILLE, racerById, fightStats, field } from './data/race.js';
+import { FERRAILLE, racerById, fightStats, field, rivauxDe, habit } from './data/race.js';
 import { DRIVERS } from './data/drivers.js';
 import { COTES, coteById } from './data/cotes.js';
 import { placeById } from './data/places.js';
@@ -12,11 +12,11 @@ export const PILOTAGE = ['derive', 'accel', 'cote'];
 export const FORCES = ['Débutants', 'Habitués', 'Champions'];
 export const PREPA = { engine: 2, tires: 2, armor: 2, gun: 0 };
 const ADRESSE = [[0.64, 0.8], [0.76, 0.92], [0.88, 0.99]], PRIME_MED = [2500, 1500, 800], PRIME_COTE = [4000, 2600, 1800, 1200, 800, 500], PRIME_COUPE = { quart: 200, demi: 600, finale: 1300 }, arr = (v) => Math.round(v / 50) * 50;
-const pool = (car) => (car.cls === 'ferraille' ? FERRAILLE : ALL.filter((c) => c.cls === car.cls && !c.plain));
+const pool = (car) => (car.cls === 'ferraille' ? FERRAILLE : rivauxDe(car));
 // des adversaires dans des engins de la même famille, ramenés à la force de celui du joueur
 export function adversaires(car, n, lvl, seed, big = false) {
-  const R = rng(seed), L = pool(car), ref = fightStats(car, PREPA, big), [a, b] = ADRESSE[lvl] || ADRESSE[1], P = L.length ? L : [car];
-  return field(DRIVERS, n, R).map((d, i) => { const c = R.pick(P), s = fightStats(c, PREPA, big); for (const q of ['vmax', 'acc', 'grip']) s[q] = s[q] * 0.3 + ref[q] * 0.7; s.mass = s.mass * 0.4 + ref.mass * 0.6; return { did: d.id, name: d.name, color: d.color, color2: d.helmet[1], pattern: d.helmet[3], num: 11 + R.int(0, 80), car: c, up: { ...PREPA }, stats: s, skill: a + (b - a) * clamp((i + R()) / n, 0, 1), aggr: 0.5, mines: 0, slot: i + 1 }; });
+  const R = rng(seed), L = pool(car), ref = fightStats(car, PREPA, big), [a, b] = ADRESSE[lvl] || ADRESSE[1], P = L.length ? L : [car], pris = new Set([car.id]);
+  return field(DRIVERS, n, R).map((d, i) => { const c = R.pick(P), s = fightStats(c, PREPA, big); for (const q of ['vmax', 'acc', 'grip']) s[q] = s[q] * 0.3 + ref[q] * 0.7; s.mass = s.mass * 0.4 + ref.mass * 0.6; return { did: d.id, name: d.name, ...habit(c, { color: d.color, color2: d.helmet[1], pattern: d.helmet[3], num: 11 + R.int(0, 80) }, pris), car: c, up: { ...PREPA }, stats: s, skill: a + (b - a) * clamp((i + R()) / n, 0, 1), aggr: 0.5, mines: 0, slot: i + 1 }; });
 }
 
 // --- course de côte : une édition, une montée ----------------------------------------

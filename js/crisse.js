@@ -3,7 +3,7 @@
 import { clamp01, lerp } from './util.js';
 
 // où la voiture en est : 0, elle roule ; 1, l'angle d'un virage pris fort ; 2, elle est en travers
-const CHANTE = [0.07, 0.125], GLISSE = [0.125, 0.21], SIMU = [0.84, 1.14, 1.9], RAUQUE = { camion: 0.66, route: 0.92, f1: 1.16, endu: 1.08, kart: 1.3, ferraille: 0.9 }, DUR = [0, 3, 6, 7]; // goudron, glace, dégagement, vibreur
+const CHANTE = [0.07, 0.125], GLISSE = [0.125, 0.21], SIMU = [0.84, 1.14, 1.9], RAUQUE = { camion: 0.66, route: 0.92, f1: 1.16, endu: 1.08, montagne: 1.1, kart: 1.3, ferraille: 0.9 }, DUR = [0, 3, 6, 7]; // goudron, glace, dégagement, vibreur
 // { debut, fond : de 0 à 1 ; note : hauteur, 1 pour une voiture ordinaire }
 export function crisse(c, eau = 0) {
   const v = Math.abs(c.vf), rien = { debut: 0, fond: 0, note: 1 }; if (c.dead || c.out || c.pit || c.air || v < 6 || !DUR.includes(c.surf) || c.surf === 3) return rien;

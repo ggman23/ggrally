@@ -1,7 +1,7 @@
 // Fabrique de parties : un « mélange » décrit tout (lieu, véhicule, but, règles).
 // Sert à la poursuite, à l'élimination, à « Surprends-moi », au défi du jour et à la fabrique.
 import { clamp, rng, hashStr } from './util.js';
-import { ALL, RACERS, FERRAILLE, racerById, fightStats } from './data/race.js';
+import { ALL, RACERS, FERRAILLE, racerById, fightStats, rivauxDe } from './data/race.js';
 import { PLACES, placeById, placesOf } from './data/places.js';
 import { DRIVERS } from './data/drivers.js';
 import { ARM_IDS, ARMS, powerOf } from './arms.js';
@@ -93,7 +93,7 @@ export function copStats(me, lvl, heavy) { const k = LV[lvl]; return { ...me, vm
 // une voiture de tous les jours : elle roule sans se presser
 export function civil(i, R, big) { const c = racerById(CIVIL[i % CIVIL.length]), s = fightStats(c, {}, big); return { name: c.name, color: c.body === 'bus' ? '#e8a51c' : c.body === 'glaces' ? '#f6d5dd' : R.pick(TEINTES), color2: '#e8e6e0', car: c, up: {}, stats: { ...s, vmax: Math.max(s.vmax, 20), acc: Math.max(s.acc, 12), grip: Math.max(s.grip, 26), hp: s.hp * 0.8 } }; }
 export function rivalsFor(m, big, R, me, anciens = false) { const ok = (c) => !anciens || !c.recent;
-  const car = racerById(m.car), pool = m.opp === 'meme' ? [car] : m.opp === 'cat' ? ALL.filter((c) => c.cls === car.cls && ok(c)) : TOUS.filter((c) => (c.cls !== car.cls || c === car) && ok(c)), L = field(DRIVERS, m.n, R), k = LV[m.lvl];
+  const car = racerById(m.car), pool = m.opp === 'meme' ? [car] : m.opp === 'cat' ? rivauxDe(car).filter(ok) : TOUS.filter((c) => (c.cls !== car.cls || c === car) && ok(c)), L = field(DRIVERS, m.n, R), k = LV[m.lvl];
   return L.map((d) => { const c = R.pick(pool), up = { engine: R.int(1, 3), tires: R.int(1, 3), armor: R.int(1, 3), gun: m.arms ? R.int(0, 1 + m.lvl > 3 ? 3 : 1 + m.lvl) : 0 }, s = fightStats(c, up, big), f = m.opp === 'meme' ? 0.2 : m.opp === 'cat' && !car.k ? 0.6 : 0.85; for (const q of ['vmax', 'acc', 'grip', 'brk']) s[q] = ((s[q] || 46) * (1 - f) + (me[q] || 46) * f) * (q === 'vmax' ? 0.6 + 0.4 * k : k) * R.range(0.965, 1.015); s.hp = s.hp * 0.5 + me.hp * 0.5; return { did: d.id, name: d.name, color: d.color, color2: d.helmet[1], pattern: d.helmet[3], num: 11 + R.int(0, 80), car: c, up, stats: s, skill: d.skill, aggr: d.aggr ?? 0.5, arme: m.arme === 'aucune' ? null : m.arme === 'pouvoir' ? powerOf(c) : m.arme === 'hasard' ? R.pick(ARM_IDS) : m.arme, mines: m.arme === 'aucune' ? 0 : m.arme === 'pouvoir' ? 1 : R.int(1, 3) }; });
 }
 export const FULL = { engine: 2, tires: 2, armor: 2, gun: 2 };

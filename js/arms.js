@@ -15,7 +15,8 @@ export const ARMS = {
 export const ARM_IDS = Object.keys(ARMS);
 // pouvoir propre à chaque silhouette, quand la règle « pouvoir » est choisie : il se recharge tout seul
 const POWER = { pickup: 'belier', tow: 'belier', truck: 'belier', fire: 'onde', rtruck: 'belier', bus: 'belier', moisson: 'onde', van: 'fumee', glaces: 'huile', suv: 'belier', muscle: 'tourelle', proto: 'missile', super: 'harpon', rally: 'huile', wrc: 'harpon', groupb: 'onde', formula: 'missile', formula80: 'fumee', lmp: 'missile', groupc: 'tourelle', city: 'fumee', deuche: 'fumee', moto: 'missile', sidecar: 'tourelle', remorque: 'huile', buggy: 'huile', raid: 'onde' };
-export const powerOf = (car) => POWER[car.body] || 'mine';
+const FAMILLE = { montagne: 'missile', rallye: 'onde', raid: 'belier', endu: 'tourelle', gt: 'harpon', f1: 'missile' }; // pour les silhouettes des voitures d'époque
+export const powerOf = (car) => POWER[car.body] || (car.liv && FAMILLE[car.cls]) || 'mine';
 
 const ahead = (r, c, range, tol) => { let best = null, bs = 1e9; for (const o of r.cars) { if (o === c || o.dead || o.out || o.finished || o.pit || r.friends(o, c) || r.separe(o, c)) continue; const dx = o.x - c.x, dy = o.y - c.y, d = Math.hypot(dx, dy); if (d > range || r.smoked(o.x, o.y, o.el)) continue; const e = Math.abs(wrapAngle(Math.atan2(dy, dx) - c.a)); if (e > tol) continue; const s = d * (1 + e * 2); if (s < bs) { bs = s; best = o; } } return best; };
 

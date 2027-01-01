@@ -1,5 +1,7 @@
 // Pièces détachées : moteurs de tous les engins du jeu, roues, freins, ailerons, blindages, nitro.
 // Moteur : [chevaux, kilos, couple relatif, nom]. Chaque engin donne le sien, plus trois curiosités.
+import { REELLES } from './reelles.js';
+
 export const MOTEURS = {
   mono: [1000, 150, 1, 'V6 hybride de Grand Prix'], turbo86: [1150, 160, 0.92, 'Turbo de 1986'], junior: [620, 120, 1, 'V6 de promotion'],
   hyper: [680, 170, 1.05, 'V6 hybride d\'endurance'], groupec: [820, 210, 0.95, 'Six à plat double turbo'],
@@ -14,12 +16,17 @@ export const MOTEURS = {
   electrique: [430, 240, 1.2, 'Moteur électrique de berline'], aeroglisseur: [190, 170, 1, 'Turbine de coussin d\'air'], motoneige: [165, 60, 1, 'Deux temps de motoneige'], dameuse: [420, 640, 1.2, 'Diesel de dameuse'], quad: [75, 48, 1, 'Monocylindre de quad'], agricole: [180, 520, 1.2, 'Diesel de tracteur'], tuktuk: [12, 30, 1, 'Monocylindre de tuk-tuk'], golfette: [6, 40, 1.2, 'Moteur électrique de golfette'], fenwick: [60, 260, 1.2, 'Moteur de chariot élévateur'],
   tondeuse: [14, 22, 1, 'Moteur de tondeuse'], elec: [480, 260, 1.45, 'Moteur électrique'], reacteur: [2400, 380, 0.26, 'Réacteur d\'avion'],
 };
+// les vraies voitures de course : leur moteur et leur prix se déduisent de leur fiche
+const GAMME = { rallye: [30000, 70], raid: [30000, 70], montagne: [60000, 80], endu: [60000, 75], gt: [45000, 60], f1: [80000, 75] };
+export const DE_LEGENDE = new Set(REELLES.map((c) => c.id));
+for (const c of REELLES) MOTEURS[c.id] = [c.x.ch, c.id === 'kamaz' ? 900 : Math.round(70 + c.x.ch * 0.13 + (c.x.elec ? 90 : 0)), c.x.elec ? 1.2 : 1.02, `Moteur de ${c.name}`];
 export const CURIEUX = ['tondeuse', 'elec', 'reacteur'];
 // Prix d'un engin complet, neuf, en primes.
 export const PRIX = {
   mono: 150000, turbo86: 135000, junior: 62000, hyper: 125000, groupec: 112000, gtv8: 72000, gtita: 78000, gt9: 74000, clea: 5200, sept: 9500, route8: 14500, rs: 24000, deuche: 3600, fourgon: 7000, tracteur: 58000, pompier: 26000, wrc: 66000, groupeb: 70000, berlinette: 27000, buggy: 36000, raid4: 46000, craid: 60000,
   bus: 15000, moisson: 19000, glaces: 8500, moto: 18000, sidecar: 20000, remorque: 7600, patrouille: 25000, torpedo: 9000, gp12: 42000, bolide36: 76000, electrique: 38000, aeroglisseur: 22000, motoneige: 16000, dameuse: 27000, quad: 8000, agricole: 13000, tuktuk: 4400, golfette: 3900, fenwick: 8200, tondeuse: 2400, traction: 10500, ailerons: 21000, puce: 4200, mistral: 14000, taureau: 17000, baronne: 32000, orage: 56000, leviathan: 98000,
 };
+for (const c of REELLES) { const [a, b] = GAMME[c.cls]; PRIX[c.id] = Math.round((a + b * c.x.ch) / 1000) * 1000; }
 // v pointe, a reprises, g tenue sur route, b freins, off aptitude hors bitume, df appui, hp solidité, nit débit de nitro.
 export const ROUES = {
   serie: { name: 'Pneus de série', prix: 300, desc: 'Ni bons ni mauvais, et déjà payés.' },

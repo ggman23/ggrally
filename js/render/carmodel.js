@@ -9,6 +9,7 @@ import { buildFormula } from './formula.js';
 import { ODD, oddTrim, isBike, buildOdd } from './odd.js';
 import { ZONES_E } from './engins.js';
 import { PLUS, motifPlus, autocollants, neon } from './deco.js';
+import { BODY_R, LIVREES, equiper, livreeReelle } from './reelles.js';
 import { MOTEURS } from '../data/pieces.js';
 
 // interpolation lisse d'une liste [u, valeur]
@@ -43,13 +44,13 @@ const BODY = {
   berlinette: { n: 4.2, sill: 0.2, sh: [[0, 0.5], [0.16, 0.74], [0.5, 0.68], [0.84, 0.6], [1, 0.3]], crown: [[0, 0.06], [0.5, 0.05], [0.8, 0.06], [1, 0.06]], fender: 0.09, ax: [0.18, 0.81], wr: 0.32, ww: 0.24, waist: 0.88, flare: 0.07, cab: { b: [0.12, 0.66], r: [0.3, 0.47], h: 1.12, wb: 0.76, wr: 0.56 }, tail: 'fogs', round: 1 },
   buggy: { n: 5, sill: 0.56, sh: [[0, 0.86], [0.2, 1.02], [0.55, 1.0], [0.86, 0.94], [1, 0.62]], crown: [[0, 0.04], [0.8, 0.08], [1, 0.05]], ax: [0.15, 0.84], wr: 0.52, ww: 0.42, waist: 0.66, flare: 0, cab: { b: [0.24, 0.68], r: [0.32, 0.54], h: 1.72, wb: 0.6, wr: 0.5 }, tail: 'buggy', arms: 1 },
   raid: { n: 8, sill: 0.54, sh: [[0, 1.08], [0.5, 1.14], [0.9, 1.08], [1, 0.82]], crown: [[0, 0.02], [0.8, 0.06], [1, 0.04]], ax: [0.17, 0.83], wr: 0.5, ww: 0.36, waist: 0.88, flare: 0.1, cab: { b: [0.2, 0.74], r: [0.26, 0.58], h: 1.88, wb: 0.84, wr: 0.7 }, tail: 'raid', scoop: 1 },
-  tow: { n: 10, sill: 0.46, sh: [[0, 0.98], [0.5, 0.98], [0.75, 1.22], [0.95, 1.14], [1, 0.8]], crown: [[0, 0], [0.55, 0], [0.8, 0.08], [1, 0.05]], ax: [0.17, 0.81], wr: 0.5, ww: 0.5, waist: 0.98, flare: 0.04, cab: { b: [0.47, 0.77], r: [0.5, 0.68], h: 2.02, wb: 0.9, wr: 0.8 }, bed: [0.03, 0.44], tail: 'tow' },
+  tow: { n: 10, sill: 0.46, sh: [[0, 0.98], [0.5, 0.98], [0.75, 1.22], [0.95, 1.14], [1, 0.8]], crown: [[0, 0], [0.55, 0], [0.8, 0.08], [1, 0.05]], ax: [0.17, 0.81], wr: 0.5, ww: 0.5, waist: 0.98, flare: 0.04, cab: { b: [0.47, 0.77], r: [0.5, 0.68], h: 2.02, wb: 0.9, wr: 0.8 }, bed: [0.03, 0.44], tail: 'tow' }, ...BODY_R,
 };
 
 // --- peinture ---------------------------------------------------------------
 const AT = 1024, TOP = 512, SIDE = [512, 192], CAB = [704, 128], ENDS = [832, 192];
-export function pattern(g, kind, c2, w, h) { // motif de livrée dans un repère [0..w]×[0..h], avant à droite
-  if (motifPlus(g, kind, c2, w, h)) return; g.fillStyle = c2;
+export function pattern(g, kind, c2, w, h, B) { // motif de livrée dans un repère [0..w]×[0..h], avant à droite
+  if (motifPlus(g, kind, c2, w, h) || livreeReelle(g, kind, c2, w, h, false, B)) return; g.fillStyle = c2;
   if (kind === 'bandes') { g.fillRect(0, h * 0.37, w, h * 0.085); g.fillRect(0, h * 0.545, w, h * 0.085); g.fillRect(0, h * 0.475, w, h * 0.05); }
   else if (kind === 'fleche') { for (let i = 0; i < 3; i++) { const x = w * (0.3 + i * 0.2); g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w * 0.09, 0); g.lineTo(x + w * 0.25, h / 2); g.lineTo(x + w * 0.09, h); g.lineTo(x, h); g.lineTo(x + w * 0.16, h / 2); g.fill(); } }
   else if (kind === 'eclair') { g.beginPath(); g.moveTo(0, h * 0.62); g.lineTo(w * 0.42, h * 0.3); g.lineTo(w * 0.4, h * 0.52); g.lineTo(w, h * 0.4); g.lineTo(w * 0.52, h * 0.78); g.lineTo(w * 0.55, h * 0.58); g.closePath(); g.fill(); }
@@ -65,7 +66,7 @@ function paintAtlas(B, col, c2, pat, num, plaque) {
   const X = (u) => u * AT, Y = (q) => TOP / 2 + (q / HALF) * (TOP / 2);
   g.fillStyle = col; g.fillRect(0, 0, AT, AT);
   // dessus
-  g.save(); g.beginPath(); g.rect(0, 0, AT, TOP); g.clip(); g.save(); pattern(g, pat, c2, AT, TOP); g.restore();
+  g.save(); g.beginPath(); g.rect(0, 0, AT, TOP); g.clip(); g.save(); pattern(g, pat, c2, AT, TOP, B); g.restore();
   const sh = g.createLinearGradient(0, 0, 0, TOP); sh.addColorStop(0, 'rgba(0,0,0,.3)'); sh.addColorStop(0.2, 'rgba(0,0,0,0)'); sh.addColorStop(0.8, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = sh; g.fillRect(0, 0, AT, TOP);
   const seam = (pts, close) => { for (const [w, s, o] of [[5, 'rgba(0,0,0,.72)', 0], [1.6, 'rgba(255,255,255,.34)', 3]]) { g.strokeStyle = s; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(X(p[0]) + o, Y(p[1]) + o) : g.moveTo(X(p[0]) + o, Y(p[1]) + o))); if (close) g.closePath(); g.stroke(); } };
   const [cb0, cb1] = B.cab.b, wb = B.cab.wb;
@@ -88,7 +89,7 @@ function paintAtlas(B, col, c2, pat, num, plaque) {
   if (num) { g.save(); g.translate(rx, Y(0)); g.rotate(Math.PI / 2); g.fillStyle = '#f4efe4'; g.beginPath(); g.arc(0, 0, rr, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = '#16171a'; g.stroke(); g.fillStyle = '#16171a'; g.font = `900 ${rr * 1.35}px "FR Titre", Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(num, 0, rr * 0.08, rr * 1.7); g.restore(); }
   // flancs
   const [sy, shh] = SIDE; g.save(); g.beginPath(); g.rect(0, sy, AT, shh); g.clip();
-  g.fillStyle = c2; if (PLUS.includes(pat)) { g.save(); g.translate(0, sy); motifPlus(g, pat, c2, AT, shh, true); g.restore(); } else if (pat === 'bandes' || pat === 'croix') g.fillRect(0, sy + shh * 0.34, AT, shh * 0.14); else if (pat === 'eclair' || pat === 'fleche') { g.beginPath(); g.moveTo(0, sy + shh * 0.7); g.lineTo(AT * 0.6, sy + shh * 0.26); g.lineTo(AT * 0.56, sy + shh * 0.5); g.lineTo(AT, sy + shh * 0.34); g.lineTo(AT * 0.5, sy + shh * 0.82); g.lineTo(AT * 0.53, sy + shh * 0.58); g.fill(); } else for (let i = 0; i < 12; i++) g.fillRect(i * 44, sy + shh * (i % 2 ? 0.3 : 0.45), 44, shh * 0.15);
+  g.fillStyle = c2; if (PLUS.includes(pat) || LIVREES.includes(pat)) { g.save(); g.translate(0, sy); if (!livreeReelle(g, pat, c2, AT, shh, true, B)) motifPlus(g, pat, c2, AT, shh, true); g.restore(); } else if (pat === 'bandes' || pat === 'croix') g.fillRect(0, sy + shh * 0.34, AT, shh * 0.14); else if (pat === 'eclair' || pat === 'fleche') { g.beginPath(); g.moveTo(0, sy + shh * 0.7); g.lineTo(AT * 0.6, sy + shh * 0.26); g.lineTo(AT * 0.56, sy + shh * 0.5); g.lineTo(AT, sy + shh * 0.34); g.lineTo(AT * 0.5, sy + shh * 0.82); g.lineTo(AT * 0.53, sy + shh * 0.58); g.fill(); } else for (let i = 0; i < 12; i++) g.fillRect(i * 44, sy + shh * (i % 2 ? 0.3 : 0.45), 44, shh * 0.15);
   let k = g.createLinearGradient(0, sy, 0, sy + shh); k.addColorStop(0, 'rgba(255,255,255,.14)'); k.addColorStop(0.4, 'rgba(0,0,0,0)'); k.addColorStop(1, 'rgba(20,14,8,.72)'); g.fillStyle = k; g.fillRect(0, sy, AT, shh);
   for (const u of [mid - 0.03, cb1 - 0.03]) { g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(X(u), sy + 6, 5, shh * 0.8); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(X(u) + 5, sy + 6, 2, shh * 0.8); }
   g.fillStyle = '#15161a'; g.fillRect(X(mid), sy + 36, 46, 9);
@@ -231,7 +232,7 @@ const nue = (G, car, o) => { const geos = []; if (o.look?.st?.length) G.userData
 export function buildCar(car, o = {}) {
   if (car.body.startsWith('formula')) return nue(buildFormula(car, o), car, o); if (isBike(car.body)) return nue(buildOdd(car, o), car, o);
   if (car.body === 'police') o = { ...o, color: '#f1f2f4', color2: '#17202e', pattern: 'patrouille' }; if (car.body === 'blinde') o = { ...o, color: '#2b3038', color2: '#f1f2f4', pattern: 'patrouille' };
-  const B = BODY[car.body] || ODD[car.body] || BODY.super, L = car.len, W = car.wid, up = o.up || {}, col = o.color || '#d9280f', c2 = o.color2 || '#f3efe6', UX = {}, pz = car.pieces, train = (pz && TRAINS[pz.roues]) || [1, 1], jante = o.look?.jante || null, nu = !!pz && !pz.roues;
+  const B = BODY[car.body] || ODD[car.body] || BODY.super, L = car.len, W = car.wid, up = o.up || {}, col = o.color || '#d9280f', c2 = o.color2 || '#f3efe6', UX = {}, pz = car.pieces, train = (pz && TRAINS[pz.roues]) || [1, 1], jante = o.look?.jante || car.jante || null, nu = !!pz && !pz.roues;
   const G = new THREE.Group(), body = new THREE.Group(); G.add(body);
   const [map, emap] = paintAtlas(B, col, c2, o.pattern || 'bandes', o.num ?? 1, o.look?.plaque);
   const { paint, uD, uTail, uHead } = paintMat(map, emap, o.showroom), pure = !!car.race && (!car.plain || o.pure);
@@ -242,7 +243,7 @@ export function buildCar(car, o = {}) {
   add(sh.g, paint); add(o.num === 0 ? cab.roof : badges(B, L, W, sh, cab.roof), paint); add(cab.glass, glassM);
 
   // accessoires
-  const cls = car.cls || 'ferraille', slick = cls === 'gt' || cls === 'endu' || cls === 'route', road = slick || cls === 'rallye', T = new Mesher(), H = W / 2, X = (u) => (u - 0.5) * L, dark = '#1c1d20', steel = '#8b8f95', gun = '#2c2e33';
+  const cls = car.cls || 'ferraille', slick = cls === 'gt' || cls === 'endu' || cls === 'route' || cls === 'montagne', road = slick || cls === 'rallye', T = new Mesher(), H = W / 2, X = (u) => (u - 0.5) * L, dark = '#1c1d20', steel = '#8b8f95', gun = '#2c2e33';
   T.box(L * 0.92, 0.1, W * 0.82, '#101113', 0, B.sill + 0.02, 0); // plancher
   for (const a of B.ax) { const top = Math.min(B.wr * 1.9, sh.sh(a) - 0.12), h = top - B.sill; if (h > 0) T.box(B.wr * 2.2, h, W * Math.min(0.7, B.waist * 0.8), '#0b0b0c', X(a), B.sill + h / 2, 0); }
   if (road) { T.box(0.14, 0.08, W * 0.6, dark, L / 2 - 0.03, B.sill + 0.1, 0); T.box(0.14, 0.1, W * 0.66, dark, -L / 2 + 0.02, B.sill + 0.14, 0); } else { T.box(0.16, 0.17, W * 0.8, dark, L / 2 + 0.01, B.sill + 0.14, 0); T.box(0.16, 0.17, W * 0.82, dark, -L / 2 - 0.01, B.sill + 0.16, 0); }
@@ -252,7 +253,7 @@ export function buildCar(car, o = {}) {
   if (B.clad) for (const s of [-1, 1]) { T.box(L * 0.94, 0.16, 0.08, '#26272a', 0, B.sill + 0.08, s * H * 0.985); T.box((B.cab.r[1] - B.cab.r[0]) * L * 0.86, 0.05, 0.06, '#aeb2b7', X((B.cab.r[0] + B.cab.r[1]) / 2), B.cab.h + 0.01, s * H * B.cab.wr * 0.86); }
   if (B.round) for (const s of [-1, 1]) T.cyl(0.15, 0.17, 0.12, '#fff6df', X(0.955), sh.sh(0.95) + 0.03, s * H * 0.72, 0, 0, Math.PI / 2 - 0.5, 14);
   if (B.arms) for (const a of B.ax) for (const s of [-1, 1]) { T.box(0.16, 0.08, H * 0.5, '#2a2c30', X(a), B.wr + 0.1, s * H * 0.62, 0, s * 0.12); T.cyl(0.06, 0.06, 0.6, '#ffb814', X(a) - 0.16, B.wr + 0.28, s * H * 0.66, s * -0.5, 0, 0, 8); }
-  if (car.cls === 'gt' || car.cls === 'endu') { T.box(0.34, 0.04, W * 0.74, '#15161a', L / 2 - 0.1, B.sill - 0.01, 0); T.box(0.7, 0.04, W * 0.88, '#15161a', L / 2 - 0.42, B.sill - 0.012, 0); T.box(0.5, 0.06, W * 0.72, '#15161a', -L / 2 + 0.05, B.sill + 0.02, 0, 0, 0, -0.22); for (let i = 0; i < 5; i++) T.box(0.4, 0.18, 0.04, '#0f1012', -L / 2 + 0.05, B.sill + 0.05, (i - 2) * W * 0.15); }
+  if ((car.cls === 'gt' || car.cls === 'endu') && !(car.an < 1975)) { T.box(0.34, 0.04, W * 0.74, '#15161a', L / 2 - 0.1, B.sill - 0.01, 0); T.box(0.7, 0.04, W * 0.88, '#15161a', L / 2 - 0.42, B.sill - 0.012, 0); T.box(0.5, 0.06, W * 0.72, '#15161a', -L / 2 + 0.05, B.sill + 0.02, 0, 0, 0, -0.22); for (let i = 0; i < 5; i++) T.box(0.4, 0.18, 0.04, '#0f1012', -L / 2 + 0.05, B.sill + 0.05, (i - 2) * W * 0.15); }
   // mitrailleuse
   const lv = up.gun || 0, gy = topAt(X(0.86), 0) + 0.1, gx = X(0.86);
   const barrel = (z, r, l) => { T.box(0.46, 0.17, 0.2, gun, gx - 0.18, gy, z); T.cyl(r, r, l, '#45484f', gx + l / 2, gy + 0.02, z, 0, 0, Math.PI / 2, 8); T.cyl(r * 1.6, r * 1.6, 0.14, '#17181b', gx + l, gy + 0.02, z, 0, 0, Math.PI / 2, 8); T.box(0.22, 0.12, 0.28, '#6b5a30', gx - 0.26, gy + 0.05, z); };
@@ -284,6 +285,7 @@ export function buildCar(car, o = {}) {
   if (tail === 'groupc') { const y = 0.86; T.box(0.4, 0.05, W * 0.98, c2, X(-0.005), y, 0, 0, 0, 0.1); for (const s of [-1, 1]) T.box(0.9, 0.36, 0.05, col, X(0.04), y - 0.14, s * W * 0.485); lamps(X(0.955), sh.sh(0.92) + 0.03, 2, W * 0.7, '#ffe98a'); }
   if (tail === 'wrc') { const y = B.cab.h + 0.16; T.box(0.44, 0.05, W * 0.9, col, X(0.015), y, 0, 0, 0, 0.1); T.box(0.3, 0.04, W * 0.88, '#17181b', X(0.02), y - 0.2, 0, 0, 0, 0.1); for (const s of [-1, 1]) T.box(0.62, 0.42, 0.04, c2, X(0.025), y - 0.12, s * W * 0.45); T.box(0.5, 0.14, 0.44, '#17181b', X(0.44), B.cab.h + 0.03, 0); for (const a of B.ax) for (const s of [-1, 1]) T.box(0.03, 0.34, 0.32, '#c8281a', X(a) - B.wr - 0.1, 0.24, s * H * 0.9); }
   if (tail === 'groupb') { const y = B.cab.h + 0.02; T.box(0.5, 0.08, W * 0.9, col, X(0.02), y, 0, 0, 0, 0.12); for (const s of [-1, 1]) T.box(0.5, 0.4, 0.06, col, X(0.03), y - 0.2, s * W * 0.44); T.box(0.3, 0.3, W * 0.62, '#17181b', X(0.95), sh.sh(0.93) + 0.1, 0); lamps(X(0.985), sh.sh(0.93) + 0.12, 4, 0.31, '#ffe98a'); }
+  if (B.E) equiper(T, B.E, { B, L, W, H, X, sh, topAt, col, c2 });
   if (tail === 'fogs') { lamps(X(0.985), 0.44, 4, 0.36, '#ffe27a'); T.box(0.1, 0.05, W * 0.7, steel, X(0.0), 0.5, 0); }
   if (tail === 'buggy') { for (const s of [-1, 1]) { T.cyl(0.045, 0.045, 1.5, '#26272b', X(0.24), 1.42, s * 0.52, 0, 0, -0.95, 8); wg0(X(0.06), 1.26, s * 0.36, 0.44, 0.3, 0.3 * s); } T.box(0.9, 0.36, 0.7, '#33363c', X(0.16), 1.05, 0); T.cyl(0.08, 0.1, 0.5, '#c9ccd1', X(0.0), 1.0, 0.25, 0, 0, 1.3, 10); T.box(0.12, 0.12, W * 0.42, dark, X(0.5), B.cab.h + 0.06, 0); lamps(X(0.51), B.cab.h + 0.1, 4, 0.24); }
   if (tail === 'raid') { wg0(X(0.09), 1.36, -0.42, 0.46, 0.3); wg0(X(0.09), 1.36, 0.42, 0.46, 0.3); T.box(0.5, 0.2, 0.5, '#17181b', X(0.42), B.cab.h + 0.05, 0); T.box(0.14, 0.12, W * 0.56, dark, X(0.57), B.cab.h + 0.05, 0); lamps(X(0.58), B.cab.h + 0.1, 4, 0.3); T.box(0.2, 0.12, W * 0.7, dark, L / 2 + 0.1, B.sill + 0.5, 0); lamps(L / 2 + 0.14, B.sill + 0.62, 2, 0.9); T.cyl(0.014, 0.014, 1.8, '#222', X(0.24), 2.3, H * 0.6, 0, 0, 0.2, 4); for (const a of B.ax) for (const s of [-1, 1]) T.box(0.03, 0.5, 0.36, dark, X(a) - B.wr - 0.12, 0.4, s * H * 0.86); }
@@ -296,7 +298,7 @@ export function buildCar(car, o = {}) {
   const garni = add(T.build(), trimMat());
 
   // roues
-  const band = car.cls === 'endu' || car.cls === 'gt' ? '#ffc814' : null, wr = B.wr * train[0], lvl = pure ? (car.cls === 'route' ? 1 : 3) : up.tires || 0, lisse = pz ? !!train[2] || (slick && pz.roues === 'serie') : slick, wg = wheelGeo(wr, B.ww * train[1], lvl, band, lisse, jante, !!train[3]), wheels = [], lift = nu ? 0.06 : (wr - B.wr) * 1.35; if (nu) for (const a of B.ax) for (const s of [-1, 1]) { const k = new THREE.Mesh(new Mesher().add(boxGeo(0.5, 0.34, 0.34), '#8f8a80').build(), trimMat()); k.position.set(X(a), 0.17, s * H * 0.62); k.castShadow = k.receiveShadow = true; G.add(k); }
+  const band = (car.cls === 'endu' || car.cls === 'gt') && !(car.an < 1990) ? '#ffc814' : null, wr = B.wr * train[0], lvl = pure ? (car.cls === 'route' ? 1 : 3) : up.tires || 0, lisse = pz ? !!train[2] || (slick && pz.roues === 'serie') : slick, wg = wheelGeo(wr, B.ww * train[1], lvl, band, lisse, jante, !!train[3]), wheels = [], lift = nu ? 0.06 : (wr - B.wr) * 1.35; if (nu) for (const a of B.ax) for (const s of [-1, 1]) { const k = new THREE.Mesh(new Mesher().add(boxGeo(0.5, 0.34, 0.34), '#8f8a80').build(), trimMat()); k.position.set(X(a), 0.17, s * H * 0.62); k.castShadow = k.receiveShadow = true; G.add(k); }
   for (const [ai, a] of B.ax.entries()) for (const s of [-1, 1]) { const r = B.wrs ? B.wrs[ai] : B.wr, p = new THREE.Group(), m = new THREE.Mesh(B.wrs ? wheelGeo(r * Math.min(1.15, train[0]), B.ww * (ai ? 1 : 0.6), 2, null, false, jante, !!train[3]) : wg, wheelMat()); m.visible = !nu; m.castShadow = true; p.add(m); p.position.set(X(a), B.wrs ? r * Math.min(1.15, train[0]) : wr, s * ((B.wrs ? H * 0.72 : H) - B.ww * 0.5 + 0.035 + (train[1] > 1.2 ? 0.07 : 0))); G.add(p); wheels.push({ p, m, front: B.wrs ? ai === 0 : ai === 1, k: B.wr / r * (B.wrs && ai === 0 ? 1 : 1), rev: !!B.wrs }); }
   G.userData = { ...UX, body, wheels, uD, uTail, uHead, wr, lift, usure: car.tole == null ? 0 : clamp((0.88 - car.tole) * 0.78, 0, 0.7), muzzle: new THREE.Vector3(gx + 0.9, gy, 0), exhaust: new THREE.Vector3(-L / 2 - 0.2, B.sill + 0.06, H * ex), dispose() { map.dispose(); emap.dispose(); paint.dispose(); glassM.dispose(); UX.gyro?.dispose(); G.userData.ghostM?.dispose(); body.traverse((m) => m.isMesh && m.geometry.dispose()); },
     setTyre(c) { if (B.wrs) return; const q = wheelGeo(wr, B.ww * train[1], 3, c, lisse, jante, !!train[3]); for (const w of wheels) w.m.geometry = q; } };

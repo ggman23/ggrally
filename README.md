@@ -383,7 +383,7 @@ Trente-sept vraies routes de montagne, en montée et en descente : l'Alpe d'Huez
 - **La descente** est une épreuve à part, avec ses temps, ses médailles et la caisse à savon
 - **Contre la montre** face à neuf temps, ou **tous ensemble** à huit ; championnats et tournois jusqu'à seize joueurs
 - **Cinq grands tours** (`js/data/tours.js`) : cinq à neuf étapes, onze rivaux fixes, un classement général au temps, un grimpeur et un descendeur
-- **Pikes Peak** : le temps de Sébastien Loeb en 2013, 8 min 13 s 878, est dans la feuille quand on roule dans une voiture comparable à la sienne. L'air y est plus rare et la route plus glissante qu'ailleurs (`rude` dans `js/data/cols.js`)
+- **Pikes Peak** : le temps de Sébastien Loeb en 2013, 8 min 13 s 878, est dans la feuille quand on roule dans sa Peugeot 208 T16 ou dans plus lent ; ceux de Romain Dumas en Volkswagen I.D. R (7 min 57 s 148) et en Norma M20 (8 min 51 s 445), quand on prend les mêmes voitures. L'air y est plus rare et la route plus glissante qu'ailleurs (`rude` dans `js/data/cols.js`)
 - **Trois niveaux** (`ALLURE` dans `js/grimpe.js`) : la feuille des temps part du temps idéal de la voiture du joueur
 
 ![Le Ventoux](docs/cols.jpg)
@@ -463,8 +463,10 @@ Les effets ne comptent pas en chrono, en qualification, à l'adresse ni à l'éc
 - 22 circuits courts, dont 6 à ponts, tunnels et carrefours, 8 circuits difficiles (angles droits, épingles, chicanes) et 6 arènes de démolition, inventés
 - Les 24 circuits de Formule 1 de 2026 et 24 circuits de légende, dont La Sarthe, la Nordschleife et Mount Panorama
 - 8 spéciales de rallye (terre, neige, glace, boue, asphalte) et 4 étapes de raid dans le désert
-- Voitures de combat, monoplaces, hypercars et prototypes, GT, voitures de tous les jours, camions, rallye et raid, voitures d'époque et engins insolites (bus, moissonneuse, camion de glaces, moto, side-car…). Les noms et les dessins sont inventés
-- Les 39 engins roulent sur tous les circuits, et quatre karts entre eux. L'adhérence dépend de l'engin et du sol : une monoplace domine à Monza, une voiture de rallye sur la neige
+- Voitures de combat, monoplaces, hypercars et prototypes, GT, voitures de tous les jours, camions, rallye et raid, voitures d'époque et engins insolites (bus, moissonneuse, camion de glaces, moto, side-car…), aux noms et aux dessins inventés
+- 47 voitures de course qui ont existé (`js/data/reelles.js`) : course de côte, rallye, rallye-raid, endurance, GT et Formule 1, de la Mini Cooper S à la Ferrari 499P. Année, chevaux et poids sont les vrais ; les reprises en découlent. Carrosseries et livrées dessinées pour le jeu, sans logo (`js/render/reelles.js`)
+- « Pour cette course » : les voitures qui conviennent à l'endroit choisi (`js/data/conseils.js`). Les rivaux prennent des voitures du même niveau que celle du joueur
+- Tous les engins roulent sur tous les circuits, et quatre karts entre eux. L'adhérence dépend de l'engin et du sol : une monoplace domine à Monza, une voiture de rallye sur la neige
 - Un copilote annonce les virages, en flèches et à voix haute
 
 ## Commandes

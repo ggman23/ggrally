@@ -3,7 +3,7 @@ import { VilleUI } from './uiville.js';
 import { TITRE } from './uiparties.js';
 import { esc, money, fmtTime, ordinal } from './util.js';
 import { racerById, CAISSES, kmhDe } from './data/race.js';
-import { savonOk, etapeTour, nouveauTour, general, medailleCol, faitsCols, orsCols, mesures, cleanCols, partieCol, enSavon, pneusConseil, cleCol, colById, COLS, GROUPES, PARTIES, VIDES, METEOS, PNEUS, CARBUS, SENS, NIVEAUX, ADV, TOURS, MAILLOTS, EVEREST, REELS } from './grandscols.js';
+import { savonOk, etapeTour, nouveauTour, general, medailleCol, faitsCols, orsCols, mesures, cleanCols, partieCol, enSavon, pneusConseil, cleCol, colById, COLS, GROUPES, PARTIES, VIDES, METEOS, PNEUS, CARBUS, SENS, NIVEAUX, ADV, TOURS, MAILLOTS, EVEREST, reelDe } from './grandscols.js';
 import { profilSvg, legendePente } from './profil.js';
 
 TITRE.cols = 'Grands cols';
@@ -22,7 +22,7 @@ export class ColsUI extends VilleUI {
 
   // --- un col --------------------------------------------------------------------------------
   prepCol(s) {
-    const p = this.app.pro, c = colById(s.place), L = COLS.filter((q) => q.g === s.g), savon = enSavon(s), M = mesures(c, s.part), f = this.fieldRow.bind(this), ici = L.includes(c), k = cleCol(partieCol(s)), e = p.cols?.r[k], R = Object.entries(REELS).find(([q]) => q === `${c.cle}/${s.sens}/${s.part}`), nv = s.meteo;
+    const p = this.app.pro, c = colById(s.place), L = COLS.filter((q) => q.g === s.g), savon = enSavon(s), M = mesures(c, s.part), f = this.fieldRow.bind(this), ici = L.includes(c), k = cleCol(partieCol(s)), e = p.cols?.r[k], R = reelDe(`${c.cle}/${s.sens}/${s.part}`, s.car), nv = s.meteo;
     this.app.previewPure(savon ? s.caisse : s.car); const faits = [faitsCols(p, 'monte'), faitsCols(p, 'descend')], h = p.cols?.h || 0;
     const parts = Object.entries(PARTIES).filter(([q]) => q === 'tout' || q === 'final' && c.km > 6 || q === 'moitie' && c.km > 12), txt = { final: 'Le final', moitie: 'La moitié', tout: 'Tout le col' };
     this.side('setup', 'Grands cols', `${this.tetes(s)}${this.chips('g', Object.entries(GROUPES).map(([q, [n]]) => [q, n]), s.g)}<p class="petit">${GROUPES[s.g][1]}.</p>
@@ -37,7 +37,7 @@ export class ColsUI extends VilleUI {
       ${f('Temps', this.chips('meteo', Object.entries(METEOS), s.meteo), { pluie: 'la gomme tient moins, surtout en descente', neige: 'blanc au-dessus de la mi-pente', nuit: 'les phares, et le noir au bord' }[nv] || '')}
       ${savon ? '' : `${this.reglagesCol(s, c)}${this.boostRow(s, 'Nitro')}`}${this.camRow(true)}
       ${f('À plusieurs', '<div class="chips" role="group"><button data-a="cp-vers" data-v="cols:champ">Championnat</button><button data-a="cp-vers" data-v="cols:tournoi">Tournoi</button></div>', 'de 1 à 16 joueurs, chacun son tour, sur les cols de ton choix')}
-      ${e || R ? `<dl class="recs">${e ? `<dt>Ton record</dt><dd>${fmtTime(e.t)}<small>${esc(racerById(e.car)?.name || '')}${e.m >= 0 ? `, ${MED[e.m].toLowerCase()} face aux ${NIVEAUX[e.l].toLowerCase()}` : ''}${e.av ? `. C'est ton ${fmtTime(e.av)} d'avant : la montagne est plus dure depuis la 7.5.1` : ''}</small></dd>` : ''}${R ? `<dt>${R[1].name}, en vrai</dt><dd>${fmtTime(R[1].t)}<small>sur les vingt kilomètres de la vraie course. Il ne compte que face aux voitures de rallye, ou à plus lent</small></dd>` : ''}</dl>` : ''}
+      ${e || R ? `<dl class="recs">${e ? `<dt>Ton record</dt><dd>${fmtTime(e.t)}<small>${esc(racerById(e.car)?.name || '')}${e.m >= 0 ? `, ${MED[e.m].toLowerCase()} face aux ${NIVEAUX[e.l].toLowerCase()}` : ''}${e.av ? `. C'est ton ${fmtTime(e.av)} d'avant : la montagne est plus dure depuis la 7.7` : ''}</small></dd>` : ''}${R ? `<dt>${R.name.replace(' ', '\u00a0')}</dt><dd>${fmtTime(R.t)}<small>en vrai, ${R.car === s.car ? 'dans la même voiture que toi' : `en ${esc(racerById(R.car).name)}`}</small></dd>` : ''}</dl>` : ''}
       <dl class="recs"><dt>Ton carnet</dt><dd>${faits[0]} col${faits[0] > 1 ? 's' : ''} monté${faits[0] > 1 ? 's' : ''}, ${faits[1]} descendu${faits[1] > 1 ? 's' : ''} sur ${COLS.length}<small>${nb(h)} m grimpés${h > EVEREST / 2 ? `, soit ${vir(h / EVEREST)} Everest` : ''}${p.cols?.x ? `, ${pl(p.cols.x, 'chute')}, la pire de ${p.cols.b} m` : ''}${orsCols(p) ? `, ${orsCols(p)} en or` : ''}</small></dd></dl>
       <small class="credit">Routes : © les contributeurs d'OpenStreetMap. Relief : IGN, Mapzen. Les cols sont raccourcis d'un tiers, en long comme en hauteur : les pentes restent les vraies.</small>`, this.acts(s.sens === 'monte' ? 'Monter' : 'Descendre')); const b = this.el.querySelector('.cols.file'), q = b?.querySelector('[aria-pressed=true]'); if (b) b.scrollLeft = q ? q.offsetLeft - (b.clientWidth - q.offsetWidth) / 2 : 0;
   }
@@ -76,7 +76,7 @@ export class ColsUI extends VilleUI {
 
   gameResults(o, r, out) {
     const j = o.jeu; if (j.jeu !== 'cols') return super.gameResults(o, r, out); const c = colById(j.place), T = out.table, un = T[0], ref = T.find((e) => !e.moi && !e.reel && e.L), g = r.rules.game, t = out.tour, cs = racerById(j.car)?.caisse, dl = [], D = (a, b) => dl.push(`<dt>${a}</dt><dd>${b}</dd>`), bas = j.sens === 'descend';
-    const titre = out.t ? (out.reel ? 'Plus vite que Loeb !' : out.m >= 0 ? `${MED[out.m]} !` : `${ordinal(out.pos)}`) : g.perdu ? 'Au fond du ravin' : r.player.dead ? 'Épave' : 'Hors course', sub = `${c.name}, ${SENS[j.sens].toLowerCase()}, ${PARTIES[j.part][0].toLowerCase()}, ${racerById(j.car).name}`;
+    const titre = out.t ? (out.reel ? `Plus vite que ${(j.qui || 'Loeb').split(',')[0]} !` : out.m >= 0 ? `${MED[out.m]} !` : `${ordinal(out.pos)}`) : g.perdu ? 'Au fond du ravin' : r.player.dead ? 'Épave' : 'Hors course', sub = `${c.name}, ${SENS[j.sens].toLowerCase()}, ${PARTIES[j.part][0].toLowerCase()}, ${racerById(j.car).name}`;
     const gauche = `<table>${T.map((e, i) => `<tr class="${e.moi ? 'me' : ''} ${e.reel ? 'reel' : ''}"><td>${e.t ? i + 1 : '—'}</td><td>${e.moi ? this.myHelm() : e.reel ? '★' : this.helmFor(e.did, e.color)}</td><td>${esc(e.name)}<small>${esc(e.moi ? racerById(j.car).name : e.car?.name || '')}</small></td><td>${e.t ? (i && un.t ? `+${vir(e.t - un.t, 2)}` : fmtTime(e.t)) : 'Abandon'}</td></tr>`).join('')}</table>`;
     if (out.t) D(bas ? 'Ta descente' : 'Ta montée', fmtTime(out.t)); if (out.old) D(out.rec ? 'Ancien record' : 'Ton record', fmtTime(out.old.t)); else if (out.rec) D('Record', 'Premier temps ici'); D('Vitesse de pointe', `${nb(out.top * kmhDe(r.player.car, true))} km/h`); if (out.t) D(bas ? 'Dénivelé avalé' : 'Dénivelé grimpé', `${nb(out.M.den)} m`);
     D('Chutes', out.chutes ? `${out.chutes}, ${out.profond} m au plus profond` : 'Aucune'); if (!cs) { if (bas) D('Freins au plus chaud', out.brule > 0.95 ? 'Brûlés' : out.brule > 0.74 ? 'Très chauds' : 'Tièdes'); else D('Moteur au plus chaud', out.chaud > 1 ? 'À bout' : out.chaud > 0.86 ? 'Très chaud' : 'Dans le vert'); } if (out.prize) D('Prime', money(out.prize));

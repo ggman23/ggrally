@@ -1,6 +1,6 @@
 // Jeux de voitures sans course : football, quilles, parcours d'adresse.
 import { rng } from './util.js';
-import { ALL, FERRAILLE, racerById, fightStats } from './data/race.js';
+import { ALL, FERRAILLE, racerById, fightStats, rivauxDe } from './data/race.js';
 import { DRIVERS } from './data/drivers.js';
 import { placeById } from './data/places.js';
 import { EXOS, exoById, fitExo } from './data/adresse.js';
@@ -36,7 +36,7 @@ export function buildGame(j, me = { name: 'Moi', color: '#ffc21a', color2: '#171
   if (j.jeu === 'quilles') return { track: 'bowling', E: [{ ...base, at: { x: -66, y: 0, a: 0 } }], opts: { ...opts, countdown: 1.2, rules: { goal: 'quilles', quilles: { names: j.names, carreaux: j.carreaux || 5 } } } };
   if (j.jeu === 'derive' || j.jeu === 'cote') { const p = placeById(j.place), big = !!p.big; return { track: j.place, E: [{ ...base, stats: fightStats(car, UP, big) }], opts: { ...opts, aide: true, countdown: 3, sansBoost: j.jeu === 'cote' && j.boost === false, rules: j.jeu === 'derive' ? { goal: 'derive', derive: { tours: j.tours || 2, names: j.names } } : { goal: 'cote', cote: { names: j.names, essai: !!j.essai, table: j.table || [] } } } }; }
   if (j.jeu === 'accel') { const L = j.but === 'essai' ? [] : adversaires(car, 3, j.lvl ?? 1, seed); return { track: 'piste', E: [{ ...base, at: { x: -205, y: 4.1, a: 0 } }, ...L.map((e, i) => ({ ...e, at: { x: -205, y: -4.1 - i * 0.01, a: 0 } }))], opts: { ...opts, countdown: 0, rules: { goal: 'accel', accel: { dist: j.dist || 300, but: j.but || 'coupe', auto: !!j.auto } } } }; }
-  const n = Math.min(3, Math.max(1, j.n || 1)), D = R.shuffle(DRIVERS), k = FORCE[j.lvl ?? 1], pool = j.mixte ? ALL.filter((c) => c.len < 8 && c.vmax > 20) : car.cls === 'ferraille' ? FERRAILLE : ALL.filter((c) => c.cls === car.cls), E = [], ref = base.stats;
+  const n = Math.min(3, Math.max(1, j.n || 1)), D = R.shuffle(DRIVERS), k = FORCE[j.lvl ?? 1], pool = j.mixte ? ALL.filter((c) => c.len < 8 && c.vmax > 20) : car.cls === 'ferraille' ? FERRAILLE : rivauxDe(car), E = [], ref = base.stats;
   for (const t of [0, 1]) for (let i = 0; i < n; i++) {
     const sd = t ? 1 : -1, at = { x: sd * (24 + (i % 2) * 12), y: (i - (n - 1) / 2) * 14, a: t ? Math.PI : 0 }, x = { team: t ? 'rouge' : 'bleu', color: t ? ROUGE : BLEU, color2: '#f3efe6', at, slot: E.length };
     if (!t && !i) { E.push({ ...base, ...x }); continue; } const d = D.pop(), c = R.pick(pool), s = fightStats(c, UP); for (const q of ['vmax', 'acc', 'grip']) s[q] = (s[q] * 0.35 + ref[q] * 0.65) * (t ? k : 0.97); s.mass = s.mass * 0.4 + ref.mass * 0.6;

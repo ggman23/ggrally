@@ -34,7 +34,7 @@ export class Grimpe {
   // o : { part, adv (chrono | peloton), chute, meteo, carbu, pneus, table }
   constructor(R, o) {
     this.R = R; const r = (this.r = R.r), T = (this.T = r.track); this.o = o; this.ru = o.doux ? [1, 1] : rudesse(T); this.P = r.player; this.rev = !!T.reverse; this.dep = T.mont.dep * T.ds; this.but = T.butS; this.L = []; this.k = 0; this.postes = [0.25, 0.5, 0.75].map((f) => lerp(this.dep, this.but, f)); this.table = o.table || []; this.chutes = 0; this.profond = 0; this.top = 0; this.fini = null; this.chaud = this.brule = 0; this.chute = o.chute || 'oui'; this.eauB = r.wet; this.tole = true;
-    for (const c of r.racers) { c.base = c.i * T.ds; c.prog = c.base; c.hk = Math.ceil(c.prog / 10); c.mo = 0.3; c.fr = 0; c.kx = [1, 1, 1, 1, 1, 1]; c.watt = /^elec/.test(c.car.look || '') || !!c.car.elec; c.carbu = c === this.P ? o.carbu ?? 1 : 1; c.gom = c === this.P ? o.pneus || 'route' : o.meteo === 'neige' ? 'clous' : o.meteo === 'pluie' ? 'pluie' : 'route'; this.etat(c, 0); } r.rank();
+    for (const c of r.racers) { c.base = c.i * T.ds; c.prog = c.base; c.hk = Math.ceil(c.prog / 10); c.mo = 0.3; c.fr = 0; c.kx = [1, 1, 1, 1, 1, 1]; c.watt = !!c.car.elec; c.poumon = c.car.air ?? 1; c.carbu = c === this.P ? o.carbu ?? 1 : 1; c.gom = c === this.P ? o.pneus || 'route' : o.meteo === 'neige' ? 'clous' : o.meteo === 'pluie' ? 'pluie' : 'route'; this.etat(c, 0); } r.rank();
   }
   // ce que la montagne fait à cette voiture, à cet instant
   etat(c, dt) {
@@ -44,7 +44,7 @@ export class Grimpe {
       const gaz = c.boosting ? 1 : c.ctl.gas, chauffe = gaz * (0.03 + 0.155 * Math.max(0, p)) * (c.boosting ? 2.1 : 1) * (c.watt ? 0.55 : 1), refroidi = (0.03 + 0.0023 * v) * lerp(0.72, 1, air); c.mo = clamp(c.mo + (chauffe - refroidi * c.mo) * dt, 0, 1.25);
       const f = c.ctl.brake > 0 && v > 1 ? c.ctl.brake * v * 0.0082 * (1 + 2 * Math.max(0, -p)) : 0; c.fr = clamp(c.fr + (f - (0.034 + 0.0017 * v) * c.fr) * dt, 0, 1.25);
     }
-    const eb = robot ? 0 : clamp01((c.mo - 0.88) / 0.24), fade = (robot ? 0.35 : 1) * clamp01((c.fr - 0.74) / 0.4); kx[0] = effets(p); kx[1] = (c.watt ? 1 / air : robot ? 1 : melange(T, c.carbu, h)) * (1 - 0.34 * eb) * ru[0]; kx[2] = gomme(c.gom, c.eau ?? r.wet, blanc) * (1 - 0.35 * Math.max(0, -p)) * ru[1]; kx[3] = 1 - 0.62 * fade; kx[4] = Math.sqrt(kx[2] * lerp(1, kx[3], 0.5)); kx[5] = cs ? 1 : roueLibre(p); c.ebul = eb; c.fume = fade;
+    const eb = robot ? 0 : clamp01((c.mo - 0.88) / 0.24), fade = (robot ? 0.35 : 1) * clamp01((c.fr - 0.74) / 0.4); kx[0] = effets(p); kx[1] = (c.watt ? 1 / air : (robot ? 1 : melange(T, c.carbu, h)) * (1 - (1 - air) * c.poumon) / air) * (1 - 0.34 * eb) * ru[0]; kx[2] = gomme(c.gom, c.eau ?? r.wet, blanc) * (1 - 0.35 * Math.max(0, -p)) * ru[1]; kx[3] = 1 - 0.62 * fade; kx[4] = Math.sqrt(kx[2] * lerp(1, kx[3], 0.5)); kx[5] = cs ? 1 : roueLibre(p); c.ebul = eb; c.fume = fade;
   }
   step(dt) {
     const { r, P, T } = this; for (const c of r.racers) if (!c.dead && !c.out) { if (!(c.trou > 0)) this.etat(c, dt); if (!c.finished && c.prog >= this.but) this.arrivee(c, dt); }

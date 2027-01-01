@@ -13,7 +13,7 @@ import { cleanDeca, cleanRecD, cleanCap, cleanNous, cleanLigue, newLigue } from 
 import { cleanEpo } from './data/epoques.js';
 import { cleanTro } from './trophees.js';
 import { clamp, rng, hashStr } from './util.js';
-import { ALL, RACERS, TUNE, TUNE0, CLASSES, racerById, raceStats, rivals, field, PTS_GP } from './data/race.js';
+import { ALL, RACERS, TUNE, TUNE0, CLASSES, racerById, raceStats, rivals, rivauxDe, assorties, field, PTS_GP } from './data/race.js';
 import { SECONDES } from './data/capitales.js';
 import { placeById, placesOf, partiesC, soucisCumul, ouverte } from './data/places.js';
 import { COLS, avecPart } from './data/cols.js';
@@ -50,7 +50,7 @@ export const COST = [4000, 8000, 14000, 22000, 34000];
 export const newPro = () => ({ v: 2, t: 0, cash: 6000, tunes: {}, rec: {}, champ: null, chrono: null, monus: {}, monuR: {}, coupe: null, attente: [], stats: { races: 0, wins: 0, podiums: 0, titles: 0, derby: 0, foot: 0, cavales: 0, pris: 0 }, names: ['Joueur 1', 'Joueur 2'], mixes: [], tracks: [], gone: {}, best: {}, adr: {}, defi: null, cars: [], stock: [], nego: {}, ecole: {}, missions: {}, contrats: {}, recus: {}, passe: false, monde: newMonde(), ville: newVille(), cotes: {}, hist: {}, tables: {}, voyage: null, voyages: {}, deca: null, decas: { ep: {}, tot: {} }, cap: null, nous: null, ligue: newLigue(), filiere: null, gend: null, visite: null, cols: defCarnet() });
 const num = (v, d) => (Number.isFinite(v) ? v : d), obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 export function sanitizePro(p) {
-  const n = newPro(), o = { ...n, ...obj(p) }; o.tracks = (Array.isArray(o.tracks) ? o.tracks : []).map(cleanTrack).filter(Boolean).slice(0, 40); const own = new Set(o.tracks.map((t) => t.id)), seul = (id) => own.has(id) || (!!placeById(id) && !['perso', 'monde'].includes(placeById(id).cat)), lieu = (id) => { const L = partiesC(id); return L ? L.every(seul) && !soucisCumul(L, (q) => o.tracks.find((t) => t.id === q) || placeById(q)) : seul(id); }; o.v = 2; o.t = num(o.t, 0); o.cash = Math.max(0, Math.round(num(o.cash, n.cash))); o.passe = !!o.passe; o.stats = { ...n.stats, ...obj(o.stats) }; for (const k in o.stats) o.stats[k] = num(o.stats[k], 0);
+  const n = newPro(), o = { ...n, ...obj(p) }; o.tracks = (Array.isArray(o.tracks) ? o.tracks : []).map(cleanTrack).filter(Boolean).slice(0, 40); const own = new Set(o.tracks.map((t) => t.id)), seul = (id) => own.has(id) || (!!placeById(id) && !['perso', 'monde'].includes(placeById(id).cat)), lieu = (id) => { const L = partiesC(id); return L ? L.every(seul) && !soucisCumul(L, (q) => o.tracks.find((t) => t.id === q) || placeById(q)) : seul(id); }; o.v = 2; o.t = num(o.t, 0); o.cash = Math.max(0, Math.round(num(o.cash, n.cash))); o.passe = !!o.passe; o.miennes = !!o.miennes; o.stats = { ...n.stats, ...obj(o.stats) }; for (const k in o.stats) o.stats[k] = num(o.stats[k], 0);
   { const vus = new Set(); o.cars = (Array.isArray(o.cars) ? o.cars : []).map(cleanCar).filter((c) => c && !vus.has(c.id) && vus.add(c.id)).slice(0, PLACES_GARAGE + 4); } o.stock = cleanStock(o.stock); o.nego = cleanNego(o.nego); Object.assign(o, cleanSuivi(o));
   // une voiture du garage n'est valable que si elle est dans ce profil et en état de rouler
   const miennes = new Set(o.cars.filter(roulante).map((c) => c.id)), auto = (id) => typeof id === 'string' && (id.startsWith('g-') ? miennes.has(id) : id.startsWith('c-') ? ALL.some((c) => c.plain && c.id === id.slice(2)) : ALL.some((c) => c.id === id));
@@ -95,7 +95,7 @@ export function putRecord(p, o, run) {
 }
 export const tuneOf = (p, id) => ({ ...TUNE0, ...(p.tunes[id] || {}) });
 export const tuneMean = (u) => Object.keys(TUNE).reduce((s, k) => s + (u[k] || 0), 0) / 4;
-export const tuneCost = (id, l) => { const c = racerById(id), k = { f1: 1.35, endu: 1.3, gt: 1.1, ferraille: 0.6, route: 0.6 }[c.cls] || 0.9; return Math.round((COST[l] * k) / 100) * 100; };
+export const tuneCost = (id, l) => { const c = racerById(id), k = { f1: 1.35, endu: 1.3, montagne: 1.3, gt: 1.1, ferraille: 0.6, route: 0.6 }[c.cls] || 0.9; return Math.round((COST[l] * k) / 100) * 100; };
 // les voitures du garage se préparent à l'atelier, pas au niveau d'amélioration
 export const perso = (id) => /^[gc]-/.test(id);
 export function buyTune(p, id, k) { if (perso(id)) return false; const u = tuneOf(p, id), l = u[k]; if (l >= TUNE[k].max) return false; const c = tuneCost(id, l); if (p.cash < c) return false; p.cash -= c; u[k]++; p.tunes[id] = u; p.t = Date.now(); return true; }
@@ -139,8 +139,8 @@ export const CALENDARS = [
   { id: 'dolce', name: 'La route du Sud', cat: ['rue'], L: () => ruesDe('lisbonne porto madridv barcelonev monacov turin milan rome naples athenes'), cls: ['gt', 'route', 'f1', 'rallye'], desc: 'De Lisbonne à Athènes en passant par Madrid, Monaco, Milan et Naples. Il fait chaud, et on klaxonne.' },
   { id: 'coasttocoast', name: 'D\'un océan à l\'autre', cat: ['rue'], L: () => ruesDe('newyork washington philadelphie chicago dallas houston losangeles sanfrancisco'), cls: ['route', 'gt', 'camion', 'endu'], desc: 'New York, Washington, Philadelphie, Chicago, Dallas, Houston, Los Angeles et San Francisco : les gratte-ciel pour seuls gradins.' },
   { id: 'communes', name: 'Le tour de chez nous', cat: ['rue'], L: () => placesOf('rue').filter((p) => p.region === 'france').map((p) => p.id), cls: ['route', 'gt', 'rallye', 'ferraille'], desc: 'Vaires, Meudon, Saint-Jean-de-Monts et les autres : huit communes, huit circuits entre les maisons.' },
-  { id: 'cols', name: 'Trophée des grands cols', cat: ['col'], L: () => COLS.map((c) => avecPart(c.id, 'final')), cls: ['rallye', 'route', 'gt'], desc: 'Les derniers kilomètres des cols les plus célèbres. Une seule montée à chaque fois, au milieu des autres.' },
-  { id: 'cotes', name: 'Coupe de la montagne', cat: ['cote'], cls: ['rallye', 'route', 'gt'], desc: 'Les cinq courses de côte du jeu, toutes ensemble au départ.' },
+  { id: 'cols', name: 'Trophée des grands cols', cat: ['col'], L: () => COLS.map((c) => avecPart(c.id, 'final')), cls: ['montagne', 'rallye', 'route', 'gt'], desc: 'Les derniers kilomètres des cols les plus célèbres. Une seule montée à chaque fois, au milieu des autres.' },
+  { id: 'cotes', name: 'Coupe de la montagne', cat: ['cote'], cls: ['montagne', 'rallye', 'route', 'gt'], desc: 'Les cinq courses de côte du jeu, toutes ensemble au départ.' },
   { id: 'libre', name: 'Sur mesure', cat: [], cls: Object.keys(CLASSES), desc: 'Tu choisis les circuits, dans l\'ordre que tu veux.' },
 ];
 export const calPlaces = (id, n) => { const c = CALENDARS.find((q) => q.id === id), L = c.L ? c.L() : c.cat.flatMap(ids); if (!n || n >= L.length) return L; return Array.from({ length: n }, (_, i) => L[Math.floor((i * L.length) / n)]); };
@@ -157,7 +157,7 @@ export function prize(pos, n, km, endu) { const f = [1, 0.74, 0.58, 0.47, 0.39, 
 export function rivalLevel(p, car, champ) { const m = tuneMean(tuneOf(p, car)); return champ ? clamp(Math.max(0.4 + champ.round * 0.34, m - 0.3), 0, 4.8) : m; }
 export function pureField(p, o) { // o : { car, track, size, mixed, champ, seed, me }
   const car = racerById(o.car), big = !!placeById(o.track).big, R = rng(o.seed || 1), L = o.champ ? o.champ.field.map((f) => [...DRIVERS, ...field(DRIVERS, 99, R)].find((d) => d.id === f.id)).filter(Boolean) : field(DRIVERS, Math.min(15, (o.size || 12) - 1), R);
-  const cat = placeById(o.track).cat, ici = RACERS.filter((c) => CLASSES[c.cls].cat.includes(cat)), mix = o.mixed ? (ici.length > 5 ? ici : RACERS.filter((c) => c.vmax > 28 && c.cls !== 'kart')) : ALL.filter((c) => c.cls === car.cls), lv = rivalLevel(p, o.car, o.champ), one = car.cls === 'ferraille' ? null : mix;
+  const cat = placeById(o.track).cat, ici = RACERS.filter((c) => CLASSES[c.cls].cat.includes(cat)), mix = o.mixed ? assorties(car, ici.length > 5 ? ici : RACERS.filter((c) => c.vmax > 28 && c.cls !== 'kart'), 9, 0.14) : rivauxDe(car), lv = rivalLevel(p, o.car, o.champ), one = car.cls === 'ferraille' ? null : mix;
   const E = rivals(L, car, { lv, pace: o.pace || 1, seed: o.seed || 1, mixed: one, big });
   // face à une voiture du garage, le plateau se cale sur elle. En championnat il part de son niveau du premier jour
   // et progresse à chaque manche : ce qu'on monte entre deux courses compte.

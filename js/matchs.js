@@ -1,6 +1,6 @@
 // Sports : qui joue, avec quelle voiture, et ce que la partie rapporte. Rien ici ne touche à l'écran.
 import { rng, clamp } from './util.js';
-import { FERRAILLE, ALL, racerById, fightStats } from './data/race.js';
+import { FERRAILLE, racerById, fightStats, rivauxDe } from './data/race.js';
 import { DRIVERS } from './data/drivers.js';
 import { TEINTES16 } from './data/joueurs.js';
 import { SPORTS, QUAI, BOULES, STAND, medGolf } from './data/sports.js';
@@ -14,7 +14,7 @@ export function cleanSport(j) {
   for (const [k, [, L]] of Object.entries(S.opts || {})) o[k] = L.some(([v]) => v === j[k]) ? j[k] : S.def[k]; return o;
 }
 // le robot joue avec une voiture du même genre que la tienne
-function rival(car, R, x = {}) { const P = car.cls === 'ferraille' ? FERRAILLE : ALL.filter((c) => c.cls === car.cls && c.len < 9), c = R.pick(P.length ? P : [car]), d = R.pick(DRIVERS), s = fightStats(c, UP), ref = fightStats(car, UP); for (const q of ['vmax', 'acc', 'grip', 'mass']) s[q] = s[q] * 0.25 + ref[q] * 0.75; if (ref.brk) s.brk = ref.brk; return { did: d.id, name: d.name, color: '#dd3d28', color2: '#f3efe6', pattern: d.helmet[3], num: 11 + R.int(0, 80), car: c, up: { ...UP }, stats: s, skill: 0.9, aggr: 0.5, mines: 0, ...x }; }
+function rival(car, R, x = {}) { const P = car.cls === 'ferraille' ? FERRAILLE : rivauxDe(car).filter((c) => c.len < 9), c = R.pick(P.length ? P : [car]), d = R.pick(DRIVERS), s = fightStats(c, UP), ref = fightStats(car, UP); for (const q of ['vmax', 'acc', 'grip', 'mass']) s[q] = s[q] * 0.25 + ref[q] * 0.75; if (ref.brk) s.brk = ref.brk; return { did: d.id, name: d.name, color: '#dd3d28', color2: '#f3efe6', pattern: d.helmet[3], num: 11 + R.int(0, 80), car: c, up: { ...UP }, stats: s, skill: 0.9, aggr: 0.5, mines: 0, ...x }; }
 export function buildSport(j0, me, seed = 1) {
   const j = cleanSport(j0), S = SPORTS[j.jeu], R = rng(seed), car = racerById(j.car), base = { isPlayer: true, did: 'me', ...me, car, up: { ...UP }, stats: fightStats(car, UP), skill: 0.92, aggr: 0.5, mines: 0, slot: 0 }, solo = j.names.length < 2, at = (x, y = 0, a = 0) => ({ at: { x, y, a } });
   let E; const p = { sport: j.jeu, names: j.names, lvl: j.lvl };

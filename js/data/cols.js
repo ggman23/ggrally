@@ -65,7 +65,7 @@ export const COLS = [
   C('turini', turini, 'rallye', 'Le Turini', 'Monte-Carlo', 'corse', 3, 'La nuit du Turini : le juge de paix du rallye Monte-Carlo.', { boise: 0.6, lieu: { rock: '#9c968a' } }),
   C('bavella', bavella, 'rallye', 'Bavella', 'Corse du Sud', 'corse', 3, 'Le rallye aux dix mille virages, sous des aiguilles de granit rouge.', { boise: 0.45, lieu: { rock: '#c07a58', roc: 1100 } }),
   C('ballon', ballon, 'rallye', 'Le Grand Ballon', 'Alsace', 'vosges', 2, 'La route des Crêtes, chez Sébastien Loeb. Ça roule vite, entre les sapins et les chaumes.', { boise: 0.4 }),
-  C('pikes', pikes, 'rallye', 'Pikes Peak', 'Colorado', 'pikes', 5, 'Cent cinquante-six virages jusque dans les nuages. Loeb, en 2013 : 8 min 13 s 878.', { hw: 4.8, boise: 0.82, rude: [0.88, 0.97] }),
+  C('pikes', pikes, 'rallye', 'Pikes Peak', 'Colorado', 'pikes', 5, 'Cent cinquante-six virages jusque dans les nuages. Loeb, en 2013 : 8 min 13 s 878.', { hw: 4.8, boise: 0.82, rude: [0.72, 0.9] }),
   C('glockner', glockner, 'monde', 'Le Grossglockner', 'Autriche', 'alpes', 4, 'La grande route alpine, jusqu\'à l\'Edelweissspitze, face à trente sommets.', { hw: 4.6, boise: 0.35 }),
   C('tremola', tremola, 'monde', 'La Tremola', 'Saint-Gothard, Suisse', 'alpes', 3, 'Vingt-quatre lacets en pavés de granit, posés à la main vers 1830.', { sol: ['pave', 0.5, 0.97], boise: 0.15 }),
   C('transfa', transfa, 'monde', 'La Transfăgărășan', 'Roumanie', 'alpes', 4, 'Une route militaire jetée en travers des Carpates, au milieu des ours.', { boise: 0.5 }),

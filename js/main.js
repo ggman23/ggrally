@@ -174,7 +174,7 @@ class App {
   // couleurs du pilote ; une voiture du garage apporte sa propre peinture
   previewAuto(d, doux = false) { if (this.mode !== 'garage') return; const l = d.look; this.garage.show(d, { ...this.me(), color: l.c1, color2: l.c2, pattern: l.pat, num: l.num, look: l, up: {}, pure: true }, doux); }
   oublier(L) { for (const k of L) vault.del(k); }
-  me(id) { const c = this.career, l = id && racerById(id)?.look, m = { name: c?.name || 'Pilote', color: c?.color || '#d9280f', color2: c?.color2 || '#f3efe6', pattern: c?.pattern || 'bandes', num: c?.num ?? 9 }; return l ? { ...m, color: l.c1, color2: l.c2, pattern: l.pat, num: l.num, look: l } : m; }
+  me(id) { const c = this.career, v = id && racerById(id), l = v?.look, h = v?.liv && !this.pro.miennes ? v.liv : null, m = { name: c?.name || 'Pilote', color: c?.color || '#d9280f', color2: c?.color2 || '#f3efe6', pattern: c?.pattern || 'bandes', num: c?.num ?? 9 }; return l ? { ...m, color: l.c1, color2: l.c2, pattern: l.pat, num: l.num, look: l } : h ? { ...m, color: h[0], color2: h[1], pattern: h[2], num: h[3] } : m; }
   toModes(m, champ = false) { this.swap(() => { this.ensureGarage(); this.ui.m = m; if (champ) this.ui.champ(); else this.ui.setup(m); }); }
   previewMonstre(id) { const M = MONSTRES[id.slice(5)]; if (this.mode === 'garage' && M) this.garage.show(M.car, { color: M.color, color2: M.color2 }); }
   previewPure(id, tint = null, chapeau = this.pro.chapeau) { if (this.mode !== 'garage') return; this.garage.show(racerById(id), { ...this.me(id), ...(tint ? { color: tint } : {}), up: {}, pure: true, chapeau }); }
