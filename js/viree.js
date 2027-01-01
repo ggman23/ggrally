@@ -2,32 +2,39 @@
 // Reprend la balade du pays (circulation, guidage, gendarmes, dépanneuse) ; aucun rendu ici.
 import { clamp, rng } from './util.js';
 import { Balade, pose, distTxt } from './balade.js';
-import { rues } from './ville.js';
-import { EPREUVES, epreuveById, NIVEAUX, NOMBRES, PEINE_AIDE, PRIME_RUE } from './data/ville.js';
+import { nomsLocaux } from './ville.js';
+import { VILLES, villeById, epreuveById, NIVEAUX, NOMBRES, PEINE_AIDE, PRIME_RUE } from './data/ville.js';
 
 // --- ce qu'on garde d'une visite à l'autre ------------------------------------------
-const n0 = (v, d = 0) => (Number.isFinite(v) ? v : d), ob = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
-export const newVille = () => ({ car: 'mistral', x: null, y: null, a: 0, h: 10, km: 0, rues: [], rec: {}, semes: 0, pris: 0 });
+const memo = (fn) => { const M = {}; return (id) => (M[id] ||= fn(id)); }, n0 = (v, d = 0) => (Number.isFinite(v) ? v : d), ob = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+// une fiche par ville visitée : où est la voiture, les rues parcourues, les records
+export const newFiche = () => ({ x: null, y: null, a: 0, h: 10, km: 0, rues: [], rec: {}, semes: 0, pris: 0 });
+export const newVille = () => ({ car: 'mistral', ici: 'vaires', v: {} });
+export const ficheDe = (o, id = o.ici) => (o.v[id] ||= newFiche());
 export const cleRue = (niv, n) => `rue/${niv}/${n}`;
-const CLES = new Set([...EPREUVES.flatMap((e) => (e.n ? [e.id, e.id + '/3'] : [e.id])), ...NIVEAUX.flatMap(([k]) => NOMBRES.map((n) => cleRue(k, n)))]);
+const CLES = memo((id) => new Set([...villeById(id).epreuves.flatMap((e) => (e.n ? [e.id, e.id + '/3'] : [e.id])), ...NIVEAUX.flatMap(([k]) => NOMBRES.map((n) => cleRue(k, n)))]));
+export function cleanFiche(id, m) {
+  const n = newFiche(), o = ob(m), C = CLES(id); if (Number.isFinite(o.x) && Number.isFinite(o.y)) { n.x = o.x; n.y = o.y; n.a = n0(o.a); } n.h = ((n0(o.h, 10) % 24) + 24) % 24; n.km = Math.max(0, n0(o.km)); n.semes = Math.max(0, n0(o.semes) | 0); n.pris = Math.max(0, n0(o.pris) | 0);
+  const L = Array.isArray(o.rues) ? o.rues.filter((v) => typeof v === 'string') : []; if (L.length) { const S = new Set(nomsLocaux(id)); n.rues = [...new Set(L)].filter((v) => S.has(v)); } // un nom qui n'existe plus dans le relevé s'oublie
+  for (const [k, v] of Object.entries(ob(o.rec))) if (C.has(k) && n0(v?.t) > 0) n.rec[k] = { t: v.t, car: typeof v.car === 'string' ? v.car : 'mistral', n: Math.max(1, n0(v.n) | 0), pos: clamp(n0(v.pos, 1) | 0, 1, 9) }; return n;
+}
 export function cleanVille(m, auto) {
-  const n = newVille(), o = ob(m); if (typeof o.car === 'string' && (!auto || auto(o.car))) n.car = o.car; if (Number.isFinite(o.x) && Number.isFinite(o.y)) { n.x = o.x; n.y = o.y; n.a = n0(o.a); } n.h = ((n0(o.h, 10) % 24) + 24) % 24; n.km = Math.max(0, n0(o.km)); n.semes = Math.max(0, n0(o.semes) | 0); n.pris = Math.max(0, n0(o.pris) | 0);
-  const L = Array.isArray(o.rues) ? o.rues.filter((v) => typeof v === 'string') : []; if (L.length) { const S = new Set(rues().locales.map((q) => q.nom)); n.rues = [...new Set(L)].filter((v) => S.has(v)); } // un nom qui n'existe plus dans le relevé s'oublie
-  for (const [k, v] of Object.entries(ob(o.rec))) if (CLES.has(k) && n0(v?.t) > 0) n.rec[k] = { t: v.t, car: typeof v.car === 'string' ? v.car : 'mistral', n: Math.max(1, n0(v.n) | 0), pos: clamp(n0(v.pos, 1) | 0, 1, 9) }; return n;
+  const n = newVille(), o = ob(m), avant = !o.v && (o.rues || o.rec || o.km); if (typeof o.car === 'string' && (!auto || auto(o.car))) n.car = o.car; if (villeById(o.ici)) n.ici = o.ici;
+  const v = avant ? { vaires: o } : ob(o.v); for (const d of VILLES) if (v[d.id]) n.v[d.id] = cleanFiche(d.id, v[d.id]); return n; // avant la 7.1, il n'y avait que Vaires
 }
 // deux appareils : les rues s'additionnent, le meilleur de chaque épreuve reste, la position vient du plus récent
-export function joindreVille(a, b) { if (!a || !b) return a || b || newVille(); const rec = { ...a.rec }; for (const [k, v] of Object.entries(b.rec)) { const q = rec[k]; rec[k] = q ? { ...(v.pos < q.pos || (v.pos === q.pos && v.t < q.t) ? v : q), n: Math.max(q.n, v.n) } : v; } return { ...a, km: Math.max(a.km, b.km), rues: [...new Set([...a.rues, ...b.rues])], rec, semes: Math.max(a.semes, b.semes), pris: Math.max(a.pris, b.pris) }; }
+const joindreFiche = (a, b) => { if (!a || !b) return a || b; const rec = { ...a.rec }; for (const [k, v] of Object.entries(b.rec)) { const q = rec[k]; rec[k] = q ? { ...(v.pos < q.pos || (v.pos === q.pos && v.t < q.t) ? v : q), n: Math.max(q.n, v.n) } : v; } return { ...a, km: Math.max(a.km, b.km), rues: [...new Set([...a.rues, ...b.rues])], rec, semes: Math.max(a.semes, b.semes), pris: Math.max(a.pris, b.pris) }; };
+export function joindreVille(a, b) { if (!a || !b) return a || b || newVille(); const v = {}; for (const id of new Set([...Object.keys(a.v), ...Object.keys(b.v)])) v[id] = joindreFiche(a.v[id], b.v[id]); return { ...a, v }; }
 
 // --- les rues à trouver : ni trop près, ni toutes du même côté ---------------------------
-const HORS = ['Accès pompiers', 'Dépose minute', 'Écluse de Vaires'];
-export const cherchables = (T) => T.locales.filter((q) => q.len >= 70 && !HORS.includes(q.nom) && q.E.some((e) => !e.prive && e.t !== 'p' && e.t !== 't'));
+export const cherchables = (T) => T.locales.filter((q) => q.len >= 70 && !T.def.hors.includes(q.nom) && q.E.some((e) => !e.prive && e.t !== 'p' && e.t !== 't'));
 export function tirerRues(T, x, y, n, seed) { const R = rng(seed), L = cherchables(T), out = []; while (out.length < n && out.length < L.length) { const S = L.filter((q) => !out.includes(q)), C = S.filter((q) => { const d = Math.hypot(q.x - x, q.y - y); return d > 260 && d < 1100; }), q = R.pick(C.length ? C : S); out.push(q); x = q.x; y = q.y; } return out; }
 
 export class Viree extends Balade {
   // o : { monde, but, course: {id, seul}, rues: {niv, n, seed}, trafic }
   debut() {
     const { o, r } = this; this.nains = []; this.lus = new Set(this.m.rues); this.vu = []; this.nom = null; this.nomT = 0; this.reg = 'ville'; this.quete = null; this.horsT = 0; this.sur = null; this.plus = { aucun: -99, normal: 0, dense: 6 }[o.trafic] ?? 0; for (const c of this.trafic) c.v0 = 7.6 + r.R() * 3.2;
-    if (this.m.x === null || !this.T.dedans(this.m.x, this.m.y)) { const g = this.T.repere.find((l) => l.k === 'gare'); this.deposer(g.x, g.y); } else for (let k = 0; k < 8; k++) this.semer(true);
+    if (this.m.x === null || !this.T.dedans(this.m.x, this.m.y)) this.deposer(this.T.depart.x, this.T.depart.y); else for (let k = 0; k < 8; k++) this.semer(true);
     if (o.but) this.viser(o.but); if (o.course) this.epreuve(o.course.id, o.course.seul); else if (o.rues) this.chercher(o.rues.niv, o.rues.n, o.rues.seed);
   }
   radar() {} sauter() {} glisser() {} nain() {}
@@ -44,9 +51,9 @@ export class Viree extends Balade {
   semer(debut) { return this.plus < -50 ? false : super.semer(debut); }
 
   // --- courses et tournées -----------------------------------------------------------------
-  adresse(nom) { return this.T.repere.find((l) => l.nom === nom); }
+  adresse(nom) { return this.T.repere.find((l) => l.nom === nom) || this.T.parNom.find((q) => q.nom === nom); } // un lieu, ou une rue
   epreuve(id, seul = false) {
-    const { T } = this, f = epreuveById(id), a = this.adresse(f.de), e0 = T.A[T.ed[T.rueProche(a.x, a.y)]], v = Math.hypot(T.nx[e0.a] - a.x, T.ny[e0.a] - a.y) < Math.hypot(T.nx[e0.b] - a.x, T.ny[e0.b] - a.y) ? e0.a : e0.b; this.quete = null; this.fini = null; const B = this.but(f.via[0]);
+    const { T } = this, f = epreuveById(T.def.id, id), a = this.adresse(f.de), e0 = T.A[T.ed[T.rueProche(a.x, a.y)]], v = Math.hypot(T.nx[e0.a] - a.x, T.ny[e0.a] - a.y) < Math.hypot(T.nx[e0.b] - a.x, T.ny[e0.b] - a.y) ? e0.a : e0.b; this.quete = null; this.fini = null; const B = this.but(f.via[0]);
     this.lancer({ ...f, n: seul ? 0 : f.n, seul: seul || !f.n, lvl: f.lvl ?? 1 }, B, T.par[v].filter(([e, z]) => !(e.s && e.s !== (z ? -1 : 1)) && !e.prive).concat(T.par[v]).slice(0, 4)); this.course.k = 0; this.course.fait = 0; this.course.tot = f.m; this.viser({ ...B, nom: f.via[0], r: 14 });
   }
   deposer(x, y) { const { T } = this, i = T.rueProche(x, y); super.deposer(T.px[i], T.py[i]); }
@@ -56,7 +63,7 @@ export class Viree extends Balade {
       c.k++; c.fait += c.len; const nom = f.via[c.k], B = this.but(nom), C = T.champ(B.x, B.y), L = T.itineraire(C, T.nearestIdx(P.x, P.y)), cum = [0]; for (let q = 1; q < L.length; q++) cum.push(cum[q - 1] + Math.hypot(T.px[L[q]] - T.px[L[q - 1]], T.py[L[q]] - T.py[L[q - 1]])); Object.assign(c, { B, C, L, cum, len: cum[cum.length - 1] || 1 }); P.q = 0; this.emit('escale', { nom: f.via[c.k - 1], k: c.k, n: f.via.length, suite: nom }); this.viser({ ...B, nom, r: 14 }); return; }
     const pos = c.fini + 1, k = f.seul || !f.n ? f.id : `${f.id}/3`; this.solder(k, { f, pos, n: c.X.length + 1, win: pos === 1, t: c.t, prime: Math.round((f.m * (f.n ? [0.5, 0.7, 0.9][f.lvl] * [1, 0.45, 0.2, 0.1][pos - 1] : 0.45)) / 50) * 50 }); this.course = null; this.fini = { t: 5 }; this.viser(null);
   }
-  solder(k, o) { const { m } = this, old = m.rec[k], mieux = !old || o.pos < old.pos || (o.pos === old.pos && o.t < old.t); if (mieux) m.rec[k] = { t: o.t, pos: o.pos, car: m.car, n: (old?.n || 0) + 1 }; else old.n++; this.gagner(o.prime); this.sale = true; this.emit('bilan', { ...o, k, old: old ? { ...old } : null, record: !!old && mieux, premiere: !old }); }
+  solder(k, o) { const { m } = this, old = m.rec[k], mieux = !old || o.pos < old.pos || (o.pos === old.pos && o.t < old.t); if (mieux) m.rec[k] = { t: o.t, pos: o.pos, car: this.P.car.id, n: (old?.n || 0) + 1 }; else old.n++; this.gagner(o.prime); this.sale = true; this.emit('bilan', { ...o, k, old: old ? { ...old } : null, record: !!old && mieux, premiere: !old }); }
 
   // --- trouve la rue --------------------------------------------------------------------
   chercher(niv, n, seed) { const { T, P, r } = this; this.fuir(); this.abandonner(); const L = tirerRues(T, P.x, P.y, n, seed); this.quete = { niv, seed, L, k: 0, t: 0, pen: 0, t0: 0, aide: false, res: [] }; this.viser(null); this.fini = null; r.countdown = 3.6; r.lastBeep = 99; this.emit('depart', { f: { nom: L[0].nom }, quete: true }); }

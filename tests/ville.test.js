@@ -1,10 +1,10 @@
-// Vaires-sur-Marne : le relevé se lit, on y roule, le guidage respecte les sens uniques, et ce qu'on y fait se garde.
+// Les vraies villes : chaque relevé se lit, on y roule, le guidage respecte les sens uniques, et ce qu'on y fait se garde.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { relever, rues, buildVille, dansPoly, SOL } from '../js/ville.js';
+import { relever, rues, buildVille, dansPoly, nomsLocaux, SOL } from '../js/ville.js';
 import { Race } from '../js/sim.js';
-import { newVille, cleanVille, joindreVille, tirerRues, cherchables, cleRue } from '../js/viree.js';
-import { EPREUVES, NIVEAUX, NOMBRES, PRIME_RUE, PEINE_AIDE, CREDIT } from '../js/data/ville.js';
+import { newFiche, newVille, ficheDe, cleanVille, joindreVille, tirerRues, cherchables, cleRue } from '../js/viree.js';
+import { VILLES, villeById, NIVEAUX, NOMBRES, PRIME_RUE, PEINE_AIDE, CREDIT } from '../js/data/ville.js';
 import { PLACES, placeById } from '../js/data/places.js';
 import { racerById, fightStats } from '../js/data/race.js';
 import { newPro, sanitizePro } from '../js/modes.js';
@@ -14,18 +14,18 @@ import { foule } from '../js/voyage.js';
 import { heureVille } from '../js/envilles.js';
 import { rng } from '../js/util.js';
 
-const T = buildVille(), H = 1 / 120, lieu = (n) => T.repere.find((l) => l.nom === n);
-function monter(o = {}, { monde = newVille(), seed = 7, n = 12 } = {}) {
+const T = buildVille('vaires'), EPREUVES = villeById('vaires').epreuves, H = 1 / 120, lieu = (n) => T.repere.find((l) => l.nom === n);
+function monter(o = {}, { monde = newFiche(), seed = 7, n = 12 } = {}, T0 = T) {
   const c = racerById('mistral'), st = fightStats(c, {}, true), R = rng(seed), E = [{ isPlayer: true, did: 'me', name: 'Moi', car: c, up: {}, stats: st, color: '#d9280f', color2: '#ffffff', num: 9, pattern: 'uni', life: 1.4, at: { x: monde.x ?? 0, y: monde.y ?? 0, a: monde.a } }], npc = foule(E, st, R, n); for (const e of rivalsFor({ car: 'mistral', opp: 'cat', n: 3, lvl: 1, arms: false, arme: 'aucune' }, true, R, st)) npc('rival', e);
-  const r = new Race(T, E, { mode: 'jeu', unarmed: true, special: false, countdown: 0, seed, rubber: 1, balade: { ville: true, monde, ...o } }); return { r, P: r.player, R: r.rules, m: monde };
+  const r = new Race(T0, E, { mode: 'jeu', unarmed: true, special: false, countdown: 0, seed, rubber: 1, balade: { ville: true, monde, ...o } }); return { r, P: r.player, R: r.rules, m: monde };
 }
 const rouler = (r, s, fin = () => false) => { const V = []; for (let i = 0; i < s * 120; i++) { r.step(H); for (const e of r.events) V.push(e); r.events.length = 0; if (fin(V)) break; } return V; };
 const pilote = (R, P) => { P.auto = true; P.soin = 0.93; P.brain = (q, k, dt) => { if (R.course) P.reste = R.course.reste; R.courir(P, dt); }; };
 
 test('le relevé : rues, maisons, rails, eau, adresses, dans le cadre', () => {
-  const B = relever(), [x0, y0, x1, y1] = B.cadre; assert.ok(B.R.length > 1200 && B.N.length > 1000); assert.ok(B.toits.length > 5000); assert.equal(B.noms.length, 141); assert.equal(B.locales.length, 130); assert.equal(B.lieux.length, 38); assert.ok(B.rails.length > 150 && B.arbres.length > 1200 && B.passages.length > 350);
+  const B = relever('vaires'), [x0, y0, x1, y1] = B.cadre; assert.ok(B.R.length > 1200 && B.N.length > 1000); assert.ok(B.toits.length > 5000); assert.equal(B.noms.length, 141); assert.equal(B.locales.length, 130); assert.equal(B.lieux.length, 38); assert.ok(B.rails.length > 150 && B.arbres.length > 1200 && B.passages.length > 350);
   for (const b of B.toits) { assert.ok(b.h >= 2 && b.h < 40, `hauteur ${b.h}`); assert.ok(b.P.length >= 3); } const S = new Set(B.sols.map((s) => s.k)); for (const k of ['bois', 'eau', 'ballast', 'stade', 'parking', 'cimetiere']) assert.ok(S.has(SOL[k]), k); for (const r of B.R) { assert.ok(r.hw > 1.2 && r.hw < 7); assert.ok(r.nom < B.noms.length); }
-  for (const l of B.lieux) assert.ok(l.x > x0 && l.x < x1 && l.y > y0 && l.y < y1, l.nom); assert.ok(dansPoly(B.contour, 400, -300), 'le centre est dans la commune'); const km = rues().A.reduce((s, e) => s + e.len, 0) / 1000; assert.ok(km > 85 && km < 95, `${km} km`);
+  for (const l of B.lieux) assert.ok(l.x > x0 && l.x < x1 && l.y > y0 && l.y < y1, l.nom); assert.ok(dansPoly(B.contour, 400, -300), 'le centre est dans la commune'); const km = rues('vaires').A.reduce((s, e) => s + e.len, 0) / 1000; assert.ok(km > 85 && km < 95, `${km} km`);
 });
 test('les repères sont à leur place les uns par rapport aux autres', () => { // vraies positions : gare au nord, Marne au sud, mairie tout près de la gare
   const g = lieu('Gare de Vaires - Torcy'), m = lieu('Mairie de Vaires-sur-Marne'), s = lieu('Stade Nautique Olympique - Eaux Calmes - Paris 2024'); assert.ok(g.y < m.y && m.y < s.y); const d = Math.hypot(g.x - m.x, g.y - m.y); assert.ok(d > 150 && d < 250, `gare-mairie ${d} m`); assert.ok(T.terre(-200, 760) < 0 || T.cote(-532, 829) < 400); assert.ok(T.sols.some((q) => q.k === SOL.eau));
@@ -67,8 +67,34 @@ test('au bout de la carte, on est ramené', () => {
   const { r, R, P } = monter(); let hors = -1; for (let i = 0; i < T.n; i++) if (!T.dedans(T.px[i], T.py[i])) { hors = i; break; } assert.ok(hors >= 0); rouler(r, 0.5); Object.assign(P, { x: T.px[hors], y: T.py[hors], px: T.px[hors], py: T.py[hors], vx: 0, vy: 0, vf: 0, i: hors }); const V = rouler(r, 2); assert.ok(V.some((e) => e.type === 'limite')); assert.ok(T.dedans(P.x, P.y)); assert.ok(R.sur >= 0);
 });
 test('ce qu\'on garde : nettoyé, fusionné, et l\'heure choisie', () => {
-  const v = cleanVille({ car: 'mistral', x: 10, y: NaN, h: 27, km: -4, rues: ['Rue Carnot', 'Rue Inventée', 'Rue Carnot', 3], rec: { jeux: { t: 90, pos: 1, n: 2 }, 'jeux/3': { t: -1 }, faux: { t: 3 }, [cleRue('boussole', 5)]: { t: 60 } }, semes: 2.7 }, () => true); assert.equal(v.x, null); assert.equal(v.h, 3); assert.equal(v.km, 0); assert.deepEqual(v.rues, ['Rue Carnot']); assert.deepEqual(Object.keys(v.rec).sort(), ['jeux', 'rue/boussole/5']); assert.equal(v.semes, 2); assert.deepEqual(cleanVille(null), newVille());
-  const a = { ...newVille(), km: 3, rues: ['Rue Carnot'], rec: { jeux: { t: 100, pos: 1, n: 4, car: 'a' }, 'jeux/3': { t: 80, pos: 2, n: 1, car: 'a' } } }, b = { ...newVille(), km: 9, rues: ['Rue Carnot', 'Rue Mansard'], rec: { jeux: { t: 90, pos: 1, n: 2, car: 'b' }, 'jeux/3': { t: 95, pos: 1, n: 1, car: 'b' } } }, c = joindreVille(a, b); assert.equal(c.km, 9); assert.equal(c.rues.length, 2); assert.deepEqual([c.rec.jeux.t, c.rec.jeux.n, c.rec['jeux/3'].pos], [90, 4, 1]);
-  const p = newPro(); p.ville.rues.push('Rue Carnot'); p.t = 5; const q = sanitizePro(JSON.parse(JSON.stringify(p))); assert.deepEqual(q.ville.rues, ['Rue Carnot']); const o = newPro(); delete o.ville; assert.deepEqual(sanitizePro(o).ville, newVille()); assert.deepEqual(mergePro(p, newPro()).ville.rues, ['Rue Carnot']);
+  const v = cleanVille({ car: 'mistral', ici: 'auchel', v: { vaires: { x: 10, y: NaN, h: 27, km: -4, rues: ['Rue Carnot', 'Rue Inventée', 'Rue Carnot', 3], rec: { jeux: { t: 90, pos: 1, n: 2 }, 'jeux/3': { t: -1 }, faux: { t: 3 }, [cleRue('boussole', 5)]: { t: 60 } }, semes: 2.7 }, auchel: { rues: ['Rue Carnot', 'Boulevard Émile Basly'], rec: { basly: { t: 120, pos: 1, n: 1 }, jeux: { t: 9 } } }, atlantide: { rues: ['Rue des Algues'] } } }, () => true), q = v.v.vaires;
+  assert.equal(v.ici, 'auchel'); assert.deepEqual(Object.keys(v.v).sort(), ['auchel', 'vaires']); assert.equal(q.x, null); assert.equal(q.h, 3); assert.equal(q.km, 0); assert.deepEqual(q.rues, ['Rue Carnot']); assert.deepEqual(Object.keys(q.rec).sort(), ['jeux', 'rue/boussole/5']); assert.equal(q.semes, 2); assert.ok(v.v.auchel.rues.includes('Boulevard Émile Basly')); assert.deepEqual(Object.keys(v.v.auchel.rec), ['basly']); assert.deepEqual(cleanVille(null), newVille()); assert.equal(cleanVille({ ici: 'atlantide' }).ici, 'vaires');
+  const V = (o) => ({ ...newVille(), v: { vaires: { ...newFiche(), ...o } } }), a = V({ km: 3, rues: ['Rue Carnot'], rec: { jeux: { t: 100, pos: 1, n: 4, car: 'a' }, 'jeux/3': { t: 80, pos: 2, n: 1, car: 'a' } } }), b = V({ km: 9, rues: ['Rue Carnot', 'Rue Mansard'], rec: { jeux: { t: 90, pos: 1, n: 2, car: 'b' }, 'jeux/3': { t: 95, pos: 1, n: 1, car: 'b' } } }); b.v.monts = { ...newFiche(), rues: ['Esplanade'] }; const m = joindreVille(a, b), c = m.v.vaires; assert.equal(c.km, 9); assert.equal(c.rues.length, 2); assert.deepEqual([c.rec.jeux.t, c.rec.jeux.n, c.rec['jeux/3'].pos], [90, 4, 1]); assert.deepEqual(m.v.monts.rues, ['Esplanade']);
+  const p = newPro(); ficheDe(p.ville).rues.push('Rue Carnot'); p.t = 5; const z = sanitizePro(JSON.parse(JSON.stringify(p))); assert.deepEqual(z.ville.v.vaires.rues, ['Rue Carnot']); const o = newPro(); delete o.ville; assert.deepEqual(sanitizePro(o).ville, newVille()); assert.deepEqual(mergePro(p, newPro()).ville.v.vaires.rues, ['Rue Carnot']);
   assert.equal(heureVille('vraie', {}, new Date(2027, 0, 1, 18, 30)), 18.5); assert.equal(heureVille('suite', { h: 7 }), 7); assert.equal(heureVille('23', {}), 23); assert.equal(NIVEAUX.length * NOMBRES.length, 6);
+});
+test('une partie d\'avant les sept villes garde ses rues et ses records de Vaires', () => {
+  const o = newPro(); o.ville = { car: 'berlinette', x: 120, y: -40, a: 1, h: 9, km: 31, rues: ['Rue Carnot', 'Avenue Jean Jaurès'], rec: { jeux: { t: 88, pos: 1, n: 3, car: 'mistral' } }, semes: 2, pris: 1 }; const v = sanitizePro(o).ville, f = v.v.vaires; assert.equal(v.car, 'berlinette'); assert.equal(v.ici, 'vaires'); assert.deepEqual([f.x, f.y, f.km, f.semes], [120, -40, 31, 2]); assert.deepEqual(f.rues, ['Rue Carnot', 'Avenue Jean Jaurès']); assert.equal(f.rec.jeux.t, 88);
+});
+
+// --- les sept villes -------------------------------------------------------------------
+const ATTENDU = { vaires: [5000, 130], meudon: [700, 83], monts: [10000, 394], calonne: [5500, 97], auchel: [8500, 211], monce: [3300, 125], monchy: [1300, 38] }; // maisons au moins, rues à découvrir
+test('sept villes, chacune à son adresse', () => {
+  assert.deepEqual(VILLES.map((v) => [v.name, v.cp]), [['Vaires-sur-Marne', 77360], ['Meudon-la-Forêt', 92360], ['Saint-Jean-de-Monts', 85160], ['Calonne-Ricouart', 62470], ['Auchel', 62260], ['Moncé-en-Belin', 72230], ['Monchy-Cayeux', 62134]]); assert.equal(new Set(VILLES.map((v) => v.id)).size, 7); assert.ok(VILLES.every((v) => placeById(v.id).ville && !PLACES.some((p) => p.id === v.id)));
+});
+for (const V of VILLES) test(`${V.name} : rues reliées et praticables, repères dans le cadre, trajets à la bonne longueur`, () => {
+  const T = buildVille(V.id), [maisons, n] = ATTENDU[V.id], out = { x: 0, y: 0 }; assert.ok(T.batis.length > maisons, `${T.batis.length} maisons`); assert.equal(nomsLocaux(V.id).length, n); assert.equal(T.locales.length, n); assert.ok(T.depart && T.dedans(T.depart.x, T.depart.y)); assert.ok(T.dedans(V.vue[0], V.vue[1]));
+  const vus = new Set([0]), file = [0]; while (file.length) { const k = file.pop(); for (const [e, z] of T.par[k]) { const o = z ? e.a : e.b; if (!vus.has(o)) { vus.add(o); file.push(o); } } } assert.equal(vus.size, T.nx.length, 'un carrefour isolé');
+  let bloque = 0; for (let i = 0; i < T.n; i++) { assert.ok(Number.isFinite(T.k[i]) && (T.A[T.ed[i]].c > 5 || Math.abs(T.alt(T.px[i], T.py[i])) < 0.6), `${T.nomEn(i)} à ${T.alt(T.px[i], T.py[i])} m`); assert.ok(T.terre(T.px[i], T.py[i]) > 0, `rue noyée : ${T.nomEn(i)}`); if (T.hit(i, T.px[i], T.py[i], 1, out) > 0) bloque++; } assert.ok(bloque < T.n * 0.002, `${bloque} points bouchés sur ${T.n}`);
+  const adr = (q) => T.repere.find((l) => l.nom === q) || T.parNom.find((l) => l.nom === q); assert.ok(V.epreuves.length >= 6); assert.equal(new Set(V.epreuves.map((f) => f.id)).size, V.epreuves.length); for (const f of V.epreuves) { let a = adr(f.de), m = 0; assert.ok(a, f.de); for (const v of f.via) { const b = adr(v); assert.ok(b, `${f.nom} : ${v}`); const i = T.rueProche(b.x, b.y); m += T.longueur(T.itineraire(T.champ(T.px[i], T.py[i], i), T.rueProche(a.x, a.y))); a = b; } assert.ok(Math.abs(m - f.m) < 25, `${f.nom} : ${Math.round(m)} m au lieu de ${f.m}`); }
+  assert.ok(cherchables(T).length >= 30); assert.equal(new Set(tirerRues(T, T.depart.x, T.depart.y, 10, 11)).size, 10); const { r, P, R } = monter({}, { n: 6 }, T); assert.ok(Math.hypot(P.x - T.depart.x, P.y - T.depart.y) < 80, 'loin du départ'); rouler(r, 2); assert.ok(R.sur >= 0 && P.hp > 0);
+});
+test('les terrils ont leur hauteur, et les rues restent à plat', () => {
+  const haut = (id, x, y, r) => { const T = buildVille(id); let h = 0; for (let u = -r; u <= r; u += 8) for (let v = -r; v <= r; v += 8) h = Math.max(h, T.haut(x + u, y + v)); return h; }, n14 = buildVille('auchel').repere.find((l) => l.nom.includes('n°14')); const h = haut('auchel', n14.x, n14.y, 300); assert.ok(h > 75 && h < 90, `${h} m`); assert.ok(buildVille('calonne').relief && !buildVille('vaires').relief); const g = [0, 0], A = buildVille('auchel'); for (let i = 0; i < 400; i++) { const x = n14.x - 200 + i, y = n14.y; const a = A.sol(x, y, g), b = A.haut(x + 0.5, y); assert.ok(Math.abs(b - a - g[0] * 0.5) < 0.4, 'une marche dans la pente'); }
+});
+test('un terril se grimpe en voiture', () => {
+  const A = buildVille('auchel'), t = A.repere.find((l) => l.nom.includes('n°14')); let b = [0, 0, 0]; for (let x = t.x - 300; x < t.x + 300; x += 10) for (let y = t.y - 300; y < t.y + 300; y += 10) { const h = A.haut(x, y); if (h > b[0]) b = [h, x, y]; } let mieux = 0; for (let k = 0; k < 8 && mieux < 60; k++) { const a = k * 0.785, x = b[1] + Math.cos(a) * 250, y = b[2] + Math.sin(a) * 250; if (A.cote(x, y) < 5 || A.dansBati(x, y)) continue; const { r, P } = monter({ trafic: 'aucun' }, { n: 0 }, A); Object.assign(P, { x, y, px: x, py: y, a: a + Math.PI, pa: a + Math.PI, i: A.nearestIdx(x, y) }); P.auto = true; P.brain = () => { const d = Math.atan2(b[2] - P.y, b[1] - P.x) - P.a; P.ctl.steer = Math.max(-1, Math.min(1, Math.atan2(Math.sin(d), Math.cos(d)) * 2)); P.ctl.gas = 1; P.ctl.brake = 0; }; for (let i = 0; i < 40 * 120; i++) { r.step(H); r.events.length = 0; mieux = Math.max(mieux, A.haut(P.x, P.y)); } } assert.ok(mieux > 60, `monté à ${mieux} m`);
+});
+test('Saint-Jean-de-Monts : la mer est à l\'ouest, la plage se roule, et on ne roule pas sur l\'eau', () => {
+  const M = buildVille('monts'), p = M.repere.find((l) => l.k === 'plage'); assert.equal(M.solEn(-1420, 330), SOL.sable); assert.ok(M.cote(-1800, 900) < -30 && M.large(-1800, 900) && !M.large(0, 0)); assert.ok(p && M.alt(-1420, 330) === 0); const { r, P } = monter({ trafic: 'aucun' }, { n: 0 }, M); rouler(r, 0.5); Object.assign(P, { x: -1700, y: 760, px: -1700, py: 760, vx: 0, vy: 0, vf: 0, i: M.nearestIdx(-1700, 760) }); assert.ok(rouler(r, 1).some((e) => e.type === 'plouf'));
 });

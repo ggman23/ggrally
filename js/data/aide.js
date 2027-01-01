@@ -20,7 +20,8 @@ import { FETES } from '../saisons.js';
 import { EPREUVES, FORMATS_D, CORSER } from './defis.js';
 import { lire as lireE } from '../epreuves.js';
 import { monuments, etapesM } from './monuments.js';
-import { EPREUVES as TRAJETS, PRIME_RUE, PEINE_AIDE, CREDIT } from './ville.js';
+import { VILLES, PRIME_RUE, PEINE_AIDE, CREDIT } from './ville.js';
+import { nomsLocaux } from '../ville.js';
 
 const dl = (L) => `<dl class="qoi">${L.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
 const ul = (L) => `<ul>${L.map((t) => `<li>${t}</li>`).join('')}</ul>`, ol = (L) => `<ol>${L.map((t) => `<li>${t}</li>`).join('')}</ol>`;
@@ -39,7 +40,7 @@ ${ul(['<b>Tu n\'as jamais joué</b> : la ((visite|visite guidée)), dix minutes 
 <h3>L'accueil, bouton par bouton</h3>
 <p>Six tuiles illustrées rangent les modes qui se ressemblent. Chacune ouvre son écran ; les boutons du haut passent à la famille d'avant ou d'après. En quittant un mode, tu retombes sur sa famille.</p>
 ${tab(['Bouton', 'Ce qu\'il ouvre'], [
-    ['Carrière', '((carriere|Ta carrière armée)). Le texte sous le titre indique où tu en es.'], ['La Côte de Fer', '((monde|Le pays entier)), en roue libre.'], ['Vaires-sur-Marne', '((vaires|La vraie ville)), rue par rue.'], ['Missions et permis', '((missions|Une carte de missions)), ((permis|une école)) et ((contrats|des contrats)).'], ['Mon garage', '((garage|Acheter, monter, régler, peindre)) tes propres voitures.'],
+    ['Carrière', '((carriere|Ta carrière armée)). Le texte sous le titre indique où tu en es.'], ['La Côte de Fer', '((monde|Le pays entier)), en roue libre.'], ['Les vraies villes', '((villes|Sept communes)), rue par rue.'], ['Missions et permis', '((missions|Une carte de missions)), ((permis|une école)) et ((contrats|des contrats)).'], ['Mon garage', '((garage|Acheter, monter, régler, peindre)) tes propres voitures.'],
     ...FAMILLES.map((f) => [f.nom, `@${f.id}@`]), ['Tes derniers modes', 'Les quatre derniers modes ouverts, pour y revenir d\'un geste.'],
     ['Options', '((options|Tous les réglages)) : écran, boutons, conduite, caméra, son.'], ['Progression', '((progression|Tes temps)), essai après essai.'], ['Ma partie', '((partie|Enregistrer ou charger)) un fichier de sauvegarde.'], ['Commandes', 'Le rappel des touches.'], ['Aide', 'Cette aide. Le bouton <b>?</b> des autres écrans l\'ouvre au bon chapitre.'], ['Codes', '((codes|Les codes)) de triche.'], ['Plein écran', 'Passe en plein écran, ou en sort.'],
   ])}` },
@@ -498,17 +499,20 @@ ${tab(['Quoi', 'Combien', 'Comment'], [['Missions', '48', 'Celles de la ((missio
 <h3>Les gendarmes</h3><p>Certains radars en cachent. Sème-les, et tu touches une prime. Arrêté, tu paies 800 ₣ au moins, plus si tu étais très recherché.</p>
 <h3>Le reste</h3><p>Un jour dure 24 minutes. En panne, la dépanneuse te remet sur la route pour 300 ₣ ; à l'eau, pour 150 ₣. Pendant une course de route, c'est gratuit.</p>` },
 
-  { id: 'vaires', g: 'pays', t: 'Vaires-sur-Marne', m: ['ville'], f: [['Joueurs', '1'], ['Rues', '130, à leur nom'], ['Échelle', 'la vraie']], i: [['vaires', 'Le nom de la rue s\'affiche à gauche, et il est peint au sol.']], h: `
-<p>La ville de Vaires-sur-Marne, en Seine-et-Marne, d'après les relevés d'OpenStreetMap : les rues, les maisons sur leur vrai contour, la gare et ses voies, les bois, la Marne et le bassin olympique.</p>
+  { id: 'villes', g: 'pays', t: 'Les vraies villes', m: ['ville', 'villes'], f: [['Joueurs', '1'], ['Villes', String(VILLES.length)], ['Échelle', 'la vraie']], i: [['villes', 'Choisis ta ville. Chacune garde tes rues, tes records et ta place.'], ['vaires', 'Le nom de la rue s\'affiche à gauche, et il est peint au sol.'], ['villeplage', 'Saint-Jean-de-Monts : la plage à marée basse, et la jetée.'], ['villeterril', 'Auchel : le grand terril, 81 mètres. Il se grimpe.']], h: `
+<p>De vraies communes, d'après les relevés d'OpenStreetMap : les rues à leur nom, les maisons sur leur vrai contour, l'eau, les voies ferrées, les bois.</p>
+${tab(['Ville', 'Rues', 'Ce qu\'on y trouve'], VILLES.map((v) => [`${v.name} (${v.cp})`, String(nomsLocaux(v.id).length), v.blurb]))}
 <h3>Les onglets, au départ</h3>
-${dl([['Se promener', `Rouler librement. Chaque rue où tu passes pour la première fois rapporte ${PRIME_RUE} ₣ et se colorie sur le plan.`], ['Trouve la rue', 'Un nom s\'affiche, à toi d\'y aller. Avec la boussole, tu as la direction et la distance ; de mémoire, seulement le nom. Trois, cinq ou dix rues de suite.'], ['Trajets', 'Quatre courses d\'une adresse à l\'autre, seul ou contre trois adversaires, et trois tournées à plusieurs adresses.'], ['Plan', 'Toute la commune. Glisser, pincer ou molette pour bouger et zoomer.']])}
+${dl([['Se promener', `Rouler librement. Chaque rue où tu passes pour la première fois rapporte ${PRIME_RUE} ₣ et se colorie sur le plan.`], ['Trouve la rue', 'Un nom s\'affiche, à toi d\'y aller. Avec la boussole, tu as la direction et la distance ; de mémoire, seulement le nom. Trois, cinq ou dix rues de suite.'], ['Trajets', 'Trois ou quatre courses d\'une adresse à l\'autre, seul ou contre trois adversaires, et des tournées à plusieurs adresses.'], ['Plan', 'Toute la ville. Glisser, pincer ou molette pour bouger et zoomer.']])}
 <h3>Les réglages</h3>
 ${dl([['Heure', '<b>L\'heure qu\'il est</b> suit ton téléphone : la nuit tombe en même temps que chez toi.'], ['Ciel', 'Beau temps, averses ou brume.'], ['Circulation', 'Aucune, normale ou dense. Les voitures respectent les sens uniques ; toi, tu fais ce que tu veux.']])}
 <h3>Se repérer</h3>
 ${dl([['Chercher une rue', 'Dans le plan, écris son nom, même sans les accents. Ou touche-la.'], ['M\'y guider', 'Trace le chemin au sol et sur la petite carte, dans le sens des rues.'], ['M\'y déposer', 'T\'y emmène aussitôt, gratuitement. Avant de partir, le bouton s\'appelle [[Partir d\'ici]].'], ['Montre-moi', `Pendant « Trouve la rue », trace le chemin contre ${PEINE_AIDE} secondes. Touche le bouton, ou {{E}}.`], ['Trajets et rues', 'En pause, lance une épreuve sans quitter la ville.']])}
 <h3>Les trajets</h3>
-${tab(['Trajet', 'Longueur', 'Ce qui t\'attend'], TRAJETS.map((e) => [e.nom, `${(e.m / 1000).toFixed(1).replace('.', ',')} km`, e.t]))}
-<h3>Ce qui est vrai, ce qui est inventé</h3><p>Les rues, leurs noms, les contours des bâtiments et l'eau sont vrais. Les hauteurs viennent de l'IGN, ou sont estimées quand il n'y en a pas. Le sol est plat, et les couleurs, les fenêtres et les toits sont imaginés. ${CREDIT}.</p>` },
+${tab(['Ville', 'Trajets et tournées'], VILLES.map((v) => [v.name, v.epreuves.map((e) => `${e.nom}, ${(e.m / 1000).toFixed(1).replace('.', ',')} km`).join(' ; ')]))}
+<h3>À savoir</h3>
+${ul(['La flèche en haut à gauche ramène à la liste des villes. La voiture te suit de l\'une à l\'autre.', 'À <b>Saint-Jean-de-Monts</b>, la mer est basse : on roule sur la plage, et sur la jetée. Dans l\'eau, c\'est la dépanneuse.', 'À <b>Auchel</b> et à <b>Calonne-Ricouart</b>, les terrils ont leur vraie forme, et se grimpent.', 'À <b>Monchy-Cayeux</b>, le relevé va jusqu\'à Anvin et Fleury, et leurs rues comptent aussi.', '<b>Meudon-la-Forêt</b> est un quartier de Meudon : la carte s\'arrête au bois.'])}
+<h3>Ce qui est vrai, ce qui est inventé</h3><p>Les rues, leurs noms, les contours des bâtiments et l'eau sont vrais. Les hauteurs viennent de l'IGN, ou sont estimées quand il n'y en a pas. Le sol est plat, sauf les terrils, et les couleurs, les fenêtres et les toits sont imaginés. ${CREDIT}.</p>` },
 
   { id: 'voyage', g: 'pays', t: 'Grand voyage', m: ['voyage', 'relais', 'etape'], f: [['Joueurs', '1, contre 4 rivaux'], ['Étapes', '4, 8 ou 12'], ['Se reprend', 'oui, à chaque relais']], i: [['relais', 'Un relais : deux routes, et quelqu\'un qui a une idée.'], ['etape', 'Une étape au coucher du soleil.']], h: `
 <p>Une seule longue course à travers la Côte de Fer. Le temps, les bosses, la nitro et l'argent se gardent d'une étape à l'autre. Le plus petit temps total gagne.</p>

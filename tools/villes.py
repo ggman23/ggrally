@@ -1,16 +1,28 @@
 #!/usr/bin/env python3
-# Fabrique js/data/vaires.js : la ville de Vaires-sur-Marne (77360), rues, bâtiments, eau, rails et arbres.
-#   python3 -I tools/vaires.py <osm.json> <dossier des réponses de l'IGN> js/data/vaires.js
-# osm.json  : Overpass, « out body geom », cadre 48.8560,2.6030,48.8850,2.6630 (rues, bâtiments, eau, rails, occupation du sol, arbres).
+# Fabrique js/data/villes/<ville>.js : une vraie commune, rues, bâtiments, eau, rails et arbres.
+#   python3 -I tools/villes.py <ville> <osm.json> <dossier des réponses de l'IGN> [js/data/villes/<ville>.js]
+#   python3 -I tools/villes.py <ville> <osm.json> <dossier> alti      demande d'abord le relief des terrils, et l'écrit dans <dossier>/alti.json
+# osm.json  : Overpass, « out body geom », sur le cadre de la ville (rues, bâtiments, eau, rails, occupation du sol, arbres, limites de la commune).
 # IGN       : service WFS de la Géoplateforme, couche BDTOPO_V3:batiment (hauteur, nombre d'étages, usage), même cadre, fichiers ign-*.json.
-# Sources : © les contributeurs d'OpenStreetMap, licence ODbL ; IGN, BD TOPO, Licence Ouverte Etalab.
+# Sources : © les contributeurs d'OpenStreetMap, licence ODbL ; IGN, BD TOPO et RGE ALTI, Licence Ouverte Etalab.
 import json, math, sys, glob, base64, collections as C
 
-osm, ign, sortie = sys.argv[1:4]
+# nom, code postal, origine, cadre (ouest, nord, est, sud), limite administrative ; puis, selon la ville :
+# marge (ce qu'on garde autour), nord (on coupe la commune à cette latitude), abords (rues et lieux d'à côté comptés aussi), petit (surface minimale d'un bâtiment)
+VILLES = {
+    'vaires': dict(nom='Vaires-sur-Marne', cp='77360', o=(48.8703, 2.6332), cadre=(2.6030, 48.8850, 2.6630, 48.8560), rel=402741),
+    'meudon': dict(nom='Meudon-la-Forêt', cp='92360', o=(48.7880, 2.2290), cadre=(2.2020, 48.8010, 2.2570, 48.7770), rel=31341, nord=48.7972, marge=230),
+    'monts': dict(nom='Saint-Jean-de-Monts', cp='85160', o=(46.7895, -2.0650), cadre=(-2.1060, 46.8130, -2.0240, 46.7660), rel=156340, petit=15),
+    'calonne': dict(nom='Calonne-Ricouart', cp='62470', o=(50.4887, 2.4862), cadre=(2.4545, 50.5010, 2.5180, 50.4765), rel=1149574),
+    'auchel': dict(nom='Auchel', cp='62260', o=(50.5080, 2.4690), cadre=(2.4370, 50.5300, 2.4945, 50.4915), rel=1121033),
+    'monce': dict(nom='Moncé-en-Belin', cp='72230', o=(47.8950, 0.1990), cadre=(0.1495, 47.9255, 0.2420, 47.8675), rel=107387),
+    'monchy': dict(nom='Monchy-Cayeux', cp='62134', o=(50.4370, 2.2740), cadre=(2.2280, 50.4500, 2.3080, 50.4180), rel=2915664, marge=1500, abords=True),
+}
+ville, osm, ign = sys.argv[1:4]; sortie = (sys.argv + [f'js/data/villes/{ville}.js'])[4]; VI = VILLES[ville]
 E = json.load(open(osm))['elements']
-LAT0, LON0 = 48.8703, 2.6332
+LAT0, LON0 = VI['o']
 KY = 111132.0; KX = 111320.0 * math.cos(math.radians(LAT0))
-W, N, EST, S = 2.6030, 48.8850, 2.6630, 48.8560          # cadre des données
+W, N, EST, S = VI['cadre']          # cadre des données
 def xy(lat, lon): return ((lon - LON0) * KX, (LAT0 - lat) * KY)   # mètres, x vers l'est, y vers le sud
 X0, Y0 = xy(N, W); X1, Y1 = xy(S, EST)
 def geom(w): return [xy(p['lat'], p['lon']) for p in w['geometry'] if p]
@@ -56,9 +68,16 @@ def objets(ok):          # surfaces : chemins fermés et multipolygones
             A = anneaux([m for m in e['members'] if m.get('role') != 'inner']) + anneaux([m for m in e['members'] if m.get('role') == 'inner'])
             if A: yield t, A
 
-commune = max(anneaux([m for m in next(e for e in E if e['type'] == 'relation' and e['id'] == 402741)['members'] if m.get('role') == 'outer']), key=len)
+commune = max(anneaux([m for m in next(e for e in E if e['type'] == 'relation' and e['id'] == VI['rel'])['members'] if m.get('role') == 'outer']), key=len)
+if 'nord' in VI:          # un quartier : la commune, coupée par une latitude
+    y0 = xy(VI['nord'], LON0)[1]; Q = []
+    for a, b in zip(commune, commune[1:] + commune[:1]):
+        if a[1] >= y0: Q.append(a)
+        if (a[1] >= y0) != (b[1] >= y0): Q.append((a[0] + (b[0] - a[0]) * (y0 - a[1]) / (b[1] - a[1]), y0))
+    commune = Q
 def bord(x, y): return min(dseg(x, y, commune[i - 1], commune[i]) for i in range(len(commune)))
-MARGE = 190
+MARGE = VI.get('marge', 190)
+def ici(x, y): return dedans(commune, x, y) or (VI.get('abords', False) and garde(x, y))   # compte pour cette ville
 cache = {}
 def garde(x, y):          # dans la commune, ou juste autour
     if not (X0 < x < X1 and Y0 < y < Y1): return False
@@ -77,7 +96,7 @@ class Flux:
     def t(s): return base64.b64encode(bytes(s.b)).decode()
 
 # --- rues -----------------------------------------------------------------------------
-CL = {'primary': 0, 'primary_link': 0, 'secondary': 1, 'secondary_link': 1, 'tertiary': 2, 'tertiary_link': 2, 'busway': 2, 'residential': 3, 'unclassified': 3, 'living_street': 4, 'pedestrian': 4, 'service': 5, 'track': 6}
+CL = {'motorway': 0, 'motorway_link': 0, 'trunk': 0, 'trunk_link': 0, 'primary': 0, 'primary_link': 0, 'secondary': 1, 'secondary_link': 1, 'tertiary': 2, 'tertiary_link': 2, 'busway': 2, 'residential': 3, 'unclassified': 3, 'living_street': 4, 'pedestrian': 4, 'service': 5, 'track': 6}
 DEMI = [4.0, 3.7, 3.5, 3.0, 2.7, 2.3, 1.7]   # demi-largeurs, en mètres
 V = []
 for e in E:
@@ -89,7 +108,7 @@ for e in E:
     except ValueError: n = 0
     if n > 2: d = max(d, n * 1.6)
     if t.get('service') in ('driveway', 'parking_aisle'): d = 2.0
-    if c == 5 and t.get('tunnel') == 'building_passage': pass
+    if t.get('tunnel') == 'yes' and sum(math.dist(p, q) for p, q in zip(geom(e), geom(e)[1:])) > 150: continue   # une autoroute sous la ville n'est pas une rue
     V.append({'n': e['nodes'], 'p': geom(e), 'c': c, 's': sens, 'd': round(d * 10), 'nom': t.get('name', '') if h != 'busway' else '', 'f': (1 if t.get('bridge') else 0) | (2 if t.get('tunnel') else 0) | (4 if rond else 0) | (8 if t.get('service') in ('driveway', 'parking_aisle') or t.get('access') in ('private', 'no') else 0)})
 use = C.Counter(n for v in V for n in set(v['n'])); bouts = {v['n'][0] for v in V} | {v['n'][-1] for v in V}; PT = {}
 A = []
@@ -150,10 +169,13 @@ for a in A:
     for p, q in Q: F.i(p - x); F.i(q - y); x, y = p, q
 com = C.Counter()
 for a in A:
-    if a['nom'] and any(dedans(commune, *p) for p in a['p']): com[a['nom']] += sum(math.dist(p, q) for p, q in zip(a['p'], a['p'][1:]))
+    if a['nom'] and any(ici(*p) for p in a['p']): com[a['nom']] += sum(math.dist(p, q) for p, q in zip(a['p'], a['p'][1:]))
 print(f'rues : {len(A)} tronçons, {len(no)} carrefours, {long / 1000:.1f} km, {len(noms)} noms dont {len(com)} dans la commune ; {len(perdu)} tronçons isolés écartés')
 
 # --- chemins à pied, rails : pour l'œil
+for t, R in list(objets(lambda t: t.get('man_made') == 'pier' and t.get('area') == 'yes')):   # une jetée dessinée en surface : on en garde l'axe
+    a, b = max(((p, q) for p in R[0] for q in R[0]), key=lambda c: math.dist(*c))
+    if math.dist(a, b) > 60: E.append({'type': 'way', 'tags': {'highway': 'jetee'}, 'geometry': [{'lon': LON0 + p[0] / KX, 'lat': LAT0 - p[1] / KY} for p in (a, b)]})
 def lignes(ok, e=0.3):
     G = Flux(); L = []
     for w in E:
@@ -161,7 +183,7 @@ def lignes(ok, e=0.3):
         if w['type'] != 'way' or not w.get('geometry') or (k := ok(t)) is None: continue
         P = geom(w); run = []
         for p in P + [None]:
-            if p and garde(*p): run.append(p)
+            if p and (k == 3 or garde(*p)): run.append(p)
             else:
                 if len(run) > 1: L.append((k, simplifier(run, e)))
                 run = []
@@ -170,7 +192,7 @@ def lignes(ok, e=0.3):
         G.u(k); G.u(len(P))
         for p in P: q = (round(p[0] * 5), round(p[1] * 5)); G.i(q[0] - x); G.i(q[1] - y); x, y = q
     return G, L
-pieds, Lp = lignes(lambda t: None if t.get('footway') in ('sidewalk', 'crossing') or t.get('tunnel') else {'footway': 0, 'path': 1, 'cycleway': 2}.get(t.get('highway')))
+pieds, Lp = lignes(lambda t: None if t.get('footway') in ('sidewalk', 'crossing') or t.get('tunnel') else {'footway': 0, 'path': 1, 'cycleway': 2, 'jetee': 3}.get(t.get('highway')))
 rails, Lr = lignes(lambda t: 0 if t.get('railway') == 'rail' and not t.get('tunnel') else 1 if t.get('railway') == 'disused' else None, 0.1)
 clos, Lc = lignes(lambda t: {'hedge': 0, 'wall': 1, 'fence': 2}.get(t.get('barrier')))
 print(f'chemins {len(Lp)}, voies ferrées {len(Lr)}, clôtures {len(Lc)}')
@@ -188,8 +210,50 @@ def sol(t):
     if l == 'railway': return 5
     if l == 'cemetery' or t.get('amenity') == 'grave_yard': return 8
     if n in ('sand', 'beach'): return 10
+    if l == 'landfill' or t.get('man_made') == 'spoil_heap': return 11
     return None
-ordre = [4, 1, 3, 2, 5, 8, 10, 7, 6, 9]; Z = []
+ordre = [11, 4, 1, 3, 2, 5, 8, 10, 7, 6, 9]; Z = []
+# la mer : le trait de côte d'OpenStreetMap, l'eau à sa droite ; on la prend à marée basse, plages découvertes
+cotes = [geom(e) for e in E if e['type'] == 'way' and e.get('tags', {}).get('natural') == 'coastline']
+if cotes:
+    while len(cotes) > 1:
+        a = cotes.pop(0); k = next((i for i, c in enumerate(cotes) if c[0] == a[-1]), None)
+        if k is not None: cotes[k] = a + cotes[k][1:]
+        else: cotes.append(a)
+    cote = cotes[0]; PAS = 4; gx, gy = cote[0][0] - 800, cote[0][1] - 800; mer = [cote[-1], (cote[-1][0], cote[-1][1] + 900), (cote[0][0] - 700, cote[-1][1] + 900), (cote[0][0] - 700, cote[0][1])] + cote
+    nw = int((cote[-1][0] + 200 - gx) / PAS); nh = int((cote[-1][1] + 1100 - gy) / PAS); M = [bytearray(nw) for _ in range(nh)]
+    def remplir(R, v):
+        for j in range(nh):
+            y = gy + j * PAS + .01; X = sorted((b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0] for P in R for a, b in zip(P, P[1:] + P[:1]) if (a[1] > y) != (b[1] > y))
+            for a, b in zip(X[::2], X[1::2]):
+                for i in range(max(0, math.ceil((a - gx) / PAS)), min(nw - 1, int((b - gx) / PAS)) + 1): M[j][i] = v
+    remplir([mer], 1)
+    for t, R in objets(lambda t: t.get('natural') == 'beach'): remplir([R[0]], 0)
+    vu = set(); taches = []      # la plus grande étendue d'un seul tenant, et son contour
+    for j0 in range(0, nh, 9):
+        for i0 in range(0, nw, 9):
+            if not M[j0][i0] or (i0, j0) in vu: continue
+            g = {(i0, j0)}; P = [(i0, j0)]
+            while P:
+                i, j = P.pop()
+                for q in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                    if 0 <= q[0] < nw and 0 <= q[1] < nh and M[q[1]][q[0]] and q not in g: g.add(q); P.append(q)
+            vu |= g; taches.append(g)
+    g = max(taches, key=len); suite = {}
+    for i, j in g:               # arêtes orientées autour des cases pleines
+        for (di, dj), a, b in (((0, -1), (0, 0), (1, 0)), ((1, 0), (1, 0), (1, 1)), ((0, 1), (1, 1), (0, 1)), ((-1, 0), (0, 1), (0, 0))):
+            if (i + di, j + dj) not in g: suite.setdefault((i + a[0], j + a[1]), []).append((i + b[0], j + b[1]))
+    anneau = []
+    while suite:
+        p = next(iter(suite)); r = [p]
+        while p in suite:
+            L = suite[p]; q = L.pop(); p0 = p
+            if not L: del suite[p]
+            p = q; r.append(p)
+        if len(r) > len(anneau): anneau = r
+    O = [(gx + (i - .5) * PAS, gy + (j - .5) * PAS) for i, j in anneau[:-1]]; n = len(O); LI = 9   # la grille laisse des marches : on les lisse
+    O = [(sum(O[(q + d) % n][0] for d in range(-LI, LI + 1)) / (2 * LI + 1), sum(O[(q + d) % n][1] for d in range(-LI, LI + 1)) / (2 * LI + 1)) for q in range(n)]; mer = simplifier(O + O[:1], .7)[:-1]; print(f'mer : {len(g) * PAS * PAS / 1e4:.0f} ha, {len(mer)} points')
+    Z.append((ordre.index(9), -1e12, 9, {}, [mer]))
 for t, R in objets(lambda t: sol(t) is not None and 'building' not in t):
     if any(garde(*p) for r in R for p in r) or any(dedans(r, *commune[0]) for r in R): Z.append((ordre.index(sol(t)), -sum(abs(aire(r)) for r in R), sol(t), t, R))
 Z.sort(key=lambda z: z[:2]); G = Flux(); G.u(len(Z)); x = y = 0
@@ -223,7 +287,7 @@ def dansplus(r):          # un point sûrement à l'intérieur
 B = []; src = C.Counter()
 for t, R in objets(lambda t: t.get('building') not in (None, 'no', 'roof', 'carport') ):
     r = simplifier(R[0] + [R[0][0]], 0.25)[:-1]; a = abs(aire(r))
-    if len(r) < 3 or a < 7: continue
+    if len(r) < 3 or a < VI.get('petit', 7): continue
     x, y = dansplus(r)
     if not garde(x, y): continue
     L = grille.get((int(x // 30), int(y // 30)), []); o = next((q for q in L if dedans(q['r'], x, y)), None) or next((q for q in L if dedans(r, *q['c'])), None)
@@ -270,8 +334,14 @@ def genre(t):
     if a in ('school', 'college'): return 'ecole'
     if a in ('library', 'cinema', 'theatre', 'arts_centre', 'music_school') or t.get('tourism') == 'museum': return 'culture'
     if a in ('post_office', 'police', 'fire_station', 'community_centre', 'social_centre') or t.get('building') == 'civic': return 'service'
-    if l in ('stadium', 'sports_centre', 'swimming_pool', 'marina', 'golf_course', 'horse_riding') or t.get('building') == 'sports_hall': return 'sport'
+    if l in ('stadium', 'sports_centre', 'swimming_pool', 'marina', 'golf_course', 'horse_riding', 'water_park') or t.get('building') == 'sports_hall': return 'sport'
     if l in ('park', 'nature_reserve'): return 'parc'
+    if t.get('natural') == 'beach': return 'plage'
+    if t.get('place') in ('hamlet', 'isolated_dwelling') and not t.get('highway'): return 'hameau'
+    if t.get('man_made') == 'windmill': return 'moulin'
+    if t.get('tourism') == 'viewpoint': return 'vue'
+    if 'erril' in t['name'] and (t.get('landuse') == 'landfill' or t.get('man_made') == 'spoil_heap') and 'ncien' not in t['name']: return 'terril'
+    if t.get('historic') == 'memorial' and t['name'].startswith('Puits'): return 'puits'
 L = {}
 for e in E:
     t = e.get('tags', {}); g = t.get('name') and genre(t)
@@ -280,18 +350,54 @@ for e in E:
     elif e['type'] == 'way' and e.get('geometry'): p = dansplus(geom(e))
     elif e['type'] == 'relation': R = anneaux(e.get('members', [])); p = dansplus(max(R, key=len)) if R else None
     else: p = None
-    if p and dedans(commune, *p) and len(t['name']) < 60: L.setdefault(t['name'], [g, round(p[0], 1), round(p[1], 1)])
+    if t.get('amenity') == 'post_office' and 'oste' not in t['name']: t = {**t, 'name': 'La Poste'}
+    if p and (ici(*p) or g in ('plage', 'vue') and garde(*p)) and len(t['name']) < 60: L.setdefault(t['name'], [g, round(p[0], 1), round(p[1], 1)])
+if not any(v[0] == 'gare' for v in L.values()):   # une halte sans bâtiment à son nom
+    for e in E:
+        t = e.get('tags', {})
+        if e['type'] == 'node' and t.get('railway') in ('station', 'halt') and ici(*(p := xy(e['lat'], e['lon']))): L.setdefault('Gare de ' + t['name'] if t['name'][0] not in 'AEIOUÉH' else "Gare d'" + t['name'], ['gare', round(p[0], 1), round(p[1], 1)])
 L = [[g, n, x, y] for n, (g, x, y) in sorted(L.items())]
 print(len(L), 'lieux'); [print('  ', *l) for l in L]
+
+# --- terrils : leur vraie forme, d'après le modèle de terrain de l'IGN, en mètres au-dessus de leur pied
+PT = 12; tas = []
+for e in E:
+    t = e.get('tags', {})
+    if e['type'] != 'way' or not e.get('geometry') or 'erril' not in t.get('name', '') and t.get('man_made') != 'spoil_heap' or 'ncien' in t.get('name', '') or t.get('highway'): continue
+    P = geom(e)
+    if len(P) < 5 or P[0] != P[-1] or not any(garde(*p) for p in P): continue
+    P = P[:-1]; tas.append((e['id'], P, round(min(p[0] for p in P)) - PT, round(min(p[1] for p in P)) - PT, int((max(p[0] for p in P) - min(p[0] for p in P)) / PT) + 4, int((max(p[1] for p in P) - min(p[1] for p in P)) / PT) + 4))
+if sortie == 'alti':
+    import subprocess, time
+    out = {}
+    for id, P, x0, y0, n, m in tas:
+        Q = [(x0 + i * PT, y0 + j * PT) for j in range(m) for i in range(n)]; z = []
+        for k in range(0, len(Q), 150):
+            u = 'https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json?resource=ign_rge_alti_wld&zonly=true&delimiter=|&lon=' + '|'.join(f'{LON0 + x / KX:.6f}' for x, y in Q[k:k + 150]) + '&lat=' + '|'.join(f'{LAT0 - y / KY:.6f}' for x, y in Q[k:k + 150])
+            z += json.loads(subprocess.run(['curl', '-sS', '-g', '-m', '40', '--retry', '3', '-A', 'city-import/1.0', u], capture_output=True, text=True, check=True).stdout)['elevations']; time.sleep(.15)
+        out[str(id)] = z; print(id, n, m, min(z), max(z), flush=True)
+    json.dump(out, open(ign + '/alti.json', 'w')); sys.exit()
+monts = Flux(); nt = 0
+if tas:
+    AL = json.load(open(ign + '/alti.json')); monts.u(len(tas))
+    for id, P, x0, y0, n, m in tas:
+        z = AL[str(id)]; at = lambda x, y: z[max(0, min(m - 1, round((y - y0) / PT))) * n + max(0, min(n - 1, round((x - x0) / PT)))]
+        B2 = [(p[0] + (q[0] - p[0]) * k / 4, p[1] + (q[1] - p[1]) * k / 4) for p, q in zip(P, P[1:] + P[:1]) for k in range(4)]; B2 = [(x, y, at(x, y)) for x, y in B2]; H2 = []
+        for j in range(m):
+            for i in range(n):
+                x, y = x0 + i * PT, y0 + j * PT
+                if not dedans(P, x, y): H2.append(0); continue
+                w = [(1 / ((x - a) ** 2 + (y - b) ** 2 + 30), c) for a, b, c in B2]; pied = sum(a * c for a, c in w) / sum(a for a, c in w); H2.append(max(0, z[j * n + i] - pied) * min(1, min(dseg(x, y, P[k - 1], P[k]) for k in range(len(P))) / 10))
+        monts.i(x0); monts.i(y0); monts.u(n); monts.u(m); [monts.u(round(h * 2)) for h in H2]; nt += 1; print(f'terril {id} : {max(H2):.0f} m de haut')
 
 cont = Flux(); x = y = 0; P = simplifier(commune + [commune[0]], 1.5)[:-1]; cont.u(1); cont.u(0); cont.u(len(P))
 for p in P: q = (round(p[0] * 5), round(p[1] * 5)); cont.i(q[0] - x); cont.i(q[1] - y); x, y = q
 J = lambda v: json.dumps(v, ensure_ascii=False, separators=(',', ':'))
-t = f'''// Vaires-sur-Marne (77360), fabriqué par tools/vaires.py : ne pas modifier à la main.
+t = f'''// {VI['nom']} ({VI['cp']}), fabriqué par tools/villes.py : ne pas modifier à la main.
 // © les contributeurs d'OpenStreetMap, données sous licence ODbL (openstreetmap.org/copyright).
-// Hauteurs des bâtiments : IGN, BD TOPO, Licence Ouverte Etalab.
-export const VAIRES = {{
-  nom: 'Vaires-sur-Marne', cadre: {J([round(X0), round(Y0), round(X1), round(Y1)])}, origine: {J([LAT0, LON0])},
+// Hauteurs des bâtiments{' et relief des terrils' if nt else ''} : IGN, BD TOPO{' et RGE ALTI' if nt else ''}, Licence Ouverte Etalab.
+export const RELEVE = {{
+  nom: '{VI['nom']}', cadre: {J([round(X0), round(Y0), round(X1), round(Y1)])}, origine: {J([LAT0, LON0])},
   noms: {J(noms)},
   locales: {J([[rang[n], round(l)] for n, l in sorted(com.items())])},
   lieux: {J(L)},
@@ -303,7 +409,7 @@ export const VAIRES = {{
   toits: '{T.t()}',
   arbres: '{arbres.t()}',
   passages: '{pas.t()}',
-  contour: '{cont.t()}',
+  contour: '{cont.t()}',{f"""{chr(10)}  monts: '{monts.t()}',""" if nt else ''}
 }};
 '''
 open(sortie, 'w').write(t); print(f'{len(t) / 1024:.0f} Ko')
