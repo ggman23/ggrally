@@ -36,13 +36,13 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | La filière | Du karting à la monoplace, à l'endurance ou au rallye, sans armes : dix échelons, des écuries qui appellent, une cote et trois titres mondiaux |
 | Gendarmerie | Huit grades, des enquêtes à six suspects, cinq sortes de services, et une brigade à équiper |
 | Visite guidée | Neuf gestes, deux courses et une pièce à choisir : dix minutes pour qui n'a jamais joué |
-| Les vraies villes | Huit communes de France et cinquante grandes villes du monde rue par rue, d'après OpenStreetMap : promenade, « Trouve la rue », trajets et tournées |
+| Les vraies villes | Huit communes de France et cinquante et une grandes villes du monde rue par rue, avec leur relief, d'après OpenStreetMap : promenade, « Trouve la rue », trajets et tournées |
 | La Côte de Fer | Tout le pays en roue libre : 35 km de routes, sept régions, et les missions, les circuits et les bonnes adresses au bord de la route |
 | Missions et permis | Une carte illustrée, 48 missions à trois étoiles, sept permis à passer et treize contrats qui relient tous les modes |
 | Poursuite | Tenir le temps demandé, semer la police, livrer un butin, ou jouer la police. Cinq niveaux de recherche, sur circuit ou dans un quartier ouvert |
 | Élimination | Le dernier sort, à chaque tour ou toutes les quelques secondes |
 | Combat libre | Une course armée, un duel à la distance ou une livraison, avec n'importe quel engin sur n'importe quel circuit |
-| Grand Prix | Course pure, sans armes, sur circuit, dans les rues de 58 villes, sur 37 grands cols et 5 courses de côte, avec ou sans qualifications. Pilotage seul : ni essence ni usure |
+| Grand Prix | Course pure, sans armes, sur circuit, dans les rues de 59 villes, sur 37 grands cols et 5 courses de côte, avec ou sans qualifications. Pilotage seul : ni essence ni usure |
 | Championnat | Saison 2026, légendes, rallye, raid, circuits courts, capitales, communes, grands cols ou côtes, avec points et améliorations |
 | Contre-la-montre | 1 à 100 tours, fantôme du meilleur tour et de la meilleure course, analyse virage par virage, 1 à 16 joueurs à tour de rôle, trois conduites (arcade, simulation, simulation avec dégâts), des portes à passer en option, les deux sens, records séparés, championnat à deux classements (points et temps cumulé), tournoi à élimination, et des monuments de 30, 50 ou 96 circuits en plusieurs soirs |
 | Championnats et tournois | Treize autres épreuves chacun son tour : dérapage, côte, accélération, adresse, bowling, golf, tir, flipper, et tournois de tirs au but, pétanque, curling, billard, froussard |
@@ -141,7 +141,7 @@ La carte des missions est devenue un vrai pays : une ville, des bois, des montag
 
 ## Les vraies villes
 
-Huit communes et cinquante grandes villes à l'échelle, reconstituées à partir d'OpenStreetMap : les rues à leur nom, les bâtiments sur leur vrai contour, l'eau, les voies ferrées, les bois et les lieux connus. Chaque ville garde à part les rues parcourues, les records et la place de la voiture.
+Huit communes et cinquante et une grandes villes à l'échelle, reconstituées à partir d'OpenStreetMap : les rues à leur nom, les bâtiments sur leur vrai contour, l'eau, les voies ferrées, les bois et les lieux connus, et les collines avec leurs vraies pentes. Chaque ville garde à part les rues parcourues, les records et la place de la voiture.
 
 | Ville | Code postal | Bâtiments | Noms de rue | Rues et chemins | |
 |---|---|---|---|---|---|
@@ -160,7 +160,7 @@ Huit communes et cinquante grandes villes à l'échelle, reconstituées à parti
 - **Plan** : recherche d'une rue ou d'un lieu (école, plage, camping…) malgré les accents oubliés ou une faute de frappe, guidage au sol qui respecte les sens uniques, dépose immédiate
 - **Heure** : celle du téléphone par défaut, avec la circulation et le ciel au choix
 
-**Les grandes villes du monde** : Paris, Londres, New York, Amsterdam, Rome, Berlin, Madrid, Lisbonne, Bruxelles, Vienne, Prague, Athènes, Budapest, Copenhague, Stockholm, Dublin, Varsovie, Washington, Ottawa, Mexico, Buenos Aires, Tokyo, Séoul, Pékin, New Delhi, Singapour, Canberra, Le Caire, Rabat et Dakar. Chacune montre son centre, quelques kilomètres de côté, avec trois ou quatre épreuves et ses monuments connus (93 silhouettes, `js/data/reperes.js`, `js/render/monuments.js`). Le relevé se charge à l'ouverture de la ville (`js/data/capitales.js`, `tools/monde.mjs`).
+**Les grandes villes du monde** : Paris, Londres, New York, Amsterdam, Rome, Berlin, Madrid, Lisbonne, Bruxelles, Vienne, Prague, Athènes, Budapest, Copenhague, Stockholm, Dublin, Varsovie, Washington, Ottawa, Mexico, Buenos Aires, Tokyo, Séoul, Pékin, New Delhi, Singapour, Canberra, Le Caire, Rabat et Dakar ; Marseille, Lyon, Toulouse, Nice, Nantes, Barcelone, Porto, Milan, Turin, Naples, Hambourg, Munich, Moscou, Monaco, Oslo, Chicago, Los Angeles, Houston, Philadelphie et Dallas ; et San Francisco. Chacune montre son centre, quelques kilomètres de côté, avec trois ou quatre épreuves et ses monuments connus (357 silhouettes, `js/data/reperes.js`, `js/render/monuments.js`). Le relevé se charge à l'ouverture de la ville (`js/data/capitales.js`, `tools/monde.mjs`).
 
 Ce qui est propre à certaines villes :
 
@@ -168,10 +168,13 @@ Ce qui est propre à certaines villes :
 - **Passer d'une carte à l'autre** : Saint-Jean-de-Monts et Notre-Dame-de-Monts se touchent, Auchel et Calonne-Ricouart aussi. On suit la route, la carte change après la limite, et le guidage continue
 - **Auchel** et **Calonne-Ricouart** : les terrils ont leur vraie forme, d'après les altitudes de l'IGN, et se grimpent en voiture. Le plus haut, à Auchel, fait 81 mètres
 - **Saint-Jean-de-Monts** : la mer est basse. On roule sur la plage et sur la jetée. La carte couvre le bourg, le front de mer, les campings et le début du marais, pas toute la commune
+- **San Francisco** : le Golden Gate se traverse en entier, à plus de 60 mètres au-dessus de l'eau, et la caméra s'y baisse pour montrer la baie (`js/render/panorama.js`). Lombard Street a ses lacets, et les rues de Russian Hill font décoller la voiture
 - **Meudon-la-Forêt** : c'est un quartier de Meudon. La carte prend le sud de la commune, jusqu'au bois
 - **Monchy-Cayeux** : le relevé va jusqu'à Anvin et Fleury, les villages voisins
 
-Les hauteurs des bâtiments viennent de la BD TOPO de l'IGN, ou sont estimées quand elle n'en donne pas. Le sol est plat, sauf les terrils ; les couleurs, les fenêtres, les formes de toit et la place d'une bonne part des mobil-homes et des tentes sont inventées. `tools/villes.py` fabrique les fichiers de `js/data/villes/` à partir des relevés ; les épreuves de chaque ville sont dans `js/data/ville.js`.
+**Le relief** : une hauteur de sol tous les 25 mètres, et le niveau de chaque plan d'eau (`js/relief.js`, `tools/relief.py`, `tools/relief.mjs`). Les rues sont lissées le long de leur axe, les ponts tendus d'une rive à l'autre, les quais et les talus tenus par des murs. La pente freine ou pousse la voiture, et une bosse prise vite la fait décoller, sauf en simulation.
+
+Les hauteurs des bâtiments viennent de la BD TOPO de l'IGN, ou sont estimées quand elle n'en donne pas. Les couleurs, les fenêtres, les formes de toit et la place d'une bonne part des mobil-homes et des tentes sont inventées. `tools/villes.py` fabrique les fichiers de `js/data/villes/` à partir des relevés ; les épreuves de chaque ville sont dans `js/data/ville.js`.
 
 ![Le choix de la ville](docs/villes.jpg)
 ![Paris](docs/villeparis.jpg)
@@ -388,7 +391,7 @@ Trente-sept vraies routes de montagne, en montée et en descente : l'Alpe d'Huez
 
 ## Dans les rues, sur les cols : au chrono et contre des pilotes
 
-- **105 circuits de rue** (`js/data/rues.js`, calculés par `tools/rues.mjs`) : des boucles de 2 à 7 km sur les vraies rues des 58 villes, dans les deux sens. La chaussée est élargie et fermée ; les façades qui dépassent reculent (`js/cloisons.js`, `js/render/citecourse.js`). Ils servent au Grand Prix, au championnat, au contre-la-montre, à la fabrique de règles et à plusieurs
+- **107 circuits de rue** (`js/data/rues.js`, calculés par `tools/rues.mjs`) : des boucles de 2 à 8,5 km sur les vraies rues des 59 villes, dans les deux sens, avec leurs pentes. Ceux de San Francisco sont dessinés à la main : l'un passe par Lombard Street, l'autre deux fois sur le Golden Gate. La chaussée est élargie et fermée ; les façades qui dépassent reculent (`js/cloisons.js`, `js/render/citecourse.js`). Ils servent au Grand Prix, au championnat, au contre-la-montre, à la fabrique de règles et à plusieurs
 - **Les 37 cols et les 5 côtes** se courent en Grand Prix, en championnat et au contre-la-montre, en montée ou en descente, sur les cinq derniers kilomètres, la moitié ou tout le col (`js/ligne.js`). Une seule fois, d'un point à un autre : pas de tours, de portes, de qualifications ni de cumul. Chaque sens et chaque longueur a ses records et son fantôme
 - **Sept calendriers de plus** : Grands Prix des capitales, Le tour de France des villes, La route du Sud, D'un océan à l'autre, Le tour de chez nous, Trophée des grands cols, Coupe de la montagne
 
@@ -519,7 +522,7 @@ L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-too
 
 Tracés des circuits réels : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), licence ODbL, simplifiés pour le jeu.
 
-Les vraies villes (`js/data/villes/`) : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), licence [ODbL](https://opendatacommons.org/licenses/odbl/) ; ces fichiers dérivés restent sous la même licence. Hauteurs : IGN, BD TOPO et RGE ALTI, [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/).
+Les vraies villes (`js/data/villes/`) : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), licence [ODbL](https://opendatacommons.org/licenses/odbl/) ; ces fichiers dérivés restent sous la même licence. Hauteurs en France : IGN, BD TOPO et RGE ALTI, [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/). Relief ailleurs : [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (USGS 3DEP pour les États-Unis, Environment Agency pour Londres, Kartverket pour Oslo, data.gv.at pour Vienne), Geospatial Information Authority of Japan pour Tokyo, et pour les autres villes Copernicus DEM GLO-30, © DLR e.V. 2010-2014 et © Airbus Defence and Space GmbH 2014-2018, fourni par l'Union européenne et l'ESA dans le cadre de COPERNICUS ; tous droits réservés.
 
 Les grands cols (`js/data/cols/`) : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), licence [ODbL](https://opendatacommons.org/licenses/odbl/) ; ces fichiers dérivés restent sous la même licence. Relief : IGN, RGE ALTI (Licence Ouverte 2.0), et [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) de Mapzen.
 

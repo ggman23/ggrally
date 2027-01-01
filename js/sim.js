@@ -112,7 +112,7 @@ export class Race {
   // deux voitures à portée l'une de l'autre ? Pas si un tablier de pont les sépare
   separe(a, b) { if (!ailleurs(a, b)) return false; const T = this.track, d = Math.abs(a.i - b.i); return Math.min(d, T.n - d) * T.ds > 70; }
   // tient à jour l'étage d'un projectile ou d'un objet qui se déplace
-  suivre(o) { const T = this.track; if (!T.el) return; o.i = o.i === undefined ? T.nearestIdx(o.x, o.y) : T.track(o.i, o.x, o.y); o.el = T.elAt(o.i, o.x, o.y); }
+  suivre(o) { const T = this.track; if (!T.el) return; o.i = o.i === undefined ? T.nearestIdx(o.x, o.y) : T.track(o.i, o.x, o.y, o.el); o.el = T.elAt(o.i, o.x, o.y, o.el); }
   mur(o) { const T = this.track; return T.murAt ? T.murAt(o.i, o.x, o.y) : T.wallAt(o.x, o.y); }
   emit(type, o = {}) { o.type = type; this.events.push(o); if (this.fin) this.fin.choc(type, o); if (this.usure) this.usure.choc(type, o); if (type === 'impact' && this.vie && !this.rules) this.vie.impact(o.x, o.y); if (this.merite && (type === 'crash' || type === 'scrape' && o.v > 4)) this.merite.choc(o.car); if (this.rules) { if (type === 'chute') this.rules.fell(o.q, o.car); else if (type === 'impact') this.rules.impact(o.x, o.y); else if (type === 'bump' || type === 'crash' || type === 'scrape' || type === 'land') this.rules.choc(type, o); } }
 
@@ -196,7 +196,7 @@ export class Race {
       if (!cs) vf -= vf * 0.04 * dt;
       if (T.col) { const p = T.grav * (cs ? T.gravC : 1) * T.pente[c.i] * (ca * T.tx[c.i] + sa * T.ty[c.i]); vf -= (p > 0 && !cs ? Math.min(p, acc * 0.7) : p > 0 && ctl.gas > 0 && vf < 6.5 ? Math.min(p, acc * cs[3] * 0.34) : p) * dt; } // en première, tout finit par monter
       else if (T.pente) vf -= (T.grav || 8) * (cs ? 3 : 1) * T.pente[c.i] * (ca * T.tx[c.i] + sa * T.ty[c.i]) * dt; // la rampe d'un pont se sent
-      else if (T.libre) { T.sol(c.x, c.y, PENTE); vf -= 8 * (ca * PENTE[0] + sa * PENTE[1]) * dt; } // les côtes aussi
+      else if (T.libre) { T.sol(c.x, c.y, PENTE, c.el); vf -= (T.grav || 8) * (ca * PENTE[0] + sa * PENTE[1]) * dt; } // les côtes aussi
       // adhérence latérale : la voiture glisse un peu, puis franchement au-delà
       if (!simu) {
       const drift = ctl.brake > 0 && Math.abs(ctl.steer) > 0.3 && vf > 14 ? 0.72 : 1;
@@ -238,15 +238,15 @@ export class Race {
     }
     if (c.air) {
       c.z += c.vz * dt; c.vz -= this.g * dt;
-      if (c.z <= g) { this.emit('land', { car: c, x: c.x, y: c.y, v: -c.vz }); c.z = g; c.vz = 0; c.air = false; }
+      if (c.z <= g) { this.emit('land', { car: c, x: c.x, y: c.y, v: -c.vz + (T.denivele ? c.vs || 0 : 0) }); c.vb = c.vs || 0; c.gb = 0; c.z = g; c.vz = 0; c.air = false; }
     }
 
     this.collideWall(c, dt);
 
     // progression sur le tour
-    const ni = T.track(c.i, c.x, c.y);
+    const ni = T.track(c.i, c.x, c.y, c.el);
     let di = ni - c.i; if (di > T.n / 2) di -= T.n; if (di < -T.n / 2) di += T.n;
-    c.i = ni; if (T.vers) T.vers(ni); const vo = T.fourches ? (c.voie = T.sur) : null; if (T.el) c.el = T.elAt(ni, c.x, c.y); this.advance(c, di, dt);
+    c.i = ni; if (T.vers) T.vers(ni); const vo = T.fourches ? (c.voie = T.sur) : null; if (T.el) { const e = c.el; c.el = T.elAt(ni, c.x, c.y, e); if (T.denivele) this.crete(c, c.el - e, dt); } this.advance(c, di, dt);
     if (!c.dead && !this.derby && (!this.jeu || this.aide)) {
       const fw = vo ? ca * vo.tx + sa * vo.ty : ca * T.tx[ni] + sa * T.ty[ni];
       if (fw < -0.35 && vf > 4) c.wrong += dt; else c.wrong = 0;
@@ -260,6 +260,12 @@ export class Race {
     if (ctl.mine) this.dropMine(c);
     if (c.kit && c.hp < c.hpMax * 0.35) { c.kit = false; c.hp += c.hpMax * 0.4; this.emit('kit', { car: c }); }
     if (c.hp <= 0) this.wreck(c);
+  }
+
+  // le sol vient de monter ou de descendre de `d` : en haut d'une côte prise trop vite, la route se dérobe et la voiture vole
+  crete(c, d, dt) {
+    if (Math.abs(d) > 3) { c.gb = c.vb = c.vs = 0; return; } const v = d / dt; if (c.air) { c.z = Math.max(0.001, c.z - d); c.vs = v; return; }
+    c.gb = (c.gb || 0) + (c.vb || 0) * dt - d; c.vb = (c.vb || 0) - this.track.envol * dt; c.vs = (c.vs || 0) + (v - (c.vs || 0)) * Math.min(1, 30 * dt); if (c.gb <= 0 || c.npc || this.simu) { c.gb = 0; c.vb = Math.min(v, c.vs); } else if (c.gb > 0.14 && c.vf > 14 && !c.dead) { c.air = true; c.z = c.gb; c.vz = c.vb; c.gb = 0; this.emit('jump', { car: c }); }
   }
 
   // Progression continue et chronométrage interpolé entre deux pas de simulation.
@@ -287,7 +293,7 @@ export class Race {
     let hit = 0, hx = 0, hy = 0;
     for (const o of CIRC) {
       const ox = ca * c.off * o, oy = sa * c.off * o, x = c.x + ox, y = c.y + oy;
-      const pen = T.big ? T.hit(c.i, x, y, c.r, n) : (T.murAt ? T.murAt(c.i, x, y) : T.wallAt(x, y)) + c.r;
+      const pen = T.big ? T.hit(c.i, x, y, c.r, n, c.el) : (T.murAt ? T.murAt(c.i, x, y) : T.wallAt(x, y)) + c.r;
       if (pen <= 0 || (T.garde && (this.ligne || this.rules?.game)?.passe?.(c, n, pen))) continue;
       if (!T.big) if (T.murAt) T.murNormal(c.i, x, y, n); else T.wallNormal(x, y, n);
       c.x -= n.x * pen; c.y -= n.y * pen; if (this.simu) c.colle = 0.5;

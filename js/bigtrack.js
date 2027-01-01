@@ -30,7 +30,7 @@ function shape(P, hw, gap, rmin, passes) {
   let [X, Y, n, ds] = resample(P, DS); const sm = (it) => { for (; it > 0; it--) { let ax = X[n - 1], ay = Y[n - 1]; const x0 = X[0], y0 = Y[0]; for (let i = 0; i < n; i++) { const bx = i === n - 1 ? x0 : X[i + 1], by = i === n - 1 ? y0 : Y[i + 1], cx = X[i], cy = Y[i]; X[i] = (ax + 2 * cx + bx) / 4; Y[i] = (ay + 2 * cy + by) / 4; ax = cx; ay = cy; } } }; sm(passes);
   // croisement réel (circuit en huit) : la seconde branche passera sur un pont
   let cross = null; { const near = hash(X, Y, n, 4); for (let i = 0; i < n && !cross; i++) near(X[i], Y[i], (j) => { if (cross || Math.abs(i - j) < 40 || Math.abs(i - j) > n - 40) return; const a = (i + 1) % n, b = (j + 1) % n, o = (p, q, r) => (X[q] - X[p]) * (Y[r] - Y[p]) - (Y[q] - Y[p]) * (X[r] - X[p]); if (o(i, a, j) * o(i, a, b) < 0 && o(j, b, i) * o(j, b, a) < 0) cross = [Math.min(i, j), Math.max(i, j)]; }); }
-  const cd = (i, j) => { const d = Math.abs(i - j); return Math.min(d, n - d); }, need = 2 * hw + gap, dx = new Float64Array(n), dy = new Float64Array(n);
+  const cd = (i, j) => { const d = Math.abs(i - j); return Math.min(d, n - d); }, need = 2 * hw + gap, dx = new Float64Array(Math.ceil(n * 1.3) + 64), dy = new Float64Array(Math.ceil(n * 1.3) + 64);
   for (let it = 0; it < 70; it++) {
     let bad = 0; dx.fill(0); dy.fill(0); const near = hash(X, Y, n, need);
     for (let i = 0; i < n; i++) { if (cross && Math.min(cd(i, cross[0]), cd(i, cross[1])) < 34) continue; near(X[i], Y[i], (j) => { if (j <= i || cd(i, j) * ds < need * 1.7) return; const ux = X[i] - X[j], uy = Y[i] - Y[j], d = Math.hypot(ux, uy) || 0.01; if (d >= need) return; const p = ((need - d) / d) * 0.3; if (Math.abs(ux * p) > Math.abs(dx[i])) dx[i] = ux * p; if (Math.abs(uy * p) > Math.abs(dy[i])) dy[i] = uy * p; if (Math.abs(ux * p) > Math.abs(dx[j])) dx[j] = -ux * p; if (Math.abs(uy * p) > Math.abs(dy[j])) dy[j] = -uy * p; bad++; }); }
@@ -49,6 +49,8 @@ function largeurs(def, rev, px, py, hw, ds) {
   const P = rev ? [def.raw[0], ...def.raw.slice(1).reverse()] : def.raw, W = rev ? [def.lw[0], ...def.lw.slice(1).reverse()] : def.lw, m = P.length, n = px.length, c = [0]; for (let q = 0; q < m; q++) { const a = P[q], b = P[(q + 1) % m]; c.push(c[q] + Math.hypot(b[0] - a[0], b[1] - a[1])); } const L = c[m]; let k = 0;
   for (let i = 0; i < n; i++) { const s = (i / n) * L; while (k < m - 1 && c[k + 1] < s) k++; let b = 1e18, w = def.hw; for (let d = -14; d <= 14; d++) { const q = (k + d + m) % m, e = (q + 1) % m, ux = P[e][0] - P[q][0], uy = P[e][1] - P[q][1], t = clamp01(((px[i] - P[q][0]) * ux + (py[i] - P[q][1]) * uy) / (ux * ux + uy * uy || 1)), g = (px[i] - P[q][0] - ux * t) ** 2 + (py[i] - P[q][1] - uy * t) ** 2; if (g < b) { b = g; w = lerp(W[q], W[e], t); } } hw[i] = w; }
 }
+// et l'altitude, relevée à intervalles réguliers : une courbe lisse passe par tous les points. Rend la pente.
+function hauteurs(Z, rev, el, n, ds) { const m = Z.length; for (let i = 0; i < n; i++) { const f = (rev ? (n - i) % n : i) / n * m, a = Math.floor(f), t = f - a, [p, q, r, s] = [-1, 0, 1, 2].map((k) => Z[(a + k + m) % m]); el[i] = q + 0.5 * t * (r - p + t * (2 * p - 5 * q + 4 * r - s + t * (3 * (q - r) + s - p))); } return Float32Array.from(el, (_, i) => (el[(i + 1) % n] - el[(i + n - 1) % n]) / (2 * ds)); }
 // l'axe de la piste, avant tout le reste
 export function forme(def, rev = false) {
   if (def.col) return formeCol(def, rev); if (def.rue) return shape(rev ? [def.raw[0], ...def.raw.slice(1).reverse()] : def.raw, def.hw, 0.5, def.hw + 2.4, 3); // dans une vraie ville, l'axe est déjà le bon
@@ -99,7 +101,7 @@ export function buildBig(def, opts = {}) {
   for (const s of [0, 1]) for (let i = 0; i < n; i++) run[s][i] = def.run === 'bitume' || def.run === 'raies' ? clamp01((cn[s][i] - 0.12) * 5) : def.run === 'gravier' ? clamp01((cn[s][i] - 0.22) * 4) : 0;
 
   // relief : pont au-dessus du croisement
-  const el = F(); if (cross) { const c = cross[1]; for (let q = -46; q <= 46; q++) { const j = w(c + q); el[j] = 3.6 * (1 - smooth(9, 46, Math.abs(q))); } }
+  const el = F(); if (cross) { const c = cross[1]; for (let q = -46; q <= 46; q++) { const j = w(c + q); el[j] = 3.6 * (1 - smooth(9, 46, Math.abs(q))); } } const pente = def.alt ? hauteurs(def.alt, rev, el, n, ds) : null;
 
   // tunnels : fractions du tour, dans le sens d'origine
   const trous = (def.tunnels || []).map((t) => (rev ? [1 - t[1], 1 - t[0]] : t)).map(([a, b]) => { const i = Math.round(a * n), j = Math.round(b * n); return { a: i, b: j, m: j - i, len: (j - i) * ds }; }).filter((t) => t.m > 4 && t.a > 0 && t.b < n); let abri = null;
@@ -118,7 +120,7 @@ export function buildBig(def, opts = {}) {
   T.track = (idx, x, y) => { let best = 1e18, bi = idx; for (let o = -12; o <= 12; o++) { const i = w(idx + o), d = (x - px[i]) ** 2 + (y - py[i]) ** 2; if (d < best) { best = d; bi = i; } } return best > 70 * 70 ? T.nearestIdx(x, y) : bi; };
   T.offsetAt = (i, x, y) => (x - px[i]) * -ty[i] + (y - py[i]) * tx[i];
   T.at = (s, off = 0) => { let f = col ? clamp(s / ds, 0, n - 1.001) : (((s / ds) % n) + n) % n; const i = Math.floor(f) % n, j = w(i + 1); f -= Math.floor(f); const X = lerp(px[i], px[j], f), Y = lerp(py[i], py[j], f); let ux = lerp(tx[i], tx[j], f), uy = lerp(ty[i], ty[j], f); const l = Math.hypot(ux, uy); ux /= l; uy /= l; return { x: X - uy * off, y: Y + ux * off, a: Math.atan2(uy, ux), i }; };
-  if (!T.mont) T.elAt = (i, x, y) => { if (!cross) return 0; const u = ((x - px[i]) * tx[i] + (y - py[i]) * ty[i]) / ds, j = w(i + (u < 0 ? -1 : 1)); return lerp(el[i], el[j], clamp01(Math.abs(u))); };
+  if (pente) { T.denivele = true; T.pente = pente; T.grav = 15; T.envol = 24; } if (!T.mont) T.elAt = (i, x, y) => { if (!cross && !pente) return 0; const u = ((x - px[i]) * tx[i] + (y - py[i]) * ty[i]) / ds, j = w(i + (u < 0 ? -1 : 1)); return lerp(el[i], el[j], clamp01(Math.abs(u))); };
   // pénétration dans la barrière la plus proche ; `out` reçoit la normale vers l'extérieur
   T.hit = (i, x, y, r, out) => { i = T.track(i, x, y); const o = T.offsetAt(i, x, y), s = o > 0 ? 1 : 0, g = s ? 1 : -1, u = clamp(((x - px[i]) * tx[i] + (y - py[i]) * ty[i]) / ds, -1, 1), j = w(i + (u < 0 ? -1 : 1)), wl = lerp(wall[s][i], wall[s][j], Math.abs(u)); out.x = -ty[i] * g; out.y = tx[i] * g; out.s = s; out.i = i; return Math.abs(o) + r - wl; };
   T.surfaceAt = (x, y, i = T.nearestIdx(x, y)) => { const o = T.offsetAt(i, x, y), a = Math.abs(o), s = o > 0 ? 1 : 0, e = a - hw[i]; if (e < 0.15) return T.iceAt && T.iceAt(x, y) ? SURF.ICE : rs[i]; if (pit && s === pit.side) { const q = i * ds > len / 2 ? i * ds - len : i * ds; if (q > -pit.a && q < pit.b) return SURF.RUNOFF; } if (e < 1.1 && kerb[s][i] > 0.4) return SURF.KERB; if (def.style === 'ville') return SURF.RUNOFF; return run[s][i] > 0.5 ? trap : side; };

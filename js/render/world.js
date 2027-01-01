@@ -9,7 +9,7 @@ import { PROPS } from './props.js';
 import { THEMES, LOOKS } from './themes.js';
 import { PROFILS, TEINTE, METAL, matieres, plateau, miniature } from './miniature.js';
 import { edge } from '../track.js';
-import { lit, setWorldLight, WL, VIVRE } from './lit.js';
+import { lit, setWorldLight, setSol, WL, VIVRE } from './lit.js';
 import { Ciel } from './heures.js';
 import { aVoie, voieFerree } from '../vie.js';
 import { makeEnv } from './env.js';
@@ -415,7 +415,7 @@ export class World {
   finishLights() {
     const { T, th } = this; for (const [x, y, r, c, a] of this.lights) this.glow(x, y, r, c, a);
     const on = th.night > 0.05 && (this.lights.length || th.night > 0.5); this.lightT = this.keep(TX.tex(this.lightC, { repeat: false, srgb: true, mip: false })); this.lightT.flipY = false;
-    this.worldLight = () => setWorldLight(on ? this.lightT : null, T.x0, T.y0, T.x1 - T.x0, T.y1 - T.y0, 2.6 * Math.max(0.35, th.night)); this.worldLight();
+    this.worldLight = () => setWorldLight(on ? this.lightT : null, T.x0, T.y0, T.x1 - T.x0, T.y1 - T.y0, 2.6 * Math.max(0.35, th.night)); const poser = this.worldLight; this.worldLight = () => { poser(); setSol(...(this.solT || [null])); }; this.worldLight();
   }
   // intensité lumineuse d'une explosion ou d'un tir
   flash(x, z, y, k, col = '#ff9a3c', dur = 0.45) { const b = this.blasts.reduce((a, q) => (q.t < a.t ? q : a)); b.l.position.set(x, z, y); b.l.color.set(col); b.t = dur; b.d = dur; b.k = k; }

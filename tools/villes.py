@@ -20,6 +20,7 @@ VILLES = {
     'monchy': dict(nom='Monchy-Cayeux', cp='62134', o=(50.4370, 2.2740), cadre=(2.2280, 50.4500, 2.3080, 50.4180), rel=2915664, marge=1500, abords=True),
 }
 # Les grandes villes du monde : pas de commune, un cadre ; les hauteurs d'OpenStreetMap (hauteur, étages, sinon celle des voisins), et de l'IGN en France quand le dossier en contient.
+# poly : le contour, quand ce n'est pas tout le cadre ; tunnels : les noms des longs tunnels à garder ; desserte : où garder les voies sans nom ; larges : demi-largeur de certaines rues
 # h : hauteur courante, e : hauteur d'un étage, bloc : surface jusqu'où l'on réunit les maisons mitoyennes, max : plafond des hauteurs, renom : des noms de lieux à changer, ou à écarter (None)
 def M(nom, pays, cadre, h=18, e=3.2, bloc=700, **x): o, n, l, s = cadre; return dict(nom=nom, cp=pays, o=(round((n + s) / 2, 4), round((o + l) / 2, 4)), cadre=tuple(cadre), monde=True, marge=0, petit=24, h=h, e=e, bloc=bloc, max=x.pop('max', 90), **x)
 VILLES.update({
@@ -70,6 +71,8 @@ VILLES.update({
     'nantes': M('Nantes', 'France', (-1.5760, 47.2270, -1.5330, 47.1990), 14, 3.1, max=120),
     'chicago': M('Chicago', 'États-Unis', (-87.6450, 41.9010, -87.6030, 41.8700), 36, 3.6, 900, max=150, renom={'Merchandise Mart CTA Station': 'Merchandise Mart', 'Van Buren Street Station': None, 'Bataan-Corregidor Memorial Bridge': None}),
     'losangeles': M('Los Angeles', 'États-Unis', (-118.2760, 34.0640, -118.2300, 34.0350), 11, 3.7, 900, max=140, renom={'Union Station': None, 'Japanese American National Museum': 'Little Tokyo'}),
+    'sanfrancisco': M('San Francisco', 'États-Unis', (-122.4870, 37.8362, -122.3880, 37.7750), 10, 3.3, 500, max=150, tunnels={'Presidio Parkway'}, desserte=lambda lon, lat: lon < -122.4475 or lat > 37.8028 and lon < -122.4230, larges={'Golden Gate Bridge': 5.9}, renom={'Alcatraz Island': None, 'Chinatown / Him Mark Lai Branch Library': 'Chinatown', 'San Francisco 4th & King Street': 'Gare de 4th & King', 'Union Square/Market Street Station': None, "Sergeant John Macaulay Park": None, 'WWII Pacific War Memorial Hall': None, 'Presidio of San Francisco': 'Presidio', 'Théâtre Great Star': None},
+        poly=[(-122.4870, 37.8362), (-122.3880, 37.8362), (-122.3880, 37.7750), (-122.4475, 37.7750), (-122.4475, 37.7862), (-122.4870, 37.7862)]),
     'houston': M('Houston', 'États-Unis', (-95.3850, 29.7700, -95.3440, 29.7420), 12, 3.8, 900, max=150, large=True, renom={"'Burp the Bayou' Red Button": 'Le bouton rouge du bayou', 'Houston': 'Gare Amtrak de Houston', 'HPL Express': None, 'Harris County Law Library': None, 'Houston City Hall Annex': None, 'George H. W. Bush': 'Statue de George H. W. Bush'}),
     'philadelphie': M('Philadelphie', 'États-Unis', (-75.1850, 39.9690, -75.1420, 39.9420), 13, 3.5, 700, max=140, renom={'William H. Gray III 30th Street Station': None, "Jeanne d'Arc": "Statue de Jeanne d'Arc"}),
     'dallas': M('Dallas', 'États-Unis', (-96.8200, 32.7960, -96.7830, 32.7690), 12, 3.8, 900, max=150, large=True, renom={'EBJ Union Station': None, 'Economy in Action': None, 'Dallas County Courthouse': 'Old Red Courthouse', 'Nathional Shrine Cathedral of Our Lady of Guadalupe': 'Cathédrale Notre-Dame de Guadalupe'}),
@@ -125,7 +128,7 @@ def objets(ok):          # surfaces : chemins fermés et multipolygones
             if A: yield t, A
 
 MONDE = VI.get('monde', False)
-commune = [(X0, Y0), (X1, Y0), (X1, Y1), (X0, Y1)] if MONDE else max(anneaux([m for m in next(e for e in E if e['type'] == 'relation' and e['id'] == VI['rel'])['members'] if m.get('role') == 'outer']), key=len)
+commune = [xy(b, a) for a, b in VI['poly']] if 'poly' in VI else [(X0, Y0), (X1, Y0), (X1, Y1), (X0, Y1)] if MONDE else max(anneaux([m for m in next(e for e in E if e['type'] == 'relation' and e['id'] == VI['rel'])['members'] if m.get('role') == 'outer']), key=len)
 if 'nord' in VI:          # un quartier : la commune, coupée par une latitude
     y0 = xy(VI['nord'], LON0)[1]; Q = []
     for a, b in zip(commune, commune[1:] + commune[:1]):
@@ -138,7 +141,7 @@ def ici(x, y): return dedans(commune, x, y) or (VI.get('abords', False) and gard
 cache = {}
 def garde(x, y):          # dans la commune, ou juste autour
     if not (X0 < x < X1 and Y0 < y < Y1): return False
-    if MONDE: return True
+    if MONDE and 'poly' not in VI: return True
     k = (int(x // 20), int(y // 20))
     if k not in cache: cx, cy = k[0] * 20 + 10, k[1] * 20 + 10; cache[k] = dedans(commune, cx, cy) or bord(cx, cy) < MARGE
     return cache[k]
@@ -175,7 +178,9 @@ for e in E:
     except ValueError: n = 0
     if n > 2: d = max(d, n * 1.6)
     if t.get('service') in ('driveway', 'parking_aisle'): d = 2.0
-    if t.get('tunnel') == 'yes' and sum(math.dist(p, q) for p, q in zip(geom(e), geom(e)[1:])) > 150: continue   # une autoroute sous la ville n'est pas une rue
+    if h == 'service' and 'desserte' in VI and not t.get('name') and not VI['desserte'](e['geometry'][0]['lon'], e['geometry'][0]['lat']): continue
+    d = VI.get('larges', {}).get(t.get('name'), d)
+    if t.get('tunnel') == 'yes' and t.get('name') not in VI.get('tunnels', ()) and sum(math.dist(p, q) for p, q in zip(geom(e), geom(e)[1:])) > 150: continue   # une autoroute sous la ville n'est pas une rue
     V.append({'n': e['nodes'], 'p': geom(e), 'c': c, 's': sens, 'd': round(d * 10), 'nom': nomme(t) if h != 'busway' else '', 'f': (1 if t.get('bridge') else 0) | (2 if t.get('tunnel') else 0) | (4 if rond else 0) | (8 if t.get('service') in ('driveway', 'parking_aisle') or t.get('access') in ('private', 'no') else 0)})
 use = C.Counter(n for v in V for n in set(v['n'])); bouts = {v['n'][0] for v in V} | {v['n'][-1] for v in V}; PT = {}
 A = []

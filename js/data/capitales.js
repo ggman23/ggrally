@@ -22,13 +22,14 @@ const MODES = {
   azulejo: { murs: ['#e9e2d2', '#8fb0c9', '#d9a24f', '#c4573f', '#dfe6ea', '#7fa59a', '#e6c98a'], toits: ['#b5623f', '#c0704a', '#a65738', '#c98059'], pente: true },
   quaker: { murs: ['#a8604a', '#d6c8b0', '#b5735a', '#c9b9a0', '#9fabb0', '#9a5844', '#e0d6c2'], toits: ['#6f6a66', '#8a847c', '#7d8489', '#a59c8f'] },
   californie: { murs: ['#e6dcc6', '#d8cbb2', '#c9b9a0', '#b8bfc2', '#efe8d8', '#a9b4ba'], toits: ['#c9c4b8', '#b9b4a8', '#d6d2c8', '#a5a29a'] },
+  victorien: { murs: ['#efe7d3', '#d9cbb2', '#cbd2d0', '#e3d2c6', '#d6d9cc', '#f3efe6', '#cfc0b2', '#e6dcb8', '#c2c8cc', '#e9e2d6'], toits: ['#8f8b84', '#a39e95', '#7b7873', '#b3aea4'] },
   hutong: { murs: ['#8d8a85', '#a29d95', '#b3aca1', '#9a5a4a', '#c9c1b2'], toits: ['#5d6164', '#6c6f70', '#54585b', '#747675'], pente: true },
   palais: { murs: ['#e6e0d2', '#d8d1c0', '#efe9dc', '#c9b9a0', '#b9725a'], toits: ['#9a958a', '#8b877e', '#aaa59a', '#7f7c76'] },
 };
 // le climat : pas de neige sous les tropiques, et l'hiver au mois de juillet dans l'hémisphère sud
 const CLIMAT = { chaud: 'singapourv dakar lecaire rabat mexicov delhi losangeles houston', sud: 'buenosaires canberra', doux: 'paris londres dublin amsterdam bruxelles rome athenes lisbonne madridv tokyo washington marseille lyon toulouse nice nantes monacov barcelonev porto naples dallas' };
 // de grandes villes qui ne sont pas des capitales : elles ont leurs propres championnats
-export const SECONDES = 'hambourg munich barcelonev porto milan turin naples marseille lyon toulouse nice nantes chicago losangeles houston philadelphie dallas'.split(' ');
+export const SECONDES = 'hambourg munich barcelonev porto milan turin naples marseille lyon toulouse nice nantes chicago losangeles sanfrancisco houston philadelphie dallas'.split(' ');
 export const climatDe = (id) => Object.keys(CLIMAT).find((k) => CLIMAT[k].split(' ').includes(id)) || 'froid';
 // [nom, de, vers, adversaires, force, texte] ; puis les tournées, seul contre la montre
 const C = (id, name, pays, region, mode, blurb, depart, garee, courses, tours, x = {}) => ({
@@ -242,6 +243,12 @@ export const CAPITALES = [
     ['Le film de la semaine', 'Alpine Park', 'Pershing Square', 2, 'De Chinatown à la place aux palmiers, en une seule prise.']], [
     ['Le tour de Downtown', 'Los Angeles City Hall', ['Los Angeles Union Station', 'Cathedral of Our Lady of the Angels', 'Walt Disney Concert Hall', 'U.S. Bank Tower', 'Crypto.com Arena', 'Bradbury Building'], 'Six décors que tu as déjà vus au cinéma.'],
     ['Le camion à tacos', 'Little Tokyo', ['Plaza de Los Ángeles', 'Alpine Park', 'Vista Hermosa Park'], 'Il change de quartier à chaque service.']]),
+  C('sanfrancisco', 'San Francisco', 'États-Unis', 'ameriques', 'victorien', 'Le Golden Gate d\'un bout à l\'autre, et les rues les plus raides d\'Amérique', 'Palace of Fine Arts', 'Garée devant le Palace of Fine Arts', [
+    ['D\'une rive à l\'autre', 'Palace of Fine Arts', 'Belvédère de Vista Point', 1, 'Le Golden Gate en entier : 2,7 kilomètres de tablier, et la baie dessous.'],
+    ['Les bosses de Russian Hill', 'Coit Tower', 'Pont du Golden Gate', 2, 'À chaque carrefour la rue redescend. Ta voiture, pas tout de suite.'],
+    ['Huit virages en épingle', 'Union Square', 'Lombard Street', 3, 'Nob Hill, Russian Hill, et la rue fleurie pour finir.']], [
+    ['Carte postale', 'Ferry Building', ['Oracle Park', 'San Francisco City Hall', 'Painted Ladies', 'Grace Cathedral', 'Lombard Street', 'Palace of Fine Arts', 'Belvédère de Vista Point'], 'Tout San Francisco, et le pont pour la fin.'],
+    ['Le pain au levain', 'Fisherman\'s Wharf', ['Saints Peter and Paul Church', 'Coit Tower', 'Portsmouth Square', 'Dragon Gate', 'Union Square'], 'Il sort du four au port, il se mange chaud sur les collines.']]),
   C('houston', 'Houston', 'États-Unis', 'ameriques', 'verre', 'Les tours du pétrole, le stade et le bayou', 'Houston City Hall', 'Garée devant l\'hôtel de ville', [
     ['On a un problème', 'Market Square Park', 'Toyota Center', 1, 'Rien de grave : il faut juste y être avant le coup d\'envoi.'],
     ['Le pétrole coule', 'Shell Energy Stadium', 'Eleanor Tinsley Park', 2, 'D\'un bout à l\'autre, entre les tours de verre.']], [

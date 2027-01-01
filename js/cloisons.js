@@ -1,6 +1,6 @@
 // Une vraie ville, vue depuis un circuit tracé dans ses rues : rien ne dépasse entre les barrières.
 // Une façade qui mord sur la piste est reculée, un bâtiment posé en travers est ouvert en deux. Aucun rendu ici.
-import { lerp } from './util.js';
+import { lerp, smooth } from './util.js';
 import { boite } from './ville.js';
 
 const AU_LARGE = 1.5; // place gardée derrière le mur, pour le grillage
@@ -25,6 +25,13 @@ export function ouvrir(V, C) {
   return Object.assign(Object.create(V), { batis, recules: n, clos: V.clos.filter((c) => barre(c.a, c.b)), parapets: V.parapets.filter((p) => barre([p[0], p[1]], [p[2], p[3]])), lampes: V.lampes, monuments: V.monuments.filter((m) => m.w > 12 || loin(m.x, m.y, 0)), passages: [], portiques: V.portiques.filter((p) => loin(V.px[p.i], V.py[p.i], 3)),
     dansBati: (x, y) => C.wallAt(x, y) < 1.2 || V.dansBati(x, y), // pas de poteau sur la piste
     cell: (x, y) => { const k = x * 65536 + y; let c = cases.get(k); if (!c) { cases.set(k, (c = V.cell(x, y).filter(place))); if (cases.size > 900) cases.delete(cases.keys().next().value); } return c; } });
+}
+// le sol de la ville, mis à la hauteur de la piste : de niveau d'une barrière à l'autre, raccordé aux trottoirs sur quelques mètres
+export function creuser(V, C) {
+  const G = V.grille; if (!G?.z || !C.denivele) return null; const Z = G.z.slice(), S = new Float32Array(Z.length), W = new Float32Array(Z.length); for (let i = 0; i < C.n; i++) { const x = C.px[i], y = C.py[i], h = C.el[i]; if (V.tablier(x, y, h + 1) !== null && Math.abs(V.haut(x, y) - h) > 1) continue; const w = Math.max(C.wall[0][i], C.wall[1][i]) + 1.5, R = w + 7; // sur un pont, le sol est loin dessous : on n'y touche pas
+    for (let v = Math.max(0, Math.ceil((y - R - G.y0) / G.pas)); v <= Math.min(G.h - 1, (y + R - G.y0) / G.pas); v++) for (let u = Math.max(0, Math.ceil((x - R - G.x0) / G.pas)); u <= Math.min(G.w - 1, (x + R - G.x0) / G.pas); u++) { const d = Math.hypot(G.x0 + u * G.pas - x, G.y0 + v * G.pas - y); if (d > R) continue; const p = Math.exp(-d * d * 0.12) + 1e-6, q = v * G.w + u; S[q] += p * h; W[q] += p; if (d < w) W[q] = Math.max(W[q], 1e-6); } }
+  const B = new Float32Array(Z.length).fill(99); for (let i = 0; i < C.n; i++) { const x = C.px[i], y = C.py[i], w = Math.max(C.wall[0][i], C.wall[1][i]) + 1.5, R = w + 7; for (let v = Math.max(0, Math.ceil((y - R - G.y0) / G.pas)); v <= Math.min(G.h - 1, (y + R - G.y0) / G.pas); v++) for (let u = Math.max(0, Math.ceil((x - R - G.x0) / G.pas)); u <= Math.min(G.w - 1, (x + R - G.x0) / G.pas); u++) { const q = v * G.w + u, d = Math.hypot(G.x0 + u * G.pas - x, G.y0 + v * G.pas - y) - w; if (d < B[q]) B[q] = d; } }
+  for (let q = 0; q < Z.length; q++) if (W[q]) Z[q] = lerp(S[q] / W[q], Z[q], smooth(0, 7, B[q])); return Z;
 }
 // de la place pour un objet de `l` mètres de long et `p` de profondeur, posé face à la piste ?
 export function degage(V, C, i, s, recul, l, p) { const g = s ? 1 : -1; for (let u = -l; u <= l; u += Math.max(1.5, l / 3)) for (let v = 0; v <= p; v += Math.max(1, p / 3)) { const j = (((i + Math.round(u / C.ds)) % C.n) + C.n) % C.n, o = (C.wall[s][j] + recul + v) * g, x = C.px[j] - C.ty[j] * o, y = C.py[j] + C.tx[j] * o; if (V.dansBati(x, y) || V.cote(x, y) < 1 || C.wallAt(x, y) < Math.min(0.5, recul)) return false; } return true; }

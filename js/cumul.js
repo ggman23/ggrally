@@ -48,6 +48,7 @@ function assembler(def, subs, Q, rev) {
   T.offsetAt = (i, x, y) => (x - px[i]) * -ty[i] + (y - py[i]) * tx[i];
   T.at = (s, off = 0) => { let f = W(s / ds); const i = Math.floor(f) % n, j = (i + 1) % n; f -= Math.floor(f); const X = lerp(px[i], px[j], f), Y = lerp(py[i], py[j], f); let ux = lerp(tx[i], tx[j], f), uy = lerp(ty[i], ty[j], f); const l = Math.hypot(ux, uy); ux /= l; uy /= l; return { x: X - uy * off, y: Y + ux * off, a: Math.atan2(uy, ux), i }; };
   T.surfaceAt = (x, y, i) => { i ??= T.nearestIdx(x, y); return sub(i).surfaceAt(x, y, loc[i]); };
+  if (un('denivele')) { T.denivele = true; T.envol = 24; Object.defineProperty(T, 'grav', { get: () => S.grav || 8 }); }
   if (un('elAt')) T.elAt = (i, x, y) => { const t = sub(i); return t.elAt ? t.elAt(loc[i], x, y) : 0; };
   if (big) T.hit = (i, x, y, r, o) => sub(i).hit(loc[i], x, y, r, o); else { T.murAt = (i, x, y) => { const t = sub(i); return t.murAt ? t.murAt(loc[i], x, y) : t.wallAt(x, y); }; T.murNormal = (i, x, y, o) => { const t = sub(i); return t.murNormal ? t.murNormal(loc[i], x, y, o) : t.wallNormal(x, y, o); }; }
   T.grid = (slot) => { const p = subs[0].grid(slot); p.i += n - subs[0].n; return p; };

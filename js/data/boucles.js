@@ -6,7 +6,7 @@ import { hashStr } from '../util.js';
 
 const nombres = (s) => s.split(' ').map(Number);
 // l'axe, en mètres, et la demi-largeur à chaque point : lus à la première demande seulement
-function lire(d, t) { let c = null; const de = () => { if (c) return c; const v = nombres(t.P), raw = []; let x = 0, y = 0; for (let i = 0; i < v.length; i += 2) raw.push([(x += v[i]) / 10, (y += v[i + 1]) / 10]); return (c = { raw, lw: nombres(t.L).map((q) => q / 10) }); }; for (const k of ['raw', 'lw']) Object.defineProperty(d, k, { enumerable: true, get: () => de()[k] }); return d; }
+function lire(d, t) { let c = null; const de = () => { if (c) return c; const v = nombres(t.P), raw = []; let x = 0, y = 0; for (let i = 0; i < v.length; i += 2) raw.push([(x += v[i]) / 10, (y += v[i + 1]) / 10]); return (c = { raw, lw: nombres(t.L).map((q) => q / 10), alt: t.Z ? nombres(t.Z).map(((z) => (q) => (z += q) / 10)(0)) : null }); }; for (const k of ['raw', 'lw', 'alt']) Object.defineProperty(d, k, { enumerable: true, get: () => de()[k] }); return d; }
 const liste = (L) => (L.length < 2 ? L[0] : `${L.slice(0, -1).join(', ')} et ${L[L.length - 1]}`);
 export const idRue = (ville, t) => `r-${ville}${t === 2 ? '2' : ''}`;
 export const BOUCLES = TRACES.map((t) => {

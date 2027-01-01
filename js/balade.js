@@ -59,7 +59,7 @@ export class Balade {
 
   // --- à chaque pas ---------------------------------------------------------------
   step(dt) {
-    const { r, T, P, m } = this, v = Math.hypot(P.vx, P.vy); this.t += dt; if (P.trou > 0) return; m.km += (v * dt) / 1000; if (T.terre(P.x, P.y) < -4 && P.z < 0.4) { P.trou = 1.5; P.plouf = true; this.emit('plouf', { car: P, x: P.x, y: P.y }); return; }
+    const { r, T, P, m } = this, v = Math.hypot(P.vx, P.vy); this.t += dt; if (P.trou > 0) return; m.km += (v * dt) / 1000; if (T.terre(P.x, P.y, P.el) < -4 && P.z < 0.4) { P.trou = 1.5; P.plouf = true; this.emit('plouf', { car: P, x: P.x, y: P.y }); return; }
     if ((this.cadence = (this.cadence + 1) % 6) === 0) this.reperer(dt * 6, v); this.radar(); this.sauter(dt); this.glisser(dt); this.nain(); if (this.gps) this.guider(dt); if (this.course) this.stepCourse(dt); this.stepTrafic(dt); if (this.police) this.stepPolice(dt);
   }
   reperer(dt, v) {
@@ -90,7 +90,9 @@ export class Balade {
   // --- conduite le long des routes ------------------------------------------------------
   // place une voiture sur la route : arête, sens, et la suivante déjà choisie
   surRoute(c, i, dir) { const T = this.T, e = T.A[T.ed[i]]; c.vo = { e, dir, k: i - e.o, nx: null }; c.vo.nx = this.suite(c.vo); return e; }
-  suite(v, but) { const T = this.T, n = v.dir > 0 ? v.e.b : v.e.a, L = T.par[n].filter(([f, z]) => f !== v.e && !(f.s && f.s !== (z ? -1 : 1))), G = L.filter(([f]) => f.t === 'n' || f.t === 'v' || f.t === 'r' || f.t === v.e.t), Q = G.length ? G : L; if (!Q.length) return { e: v.e, dir: -v.dir }; const [f, z] = Q[Math.floor(this.r.R() * Q.length)]; return { e: f, dir: z ? -1 : 1 }; }
+  // un sens unique dont on ne ressort pas dans le bon sens : la circulation n'y va pas
+  cul(e) { if (!e.s) return false; if (e.cul === undefined) e.cul = !this.T.par[e.s > 0 ? e.b : e.a].some(([f, z]) => f !== e && !(f.s && f.s !== (z ? -1 : 1))); return e.cul; }
+  suite(v, but) { const T = this.T, n = v.dir > 0 ? v.e.b : v.e.a, L = T.par[n].filter(([f, z]) => f !== v.e && !(f.s && f.s !== (z ? -1 : 1)) && !this.cul(f)), G = L.filter(([f]) => f.t === 'n' || f.t === 'v' || f.t === 'r' || f.t === v.e.t), Q = G.length ? G : L; if (!Q.length) return { e: v.e, dir: -v.dir }; const [f, z] = Q[Math.floor(this.r.R() * Q.length)]; return { e: f, dir: z ? -1 : 1 }; }
   // point situé `m` mètres plus loin sur le trajet, à `off` mètres à droite de l'axe
   devant(v, m, off) { const T = this.T; let { e, dir, k } = v, n = m / e.ds; for (let g = 0; g < 3; g++) { const max = dir > 0 ? e.n - 1 - k : k; if (n <= max || !v.nx) { k += dir * Math.min(n, max); break; } n = ((n - max) * e.ds) / v.nx.e.ds; e = v.nx.e; dir = v.nx.dir; k = dir > 0 ? 0 : e.n - 1; if (n > 0 && g) break; } const j = e.o + clamp(Math.floor(k), 0, e.n - 2), f = clamp(k - (j - e.o), 0, 1), o = Math.min(off, e.ty.hw - 1.4) * dir; return { x: lerp(T.px[j], T.px[j + 1], f) - T.ty[j] * o, y: lerp(T.py[j], T.py[j + 1], f) + T.tx[j] * o, k: T.lk[f < 0.5 ? j : j + 1], i: f < 0.5 ? j : j + 1 }; }
   // avance le long de l'arête, puis passe à la suivante
@@ -101,7 +103,7 @@ export class Balade {
   coin(d0, d1, ok = () => true) { const { T, P, r } = this, v = Math.hypot(P.vx, P.vy), L = []; T.near(P.x, P.y, (i) => { const dx = T.px[i] - P.x, dy = T.py[i] - P.y, d = Math.hypot(dx, dy); if (d < d0 || d > d1 || !ok(i)) return; L.push(i); if (v > 8 && (dx * P.vx + dy * P.vy) / (d * v) > 0.55) L.push(i, i, i, i); }, Math.ceil(d1 / T.CASE)); return L.length ? L[Math.floor(r.R() * L.length)] : -1; }
   vide(x, y, d = 11) { return !this.r.cars.some((o) => !o.out && Math.hypot(o.x - x, o.y - y) < d); }
   semer(debut = false) {
-    const { T, r, P } = this, c = this.trafic.find((q) => q.out); if (!c) return false; const i = this.coin(debut ? 45 : 112, 170, (j) => { const t = T.A[T.ed[j]].t; return t === 'n' || t === 'v' || t === 'r' || (t !== 's' && r.R() < 0.2); }); if (i < 0) return false; const e = T.A[T.ed[i]], dir = r.R() < 0.5 ? 1 : -1; if (e.s && e.s !== dir) return false; this.surRoute(c, i, dir); const o = e.ty.hw * 0.48 * dir, x = T.px[i] - T.ty[i] * o, y = T.py[i] + T.tx[i] * o; if (!this.vide(x, y)) return false; c.lane = e.ty.hw * 0.48; c.stun = 0; pose(c, T, x, y, Math.atan2(T.ty[i] * dir, T.tx[i] * dir), 11, i); return true;
+    const { T, r, P } = this, c = this.trafic.find((q) => q.out); if (!c) return false; const i = this.coin(debut ? 45 : 112, 170, (j) => { const e = T.A[T.ed[j]], t = e.t; if (this.cul(e)) return false; return t === 'n' || t === 'v' || t === 'r' || (t !== 's' && r.R() < 0.2); }); if (i < 0) return false; const e = T.A[T.ed[i]], dir = r.R() < 0.5 ? 1 : -1; if (e.s && e.s !== dir) return false; this.surRoute(c, i, dir); const o = e.ty.hw * 0.48 * dir, x = T.px[i] - T.ty[i] * o, y = T.py[i] + T.tx[i] * o; if (!this.vide(x, y)) return false; c.lane = e.ty.hw * 0.48; c.stun = 0; pose(c, T, x, y, Math.atan2(T.ty[i] * dir, T.tx[i] * dir), 11, i); return true;
   }
   stepTrafic(dt) {
     const { r, P } = this; let n = 0; for (const c of this.trafic) { if (c.out) continue; if (c.stun > 0) c.stun -= dt; const d = Math.hypot(c.x - P.x, c.y - P.y); if (d > 205 || (d > 105 && (c.dead || (c.vo.d || 0) > 400))) { range(c); continue; } n++; } if ((this.ts = (this.ts || 0) - dt) > 0) return; this.ts = 0.5; const max = Math.min(this.trafic.length, (DENSITE[this.reg] || 4) + (this.plus || 0) - (this.course ? 2 : 0) - (this.nuitee ? 2 : 0)); if (n < max) this.semer();

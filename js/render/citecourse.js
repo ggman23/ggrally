@@ -4,16 +4,22 @@ import * as THREE from '../../vendor/three.module.js';
 import { Cite } from './cite.js';
 import { World2 } from './world2.js';
 import { buildVille } from '../ville.js';
-import { ouvrir, degage } from '../cloisons.js';
+import { ouvrir, creuser, degage } from '../cloisons.js';
 
 const SOL_PISTE = 2.5; // après les rues, avant les lignes peintes et les ombres
 export class CiteCourse extends Cite {
-  constructor(r, T, q, nuit = false, vif = null) { super(r, T, q, nuit, vif); this.ville = ouvrir(buildVille(T.def.cite), T); }
+  constructor(r, T, q, nuit = false, vif = null) { super(r, T, q, nuit, vif); this.ville = ouvrir(buildVille(T.def.cite), T); this.creux = creuser(this.ville, T); }
   // les rubans de la ville passent sous la piste
   carreau(g, m, x, y, r, o = 0, ombre = false) { return super.carreau(g, m, x, y, r, o * 0.5, ombre); }
   petits() { this.chez('petits'); this.ribbon(); this.bords(); this.buildStart(); this.spots(); }
   // ce qui dessine la ville ne voit qu'elle
-  chez(k, ...a) { const t = this.T; this.T = this.ville; try { return Cite.prototype[k].apply(this, a); } finally { this.T = t; } }
+  chez(k, ...a) { const t = this.T; this.T = this.ville; try { return this.creuse(() => Cite.prototype[k].apply(this, a)); } finally { this.T = t; } }
+  // la ville sert aussi aux balades : son sol n'est mis au niveau de la piste que le temps de la dessiner
+  creuse(fn) { const G = this.ville.grille, z = G?.z; if (!this.creux || z === this.creux) return fn(); G.z = this.creux; try { return fn(); } finally { G.z = z; } }
+  heights() { this.chez('heights'); const H = this.H, T = this.T; this.H = (x, y) => { const i = this.creux ? T.close(x, y, 1) : -1; return i >= 0 && T.wallAt(x, y) < 3.5 ? T.el[i] : this.creuse(() => H(x, y)); }; }
+  sol(x, y) { return this.creux ? this.H(x, y) : 0; }
+  // ligne, cases et portique : à la hauteur de la piste, et dans sa pente
+  buildStart() { const avant = new Set(this.scene.children); super.buildStart(); const { T } = this; if (!this.creux) return; const up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), q = new THREE.Quaternion(); for (const o of this.scene.children) { if (avant.has(o)) continue; const i = T.nearestIdx(o.position.x, o.position.z); o.position.y += T.elAt(i, o.position.x, o.position.z); if (o.isMesh) o.quaternion.premultiply(q.setFromUnitVectors(up, v.set(-T.pente[i] * T.tx[i], 1, -T.pente[i] * T.ty[i]).normalize())); } }
   ribbon() {
     const avant = new Set(this.scene.children); World2.prototype.ribbon.call(this); const m = this.M.road; m.transparent = true; m.depthWrite = false; m.blending = THREE.NoBlending; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -700;
     for (const q of this.scene.children) if (!avant.has(q) && q.material === m) { q.renderOrder = SOL_PISTE; q.position.y = 0.03; }
@@ -34,4 +40,4 @@ export class CiteCourse extends Cite {
   }
 }
 // ce qui appartient à la ville : la piste n'y a pas son mot à dire
-for (const k of ['heights', 'lightCanvas', 'sols', 'solsVille', 'nommer', 'chaussees', 'aplats', 'voies', 'maisons', 'plaques', 'tile', 'cell', 'makePools']) CiteCourse.prototype[k] = function (...a) { return this.chez(k, ...a); };
+for (const k of ['lightCanvas', 'sols', 'solsVille', 'nommer', 'chaussees', 'aplats', 'voies', 'maisons', 'plaques', 'tile', 'cell', 'makePools', 'fermer']) CiteCourse.prototype[k] = function (...a) { return this.chez(k, ...a); };

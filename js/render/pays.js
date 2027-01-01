@@ -134,7 +134,7 @@ export class World3 extends World2 {
   annonce(i, n, v, sens = 0) { const { T } = this, e = T.A[T.ed[i]]; for (const d of sens ? [sens] : [1, -1]) { const j = clamp(i - n * d, e.o + 2, e.o + e.n - 3), o = (T.hw[j] + 1.5) * d, x = T.px[j] - T.ty[j] * o, y = T.py[j] + T.tx[j] * o; if (T.bord(x, y) < 0.8) continue; this.poser('panneau|' + v, x, y, Math.atan2(-T.ty[j] * d, -T.tx[j] * d), { ao: 0.6 }); } }
   cell(cx, cy) {
     const k = cx * 65536 + cy; let c = this.cells.get(k); if (c) return c; const { T, th } = this; c = (this.fixed.get(k) || []).slice(); for (const o of T.cell(cx, cy)) {
-      const H = T.alt(o.x, o.y), t = o.t + '|' + (o.v || 0); let m, col = null, ao = 0; if (o.t === 'bldg' || o.t === 'hangar') { m = mat(o.x, H - 1.2, o.y, 0, -o.a, 0, o.sx, o.sy + 1.2, o.sz); col = o.t === 'bldg' ? th.city.wall[o.col % 7] : HANGARS[o.col % 4]; }
+      const H = o.z ?? T.alt(o.x, o.y), t = o.t + '|' + (o.v || 0); let m, col = null, ao = 0; if (o.t === 'bldg' || o.t === 'hangar') { m = mat(o.x, H - 1.2, o.y, 0, -o.a, 0, o.sx, o.sy + 1.2, o.sz); col = o.t === 'bldg' ? th.city.wall[o.col % 7] : HANGARS[o.col % 4]; }
       else if (o.t === 'roofkit') m = mat(o.x, H + o.h, o.y, 0, -o.a, 0, o.s); else { m = mat(o.x, H - (o.r > 4 ? 0.4 : 0.03), o.y, 0, -o.a, 0, o.s); ao = o.r ? Math.min(12, Math.max(o.r * 2.2, o.s * (TAILLE[o.t] || 1.2))) : TAILLE[o.t] ? o.s * TAILLE[o.t] : 0; }
       c.push({ t, m, c: col, ao, sm: ao ? this.ombre(o.x, o.y, ao) : null, x: o.x, y: o.y, h: H }); }
     this.cells.set(k, c); if (this.cells.size > 700) this.cells.delete(this.cells.keys().next().value); return c;

@@ -23,8 +23,8 @@ const H = 1 / 120, TT = new Map(), piste = (id, rev = false) => { const k = id +
 const plateau = (id, rev, o = {}) => { const T = piste(id, rev), E = M.pureField(M.newPro(), { car: 'wrc', track: id, size: 8, seed: 5, ...o }).map((e, i) => ({ ...e, slot: i })); return new Race(T, E, { mode: 'course', laps: o.laps || 1, seed: 3, countdown: 0, rubber: 0 }); };
 const aller = (r, max = 400) => { const ev = []; for (let t = 0; t < 120 * max && !r.cars.every((c) => c.finished); t++) { r.step(H); ev.push(...r.events); r.events.length = 0; } return ev; };
 
-test('cinquante grandes villes, rangées par région, chacune avec son relevé, son image et ses épreuves', () => {
-  assert.equal(CAPITALES.length, 50); assert.equal(VILLES.length, COMMUNES.length + 50); for (const id of ['moscou', 'monacov', 'oslo', 'hambourg', 'munich', 'barcelonev', 'porto', 'milan', 'turin', 'naples', 'marseille', 'lyon', 'toulouse', 'nice', 'nantes', 'chicago', 'losangeles', 'houston', 'philadelphie', 'dallas', 'paris', 'londres', 'newyork', 'amsterdam', 'rome', 'tokyo', 'lecaire', 'canberra']) assert.ok(villeById(id), id);
+test('cinquante et une grandes villes, rangées par région, chacune avec son relevé, son image et ses épreuves', () => {
+  assert.equal(CAPITALES.length, 51); assert.equal(VILLES.length, COMMUNES.length + 51); for (const id of ['moscou', 'monacov', 'oslo', 'hambourg', 'munich', 'barcelonev', 'porto', 'milan', 'turin', 'naples', 'marseille', 'lyon', 'toulouse', 'nice', 'nantes', 'chicago', 'losangeles', 'sanfrancisco', 'houston', 'philadelphie', 'dallas', 'paris', 'londres', 'newyork', 'amsterdam', 'rome', 'tokyo', 'lecaire', 'canberra']) assert.ok(villeById(id), id);
   const css = readFileSync('css/style.css', 'utf8'); for (const v of CAPITALES) { assert.ok(REGIONS.some(([r]) => r === v.region) && v.nbRues > 50 && v.blurb && v.pays && climatDe(v.id), v.id); assert.ok(existsSync(`js/data/villes/${v.id}.js`) && existsSync(`img/v/${v.id}.webp`) && css.includes(`.v-v-${v.id}::before`), v.id); assert.ok(v.epreuves.length >= 3, v.id); assert.ok(placeById(v.id).ville && !PLACES.some((p) => p.id === v.id), `${v.id} : même nom qu'un circuit`); } assert.equal(new Set(VILLES.map((v) => v.id)).size, VILLES.length);
   for (const k of Object.keys(MONUMENTS)) assert.ok(villeById(k), k); assert.ok(Object.values(MONUMENTS).reduce((s, q) => s + Object.keys(q).length, 0) > 80);
 });
@@ -32,7 +32,7 @@ test('une grande ville : ses monuments sont posés, ses rues se rejoignent, ses 
   for (const id of ['dublin', 'ottawa']) { await chargerVille(id); const T = buildVille(id); assert.ok(T.n > 2000 && T.batis.length > 300, id); for (const n of Object.keys(MONUMENTS[id])) assert.ok(T.monuments.some((m) => m.nom === n), `${id} ${n}`); for (const e of villeById(id).epreuves) for (const n of [e.de, ...e.via]) assert.ok(T.repere.some((l) => l.nom === n) || T.parNom.some?.((l) => l?.nom === n) || T.parNom[n], `${id} ${n}`); }
 });
 test('les circuits de rue : un ou deux par ville, et le départ au même endroit dans les deux sens', () => {
-  assert.equal(BOUCLES.length, 105); for (const v of VILLES) { const L = BOUCLES.filter((b) => b.cite === v.id); assert.ok(L.length >= 1 && L.length <= 2, v.id); } assert.ok(BOUCLES.every((b) => b.cat === 'rue' && b.km > 1.9 && b.km < 7.7 && b.name && b.blurb && b.region)); assert.equal(placesOf('rue').filter((b) => b.region === 'france').length, 8);
+  assert.equal(BOUCLES.length, 107); for (const v of VILLES) { const L = BOUCLES.filter((b) => b.cite === v.id); assert.ok(L.length >= 1 && L.length <= 2, v.id); } assert.ok(BOUCLES.every((b) => b.cat === 'rue' && b.km > 1.9 && b.km < 8.7 && b.name && b.blurb && b.region)); assert.equal(placesOf('rue').filter((b) => b.region === 'france').length, 8);
   for (const id of ['r-vaires', 'r-londres', 'r-tokyo2']) { const A = piste(id), B = piste(id, true); assert.ok(Math.abs(A.len - B.len) < 2, id); assert.ok(A.len / 1000 > placeById(id).km * 0.95 && A.len / 1000 < placeById(id).km * 1.05, `${id} ${A.len}`); }
 });
 test('le circuit passe entre les maisons : plus rien ne dépasse sur la piste', async () => {
@@ -63,7 +63,7 @@ test('au chrono sur un col : un seul temps, un record, et le fantôme repasse pa
   }
 });
 test('les calendriers : capitales, communes, cols et côtes', () => {
-  for (const [k, n] of [['capitales', 33], ['tricolore', 6], ['dolce', 10], ['coasttocoast', 7], ['communes', 8], ['cols', 37], ['cotes', 5]]) { const L = M.calPlaces(k); assert.equal(L.length, n, k); assert.ok(L.every((id) => placeById(id)) && new Set(L).size === n, k); assert.equal(M.calPlaces(k, 4).length, Math.min(4, n)); } const c = M.newChamp({ cal: 'cols', car: 'wrc', places: M.calPlaces('cols', 4), laps: 5, size: 8, me: 'Moi', seed: 2, reverse: true }); assert.ok(c.places.length === 4 && M.raceLaps(c.places[0], c.laps) === 1);
+  for (const [k, n] of [['capitales', 33], ['tricolore', 6], ['dolce', 10], ['coasttocoast', 8], ['communes', 8], ['cols', 37], ['cotes', 5]]) { const L = M.calPlaces(k); assert.equal(L.length, n, k); assert.ok(L.every((id) => placeById(id)) && new Set(L).size === n, k); assert.equal(M.calPlaces(k, 4).length, Math.min(4, n)); } const c = M.newChamp({ cal: 'cols', car: 'wrc', places: M.calPlaces('cols', 4), laps: 5, size: 8, me: 'Moi', seed: 2, reverse: true }); assert.ok(c.places.length === 4 && M.raceLaps(c.places[0], c.laps) === 1);
   assert.ok(placesOf('col').length === COLS.length && placesOf('cote').length >= COTES.length); assert.ok(!PLACES.some((p) => CAPITALES.some((v) => v.id === p.id)));
 });
 test('un championnat chrono avec un col et une ville : les robots ont un temps, sans compter de tours', () => {

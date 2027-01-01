@@ -75,7 +75,7 @@ export const COMMUNES = VILLES.slice(); VILLES.push(...CAPITALES);
 const parId = new Map(VILLES.map((v) => [v.id, v]));
 export const villeById = (id) => parId.get(id);
 export const epreuveById = (ville, id) => villeById(ville).epreuves.find((e) => e.id === id);
-export const CREDIT = '© les contributeurs d\'OpenStreetMap (licence ODbL). En France, hors Paris : hauteurs IGN BD TOPO et RGE ALTI (Licence Ouverte)';
+export const CREDIT = '© les contributeurs d\'OpenStreetMap (licence ODbL). En France : IGN, BD TOPO et RGE ALTI (Licence Ouverte). Relief ailleurs : Terrain Tiles (USGS 3DEP, Environment Agency, Kartverket, data.gv.at), GSI Japon, et Copernicus DEM GLO-30 © DLR e.V. 2010-2014 et © Airbus Defence and Space GmbH 2014-2018, fourni par l\'Union européenne et l\'ESA';
 // « Trouve la rue » : deux façons de chercher, et le nombre de rues
 export const NIVEAUX = [['boussole', 'Avec la boussole', 'La direction et la distance à vol d\'oiseau.'], ['memoire', 'De mémoire', 'Le nom de la rue, et rien d\'autre.']];
 export const NOMBRES = [3, 5, 10];

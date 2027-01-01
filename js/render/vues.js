@@ -4,7 +4,7 @@ import { clamp, clamp01, damp } from '../util.js';
 import { decoupe, boutH } from '../plusieurs.js';
 
 // tout ce qui appartient à un regard et non à la scène
-const ETAT = ['cam', 'cx', 'cz', 'mode3', 'capot', 'cfov', 'tr', 'hh', 'lx', 'lz', 'lx0', 'large', 'zf', 'haut', 'yaw', 'yw', 'kh', 'ely', 'V', 'tagK', 'intro', 'shake', 'hurt', 'aberr', 'flash', 'fn', 'ff', 'shadowR', 'viewR'];
+const ETAT = ['cam', 'cx', 'cz', 'mode3', 'capot', 'cfov', 'tr', 'hh', 'lx', 'lz', 'lx0', 'large', 'zf', 'haut', 'yaw', 'yw', 'kh', 'ely', 'V', 'tagK', 'intro', 'shake', 'hurt', 'aberr', 'flash', 'fn', 'ff', 'shadowR', 'viewR', 'pano'];
 export const estLarge = () => innerWidth >= innerHeight;
 export class Partage {
   constructor(view, m) { this.v = view; this.m = m; this.plat = m.pose === 'plat'; this.decouper(); this.sm = {}; }
