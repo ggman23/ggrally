@@ -17,17 +17,22 @@ export const EnVille = {
   // la ville où l'on roule, ou la dernière choisie, et ce qu'on y a fait
   get villeId() { return this.pro.ville.ici; }, get ficheV() { return ficheDe(this.pro.ville); }, get nomV() { return villeById(this.pro.ville.ici).name; },
   // x : { course: {id, seul}, rues: {niv, n, seed}, but } ; les réglages viennent de la fiche
+  // x.h : l'heure à garder, x.elan : la vitesse, x.vers : l'adresse visée (on arrive de la ville voisine)
   startVille(x = {}) {
     if (this.paused) { this.paused = false; this.hush(); } const s = this.ui.x.ville, V = this.pro.ville, m = this.ficheV, seed = hasard(), R = rng(seed), c = racerById(V.car) || racerById('mistral'), up = {}; V.car = c.id; if (x.rues) x = { ...x, rues: { ...x.rues, seed: x.rues.seed ?? seed } };
     const st = fightStats(c, up, true), E = [{ isPlayer: true, did: 'me', ...this.me(c.id), car: c, up, stats: st, skill: 0.92, aggr: 0.4, arme: null, mines: 0, slot: 0, life: 1.4, at: { x: m.x ?? 0, y: m.y ?? 0, a: m.a || 0 } }], npc = foule(E, st, R, VIT[s.trafic] ?? 12); for (const e of rivalsFor({ car: c.id, opp: 'cat', n: 3, lvl: 1, arms: false, arme: 'aucune' }, true, R, st)) npc('rival', e);
-    this.busy = true; this.enRoute = false; return this.launch({ kind: 'ville', track: V.ici, reverse: false, laps: 1, car: c.id, nuit: false, x }, E, { mode: 'jeu', unarmed: true, special: false, countdown: 0, seed, rubber: 1, balade: { ville: true, monde: m, trafic: s.trafic, ...x }, vie: { heure: 'cycle', dur: 1440, depart: heureVille(s.heure, m), seed, ciel: s.ciel === 'beau' ? null : s.ciel } });
+    this.busy = true; this.enRoute = false; return this.launch({ kind: 'ville', track: V.ici, reverse: false, laps: 1, car: c.id, nuit: false, x }, E, { mode: 'jeu', unarmed: true, special: false, countdown: 0, seed, rubber: 1, balade: { ville: true, monde: m, trafic: s.trafic, ...x }, vie: { heure: 'cycle', dur: 1440, depart: x.h ?? heureVille(s.heure, m), seed, ciel: s.ciel === 'beau' ? null : s.ciel } });
   },
   quitterVille() { clearTimeout(this.verdictT); this.poserMonde(); this.swap(() => { this.ensureGarage(); this.ui.setup('ville'); }); },
+  // la route continue dans la commune d'à côté : même heure, même vitesse, même destination
+  passerVille(e) { if (this.busy || this.done || this.paused) return; this.poserMonde(); const V = this.pro.ville, h = this.race.vie?.heure; V.ici = e.id; Object.assign(ficheDe(V, e.id), { x: e.x, y: e.y, a: e.a }); this.savePro(); this.passage = true; this.startVille({ h, elan: e.v, vers: e.vers }); },
+  // aller droit à une adresse d'une autre ville : q = { l } ou { n }, comme dans la recherche
+  allerVille(id, q, x = {}) { if (this.enVille) this.poserMonde(); const V = this.pro.ville, o = q.l || rues(id).parNom[q.n], T = this.track(id), i = T.acces(o), m = ficheDe(V, id); V.ici = id; m.x = T.px[i]; m.y = T.py[i]; m.a = Math.atan2(T.ty[i], T.tx[i]); this.savePro(); return this.startVille(x); },
   // en pleine balade, l'épreuve part d'où l'on est : la voiture est posée au départ
   epreuveVille(x) { this.resume(); const R = this.race.rules; if (x.course) R.epreuve(x.course.id, x.course.seul); else R.chercher(x.rues.niv, x.rues.n, hasard()); this.view.recaler?.(); this.offer.x = x; this.plaque(); },
 
   villeHud() {
-    const r = this.race; r.player.cash = this.pro.cash; $('#h-porte').className = ''; this.porteL = null; this.hudCache.reg = null; this.tSauve = r.time; let b = $('#h-rue'); if (!b) { b = document.createElement('div'); b.id = 'h-rue'; b.innerHTML = '<b></b><small></small>'; $('#hud').append(b); } b.className = ''; this.nomRue = ''; this.fondP = null; const c = $('#h-map'); this.map = { monde: true, g: c.getContext('2d'), W: c.width, Ht: c.height }; this.vuesV = this.ruesVues(); this.plaque();
+    const r = this.race; r.player.cash = this.pro.cash; $('#h-porte').className = ''; this.porteL = null; this.hudCache.reg = null; this.tSauve = r.time; let b = $('#h-rue'); if (!b) { b = document.createElement('div'); b.id = 'h-rue'; b.innerHTML = '<b></b><small></small>'; $('#hud').append(b); } b.className = ''; this.nomRue = ''; this.fondP = null; const c = $('#h-map'); this.map = { monde: true, g: c.getContext('2d'), W: c.width, Ht: c.height }; this.vuesV = this.ruesVues(); this.plaque(); if (this.passage) { this.passage = false; this.msg(this.nomV, 'gold', 2600); }
   },
   ruesVues(id = this.villeId) { const S = new Set(ficheDe(this.pro.ville, id).rues); return new Set(rues(id).locales.filter((q) => S.has(q.nom)).map((q) => q.n)); },
   // la plaque émaillée : le nom de la rue où l'on roule
@@ -53,6 +58,7 @@ export const EnVille = {
   villeEvent(e) {
     const buzz = (n) => this.input.buzz(n); switch (e.type) {
       case 'rue': this.plaqueRue(e.nom, e.neuve); if (e.neuve) { this.vuesV.add(e.n); buzz(20); if (e.nb === e.tot) { this.msg('Toutes les rues !', 'gold', 4000); this.feed('Tu as roulé dans toutes les rues de la ville', 'good'); } else if (e.nb % 10 === 0) this.feed(`${e.nb} rues sur ${e.tot}`, 'good'); } return true;
+      case 'frontiere': this.passerVille(e); return true;
       case 'limite': this.msg('La carte s\'arrête ici', '', 1800); return true; case 'escale': this.feed(`${e.nom} : fait`, 'good'); this.msg(e.suite, 'gold', 2200); this.sound.ui('move'); buzz(40); return true;
       case 'depart': this.plaque(); this.view.recaler(); this.msg(e.f.nom, 'gold', 2800); return true; case 'trouvee': this.feed(`${e.nom} : ${fmtTime(e.t)}`, 'good'); if (e.suite) this.msg(e.suite, 'gold', 2600); this.sound.ui('move'); buzz(50); this.plaque(); return true;
       case 'bilan': this.caisse(); this.poserMonde(); this.plaque(); this.msg(e.n > 1 ? (e.win ? 'Gagné !' : `${e.pos}e`) : e.record ? 'Record !' : 'Terminé', e.win ? 'gold' : '', 2400); if (e.f) this.suivre({ mode: 'mix', but: 'course', lieu: this.villeId, car: this.pro.ville.car, pos: e.pos, gagne: e.win && e.n > 1, fini: true }); this.verdictT = setTimeout(() => { if (this.enVille && !this.paused && !this.done && !this.busy) { this.figer(); this.ui.bilanVille(e); } }, 1500); return true;

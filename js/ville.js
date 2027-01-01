@@ -1,17 +1,18 @@
 // Une vraie ville : rues, bâtiments, eau, rails et arbres relevés par OpenStreetMap, lus dans js/data/villes/.
 // Aucun rendu ici. Même interface que le pays (voir monde.js) pour la simulation, le guidage et la circulation.
-import { clamp, clamp01, lerp, rng, smooth, vnoise } from './util.js';
+import { clamp, clamp01, lerp, rng, smooth, vnoise, hashStr } from './util.js';
 import { SURF } from './track.js';
 import { villeById } from './data/ville.js';
 import { RELEVE as vaires } from './data/villes/vaires.js';
 import { RELEVE as meudon } from './data/villes/meudon.js';
 import { RELEVE as monts } from './data/villes/monts.js';
+import { RELEVE as ndm } from './data/villes/ndm.js';
 import { RELEVE as calonne } from './data/villes/calonne.js';
 import { RELEVE as auchel } from './data/villes/auchel.js';
 import { RELEVE as monce } from './data/villes/monce.js';
 import { RELEVE as monchy } from './data/villes/monchy.js';
 
-const RELEVES = { vaires, meudon, monts, calonne, auchel, monce, monchy };
+const RELEVES = { vaires, meudon, monts, ndm, calonne, auchel, monce, monchy };
 // une ville lue pèse lourd : on garde les deux dernières
 export const memoire = (fn, max = 2) => { const M = new Map(); return (id) => { let v = M.get(id); if (v) M.delete(id); else v = fn(id); M.set(id, v); if (M.size > max) M.delete(M.keys().next().value); return v; }; };
 // les noms des rues de la commune, sans rien décoder
@@ -19,8 +20,8 @@ export const nomsLocaux = (id) => RELEVES[id].locales.map(([n]) => RELEVES[id].n
 const DS = 4, CASE = 32, GC = 4;
 // classes de rues : [genre pour la circulation, revêtement]
 const GENRES = [['n', 'bitume'], ['r', 'bitume'], ['r', 'bitume'], ['v', 'bitume'], ['v', 'bitume'], ['p', 'bitume'], ['t', 'terre']];
-export const SOL = { jardin: 0, pre: 1, bois: 2, pelouse: 3, dur: 4, ballast: 5, stade: 6, parking: 7, cimetiere: 8, eau: 9, sable: 10, schiste: 11 };
-const ROULE = [SURF.GRASS, SURF.GRASS, SURF.GRASS, SURF.GRASS, SURF.RUNOFF, SURF.GRAVEL, SURF.GRASS, SURF.ROAD, SURF.GRAVEL, SURF.MUD, SURF.SAND, SURF.GRAVEL];
+export const SOL = { jardin: 0, pre: 1, bois: 2, pelouse: 3, dur: 4, ballast: 5, stade: 6, parking: 7, cimetiere: 8, eau: 9, sable: 10, schiste: 11, bassin: 12 };
+const ROULE = [SURF.GRASS, SURF.GRASS, SURF.GRASS, SURF.GRASS, SURF.RUNOFF, SURF.GRAVEL, SURF.GRASS, SURF.ROAD, SURF.GRAVEL, SURF.MUD, SURF.SAND, SURF.GRAVEL, SURF.MUD];
 
 // --- lecture : entiers à longueur variable, écrits en base 64 par tools/villes.py
 function lecteur(s) { const b = atob(s), o = { k: 0 }; o.u = () => { let v = 0, m = 1, c; do { c = b.charCodeAt(o.k++); v += (c & 127) * m; m *= 128; } while (c > 127); return v; }; o.i = () => { const v = o.u(); return v % 2 ? -(v + 1) / 2 : v / 2; }; return o; }
@@ -32,12 +33,21 @@ export const relever = memoire((id) => {
   const R = []; for (let n = f.u(); n > 0; n--) { const a = f.u(), b = f.u(), c = f.u(), s = f.u(), d = f.u(), m = f.u(), nom = f.u(), P = [N[a].map((v) => v * 0.2)]; [x, y] = N[a]; for (let q = f.u(); q > 0; q--) P.push([(x += f.i()) * 0.2, (y += f.i()) * 0.2]); P.push(N[b].map((v) => v * 0.2)); R.push({ a, b, c, s: s === 2 ? -1 : s, hw: d / 10, pont: !!(m & 1), dessous: !!(m & 2), rond: !!(m & 4), prive: !!(m & 8), nom, P }); }
   const sols = (() => { const g = lecteur(V.sols), L = []; let X = 0, Y = 0; for (let n = g.u(); n > 0; n--) { const o = { k: g.u(), R: [] }; for (let r = g.u(); r > 0; r--) { const P = []; for (let m = g.u(); m > 0; m--) P.push([(X += g.i()) * 0.5, (Y += g.i()) * 0.5]); o.R.push(P); } L.push(o); } return L; })();
   const terrils = []; if (V.monts) { const g = lecteur(V.monts); for (let n = g.u(); n > 0; n--) { const o = { x: g.i(), y: g.i(), n: g.u(), m: g.u() }; o.h = Float32Array.from({ length: o.n * o.m }, () => g.u() / 2); terrils.push(o); } }
-  return { nom: V.nom, terrils, cadre: V.cadre, noms: ['', ...V.noms], locales: V.locales, lieux: V.lieux.map(([k, nom, a, b], n) => ({ k, nom, x: a, y: b, n })), N: N.map(([a, b]) => [a * 0.2, b * 0.2]), R, pieds: suites(V.pieds), rails: suites(V.rails), clos: suites(V.clos), sols, toits: suites(V.toits, 0.2, (g) => ({ k: g.u(), h: g.u() / 5 })), arbres: nuage(V.arbres), passages: nuage(V.passages), contour: suites(V.contour)[0].P };
+  const camps = []; if (V.camps) { const g = lecteur(V.camps); let X = 0, Y = 0; for (let n = g.u(); n > 0; n--) { const q = g.u(), b = Uint8Array.from({ length: g.u() }, () => g.u()), o = { nom: q ? V.lieux[q - 1][1] : new TextDecoder().decode(b), x: (X += g.i()) * 0.5, y: (Y += g.i()) * 0.5, P: [] }; for (let m = g.u(); m > 0; m--) o.P.push([(X += g.i()) * 0.5, (Y += g.i()) * 0.5]); const A = o.P.map((p) => p[0]), B = o.P.map((p) => p[1]); Object.assign(o, { x0: Math.min(...A), x1: Math.max(...A), y0: Math.min(...B), y1: Math.max(...B) }); camps.push(o); } }
+  return { nom: V.nom, camps, terrils, cadre: V.cadre, noms: ['', ...V.noms], locales: V.locales, lieux: V.lieux.map(([k, nom, a, b], n) => ({ k, nom, x: a, y: b, n })), N: N.map(([a, b]) => [a * 0.2, b * 0.2]), R, pieds: suites(V.pieds), rails: suites(V.rails), clos: suites(V.clos), sols, toits: suites(V.toits, 0.2, (g) => ({ k: g.u(), h: g.u() / 5 })), arbres: nuage(V.arbres), passages: nuage(V.passages), contour: suites(V.contour)[0].P };
 });
 export function dansPoly(P, x, y) { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[j], b = P[i]; if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) r = !r; } return r; }
 const dSeg = (x, y, a, b) => { const ux = b[0] - a[0], uy = b[1] - a[1], t = clamp01(((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy || 1)); return Math.hypot(x - a[0] - ux * t, y - a[1] - uy * t); };
 // remplit une grille avec des anneaux, à la règle pair-impair
 function remplir(R, x0, y0, pas, w, h, f) { let a = 1e9, b = -1e9; for (const P of R) for (const p of P) { if (p[1] < a) a = p[1]; if (p[1] > b) b = p[1]; } for (let j = Math.max(0, Math.ceil((a - y0) / pas)); j <= Math.min(h - 1, (b - y0) / pas); j++) { const y = y0 + j * pas, X = []; for (const P of R) for (let i = 0, k = P.length - 1; i < P.length; k = i++) { const p = P[k], q = P[i]; if (p[1] > y !== q[1] > y) X.push(((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]) + p[0]); } X.sort((p, q) => p - q); for (let i = 0; i + 1 < X.length; i += 2) for (let u = Math.max(0, Math.ceil((X[i] - x0) / pas)); u <= Math.min(w - 1, (X[i + 1] - x0) / pas); u++) f(j * w + u); } }
+
+// --- d'une ville à sa voisine : chaque relevé a son origine, on passe par la latitude et la longitude
+const KY = 111132, KX = (V) => 111320 * Math.cos((V.origine[0] * Math.PI) / 180);
+export const passer = (de, vers, x, y) => { const a = RELEVES[de], b = RELEVES[vers]; return [(a.origine[1] + x / KX(a) - b.origine[1]) * KX(b), (b.origine[0] - a.origine[0] + y / KY) * KY]; };
+const contourDe = memoire((id) => suites(RELEVES[id].contour)[0].P, 9);
+// à plus de SEUIL mètres à l'intérieur d'une commune voisine : laquelle, et où, sur sa carte à elle
+export const SEUIL = 110;
+export function chezVoisin(id, x, y, seuil = SEUIL) { for (const v of villeById(id).voisines || []) { const [X, Y] = passer(id, v, x, y), [a, b, c, d] = RELEVES[v].cadre, C = contourDe(v); if (X > a + 40 && X < c - 40 && Y > b + 40 && Y < d - 40 && dansPoly(C, X, Y) && C.every((p, i) => dSeg(X, Y, C[i ? i - 1 : C.length - 1], p) > seuil)) return { id: v, x: X, y: Y }; } return null; }
 
 // --- le réseau seul : de quoi dessiner le plan, chercher une rue et trouver son chemin ----------
 export const rues = memoire((id) => {
@@ -74,7 +84,7 @@ export const buildVille = memoire((id) => {
   const cote = (x, y) => { let u = clamp((x - x0) / GC, 0, gw - 1.001), v = clamp((y - y0) / GC, 0, gh - 1.001); const i = Math.floor(u), j = Math.floor(v), q = j * gw + i; u -= i; v -= j; return lerp(lerp(rive[q], rive[q + 1], u), lerp(rive[q + gw], rive[q + gw + 1], u), v); };
   const solEn = (x, y) => classe[clamp(Math.round((y - y0) / GC), 0, gh - 1) * gw + clamp(Math.round((x - x0) / GC), 0, gw - 1)];
   const terre = (x, y) => { const c = cote(x, y); return c > 9 ? c : Math.max(c, 7.5 - bord(x, y)); }; // un pont porte
-  const large = def.mer ? (x, y) => x * def.mer[0] + y * def.mer[1] > def.mer[2] : () => false; // côté mer, la plage descend en pente douce
+  const large = def.mer ? (x, y) => def.mer.some((m) => x * m[0] + y * m[1] > m[2]) : () => false; // côté mer, la plage descend en pente douce
   const fond = (c, x, y) => (large(x, y) ? (c > 15 ? 0 : -Math.min(2.6, (15 - c) ** 2 * 0.0038)) : c > 1.6 ? 0 : -Math.min(2.6, (1.6 - c) * 0.42)), alt = (x, y) => { const c = cote(x, y); return c > 15 || bord(x, y) < 2.4 ? haut(x, y) : fond(c, x, y) || haut(x, y); }, lit = (x, y) => fond(cote(x, y), x, y) + haut(x, y); // `lit` : ce qu'on voit, même sous un pont
   // la ville est plate, sauf ses terrils : `tas` est leur hauteur, tous les quatre mètres (remplie plus bas, une fois les maisons posées)
   let tas = null; const PENTES = [0, 0], sol = (x, y, g = PENTES) => { g[0] = g[1] = 0; if (!tas) return 0; let u = (x - x0) / GC, v = (y - y0) / GC; if (u < 0 || v < 0 || u >= gw - 1 || v >= gh - 1) return 0; const i = Math.floor(u), j = Math.floor(v), q = j * gw + i, a = tas[q], b = tas[q + 1], c = tas[q + gw], d = tas[q + gw + 1]; if (!(a || b || c || d)) return 0; u -= i; v -= j; g[0] = lerp(b - a, d - c, v) / GC; g[1] = lerp(c - a, d - b, u) / GC; return lerp(lerp(a, b, u), lerp(c, d, u), v); }, haut = (x, y) => sol(x, y);
@@ -89,12 +99,24 @@ export const buildVille = memoire((id) => {
     let traverse = false; near(o.x, o.y, (i) => { if (!traverse && px[i] > o.x0 && px[i] < o.x1 && py[i] > o.y0 && py[i] < o.y1 && dansPoly(P, px[i], py[i])) traverse = true; }, Math.ceil(Math.max(o.x1 - o.x0, o.y1 - o.y0) / 2 / CASE) + 1); const aire = (o.x1 - o.x0) * (o.y1 - o.y0); if (traverse) { perces++; if (aire < 260) continue; o.porche = true; }
     batis.push(o); for (let u = Math.floor(o.x0 / CASE); u <= Math.floor(o.x1 / CASE); u++) for (let v = Math.floor(o.y0 / CASE); v <= Math.floor(o.y1 / CASE); v++) mettre(parCase, cle(u, v), o);
   }
+  // campings : les mobil-homes relevés, et des emplacements le long des allées, là où il y a la place ; 6 mobil-home, 7 tente, 8 caravane
+  const camps = B.camps, campEn = (x, y) => camps.find((c) => x > c.x0 && x < c.x1 && y > c.y0 && y < c.y1 && dansPoly(c.P, x, y)) || null, allees = (c) => A.filter((e) => { const m = e.o + (e.n >> 1); return e.c === 5 && e.n > 3 && px[m] > c.x0 && px[m] < c.x1 && py[m] > c.y0 && py[m] < c.y1 && dansPoly(c.P, px[m], py[m]); });
+  if (camps.length) {
+    for (const o of batis) if ((o.k === 0 || o.k === 3) && (o.x1 - o.x0) * (o.y1 - o.y0) < 110 && campEn(o.x, o.y)) { o.k = 6; o.h = 3; }
+    const pris = (x0, y0, x1, y1) => { for (let u = Math.floor(x0 / CASE); u <= Math.floor(x1 / CASE); u++) for (let v = Math.floor(y0 / CASE); v <= Math.floor(y1 / CASE); v++) for (const o of parCase.get(cle(u, v)) || []) if (o.x0 < x1 + 0.6 && o.x1 > x0 - 0.6 && o.y0 < y1 + 0.6 && o.y1 > y0 - 0.6) return true; return false; }, NON = new Set([SOL.eau, SOL.parking, SOL.stade, SOL.bassin, SOL.ballast]);
+    for (const c of camps) { const G = rng(hashStr(c.nom || 'camping')), toile = G.range(0.12, 0.5); for (const e of allees(c)) for (const s of [-1, 1]) for (let d = 5 + G() * 4; d < e.len - 5;) {
+      const u = G(), k = u < 0.14 ? 0 : u < 0.14 + toile ? 7 : u < 0.24 + toile ? 8 : 6, la = [0, 0, 0, 0, 0, 0, 4.2, 3.1, 5.4][k] || 6, pr = [0, 0, 0, 0, 0, 0, 7.8, 4.1, 2.3][k] || 0, i = e.o + Math.min(e.n - 1, Math.round(d / e.ds)); d += la + G.range(3, 6.5); if (!k) continue;
+      const o = (hw[i] + 1.9 + G() * 0.9 + pr / 2) * s, X = px[i] - ty[i] * o, Y = py[i] + tx[i] * o, t = (k === 7 ? G.range(-0.35, 0.35) : G.range(-0.07, 0.07)), ax = tx[i] * Math.cos(t) - ty[i] * Math.sin(t), ay = ty[i] * Math.cos(t) + tx[i] * Math.sin(t), P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([m, n]) => [X + (ax * m * la - ay * n * pr) / 2, Y + (ay * m * la + ax * n * pr) / 2]), xs = P.map((p) => p[0]), ys = P.map((p) => p[1]), q = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      if ([...P, [X, Y]].some((p) => !dansPoly(c.P, ...p) || NON.has(solEn(...p)) || bord(...p) < 0.9 || cote(...p) < 2.5) || pris(...q)) continue; const b = { n: batis.length, k, h: [3, 1.9, 2.5][k - 6], P, x0: q[0], y0: q[1], x1: q[2], y1: q[3], x: X, y: Y, pose: s, c: G() }; batis.push(b); for (let U = Math.floor(q[0] / CASE); U <= Math.floor(q[2] / CASE); U++) for (let V = Math.floor(q[1] / CASE); V <= Math.floor(q[3] / CASE); V++) mettre(parCase, cle(U, V), b); } }
+  }
   const mur = (ax, ay, bx, by, genre = 0) => { const l = Math.hypot(bx - ax, by - ay); if (l < 0.3) return; const s = { ax, ay, ux: (bx - ax) / l, uy: (by - ay) / l, l, genre }; for (let u = Math.floor((Math.min(ax, bx) - 4) / CASE); u <= Math.floor((Math.max(ax, bx) + 4) / CASE); u++) for (let v = Math.floor((Math.min(ay, by) - 4) / CASE); v <= Math.floor((Math.max(ay, by) + 4) / CASE); v++) mettre(murs, cle(u, v), s); };
   // le contour tourne toujours dans le même sens : la normale (uy, -ux) regarde dehors ; un pan qui mord sur la chaussée ne compte pas
   const mord = (x, y) => bord(x, y) < 0.1; for (const o of batis) for (let i = 0, j = o.P.length - 1; i < o.P.length; j = i++) { const a = o.P[j], b = o.P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(l / 3)); let d = -1; for (let q = 0; q <= m; q++) { const t = (q + 0.5) / m, libre = q < m && !mord(lerp(a[0], b[0], t), lerp(a[1], b[1], t)); if (libre && d < 0) d = q; if (!libre && d >= 0) { mur(lerp(a[0], b[0], d / m), lerp(a[1], b[1], d / m), lerp(a[0], b[0], q / m), lerp(a[1], b[1], q / m)); d = -1; } } }
   // clôtures, et parapets des ponts au-dessus de l'eau
   const clos = []; for (const c of B.clos) for (let i = 1; i < c.P.length; i++) { const a = c.P[i - 1], b = c.P[i]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.5 || [0, 0.25, 0.5, 0.75, 1].some((t) => bord(lerp(a[0], b[0], t), lerp(a[1], b[1], t)) < 0.5)) continue; clos.push({ k: c.k, a, b }); mur(...a, ...b, 1); }
   const parapets = []; for (const e of A) { if (!e.pont) continue; for (const c of [-1, 1]) { let p = null; for (let q = 0; q < e.n; q++) { const i = e.o + q, o = (hw[i] + (e.c < 5 ? 1.7 : 0.6)) * c, x = px[i] - ty[i] * o, y = py[i] + tx[i] * o, ok = bord(x, y, 1, (f) => f !== e) > 0.4; if (ok && p) { parapets.push([p[0], p[1], x, y]); mur(p[0], p[1], x, y, 1); } p = ok ? [x, y] : null; } } }
+  // l'entrée d'un camping : là où l'allée passe la clôture, avec un portique et ses deux pieds
+  const portiques = []; for (const c of camps) { if (!c.nom || portiques.some((p) => p.nom === c.nom)) continue; let i = -1, b = 3600; near(c.x, c.y, (q) => { const d = (px[q] - c.x) ** 2 + (py[q] - c.y) ** 2; if (A[ed[q]].c === 5 && d < b) { b = d; i = q; } }, 2); if (i < 0) continue; const e = A[ed[i]], dans = (q) => dansPoly(c.P, px[q], py[q]); if (!dans(i)) continue; let m = -1; for (let d = 0; d < 12 && m < 0; d++) for (const s of [-1, 1]) { const q = i + s * d, z = q + s; if (m < 0 && q >= e.o && q < e.o + e.n && (z < e.o || z >= e.o + e.n || !dans(z))) m = q; } if (m < 0) m = i; if (m === e.o) m++; if (m === e.o + e.n - 1) m--; const l = hw[m] + 0.7; portiques.push({ nom: c.nom, i: m, l }); for (const s of [-1, 1]) { const x = px[m] - ty[m] * l * s, y = py[m] + tx[m] * l * s; mur(x - 0.18 * ty[m], y + 0.18 * tx[m], x + 0.18 * ty[m], y - 0.18 * tx[m], 1); } }
   const dansBati = (x, y) => (parCase.get(kc(x, y)) || []).find((o) => x > o.x0 && x < o.x1 && y > o.y0 && y < o.y1 && dansPoly(o.P, x, y)) || null;
   const mursPres = (x, y, d) => { let b = d; for (const s of murs.get(kc(x, y)) || []) { const t = clamp((x - s.ax) * s.ux + (y - s.ay) * s.uy, 0, s.l), q = Math.hypot(x - s.ax - s.ux * t, y - s.ay - s.uy * t); if (q < b) b = q; } return b; };
 
@@ -123,10 +145,12 @@ export const buildVille = memoire((id) => {
 
   // --- interface de la simulation ------------------------------------------------
   const depart = B.lieux.find((l) => l.nom === def.depart) || B.lieux[0];
-  const T = { def, depart, big: true, libre: true, ville: true, rally: false, n, ds: DS, len: n * DS, px, py, tx, ty, k, hw, line: zero, lk, cuts: [], reverse: false, x0, y0, x1, y1, seed, wall: [zero, zero], run: [zero, zero], kerb: [zero, zero], cn: [zero, zero], pit: null, cross: null, rs, ed, ramps: [], pickups: [], near, notes: [], el: true, A, par, nx, ny, lieux: [], repere: B.lieux, radars: [], sauts: [], glisses: [], granges: [], nains: [], lampes, parNom, locales, noms: B.noms, batis, clos, parapets, pieds: B.pieds, rails: B.rails, sols: B.sols, passages: B.passages, contour: B.contour, bord, terre, cote, large, lit, sol, haut, relief: !!tas, alt, cell, fixes, CASE, solEn, dedans, dansBati, perces, genres: GENRES_OBJ, region: () => 'ville', lac: () => -1 };
+  const T = { def, depart, big: true, libre: true, ville: true, rally: false, n, ds: DS, len: n * DS, px, py, tx, ty, k, hw, line: zero, lk, cuts: [], reverse: false, x0, y0, x1, y1, seed, wall: [zero, zero], run: [zero, zero], kerb: [zero, zero], cn: [zero, zero], pit: null, cross: null, rs, ed, ramps: [], pickups: [], near, notes: [], el: true, A, par, nx, ny, lieux: [], repere: B.lieux, radars: [], sauts: [], glisses: [], granges: [], nains: [], lampes, camps, campEn, portiques, parNom, locales, noms: B.noms, batis, clos, parapets, pieds: B.pieds, rails: B.rails, sols: B.sols, passages: B.passages, contour: B.contour, bord, terre, cote, large, lit, sol, haut, relief: !!tas, alt, cell, fixes, CASE, solEn, dedans, dansBati, perces, genres: GENRES_OBJ, region: () => 'ville', lac: () => -1 };
   T.close = proche; T.nearestIdx = (x, y) => { for (const r of [1, 2, 4, 8]) { const i = proche(x, y, r); if (i >= 0) return i; } let b = 1e18, bi = 0; for (let i = 0; i < n; i++) { const d = (x - px[i]) ** 2 + (y - py[i]) ** 2; if (d < b) { b = d; bi = i; } } return bi; };
   // la vraie rue la plus proche d'une adresse : ni allée privée, ni chemin
   T.rueProche = (x, y) => { let b = 1e9, bi = -1; near(x, y, (i) => { const e = A[ed[i]]; if (e.prive || e.c > 4) return; const d = Math.hypot(x - px[i], y - py[i]); if (d < b) { b = d; bi = i; } }, 5); return bi < 0 ? T.nearestIdx(x, y) : bi; };
+  // une adresse : on s'arrête dans la rue ; un camping, on y entre
+  T.acces = (l) => (l.k === 'camping' ? T.nearestIdx(l.x, l.y) : T.rueProche(l.x, l.y));
   // on reste sur sa rue tant qu'on roule dessus : aux croisements, l'indice ne saute pas d'une rue à l'autre
   T.track = (i, x, y) => { const e = A[ed[i]]; if (e) { let b = 1e9, bi = i; for (let j = Math.max(e.o, i - 4); j <= Math.min(e.o + e.n - 1, i + 4); j++) { const d = (x - px[j]) ** 2 + (y - py[j]) ** 2; if (d < b) { b = d; bi = j; } } if (b < (hw[bi] + 0.4) ** 2 && bi > e.o && bi < e.o + e.n - 1) return bi; } const j = proche(x, y); return j < 0 ? T.nearestIdx(x, y) : j; };
   T.offsetAt = (i, x, y) => (x - px[i]) * -ty[i] + (y - py[i]) * tx[i];
@@ -147,11 +171,11 @@ export const buildVille = memoire((id) => {
     const e = A[ed[i]], s = (i - e.o) * e.ds, D = new Float64Array(nb).fill(1e9), S = new Int32Array(nb).fill(-1), T2 = [], push = (d, v) => { let c = T2.length; T2.push([d, v]); while (c) { const p = (c - 1) >> 1; if (T2[p][0] <= T2[c][0]) break; [T2[p], T2[c]] = [T2[c], T2[p]]; c = p; } }, pop = () => { const t = T2[0], z = T2.pop(); if (T2.length) { T2[0] = z; let c = 0; for (;;) { let m = c; for (const q of [2 * c + 1, 2 * c + 2]) if (q < T2.length && T2[q][0] < T2[m][0]) m = q; if (m === c) break; [T2[m], T2[c]] = [T2[c], T2[m]]; c = m; } } return t; };
     const poserD = (v, d, a) => { if (d < D[v]) { D[v] = d; S[v] = a; push(d, v); } }; poserD(e.a, s + (e.s === -1 ? 80 : 0), e.i * 2); poserD(e.b, e.len - s + (e.s === 1 ? 80 : 0), e.i * 2 + 1); while (T2.length) { const [d, v] = pop(); if (d > D[v]) continue; for (const [g, z] of par[v]) poserD(z ? g.a : g.b, d + prix(g, z ? 1 : -1), g.i * 2 + (z ? 0 : 1)); } return { D, S, i, e: e.i, s, x, y };
   };
-  const choix = (C, i) => { const e = A[ed[i]], s = (i - e.o) * e.ds, k = prix(e, 0) / e.len, L = [[C.D[e.a] + s * k + contre(e, -1) * (s / e.len), -1], [C.D[e.b] + (e.len - s) * k + contre(e, 1) * (1 - s / e.len), 1]]; if (e.i === C.e) { const g = Math.sign(C.s - s) || 1; L.push([Math.abs(C.s - s) + contre(e, g), g, 1]); } return L.reduce((a, b) => (b[0] < a[0] ? b : a)); };
+  const choix = (C, i) => { const e = A[ed[i]], s = (i - e.o) * e.ds, k = prix(e, e.s) / e.len, L = [[C.D[e.a] + s * k + contre(e, -1) * (s / e.len), -1], [C.D[e.b] + (e.len - s) * k + contre(e, 1) * (1 - s / e.len), 1]]; if (e.i === C.e) { const g = Math.sign(C.s - s) || 1; L.push([Math.abs(C.s - s) + contre(e, g), g, 1]); } return L.reduce((a, b) => (b[0] < a[0] ? b : a)); };
   T.reste = (C, i) => choix(C, i)[0];
   // suite d'indices à suivre, sur `m` mètres au plus
   T.itineraire = (C, i, m = 1e9) => { const out = []; let d = 0, [, sens, but] = choix(C, i), e = A[ed[i]], j = i; for (let g = 0; g < 900; g++) { const fin = but ? C.i : sens < 0 ? e.o : e.o + e.n - 1; if (but) sens = Math.sign(fin - j) || 1; for (; ; j += sens) { out.push(j); d += e.ds; if (j === fin || d > m) break; } if (d > m || but) break; const v = sens < 0 ? e.a : e.b, q = C.S[v]; if (q < 0) break; e = A[q >> 1]; const depart = e.i === C.e && C.D[v] <= (q & 1 ? e.len - C.s : C.s) + 80.5; but = depart ? 1 : 0; sens = q & 1 ? -1 : 1; j = sens > 0 ? e.o : e.o + e.n - 1; } return out; };
   T.longueur = (L) => { let d = 0; for (let q = 1; q < L.length; q++) d += Math.hypot(px[L[q]] - px[L[q - 1]], py[L[q]] - py[L[q - 1]]); return d; };
   T.nomEn = (i) => parNom[A[ed[i]].nom].nom;
   return T;
-}, 1);
+});

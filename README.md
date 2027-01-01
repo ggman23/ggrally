@@ -36,7 +36,7 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | La filière | Du karting à la monoplace, à l'endurance ou au rallye, sans armes : dix échelons, des écuries qui appellent, une cote et trois titres mondiaux |
 | Gendarmerie | Huit grades, des enquêtes à six suspects, cinq sortes de services, et une brigade à équiper |
 | Visite guidée | Neuf gestes, deux courses et une pièce à choisir : dix minutes pour qui n'a jamais joué |
-| Les vraies villes | Sept communes rue par rue, d'après OpenStreetMap : promenade, « Trouve la rue », trajets et tournées |
+| Les vraies villes | Huit communes rue par rue, d'après OpenStreetMap : promenade, « Trouve la rue », trajets et tournées |
 | La Côte de Fer | Tout le pays en roue libre : 35 km de routes, sept régions, et les missions, les circuits et les bonnes adresses au bord de la route |
 | Missions et permis | Une carte illustrée, 48 missions à trois étoiles, sept permis à passer et treize contrats qui relient tous les modes |
 | Poursuite | Tenir le temps demandé, semer la police, livrer un butin, ou jouer la police. Cinq niveaux de recherche, sur circuit ou dans un quartier ouvert |
@@ -140,13 +140,14 @@ La carte des missions est devenue un vrai pays : une ville, des bois, des montag
 
 ## Les vraies villes
 
-Sept communes à l'échelle, reconstituées à partir d'OpenStreetMap : les rues à leur nom, les bâtiments sur leur vrai contour, l'eau, les voies ferrées, les bois et les lieux connus. Chaque ville garde à part les rues parcourues, les records et la place de la voiture.
+Huit communes à l'échelle, reconstituées à partir d'OpenStreetMap : les rues à leur nom, les bâtiments sur leur vrai contour, l'eau, les voies ferrées, les bois et les lieux connus. Chaque ville garde à part les rues parcourues, les records et la place de la voiture.
 
 | Ville | Code postal | Bâtiments | Noms de rue | Rues et chemins | |
 |---|---|---|---|---|---|
 | Vaires-sur-Marne | 77360 | 5 151 | 130 | 90 km | La gare, le bourg, et les deux rives de la Marne |
 | Meudon-la-Forêt | 92360 | 783 | 83 | 83 km | Les grands ensembles, les pavillons et la forêt autour |
-| Saint-Jean-de-Monts | 85160 | 11 024 | 394 | 232 km | Le remblai, la plage, les pins et le marais |
+| Saint-Jean-de-Monts | 85160 | 13 418 | 439 | 325 km | Le remblai, la plage, les pins, les campings et le marais |
+| Notre-Dame-de-Monts | 85690 | 5 399 | 263 | 162 km | Les dunes, la forêt, les campings et le marais breton |
 | Calonne-Ricouart | 62470 | 5 937 | 97 | 74 km | Les corons, la Clarence et les terrils |
 | Auchel | 62260 | 9 083 | 211 | 99 km | Les cités minières au pied du grand terril |
 | Moncé-en-Belin | 72230 | 3 529 | 125 | 115 km | Le bourg, les hameaux et les sapins, près du Mans |
@@ -155,17 +156,19 @@ Sept communes à l'échelle, reconstituées à partir d'OpenStreetMap : les rues
 - **Se promener** : le nom de la rue s'affiche sur une plaque, il est aussi peint au sol et posé aux carrefours. Chaque nouvelle rue rapporte 150 ₣ et se colorie sur le plan
 - **Trouve la rue** : 3, 5 ou 10 rues à rejoindre, avec une boussole ou de mémoire. Se faire montrer le chemin coûte 30 secondes
 - **Trajets** : trois ou quatre courses d'une adresse à l'autre, seul ou contre trois adversaires, et des tournées propres à chaque ville (les écoles, le facteur, les clochers, le lait, le grand tour)
-- **Plan** : recherche d'une rue ou d'un lieu, guidage au sol qui respecte les sens uniques, dépose immédiate
+- **Plan** : recherche d'une rue ou d'un lieu (école, plage, camping…) malgré les accents oubliés ou une faute de frappe, guidage au sol qui respecte les sens uniques, dépose immédiate
 - **Heure** : celle du téléphone par défaut, avec la circulation et le ciel au choix
 
 Ce qui est propre à certaines villes :
 
+- **Les campings** de Saint-Jean et de Notre-Dame-de-Monts : une soixantaine, avec leur portique, leurs allées, leurs mobil-homes, leurs tentes et leurs piscines. On les cherche par leur nom et on roule dedans
+- **Passer d'une carte à l'autre** : Saint-Jean-de-Monts et Notre-Dame-de-Monts se touchent, Auchel et Calonne-Ricouart aussi. On suit la route, la carte change après la limite, et le guidage continue
 - **Auchel** et **Calonne-Ricouart** : les terrils ont leur vraie forme, d'après les altitudes de l'IGN, et se grimpent en voiture. Le plus haut, à Auchel, fait 81 mètres
-- **Saint-Jean-de-Monts** : la mer est basse. On roule sur la plage et sur la jetée. La carte couvre le bourg, le front de mer et le début du marais, pas toute la commune
+- **Saint-Jean-de-Monts** : la mer est basse. On roule sur la plage et sur la jetée. La carte couvre le bourg, le front de mer, les campings et le début du marais, pas toute la commune
 - **Meudon-la-Forêt** : c'est un quartier de Meudon. La carte prend le sud de la commune, jusqu'au bois
 - **Monchy-Cayeux** : le relevé va jusqu'à Anvin et Fleury, les villages voisins
 
-Les hauteurs des bâtiments viennent de la BD TOPO de l'IGN, ou sont estimées quand elle n'en donne pas. Le sol est plat, sauf les terrils ; les couleurs, les fenêtres et les formes de toit sont inventées. `tools/villes.py` fabrique les fichiers de `js/data/villes/` à partir des relevés ; les épreuves de chaque ville sont dans `js/data/ville.js`.
+Les hauteurs des bâtiments viennent de la BD TOPO de l'IGN, ou sont estimées quand elle n'en donne pas. Le sol est plat, sauf les terrils ; les couleurs, les fenêtres, les formes de toit et la place d'une bonne part des mobil-homes et des tentes sont inventées. `tools/villes.py` fabrique les fichiers de `js/data/villes/` à partir des relevés ; les épreuves de chaque ville sont dans `js/data/ville.js`.
 
 ![Le choix de la ville](docs/villes.jpg)
 ![La plage de Saint-Jean-de-Monts](docs/villeplage.jpg)

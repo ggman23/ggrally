@@ -2,7 +2,7 @@
 // Reprend la balade du pays (circulation, guidage, gendarmes, dépanneuse) ; aucun rendu ici.
 import { clamp, rng } from './util.js';
 import { Balade, pose, distTxt } from './balade.js';
-import { nomsLocaux } from './ville.js';
+import { nomsLocaux, chezVoisin, passer } from './ville.js';
 import { VILLES, villeById, epreuveById, NIVEAUX, NOMBRES, PEINE_AIDE, PRIME_RUE } from './data/ville.js';
 
 // --- ce qu'on garde d'une visite à l'autre ------------------------------------------
@@ -33,15 +33,20 @@ export function tirerRues(T, x, y, n, seed) { const R = rng(seed), L = cherchabl
 export class Viree extends Balade {
   // o : { monde, but, course: {id, seul}, rues: {niv, n, seed}, trafic }
   debut() {
-    const { o, r } = this; this.nains = []; this.lus = new Set(this.m.rues); this.vu = []; this.nom = null; this.nomT = 0; this.reg = 'ville'; this.quete = null; this.horsT = 0; this.sur = null; this.plus = { aucun: -99, normal: 0, dense: 6 }[o.trafic] ?? 0; for (const c of this.trafic) c.v0 = 7.6 + r.R() * 3.2;
-    if (this.m.x === null || !this.T.dedans(this.m.x, this.m.y)) this.deposer(this.T.depart.x, this.T.depart.y); else for (let k = 0; k < 8; k++) this.semer(true);
+    const { o, r, T } = this; this.nains = []; this.lus = new Set(this.m.rues); this.vu = []; this.nom = null; this.nomT = 0; this.reg = 'ville'; this.quete = null; this.horsT = 0; this.sur = null; this.plus = { aucun: -99, normal: 0, dense: 6 }[o.trafic] ?? 0; for (const c of this.trafic) c.v0 = 7.6 + r.R() * 3.2;
+    if (this.m.x === null || !this.T.dedans(this.m.x, this.m.y)) this.deposer(this.T.depart.x, this.T.depart.y); else { const P = this.P, out = { x: 0, y: 0 }; if (T.hit(P.i, P.x, P.y, 1.2, out) > 0.1) { const i = T.nearestIdx(P.x, P.y); pose(P, T, T.px[i], T.py[i], Math.cos(Math.atan2(T.ty[i], T.tx[i]) - P.a) < 0 ? Math.atan2(-T.ty[i], -T.tx[i]) : Math.atan2(T.ty[i], T.tx[i]), 0, i); } if (o.elan) { P.vf = o.elan; P.vx = Math.cos(P.a) * o.elan; P.vy = Math.sin(P.a) * o.elan; } for (let k = 0; k < 8; k++) this.semer(true); }
+    if (o.vers) { const l = this.adresse(o.vers); if (l) this.viser({ ...this.but(o.vers), nom: o.vers, r: 12, ...(l.k ? {} : { rue: l.n }) }); }
     if (o.but) this.viser(o.but); if (o.course) this.epreuve(o.course.id, o.course.seul); else if (o.rues) this.chercher(o.rues.niv, o.rues.n, o.rues.seed);
   }
   radar() {} sauter() {} glisser() {} nain() {}
-  step(dt) { super.step(dt); if (this.r.countdown > 0) return; if (this.quete) this.stepQuete(dt); this.limites(dt); }
+  step(dt) { super.step(dt); if (this.r.countdown > 0) return; if (this.quete) this.stepQuete(dt); this.limites(dt); this.frontiere(dt); }
+  // la commune d'à côté a sa propre carte : on y passe en roulant, sauf pendant une épreuve
+  frontiere(dt) { if (this.passe || this.course || this.quete || (this.frT = (this.frT || 0) + dt) < 0.4) return; this.frT = 0; const { T, P } = this, v = chezVoisin(T.def.id, P.x, P.y); if (!v || P.trou > 0 || P.out) return; this.passe = true; this.emit('frontiere', { ...v, a: P.a, v: Math.max(0, P.vf), vers: this.gps?.suite || this.gps?.nom || null }); }
+  // viser une adresse de la ville voisine : d'abord la frontière, par le chemin le plus court en tout
+  viserVoisin(id, nom, x, y) { const { T, P } = this, [bx, by] = passer(id, T.def.id, x, y), C = T.champ(P.x, P.y); let m = 1e12, k = -1; for (const q of T.A) { if (q.c > 3 || q.prive) continue; for (let i = q.o; i < q.o + q.n; i += 6) { const d = T.reste(C, i) + Math.hypot(T.px[i] - bx, T.py[i] - by) * 1.25 + [0, 100, 200, 500][q.c]; if (d < m && chezVoisin(T.def.id, T.px[i], T.py[i])?.id === id) { m = d; k = i; } } } if (k < 0) return false; this.viser({ x: T.px[k], y: T.py[k], r: -9, nom, suite: nom }); return true; }
   // où suis-je ? le nom change quand on est vraiment dans la rue, pas quand on la coupe
   reperer(dt) {
-    const { T, P, m } = this, e = T.A[T.ed[P.i]], sur = T.bord(P.x, P.y) < 1; if (!sur) return; this.sur = P.i; const n = e.nom; if (n === this.nom) { this.nomT = 0; return; } if (!n) { if ((this.nomT += dt) > 1.6) { this.nom = 0; this.nomT = 0; this.emit('rue', { nom: '', n: 0 }); } return; }
+    const { T, P, m } = this, e = T.A[T.ed[P.i]], sur = T.bord(P.x, P.y) < 1; if (!sur) return; this.sur = P.i; const n = e.nom; if (n === this.nom) { this.nomT = 0; return; } if (!n) { if ((this.nomT += dt) > 1.6) { this.nom = 0; this.nomT = 0; this.emit('rue', { nom: T.campEn(P.x, P.y)?.nom || '', n: 0 }); } return; }
     if ((this.nomT += dt) < 0.3 && this.nom !== null) return; this.nom = n; this.nomT = 0; const q = T.parNom[n], ici = T.locales.includes(q), neuve = ici && !this.lus.has(q.nom); if (neuve) { this.lus.add(q.nom); m.rues.push(q.nom); this.gagner(PRIME_RUE); this.sale = true; } this.emit('rue', { nom: q.nom, n, neuve, nb: m.rues.length, tot: T.locales.length, prix: PRIME_RUE });
     if (this.gps?.rue === n && !this.quete && !this.course) { this.emit('arrive', { b: this.gps, gps: true }); this.viser(null); }
   }
@@ -56,8 +61,8 @@ export class Viree extends Balade {
     const { T } = this, f = epreuveById(T.def.id, id), a = this.adresse(f.de), e0 = T.A[T.ed[T.rueProche(a.x, a.y)]], v = Math.hypot(T.nx[e0.a] - a.x, T.ny[e0.a] - a.y) < Math.hypot(T.nx[e0.b] - a.x, T.ny[e0.b] - a.y) ? e0.a : e0.b; this.quete = null; this.fini = null; const B = this.but(f.via[0]);
     this.lancer({ ...f, n: seul ? 0 : f.n, seul: seul || !f.n, lvl: f.lvl ?? 1 }, B, T.par[v].filter(([e, z]) => !(e.s && e.s !== (z ? -1 : 1)) && !e.prive).concat(T.par[v]).slice(0, 4)); this.course.k = 0; this.course.fait = 0; this.course.tot = f.m; this.viser({ ...B, nom: f.via[0], r: 14 });
   }
-  deposer(x, y) { const { T } = this, i = T.rueProche(x, y); super.deposer(T.px[i], T.py[i]); }
-  but(nom) { const { T } = this, l = this.adresse(nom), i = T.rueProche(l.x, l.y); return { x: T.px[i], y: T.py[i] }; }
+  deposer(x, y, l) { const { T } = this, i = l?.k ? T.acces(l) : T.rueProche(x, y); super.deposer(T.px[i], T.py[i]); }
+  but(nom) { const { T } = this, l = this.adresse(nom), i = l.k ? T.acces(l) : T.rueProche(l.x, l.y); return { x: T.px[i], y: T.py[i] }; }
   conclure(c) {
     const { T, P } = this, f = c.f; if (c.k < f.via.length - 1) { // adresse suivante
       c.k++; c.fait += c.len; const nom = f.via[c.k], B = this.but(nom), C = T.champ(B.x, B.y), L = T.itineraire(C, T.nearestIdx(P.x, P.y)), cum = [0]; for (let q = 1; q < L.length; q++) cum.push(cum[q - 1] + Math.hypot(T.px[L[q]] - T.px[L[q - 1]], T.py[L[q]] - T.py[L[q - 1]])); Object.assign(c, { B, C, L, cum, len: cum[cum.length - 1] || 1 }); P.q = 0; this.emit('escale', { nom: f.via[c.k - 1], k: c.k, n: f.via.length, suite: nom }); this.viser({ ...B, nom, r: 14 }); return; }

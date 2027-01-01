@@ -8,11 +8,12 @@
 import json, math, sys, glob, base64, collections as C
 
 # nom, code postal, origine, cadre (ouest, nord, est, sud), limite administrative ; puis, selon la ville :
-# marge (ce qu'on garde autour), nord (on coupe la commune à cette latitude), abords (rues et lieux d'à côté comptés aussi), petit (surface minimale d'un bâtiment)
+# marge (ce qu'on garde autour, en mètres), camps (campings : contour, entrée, piscines), nord (on coupe la commune à cette latitude), abords (rues et lieux d'à côté comptés aussi), petit (surface minimale d'un bâtiment)
 VILLES = {
     'vaires': dict(nom='Vaires-sur-Marne', cp='77360', o=(48.8703, 2.6332), cadre=(2.6030, 48.8850, 2.6630, 48.8560), rel=402741),
     'meudon': dict(nom='Meudon-la-Forêt', cp='92360', o=(48.7880, 2.2290), cadre=(2.2020, 48.8010, 2.2570, 48.7770), rel=31341, nord=48.7972, marge=230),
-    'monts': dict(nom='Saint-Jean-de-Monts', cp='85160', o=(46.7895, -2.0650), cadre=(-2.1060, 46.8130, -2.0240, 46.7660), rel=156340, petit=15),
+    'monts': dict(nom='Saint-Jean-de-Monts', cp='85160', o=(46.7895, -2.0650), cadre=(-2.1340, 46.8240, -2.0220, 46.7600), rel=156340, petit=15, marge=700, camps=True),
+    'ndm': dict(nom='Notre-Dame-de-Monts', cp='85690', o=(46.8310, -2.1300), cadre=(-2.1600, 46.8690, -2.0700, 46.8060), rel=156334, petit=15, marge=700, camps=True),
     'calonne': dict(nom='Calonne-Ricouart', cp='62470', o=(50.4887, 2.4862), cadre=(2.4545, 50.5010, 2.5180, 50.4765), rel=1149574),
     'auchel': dict(nom='Auchel', cp='62260', o=(50.5080, 2.4690), cadre=(2.4370, 50.5300, 2.4945, 50.4915), rel=1121033),
     'monce': dict(nom='Moncé-en-Belin', cp='72230', o=(47.8950, 0.1990), cadre=(0.1495, 47.9255, 0.2420, 47.8675), rel=107387),
@@ -197,8 +198,39 @@ rails, Lr = lignes(lambda t: 0 if t.get('railway') == 'rail' and not t.get('tunn
 clos, Lc = lignes(lambda t: {'hedge': 0, 'wall': 1, 'fence': 2}.get(t.get('barrier')))
 print(f'chemins {len(Lp)}, voies ferrées {len(Lr)}, clôtures {len(Lc)}')
 
+# --- campings et aires de camping-cars : le contour, et l'entrée, là où l'allée quitte la rue
+CAMP = ('camp_site', 'caravan_site'); camps = []
+for e in E if VI.get('camps') else []:
+    t = e.get('tags', {})
+    if t.get('tourism') not in CAMP or e['type'] == 'node': continue
+    R = [r[:-1] if r[0] == r[-1] else r for r in ([geom(e)] if e['type'] == 'way' else anneaux([m for m in e['members'] if m.get('role') != 'inner']))]; R = [r for r in R if len(r) > 2 and abs(aire(r)) > 400]
+    if not R or not any(garde(*p) for r in R for p in r): continue
+    nom = t.get('name', '').replace('\'', '’' if '’' in t.get('name', '') else '\''); aire_cc = t['tourism'] == 'caravan_site' and abs(aire(R[0])) < 6000
+    if nom and not any(m in nom.lower() for m in ('camping', 'aire ')): nom = ('Aire de camping-cars, ' if aire_cc else 'Camping ') + nom
+    nom = nom.replace('Camping Car', 'camping-cars').replace('Camping-Cars', 'camping-cars')
+    if nom.startswith('Aire'): nom = nom.split(' Place ')[0].split(' Saint-Jean')[0].split(', Notre')[0]
+    camps.append({'nom': nom, 'R': R})
+def entree(c):            # parmi les allées qui traversent la clôture, celle qui touche la vraie rue la plus proche ; on vise quinze mètres plus loin
+    b = None
+    for a in A:
+        for r in c['R']:
+            I = [dedans(r, *p) for p in a['p']]
+            for k in range(1, len(I)):
+                if I[k] == I[k - 1]: continue
+                q = a['p'][k] if not I[k] else a['p'][k - 1]; d = min((math.dist(q, s) for o in A if o['c'] < 5 for s in o['p'] if abs(s[0] - q[0]) < 400 and abs(s[1] - q[1]) < 400), default=400) + (0 if a['c'] == 5 else 30)
+                if b and d >= b[0]: continue
+                D = a['p'][k:] if I[k] else a['p'][:k][::-1]; x, y = D[0]; m = 0
+                for u, v in zip(D, D[1:]):
+                    l = math.dist(u, v) or 1; f = min(1, (16 - m) / l); x, y = u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f; m += l
+                    if m >= 16: break
+                b = (d, x, y)
+    if b: return b[1:]
+    L = [p for a in A if a['c'] < 6 for p in a['p']]; return min(L, key=lambda p: min(dseg(*p, r[i - 1], r[i]) for r in c['R'] for i in range(len(r))))
+
 # --- occupation du sol : classe, puis anneaux (pair-impair)
 def sol(t):
+    if t.get('bassin'): return 12
+    if t.get('tourism') in CAMP and VI.get('camps'): return 3
     l, r, n = t.get('landuse'), t.get('leisure'), t.get('natural')
     if n == 'water' or l in ('basin', 'reservoir') or t.get('waterway') == 'riverbank': return 9
     if t.get('amenity') == 'parking' and t.get('parking', 'surface') == 'surface': return 7
@@ -212,7 +244,11 @@ def sol(t):
     if n in ('sand', 'beach'): return 10
     if l == 'landfill' or t.get('man_made') == 'spoil_heap': return 11
     return None
-ordre = [11, 4, 1, 3, 2, 5, 8, 10, 7, 6, 9]; Z = []
+ordre = [11, 4, 1, 3, 2, 5, 8, 10, 7, 6, 9, 12]; Z = []
+if camps:                 # les piscines des campings, et les grandes ailleurs
+    for e in E:
+        t = e.get('tags', {})
+        if t.get('leisure') == 'swimming_pool' and e['type'] == 'way' and e.get('geometry') and (abs(aire(P := geom(e))) > 90 or any(dedans(r, *P[0]) for c in camps for r in c['R'])): t['bassin'] = 1
 # la mer : le trait de côte d'OpenStreetMap, l'eau à sa droite ; on la prend à marée basse, plages découvertes
 cotes = [geom(e) for e in E if e['type'] == 'way' and e.get('tags', {}).get('natural') == 'coastline']
 if cotes:
@@ -356,6 +392,12 @@ if not any(v[0] == 'gare' for v in L.values()):   # une halte sans bâtiment à 
     for e in E:
         t = e.get('tags', {})
         if e['type'] == 'node' and t.get('railway') in ('station', 'halt') and ici(*(p := xy(e['lat'], e['lon']))): L.setdefault('Gare de ' + t['name'] if t['name'][0] not in 'AEIOUÉH' else "Gare d'" + t['name'], ['gare', round(p[0], 1), round(p[1], 1)])
+for c in camps:
+    c['e'] = entree(c); i = dansplus(c['R'][0])
+    if c['nom'] and garde(*i): L.setdefault(c['nom'], ['camping', round(c['e'][0], 1), round(c['e'][1], 1)])
+for e in E if camps else []:   # une ferme ou un petit camping relevés par un simple point
+    t = e.get('tags', {})
+    if e['type'] == 'node' and t.get('tourism') in CAMP and t.get('name') and ici(*(p := xy(e['lat'], e['lon']))): n = t['name'] if 'amping' in t['name'] else 'Camping ' + t['name']; L.setdefault(n, ['camping', round(p[0], 1), round(p[1], 1)])
 L = [[g, n, x, y] for n, (g, x, y) in sorted(L.items())]
 print(len(L), 'lieux'); [print('  ', *l) for l in L]
 
@@ -390,6 +432,13 @@ if tas:
                 w = [(1 / ((x - a) ** 2 + (y - b) ** 2 + 30), c) for a, b, c in B2]; pied = sum(a * c for a, c in w) / sum(a for a, c in w); H2.append(max(0, z[j * n + i] - pied) * min(1, min(dseg(x, y, P[k - 1], P[k]) for k in range(len(P))) / 10))
         monts.i(x0); monts.i(y0); monts.u(n); monts.u(m); [monts.u(round(h * 2)) for h in H2]; nt += 1; print(f'terril {id} : {max(H2):.0f} m de haut')
 
+Cp = Flux(); Cp.u(sum(len(c['R']) for c in camps)); x = y = 0
+for c in camps:
+    for r in c['R']:
+        k = next((i + 1 for i, l in enumerate(L) if l[1] == c['nom']), 0); Cp.u(k); Cp.u(len(nc) if (nc := c['nom'].encode()) and not k else 0); [Cp.u(v) for v in (nc if not k else b'')]
+        q = (round(c['e'][0] * 2), round(c['e'][1] * 2)); Cp.i(q[0] - x); Cp.i(q[1] - y); x, y = q; r = simplifier(r + [r[0]], 0.9)[:-1]; Cp.u(len(r))
+        for p in r: q = (round(p[0] * 2), round(p[1] * 2)); Cp.i(q[0] - x); Cp.i(q[1] - y); x, y = q
+print(len(camps), 'campings')
 cont = Flux(); x = y = 0; P = simplifier(commune + [commune[0]], 1.5)[:-1]; cont.u(1); cont.u(0); cont.u(len(P))
 for p in P: q = (round(p[0] * 5), round(p[1] * 5)); cont.i(q[0] - x); cont.i(q[1] - y); x, y = q
 J = lambda v: json.dumps(v, ensure_ascii=False, separators=(',', ':'))
@@ -409,7 +458,7 @@ export const RELEVE = {{
   toits: '{T.t()}',
   arbres: '{arbres.t()}',
   passages: '{pas.t()}',
-  contour: '{cont.t()}',{f"""{chr(10)}  monts: '{monts.t()}',""" if nt else ''}
+  contour: '{cont.t()}',{f"""{chr(10)}  monts: '{monts.t()}',""" if nt else ''}{f"""{chr(10)}  camps: '{Cp.t()}',""" if camps else ''}
 }};
 '''
 open(sortie, 'w').write(t); print(f'{len(t) / 1024:.0f} Ko')

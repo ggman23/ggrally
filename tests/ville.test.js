@@ -1,7 +1,7 @@
 // Les vraies villes : chaque relevé se lit, on y roule, le guidage respecte les sens uniques, et ce qu'on y fait se garde.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { relever, rues, buildVille, dansPoly, nomsLocaux, SOL } from '../js/ville.js';
+import { relever, rues, buildVille, dansPoly, nomsLocaux, SOL, passer, chezVoisin, SEUIL } from '../js/ville.js';
 import { Race } from '../js/sim.js';
 import { newFiche, newVille, ficheDe, cleanVille, joindreVille, tirerRues, cherchables, cleRue } from '../js/viree.js';
 import { VILLES, villeById, NIVEAUX, NOMBRES, PRIME_RUE, PEINE_AIDE, CREDIT } from '../js/data/ville.js';
@@ -13,6 +13,7 @@ import { rivalsFor } from '../js/mix.js';
 import { foule } from '../js/voyage.js';
 import { heureVille } from '../js/envilles.js';
 import { rng } from '../js/util.js';
+import { noter } from '../js/chercher.js';
 
 const T = buildVille('vaires'), EPREUVES = villeById('vaires').epreuves, H = 1 / 120, lieu = (n) => T.repere.find((l) => l.nom === n);
 function monter(o = {}, { monde = newFiche(), seed = 7, n = 12 } = {}, T0 = T) {
@@ -73,20 +74,20 @@ test('ce qu\'on garde : nettoyé, fusionné, et l\'heure choisie', () => {
   const p = newPro(); ficheDe(p.ville).rues.push('Rue Carnot'); p.t = 5; const z = sanitizePro(JSON.parse(JSON.stringify(p))); assert.deepEqual(z.ville.v.vaires.rues, ['Rue Carnot']); const o = newPro(); delete o.ville; assert.deepEqual(sanitizePro(o).ville, newVille()); assert.deepEqual(mergePro(p, newPro()).ville.v.vaires.rues, ['Rue Carnot']);
   assert.equal(heureVille('vraie', {}, new Date(2027, 0, 1, 18, 30)), 18.5); assert.equal(heureVille('suite', { h: 7 }), 7); assert.equal(heureVille('23', {}), 23); assert.equal(NIVEAUX.length * NOMBRES.length, 6);
 });
-test('une partie d\'avant les sept villes garde ses rues et ses records de Vaires', () => {
+test('une partie d\'avant les autres villes garde ses rues et ses records de Vaires', () => {
   const o = newPro(); o.ville = { car: 'berlinette', x: 120, y: -40, a: 1, h: 9, km: 31, rues: ['Rue Carnot', 'Avenue Jean Jaurès'], rec: { jeux: { t: 88, pos: 1, n: 3, car: 'mistral' } }, semes: 2, pris: 1 }; const v = sanitizePro(o).ville, f = v.v.vaires; assert.equal(v.car, 'berlinette'); assert.equal(v.ici, 'vaires'); assert.deepEqual([f.x, f.y, f.km, f.semes], [120, -40, 31, 2]); assert.deepEqual(f.rues, ['Rue Carnot', 'Avenue Jean Jaurès']); assert.equal(f.rec.jeux.t, 88);
 });
 
-// --- les sept villes -------------------------------------------------------------------
-const ATTENDU = { vaires: [5000, 130], meudon: [700, 83], monts: [10000, 394], calonne: [5500, 97], auchel: [8500, 211], monce: [3300, 125], monchy: [1300, 38] }; // maisons au moins, rues à découvrir
-test('sept villes, chacune à son adresse', () => {
-  assert.deepEqual(VILLES.map((v) => [v.name, v.cp]), [['Vaires-sur-Marne', 77360], ['Meudon-la-Forêt', 92360], ['Saint-Jean-de-Monts', 85160], ['Calonne-Ricouart', 62470], ['Auchel', 62260], ['Moncé-en-Belin', 72230], ['Monchy-Cayeux', 62134]]); assert.equal(new Set(VILLES.map((v) => v.id)).size, 7); assert.ok(VILLES.every((v) => placeById(v.id).ville && !PLACES.some((p) => p.id === v.id)));
+// --- toutes les villes -------------------------------------------------------------------
+const ATTENDU = { vaires: [5000, 130], meudon: [700, 83], monts: [13000, 439], ndm: [5300, 263], calonne: [5500, 97], auchel: [8500, 211], monce: [3300, 125], monchy: [1300, 38] }; // maisons au moins, rues à découvrir
+test('huit villes, chacune à son adresse', () => {
+  assert.deepEqual(VILLES.map((v) => [v.name, v.cp]), [['Vaires-sur-Marne', 77360], ['Meudon-la-Forêt', 92360], ['Saint-Jean-de-Monts', 85160], ['Notre-Dame-de-Monts', 85690], ['Calonne-Ricouart', 62470], ['Auchel', 62260], ['Moncé-en-Belin', 72230], ['Monchy-Cayeux', 62134]]); assert.equal(new Set(VILLES.map((v) => v.id)).size, 8); assert.ok(VILLES.every((v) => placeById(v.id).ville && !PLACES.some((p) => p.id === v.id)));
 });
 for (const V of VILLES) test(`${V.name} : rues reliées et praticables, repères dans le cadre, trajets à la bonne longueur`, () => {
   const T = buildVille(V.id), [maisons, n] = ATTENDU[V.id], out = { x: 0, y: 0 }; assert.ok(T.batis.length > maisons, `${T.batis.length} maisons`); assert.equal(nomsLocaux(V.id).length, n); assert.equal(T.locales.length, n); assert.ok(T.depart && T.dedans(T.depart.x, T.depart.y)); assert.ok(T.dedans(V.vue[0], V.vue[1]));
   const vus = new Set([0]), file = [0]; while (file.length) { const k = file.pop(); for (const [e, z] of T.par[k]) { const o = z ? e.a : e.b; if (!vus.has(o)) { vus.add(o); file.push(o); } } } assert.equal(vus.size, T.nx.length, 'un carrefour isolé');
   let bloque = 0; for (let i = 0; i < T.n; i++) { assert.ok(Number.isFinite(T.k[i]) && (T.A[T.ed[i]].c > 5 || Math.abs(T.alt(T.px[i], T.py[i])) < 0.6), `${T.nomEn(i)} à ${T.alt(T.px[i], T.py[i])} m`); assert.ok(T.terre(T.px[i], T.py[i]) > 0, `rue noyée : ${T.nomEn(i)}`); if (T.hit(i, T.px[i], T.py[i], 1, out) > 0) bloque++; } assert.ok(bloque < T.n * 0.002, `${bloque} points bouchés sur ${T.n}`);
-  const adr = (q) => T.repere.find((l) => l.nom === q) || T.parNom.find((l) => l.nom === q); assert.ok(V.epreuves.length >= 6); assert.equal(new Set(V.epreuves.map((f) => f.id)).size, V.epreuves.length); for (const f of V.epreuves) { let a = adr(f.de), m = 0; assert.ok(a, f.de); for (const v of f.via) { const b = adr(v); assert.ok(b, `${f.nom} : ${v}`); const i = T.rueProche(b.x, b.y); m += T.longueur(T.itineraire(T.champ(T.px[i], T.py[i], i), T.rueProche(a.x, a.y))); a = b; } assert.ok(Math.abs(m - f.m) < 25, `${f.nom} : ${Math.round(m)} m au lieu de ${f.m}`); }
+  const adr = (q) => T.repere.find((l) => l.nom === q) || T.parNom.find((l) => l.nom === q); assert.ok(V.epreuves.length >= 6); assert.equal(new Set(V.epreuves.map((f) => f.id)).size, V.epreuves.length); for (const f of V.epreuves) { let a = adr(f.de), m = 0; assert.ok(a, f.de); for (const v of f.via) { const b = adr(v); assert.ok(b, `${f.nom} : ${v}`); const i = T.acces(b); m += T.longueur(T.itineraire(T.champ(T.px[i], T.py[i], i), T.acces(a))); a = b; } assert.ok(Math.abs(m - f.m) < 25, `${f.nom} : ${Math.round(m)} m au lieu de ${f.m}`); }
   assert.ok(cherchables(T).length >= 30); assert.equal(new Set(tirerRues(T, T.depart.x, T.depart.y, 10, 11)).size, 10); const { r, P, R } = monter({}, { n: 6 }, T); assert.ok(Math.hypot(P.x - T.depart.x, P.y - T.depart.y) < 80, 'loin du départ'); rouler(r, 2); assert.ok(R.sur >= 0 && P.hp > 0);
 });
 test('les terrils ont leur hauteur, et les rues restent à plat', () => {
@@ -97,6 +98,23 @@ test('un terril se grimpe en voiture', () => {
 });
 test('Saint-Jean-de-Monts : la mer est à l\'ouest, la plage se roule, et on ne roule pas sur l\'eau', () => {
   const M = buildVille('monts'), p = M.repere.find((l) => l.k === 'plage'); assert.equal(M.solEn(-1420, 330), SOL.sable); assert.ok(M.cote(-1800, 900) < -30 && M.large(-1800, 900) && !M.large(0, 0)); assert.ok(p && M.alt(-1420, 330) === 0); const { r, P } = monter({ trafic: 'aucun' }, { n: 0 }, M); rouler(r, 0.5); Object.assign(P, { x: -1700, y: 760, px: -1700, py: 760, vx: 0, vy: 0, vf: 0, i: M.nearestIdx(-1700, 760) }); assert.ok(rouler(r, 1).some((e) => e.type === 'plouf'));
+});
+test('les campings : un nom, une entrée, des allées où l\'on roule entre les mobil-homes', () => {
+  for (const [id, nb] of [['monts', 35], ['ndm', 20]]) {
+    const T = buildVille(id), L = T.repere.filter((l) => l.k === 'camping'), out = { x: 0, y: 0 }; assert.ok(L.length >= nb, `${L.length} campings`); assert.ok(T.portiques.length >= nb - 2); for (const k of [6, 7, 8]) assert.ok(T.batis.filter((b) => b.k === k).length > 150, `genre ${k}`);
+    for (const l of L) { const i = T.acces(l), C = T.champ(T.px[i], T.py[i], i), R = T.itineraire(C, T.rueProche(T.depart.x, T.depart.y)); assert.equal(R[R.length - 1], i, `${l.nom} : on n'arrive pas`); } for (const p of T.portiques) assert.ok(T.hit(p.i, T.px[p.i], T.py[p.i], 1.1, out) <= 0, `${p.nom} : l'entrée est bouchée`);
+    for (const c of T.camps) for (const e of T.A) if (e.c === 5 && dansPoly(c.P, T.px[e.o + (e.n >> 1)], T.py[e.o + (e.n >> 1)])) for (let i = e.o + 1; i < e.o + e.n - 1; i++) assert.ok(T.hit(i, T.px[i], T.py[i], 1, out) <= 0.02, `${c.nom} : allée bouchée`); }
+  const M = buildVille('monts'), a = M.repere.find((l) => l.nom === 'Camping Aux Cœurs Vendéens'); assert.ok(a); assert.equal(M.campEn(a.x, a.y)?.nom, a.nom); const { r, P, R } = monter({ trafic: 'aucun' }, { n: 0 }, M); R.deposer(a.x, a.y, a); assert.ok(M.campEn(P.x, P.y)?.nom === a.nom, 'déposé dehors'); assert.ok(rouler(r, 3).some((e) => e.type === 'rue' && e.nom === a.nom), 'la plaque annonce le camping');
+});
+test('la recherche se moque des accents, des petits mots et d\'une faute', () => {
+  const n = 'Camping Aux Cœurs Vendéens'; for (const t of ['camping aux cœurs vendéens', 'Camping aux coeurs vendeens', 'coeur vendéen', 'vendéens camping', 'camping au coeur vendéens']) assert.ok(noter(t, n) >= 2, t); assert.equal(noter('campng coeurs vendens', n), 1); for (const t of ['', 'le', 'camping des flots', 'mairie']) assert.equal(noter(t, n), 0, t); assert.equal(noter('gambetta', 'Rue Gambetta'), 3); assert.equal(noter('gambeta', 'Rue Gambetta'), 1);
+});
+test('deux communes qui se touchent : on passe de l\'une à l\'autre, avec sa destination', () => {
+  for (const V of VILLES) for (const v of V.voisines || []) assert.ok(villeById(v).voisines.includes(V.id)); const [x, y] = passer('monts', 'ndm', ...passer('ndm', 'monts', 321, -654)); assert.ok(Math.hypot(x - 321, y + 654) < 0.01);
+  for (const [a, b, nom] of [['monts', 'ndm', 'Camping Le Lagon Bleu'], ['ndm', 'monts', 'Camping Aux Cœurs Vendéens'], ['auchel', 'calonne', 'Gare de Calonne-Ricouart'], ['calonne', 'auchel', 'Mairie d\'Auchel']]) {
+    const B = relever(b).lieux.find((l) => l.nom === nom), T = buildVille(a), { r, P, R, m } = monter({ trafic: 'aucun' }, { n: 0 }, T); assert.ok(R.viserVoisin(b, nom, B.x, B.y), `${a} vers ${b}`); rouler(r, 0.6); const V = []; for (let g = 0; g < 400 && !V.length; g++) { const L = R.route, i = L[Math.min(L.length - 1, 12)]; Object.assign(P, { x: T.px[i], y: T.py[i], px: T.px[i], py: T.py[i], i, vx: 0, vy: 0, vf: 9 }); V.push(...rouler(r, 0.45).filter((e) => e.type === 'frontiere')); } const e = V[0]; assert.ok(e, `${a} vers ${b} : jamais passé`); assert.equal(e.id, b); assert.equal(e.vers, nom);
+    assert.equal(chezVoisin(b, e.x, e.y), null, 'on repartirait aussitôt'); const U = buildVille(b), f = { ...newFiche(), x: e.x, y: e.y, a: e.a }, S = monter({ trafic: 'aucun', vers: nom, elan: 9 }, { n: 0, monde: f }, U); rouler(S.r, 0.5); assert.ok(U.bord(S.P.x, S.P.y) < 3, 'hors de la route'); assert.equal(S.R.gps?.nom, nom); assert.ok(S.P.hp > 0); }
+  assert.ok(SEUIL > 60);
 });
 test('chaque décor de circuit a sa propre ambiance, et Bakou garde ses immeubles', async () => {
   const { readFileSync } = await import('node:fs'), { BIG } = await import('../js/render/themes2.js'), noms = [...readFileSync(new URL('../js/render/themes2.js', import.meta.url), 'utf8').split('export const BIG')[1].matchAll(/^ {2}(\w+): (?:T\(|\{)/gm)].map((m) => m[1]); assert.ok(noms.length > 15); assert.deepEqual(noms.filter((n, i) => noms.indexOf(n) !== i), [], 'une ambiance en remplace une autre'); for (const id of ['bakou', 'madrid']) { const t = BIG[placeById(id).theme]; assert.ok(t.city.n > 0 && t.flora.length, id); } for (const v of VILLES) assert.ok(BIG[v.theme] && !PLACES.some((p) => p.theme === v.theme), v.id);
