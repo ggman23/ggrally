@@ -10,7 +10,7 @@ function lire(d, t) { let c = null; const de = () => { if (c) return c; const v 
 const liste = (L) => (L.length < 2 ? L[0] : `${L.slice(0, -1).join(', ')} et ${L[L.length - 1]}`);
 export const idRue = (ville, t) => `r-${ville}${t === 2 ? '2' : ''}`;
 export const BOUCLES = TRACES.map((t) => {
-  const v = villeById(t.v), km = Math.round(t.m / 100) / 10, quoi = t.t === 1 ? 'petit circuit' : t.t === 2 ? 'grand circuit' : 'circuit des rues';
+  const v = villeById(t.v), km = Math.round(t.m / 100) / 10, par = t.par.filter((n) => !t.par.some((q) => n !== q && n.startsWith(q + ','))), quoi = t.t === 1 ? 'petit circuit' : t.t === 2 ? 'grand circuit' : 'circuit des rues';
   return lire({ id: idRue(t.v, t.t), name: `${v.court || v.name}, ${quoi}`, pays: v.monde ? v.pays : 'France', km, cat: 'rue', big: true, rue: true, cite: t.v, region: v.region || 'france', theme: 'commune', climat: v.climat, style: 'ville', run: 'bitume', surf: 'bitume', hw: 5.2, laps: 3, tier: 1, seed: (hashStr('rue/' + t.v + t.t) >>> 0) % 99991, vir: t.vir,
-    blurb: t.par.length ? `${t.vir} virages entre les façades. On passe par : ${liste(t.par)}.` : `${t.vir} virages entre les façades, dans les vraies rues.` }, t);
+    blurb: par.length ? `${t.vir} virages entre les façades. On passe par : ${liste(par)}.` : `${t.vir} virages entre les façades, dans les vraies rues.` }, t);
 });

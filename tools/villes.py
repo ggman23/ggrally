@@ -19,8 +19,8 @@ VILLES = {
     'monce': dict(nom='Moncé-en-Belin', cp='72230', o=(47.8950, 0.1990), cadre=(0.1495, 47.9255, 0.2420, 47.8675), rel=107387),
     'monchy': dict(nom='Monchy-Cayeux', cp='62134', o=(50.4370, 2.2740), cadre=(2.2280, 50.4500, 2.3080, 50.4180), rel=2915664, marge=1500, abords=True),
 }
-# Les grandes villes du monde : pas de commune, un cadre ; pas d'IGN, les hauteurs d'OpenStreetMap (hauteur, étages, sinon celle des voisins).
-# h : hauteur courante, e : hauteur d'un étage, bloc : surface jusqu'où l'on réunit les maisons mitoyennes, max : plafond des hauteurs, gare : des noms de lieux à garder ou à écarter
+# Les grandes villes du monde : pas de commune, un cadre ; les hauteurs d'OpenStreetMap (hauteur, étages, sinon celle des voisins), et de l'IGN en France quand le dossier en contient.
+# h : hauteur courante, e : hauteur d'un étage, bloc : surface jusqu'où l'on réunit les maisons mitoyennes, max : plafond des hauteurs, renom : des noms de lieux à changer, ou à écarter (None)
 def M(nom, pays, cadre, h=18, e=3.2, bloc=700, **x): o, n, l, s = cadre; return dict(nom=nom, cp=pays, o=(round((n + s) / 2, 4), round((o + l) / 2, 4)), cadre=tuple(cadre), monde=True, marge=0, petit=24, h=h, e=e, bloc=bloc, max=x.pop('max', 90), **x)
 VILLES.update({
     'paris': M('Paris', 'France', (2.2840, 48.8765, 2.3540, 48.8500), 19),
@@ -53,6 +53,26 @@ VILLES.update({
     'canberra': M('Canberra', 'Australie', (149.1050, -35.2760, 149.1500, -35.3130), 9, 3.3, large=True),
     'dublin': M('Dublin', 'Irlande', (-6.2850, 53.3570, -6.2400, 53.3330), 12, 3.1, 400),
     'varsovie': M('Varsovie', 'Pologne', (20.9960, 52.2530, 21.0350, 52.2240), 18, 3.3, max=110),
+    'moscou': M('Moscou', 'Russie', (37.5950, 55.7690, 37.6450, 55.7400), 17, 3.5, renom={'Pushkin Square': 'Place Pouchkine', 'Bolotnaya Square': 'Place Bolotnaïa', 'Ivan the Great Bell Tower': "Clocher d'Ivan le Grand", 'Aleksandrovskiy sad': 'Jardin Alexandre', 'Aquarium garden': "Jardin de l'Aquarium", 'Zaryadye park': 'Parc Zariadié', 'Tsar Bell': 'Tsar Kolokol', 'Tsar Cannon': 'Tsar Pouchka', 'Tainitsky Garden': 'Jardin Taïnitski', "Morozov's garden": None, 'Diamond Fund': 'Fonds des diamants', 'Yermolov Theatre': 'Théâtre Ermolova', 'Cathédrale Basile-le-Bienheureux': None, 'Iglesia de la Deposición del Manto de la Virgen': None, 'Cyrille et Methode': 'Monument à Cyrille et Méthode'}),
+    'monacov': M('Monaco', 'Monaco', (7.4090, 43.7515, 7.4400, 43.7250), 22, 3.1, 500, max=130),
+    'oslo': M('Oslo', 'Norvège', (10.7140, 59.9260, 10.7640, 59.9020), 18, 3.3, renom={'Det kongelige slott': 'Palais royal', 'Akershus slott': "Forteresse d'Akershus", 'Oslo rådhus': "Hôtel de ville d'Oslo", 'Oslo domkirke': "Cathédrale d'Oslo", 'Nationaltheatret': 'Théâtre national', 'Bislett stadion': 'Stade Bislett', 'Oslo Østbanestasjon (Oslo Ø)': None}),
+    'hambourg': M('Hambourg', 'Allemagne', (9.9600, 53.5620, 10.0130, 53.5370), 19, 3.4, renom={'Finnische Seemannskirche': None}),
+    'munich': M('Munich', 'Allemagne', (11.5440, 48.1550, 11.5990, 48.1270), 19, 3.4, renom={'München Hbf Gleis 27-36, Starnberger Bahnhof': None, 'Auf der Insel': None, 'Gedenkstein Alte Hauptsynagoge': None}),
+    'barcelonev': M('Barcelone', 'Espagne', (2.1470, 41.4070, 2.1920, 41.3720), 19, 3.2, 900, max=130, renom={'Museu Eròtic de Barcelona': None, 'Museu de la Marihuana': None, 'Fountaine de Neptune': 'Fontaine de Neptune', 'Barcelona-Estació de França': None}),
+    'porto': M('Porto', 'Portugal', (-8.6370, 41.1620, -8.5950, 41.1340), 12, 3, 500, renom={'Porto - São Bento': None, 'São Bento': None, 'Estação de São Bento': 'Gare de São Bento', 'Câmara Municipal do Porto': 'Hôtel de ville de Porto', 'Igreja e Torre dos Clérigos': None, 'Museu e Igreja da Misericórdia do Porto': None, 'Pinheiro bunya': None}),
+    'milan': M('Milan', 'Italie', (9.1660, 45.4890, 9.2090, 45.4560), 21, 3.4, 900, max=130),
+    'turin': M('Turin', 'Italie', (7.6620, 45.0800, 7.7040, 45.0500), 20, 3.5, 900),
+    'naples': M('Naples', 'Italie', (14.2350, 40.8580, 14.2750, 40.8270), 20, 3.6, 900, renom={'Naples': None}),
+    'marseille': M('Marseille', 'France', (5.3580, 43.3065, 5.4010, 43.2675), 15, 3.1, max=130),
+    'lyon': M('Lyon', 'France', (4.8170, 45.7790, 4.8640, 45.7460), 19, 3.2, max=130, renom={'Hôtel de ville': 'Hôtel de ville de Lyon', 'Fourvière': None, 'Minimes - Théâtres romains': 'Théâtres romains', "Tête d'Or": None}),
+    'toulouse': M('Toulouse', 'France', (1.4230, 43.6150, 1.4600, 43.5815), 13, 3.1),
+    'nice': M('Nice', 'France', (7.2440, 43.7110, 7.2920, 43.6880), 18, 3.1),
+    'nantes': M('Nantes', 'France', (-1.5760, 47.2270, -1.5330, 47.1990), 14, 3.1, max=120),
+    'chicago': M('Chicago', 'États-Unis', (-87.6450, 41.9010, -87.6030, 41.8700), 36, 3.6, 900, max=150, renom={'Merchandise Mart CTA Station': 'Merchandise Mart', 'Van Buren Street Station': None, 'Bataan-Corregidor Memorial Bridge': None}),
+    'losangeles': M('Los Angeles', 'États-Unis', (-118.2760, 34.0640, -118.2300, 34.0350), 11, 3.7, 900, max=140, renom={'Union Station': None, 'Japanese American National Museum': 'Little Tokyo'}),
+    'houston': M('Houston', 'États-Unis', (-95.3850, 29.7700, -95.3440, 29.7420), 12, 3.8, 900, max=150, large=True, renom={"'Burp the Bayou' Red Button": 'Le bouton rouge du bayou', 'Houston': 'Gare Amtrak de Houston', 'HPL Express': None, 'Harris County Law Library': None, 'Houston City Hall Annex': None, 'George H. W. Bush': 'Statue de George H. W. Bush'}),
+    'philadelphie': M('Philadelphie', 'États-Unis', (-75.1850, 39.9690, -75.1420, 39.9420), 13, 3.5, 700, max=140, renom={'William H. Gray III 30th Street Station': None, "Jeanne d'Arc": "Statue de Jeanne d'Arc"}),
+    'dallas': M('Dallas', 'États-Unis', (-96.8200, 32.7960, -96.7830, 32.7690), 12, 3.8, 900, max=150, large=True, renom={'EBJ Union Station': None, 'Economy in Action': None, 'Dallas County Courthouse': 'Old Red Courthouse', 'Nathional Shrine Cathedral of Our Lady of Guadalupe': 'Cathédrale Notre-Dame de Guadalupe'}),
 })
 ville, osm, ign = sys.argv[1:4]; sortie = (sys.argv + [f'js/data/villes/{ville}.js'])[4]; VI = VILLES[ville]
 E = json.load(open(osm))['elements']
@@ -458,6 +478,9 @@ B = []; src = C.Counter()
 def metres(s):
     try: return float(str(s).replace(',', '.').split()[0].rstrip('m'))
     except (ValueError, IndexError): return 0
+def dessus(r):            # la hauteur de l'IGN, s'il y en a une ici
+    if not grille: return 0
+    x, y = dansplus(r); return next((o['h'] for o in grille.get((int(x // 30), int(y // 30)), []) if o['h'] and dedans(o['r'], x, y)), 0)
 def reunir():             # les maisons mitoyennes de même hauteur ne font plus qu'un contour : on efface les murs communs
     L = []; coin = {}
     for e in E:
@@ -470,7 +493,7 @@ def reunir():             # les maisons mitoyennes de même hauteur ne font plus
             if aire(r) < 0: r.reverse()
             x = sum(p[0] for p in r) / len(r); y = sum(p[1] for p in r) / len(r)
             if not garde(x, y): continue
-            h = metres(t.get('height', 0)) or metres(t.get('building:levels', 0)) * VI['e'] + (1.5 if t.get('building:levels') else 0)
+            h = metres(t.get('height', 0)) or dessus(r) or metres(t.get('building:levels', 0)) * VI['e'] + (1.5 if t.get('building:levels') else 0)
             L.append({'r': r, 'a': aire(r), 'h': h, 't': t, 'c': (x, y), 's': bool(h)})
     G2 = C.defaultdict(list)
     for o in L:
@@ -600,7 +623,8 @@ for e in E:
     if not g or t.get('access') == 'private' and not MONDE: continue
     if MONDE:
         t = {**t, 'name': (n := nomme(t, True))[:1].upper() + n[1:]}
-        if not n: continue
+        if not n or (n := (RENOM := VI.get('renom', {})).get(t['name'], t['name'])) is None: continue
+        t['name'] = n
     if e['type'] == 'node': p = xy(e['lat'], e['lon'])
     elif e['type'] == 'way' and e.get('geometry'): p = dansplus(geom(e))
     elif e['type'] == 'relation': R = anneaux(e.get('members', [])); p = dansplus(max(R, key=len)) if R else None
@@ -669,7 +693,7 @@ for p in P: q = (round(p[0] * 5), round(p[1] * 5)); cont.i(q[0] - x); cont.i(q[1
 J = lambda v: json.dumps(v, ensure_ascii=False, separators=(',', ':'))
 t = f'''// {VI['nom']} ({VI['cp']}), fabriqué par tools/villes.py : ne pas modifier à la main.
 // © les contributeurs d'OpenStreetMap, données sous licence ODbL (openstreetmap.org/copyright).
-// {'Le centre seulement ; hauteurs des bâtiments : OpenStreetMap, ou celles des voisins.' if MONDE else f"Hauteurs des bâtiments{' et relief des terrils' if nt else ''} : IGN, BD TOPO{' et RGE ALTI' if nt else ''}, Licence Ouverte Etalab."}
+// {('Le centre seulement ; hauteurs des bâtiments : IGN, BD TOPO, Licence Ouverte Etalab.' if grille else 'Le centre seulement ; hauteurs des bâtiments : OpenStreetMap, ou celles des voisins.') if MONDE else f"Hauteurs des bâtiments{' et relief des terrils' if nt else ''} : IGN, BD TOPO{' et RGE ALTI' if nt else ''}, Licence Ouverte Etalab."}
 export const RELEVE = {{
   nom: '{VI['nom']}', cadre: {J([round(X0), round(Y0), round(X1), round(Y1)])}, origine: {J([LAT0, LON0])},{' q: 0.4,' if MONDE else ''}
   noms: {J(noms)},

@@ -14,6 +14,7 @@ import { cleanEpo } from './data/epoques.js';
 import { cleanTro } from './trophees.js';
 import { clamp, rng, hashStr } from './util.js';
 import { ALL, RACERS, TUNE, TUNE0, CLASSES, racerById, raceStats, rivals, field, PTS_GP } from './data/race.js';
+import { SECONDES } from './data/capitales.js';
 import { placeById, placesOf, partiesC, soucisCumul, ouverte } from './data/places.js';
 import { COLS, avecPart } from './data/cols.js';
 import { DRIVERS } from './data/drivers.js';
@@ -122,6 +123,9 @@ export const mesureC = (pace = 1) => (c, k, b, R) => { const r = route(lieuC(c, 
 
 // --- championnats de course pure ---------------------------------------------
 const ids = (cat) => placesOf(cat).map((p) => p.id);
+// un circuit par ville, le premier, pour les villes qui conviennent
+const rueDe = (ok) => { const vus = new Set(); return placesOf('rue').filter((p) => ok(p) && !vus.has(p.cite) && vus.add(p.cite)).map((p) => p.id); };
+const ruesDe = (villes) => villes.split(' ').map((v) => placesOf('rue').find((p) => p.cite === v).id); // dans cet ordre
 export const CALENDARS = [
   { id: 'f1', name: 'Saison 2026', cat: ['f1'], cls: ['f1', 'gt', 'endu', 'route', 'camion'], desc: 'Les vingt-quatre Grands Prix de l\'année, dans l\'ordre du calendrier.' },
   { id: 'legende', name: 'Trophée des légendes', cat: ['legende'], cls: ['endu', 'gt', 'f1', 'route', 'camion'], desc: 'Le Mans, la Boucle Nord, les vieux monstres et ceux qu\'on a oubliés.' },
@@ -129,7 +133,10 @@ export const CALENDARS = [
   { id: 'raid', name: 'Grand Raid', cat: ['raid'], cls: ['raid', 'rallye'], desc: 'Dunes, plateaux de pierre et nuit du désert.' },
   { id: 'court', name: 'Coupe des courts', cat: ['ferraille'], cls: ['ferraille', 'route', 'rallye', 'gt'], desc: 'Les circuits de la Côte de Fer, sans une seule balle.' },
   { id: 'dur', name: 'Coupe des difficiles', cat: ['dur'], cls: ['ferraille', 'route', 'rallye', 'gt', 'f1'], desc: 'Huit circuits étroits, tout en angles droits, épingles et chicanes.' },
-  { id: 'capitales', name: 'Grands Prix des capitales', cat: ['rue'], L: () => { const vus = new Set(); return placesOf('rue').filter((p) => p.region !== 'france' && !vus.has(p.cite) && vus.add(p.cite)).map((p) => p.id); }, cls: ['f1', 'gt', 'route', 'endu'], desc: 'Une course dans les rues de chaque grande ville du monde, de Paris à Tokyo.' },
+  { id: 'capitales', name: 'Grands Prix des capitales', cat: ['rue'], L: () => rueDe((p) => p.region !== 'france' && !SECONDES.includes(p.cite)), cls: ['f1', 'gt', 'route', 'endu'], desc: 'Une course dans les rues de trente-trois villes du monde, de Paris à Tokyo et de Moscou à Oslo.' },
+  { id: 'tricolore', name: 'Le tour de France des villes', cat: ['rue'], L: () => ruesDe('paris nantes toulouse marseille nice lyon'), cls: ['route', 'gt', 'f1', 'rallye'], desc: 'Paris, Nantes, Toulouse, Marseille, Nice et Lyon : six villes, six étapes, aucun vélo.' },
+  { id: 'dolce', name: 'La route du Sud', cat: ['rue'], L: () => ruesDe('lisbonne porto madridv barcelonev monacov turin milan rome naples athenes'), cls: ['gt', 'route', 'f1', 'rallye'], desc: 'De Lisbonne à Athènes en passant par Madrid, Monaco, Milan et Naples. Il fait chaud, et on klaxonne.' },
+  { id: 'coasttocoast', name: 'D\'un océan à l\'autre', cat: ['rue'], L: () => ruesDe('newyork washington philadelphie chicago dallas houston losangeles'), cls: ['route', 'gt', 'camion', 'endu'], desc: 'New York, Washington, Philadelphie, Chicago, Dallas, Houston et Los Angeles : les gratte-ciel pour seuls gradins.' },
   { id: 'communes', name: 'Le tour de chez nous', cat: ['rue'], L: () => placesOf('rue').filter((p) => p.region === 'france').map((p) => p.id), cls: ['route', 'gt', 'rallye', 'ferraille'], desc: 'Vaires, Meudon, Saint-Jean-de-Monts et les autres : huit communes, huit circuits entre les maisons.' },
   { id: 'cols', name: 'Trophée des grands cols', cat: ['col'], L: () => COLS.map((c) => avecPart(c.id, 'final')), cls: ['rallye', 'route', 'gt'], desc: 'Les derniers kilomètres des cols les plus célèbres. Une seule montée à chaque fois, au milieu des autres.' },
   { id: 'cotes', name: 'Coupe de la montagne', cat: ['cote'], cls: ['rallye', 'route', 'gt'], desc: 'Les cinq courses de côte du jeu, toutes ensemble au départ.' },

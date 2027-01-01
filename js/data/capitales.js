@@ -14,19 +14,29 @@ const MODES = {
   sable: { murs: ['#cfb48c', '#c2a57c', '#d9c3a0', '#b6976f', '#c9b79a'], toits: ['#c8b08a', '#b79f7b', '#d2bf9f', '#a8957a'] },
   verre: { murs: ['#aab4bb', '#c7ccce', '#8f9ba5', '#d9d6ce', '#b7a998', '#7f8b96', '#c2b8aa'], toits: ['#8d8f90', '#a3a4a2', '#77797b', '#b2b0aa'] },
   gratteciel: { murs: ['#9c6a52', '#b9a58a', '#a8b0b5', '#8b5a47', '#cdbfa6', '#78848f', '#d3cabb'], toits: ['#6f6b67', '#85817a', '#5c5d60', '#98938a'] },
+  provence: { murs: ['#ead9b8', '#e2c79a', '#f0e4cc', '#d9b98c', '#e8cdb0', '#dcc3a4'], toits: ['#c07a52', '#b56d48', '#cb8a62', '#bd8260'], pente: true },
+  nissart: { murs: ['#e8b45f', '#d9744f', '#f0d9a0', '#e39a6a', '#f2e8d2', '#e6c98c'], toits: ['#bb6b45', '#c67a52', '#ab5f3d', '#c98a63'], pente: true },
+  lyonnais: { murs: ['#e6c9a8', '#d9a58a', '#ead9bd', '#dfb98f', '#e9d3c0', '#cfa88c'], toits: ['#a9633f', '#b5714d', '#97553b', '#86807a'], pente: true },
+  rose: { murs: ['#c9775a', '#d48a6a', '#b96a50', '#e0b08c', '#c98266', '#dba184'], toits: ['#b5653f', '#a85b3a', '#bf7350', '#9d5638'], pente: true },
+  eixample: { murs: ['#e6d3ae', '#d9bb8f', '#e9dcc4', '#cf9f7c', '#dcc7a6', '#c9b79c'], toits: ['#b5764f', '#a8694a', '#c4a184', '#b98d6c'] },
+  azulejo: { murs: ['#e9e2d2', '#8fb0c9', '#d9a24f', '#c4573f', '#dfe6ea', '#7fa59a', '#e6c98a'], toits: ['#b5623f', '#c0704a', '#a65738', '#c98059'], pente: true },
+  quaker: { murs: ['#a8604a', '#d6c8b0', '#b5735a', '#c9b9a0', '#9fabb0', '#9a5844', '#e0d6c2'], toits: ['#6f6a66', '#8a847c', '#7d8489', '#a59c8f'] },
+  californie: { murs: ['#e6dcc6', '#d8cbb2', '#c9b9a0', '#b8bfc2', '#efe8d8', '#a9b4ba'], toits: ['#c9c4b8', '#b9b4a8', '#d6d2c8', '#a5a29a'] },
   hutong: { murs: ['#8d8a85', '#a29d95', '#b3aca1', '#9a5a4a', '#c9c1b2'], toits: ['#5d6164', '#6c6f70', '#54585b', '#747675'], pente: true },
   palais: { murs: ['#e6e0d2', '#d8d1c0', '#efe9dc', '#c9b9a0', '#b9725a'], toits: ['#9a958a', '#8b877e', '#aaa59a', '#7f7c76'] },
 };
 // le climat : pas de neige sous les tropiques, et l'hiver au mois de juillet dans l'hémisphère sud
-const CLIMAT = { chaud: 'singapourv dakar lecaire rabat mexicov delhi', sud: 'buenosaires canberra', doux: 'paris londres dublin amsterdam bruxelles rome athenes lisbonne madridv tokyo washington' };
+const CLIMAT = { chaud: 'singapourv dakar lecaire rabat mexicov delhi losangeles houston', sud: 'buenosaires canberra', doux: 'paris londres dublin amsterdam bruxelles rome athenes lisbonne madridv tokyo washington marseille lyon toulouse nice nantes monacov barcelonev porto naples dallas' };
+// de grandes villes qui ne sont pas des capitales : elles ont leurs propres championnats
+export const SECONDES = 'hambourg munich barcelonev porto milan turin naples marseille lyon toulouse nice nantes chicago losangeles houston philadelphie dallas'.split(' ');
 export const climatDe = (id) => Object.keys(CLIMAT).find((k) => CLIMAT[k].split(' ').includes(id)) || 'froid';
 // [nom, de, vers, adversaires, force, texte] ; puis les tournées, seul contre la montre
 const C = (id, name, pays, region, mode, blurb, depart, garee, courses, tours, x = {}) => ({
   id, name, cp: pays, dep: pays, pays, region, court: name, cat: 'ville', theme: 'commune', big: true, libre: true, ville: true, monde: true, laps: 1, climat: climatDe(id), seed: (hashStr(id) >>> 0) % 99991, style: 'libre', hors: [], marge: 10, blurb, depart, garee, ...MODES[mode], nbRues: RUES[id], vue: VUES[id] || [0, 0, 3600],
   epreuves: [...courses.map(([nom, de, a, lvl, t], i) => ({ id: 'c' + (i + 1), nom, de, via: [a], n: 3, lvl, t })), ...tours.map(([nom, de, via, t], i) => ({ id: 't' + (i + 1), nom, de, via, n: 0, t }))].map((e) => ({ ...e, m: TRAJETS[id]?.[e.id] || 3000 })), ...x });
-export const REGIONS = [['europe', 'Europe'], ['ameriques', 'Amériques'], ['asie', 'Asie et Océanie'], ['afrique', 'Afrique']];
+export const REGIONS = [['grandes', 'Villes de France'], ['europe', 'Europe'], ['ameriques', 'Amériques'], ['asie', 'Asie et Océanie'], ['afrique', 'Afrique']];
 export const CAPITALES = [
-  C('paris', 'Paris', 'France', 'europe', 'pierre', 'De l\'Étoile à Notre-Dame, les deux rives de la Seine', 'Place de la Concorde', 'Garée place de la Concorde', [
+  C('paris', 'Paris', 'France', 'grandes', 'pierre', 'De l\'Étoile à Notre-Dame, les deux rives de la Seine', 'Place de la Concorde', 'Garée place de la Concorde', [
     ['La plus belle avenue du monde', 'Musée du Louvre', 'Arc de Triomphe', 1, 'Le Louvre derrière, l\'Étoile devant, et les Champs-Élysées entre les deux.'],
     ['Rive gauche', 'Tour Eiffel', 'Cathédrale Notre-Dame de Paris', 2, 'De la dame de fer à Notre-Dame, sans regarder les vitrines.']], [
     ['Le tour des monuments', 'Place de la Concorde', ['Arc de Triomphe', 'Tour Eiffel', 'Église du Dôme', 'Cathédrale Notre-Dame de Paris', 'Centre Georges Pompidou', 'Musée du Louvre', 'Église de la Madeleine'], 'Sept monuments, et aucun temps pour les photos.'],
@@ -149,4 +159,102 @@ export const CAPITALES = [
     ['L\'arrivée du rallye', 'Stade Iba Mar Diop', 'Gare de Dakar', 1, 'Le désert est derrière toi. Il ne reste que la ville.'],
     ['Le Plateau', 'Théâtre National Daniel Sorano', 'Cathédrale du Souvenir africain', 2, 'Les derniers mètres se jouent en ville.']], [
     ['Le tour de la presqu\'île', 'Gare de Dakar', ['Place de l’Indépendance', 'Cathédrale du Souvenir africain', 'Théâtre National Daniel Sorano', 'Marché malien', 'Stade Iba Mar Diop'], 'L\'Atlantique des deux côtés.']]),
+  C('marseille', 'Marseille', 'France', 'grandes', 'provence', 'Du Vieux-Port au Vélodrome, sous la Bonne Mère', 'Vieux-Port', 'Garée sur le Vieux-Port', [
+    ['Coup d\'envoi', 'Vieux-Port', 'CEPAC Vélodrome', 1, 'Le match commence dans un quart d\'heure, et c\'est toi qui as les billets.'],
+    ['La Bonne Mère', 'Marseille Saint-Charles', 'Basilique Notre-Dame de la Garde', 2, 'De la gare à la basilique. Elle veille sur les marins, pas sur les freins.']], [
+    ['Le tour des monuments', 'Vieux-Port', ['Cathédrale de la Major', 'Porte d\'Aix', 'Palais Longchamp', 'Place Castellane', 'Basilique Notre-Dame de la Garde', 'Palais du Pharo'], 'Six étapes, et personne ne te laissera t\'insérer.'],
+    ['La navette de la Chandeleur', 'Palais Longchamp', ['Église Saint-Vincent-de-Paul-Les Réformés', 'Opéra de Marseille', 'Abbaye Saint-Victor'], 'Des biscuits en forme de barque, à livrer sans miettes.']]),
+  C('lyon', 'Lyon', 'France', 'grandes', 'lyonnais', 'La presqu\'île, les deux fleuves, et Fourvière en face', 'Place Bellecour', 'Garée place Bellecour', [
+    ['Le dernier TGV', 'Lyon Perrache', 'Lyon Part-Dieu', 1, 'D\'une gare à l\'autre, le Rhône au milieu.'],
+    ['Traboules interdites', 'Place des Terreaux', 'Cathédrale Saint-Jean', 2, 'Les raccourcis sont pour les piétons. Toi, tu fais le tour.']], [
+    ['Le tour des monuments', 'Place Bellecour', ['Opéra de Lyon', 'Parc de la Tête d\'Or', 'Tour Part-Dieu', 'Lyon Perrache', 'Cathédrale Saint-Jean', 'Basilique Notre-Dame de Fourvière'], 'Un fleuve, un parc, un crayon, une basilique.'],
+    ['La tournée du bouchon', 'Place des Terreaux', ['Église Saint-Nizier', 'Place des Célestins', 'Place Bellecour', 'Église Saint-Georges'], 'Quatre bonnes adresses, et des quenelles qui refroidissent.']]),
+  C('toulouse', 'Toulouse', 'France', 'grandes', 'rose', 'La Ville rose, du Capitole à la Garonne', 'Place du Capitole', 'Garée place du Capitole', [
+    ['Le goûter au Capitole', 'Toulouse-Matabiau', 'Place du Capitole', 1, 'De la gare à la grande place, tout en brique.'],
+    ['Jour de match', 'Basilique Saint-Sernin', 'Stadium de Toulouse', 2, 'Toute la ville à descendre, jusqu\'à l\'île du Ramier.']], [
+    ['Le tour des monuments', 'Place du Capitole', ['Basilique Saint-Sernin', 'Médiathèque José Cabanis', 'Cathédrale Saint-Étienne', 'Jardin Royal', 'Pont Neuf', 'Dôme de la Grave'], 'Rose le matin, rouge à midi, mauve le soir.'],
+    ['Au fil de la Garonne', 'Espace EDF Bazacle', ['Basilique Notre-Dame de la Daurade', 'Église Notre-Dame de la Dalbade', 'Prairie des Filtres', 'Stadium de Toulouse'], 'Le long des quais, sans se pencher pour regarder l\'eau.']]),
+  C('nice', 'Nice', 'France', 'grandes', 'nissart', 'La baie des Anges, la vieille ville et le port', 'Place Masséna', 'Garée place Masséna', [
+    ['La promenade des Anglais', 'Port Lympia', 'Musée des Beaux Arts', 1, 'La mer à gauche, les palaces à droite, et le soleil dans les yeux.'],
+    ['Le train de la côte', 'Nice Riquier', 'Cathédrale orthodoxe russe de Saint-Nicolas', 2, 'Du port aux bulbes, en passant derrière la gare.']], [
+    ['Le tour des monuments', 'Place Masséna', ['Hôtel Negresco', 'Cathédrale orthodoxe russe de Saint-Nicolas', 'Nice-Ville', 'Musée Marc Chagall', 'La Tête carrée', 'Port Lympia', 'Opéra de Nice'], 'Sept étapes, et pas le temps de se baigner.'],
+    ['La bataille de fleurs', 'Hôtel Negresco', ['Jardin Albert 1er', 'Cours Saleya', 'Port Lympia'], 'Du mimosa plein la banquette arrière.']]),
+  C('nantes', 'Nantes', 'France', 'grandes', 'pierre', 'Le château des ducs, et un éléphant sur son île', 'Château des Ducs de Bretagne', 'Garée devant le château', [
+    ['Le petit-beurre', 'Nantes', 'Théâtre Graslin', 1, 'De la gare au théâtre, par les anciens cours d\'eau.'],
+    ['La promenade de l\'éléphant', 'Château des Ducs de Bretagne', 'Grand Éléphant', 2, 'Il fait douze mètres de haut, et il ne marche pas vite. Toi, si.']], [
+    ['La ligne verte', 'Château des Ducs de Bretagne', ['Cathédrale Saint-Pierre-et-Saint-Paul', 'Tour Bretagne', 'Place Royale', 'Théâtre Graslin', 'Grand Éléphant', 'Maison des Syndicats', 'Tour LU'], 'Une ligne peinte au sol relie tous les lieux à voir. On a retiré les piétons.'],
+    ['Le tour des places', 'Place Viarme', ['Hôtel de ville de Nantes', 'Place Saint-Pierre', 'Place Royale', 'Place Canclaux'], 'Quatre places, et autant de ronds-points.']]),
+  C('monacov', 'Monaco', 'Monaco', 'europe', 'pastel', 'Deux kilomètres carrés, un casino, un palais et un port', 'Casino de Monte Carlo', 'Garée devant le casino', [
+    ['Rien ne va plus', 'Palais princier de Monaco', 'Casino de Monte Carlo', 1, 'Du Rocher au casino. Les jeux sont faits quand tu arrives.'],
+    ['Une épingle à la fois', 'Chapelle Sainte-Dévote', 'Plage Larvotto', 2, 'Les rues du Grand Prix, mais avec les bus.']], [
+    ['Le tour de la principauté', 'Casino de Monte Carlo', ['Plage Larvotto', 'Chapelle Sainte-Dévote', 'Place d\'Armes', 'Palais princier de Monaco', 'Stade Louis-II', 'Jardin Exotique'], 'Un pays entier en six étapes.'],
+    ['La tournée du facteur', 'Monaco - Monte Carlo', ['Église Saint-Charles', 'Opéra de Monaco', 'Église Saint-Martin'], 'Trois lettres, et tous les virages en épingle.']]),
+  C('moscou', 'Moscou', 'Russie', 'europe', 'baroque', 'Le Kremlin, la place Rouge et les bulbes de Saint-Basile', 'Théâtre Bolchoï', 'Garée devant le Bolchoï', [
+    ['La troïka', 'Place Pouchkine', 'Cathédrale du Christ-Sauveur', 1, 'Trois chevaux suffisaient. Toi, tu en as trois cents.'],
+    ['Le lac des cygnes', 'Galerie Tretiakov', 'Théâtre Bolchoï', 2, 'Deux ponts, des murailles rouges, et le rideau à sept heures.']], [
+    ['Le tour des coupoles', 'Théâtre Bolchoï', ['Cathédrale Saint-Basile-le-Bienheureux', 'Galerie Tretiakov', 'Cathédrale du Christ-Sauveur', 'Bibliothèque d\'État de Russie', 'Place Pouchkine'], 'Le Kremlin au centre, et toi tout autour.']]),
+  C('oslo', 'Oslo', 'Norvège', 'europe', 'nord', 'Le palais royal, l\'opéra blanc et le fjord', 'Théâtre national', 'Garée devant le théâtre national', [
+    ['Le prix de la paix', 'Gare centrale d\'Oslo', 'Palais royal', 1, 'De la gare au palais, sans klaxonner : on vient pour la paix.'],
+    ['Le cri', 'Stade Bislett', 'Musée Munch', 2, 'Pose tes mains sur tes joues, puis sur le volant.']], [
+    ['Le tour des monuments', 'Théâtre national', ['Palais royal', 'Hôtel de ville d\'Oslo', 'Forteresse d\'Akershus', 'Opéra d\'Oslo', 'Musée Munch', 'Cathédrale d\'Oslo'], 'Six étapes, et le fjord au bout de chaque rue.'],
+    ['Le tram bleu', 'Nasjonalbiblioteket', ['Stade Bislett', 'Gamle Aker kirke', 'Olaf Ryes plass', 'Gare centrale d\'Oslo'], 'Il passe toutes les dix minutes. Essaie de faire mieux.']]),
+  C('hambourg', 'Hambourg', 'Allemagne', 'europe', 'brique', 'Le port, les entrepôts de brique et l\'Elbphilharmonie', 'Rathaus', 'Garée devant l\'hôtel de ville', [
+    ['Le concert de huit heures', 'Gare centrale de Hambourg', 'Elbphilharmonie', 1, 'La salle est posée sur un vieil entrepôt. L\'orchestre s\'accorde.'],
+    ['Les poissons du dimanche', 'Schmidts TIVOLI', 'Chilehaus', 2, 'De Saint-Pauli à la proue de brique, et le poisson voyage à l\'arrière.']], [
+    ['Le tour des clochers', 'Rathaus', ['Hauptkirche St. Petri', 'Église Saint-Jacques', 'Église Saint-Nicolas', 'Elbphilharmonie', 'Hauptkirche St. Michaelis', 'Landungsbrücken'], 'Cinq clochers pour se repérer, et un tunnel sous l\'Elbe.'],
+    ['Le tour du port', 'Landungsbrücken', ['Miniatur Wunderland', 'Deutsches Zollmuseum', 'Dialoghaus Hamburg', 'Chilehaus'], 'Des ponts, des canaux, et de la brique partout.']]),
+  C('munich', 'Munich', 'Allemagne', 'europe', 'baroque', 'Marienplatz, les deux bulbes et le jardin anglais', 'Odeonsplatz', 'Garée sur l\'Odeonsplatz', [
+    ['O\'zapft is !', 'Siegestor', 'Bavaria', 1, 'Le premier fût est en perce, et la statue t\'attend.'],
+    ['L\'ange de la paix', 'Munich Gare Centrale', 'Friedensengel', 2, 'Tout droit jusqu\'à la rivière, puis ça monte.']], [
+    ['Le tour des monuments', 'Odeonsplatz', ['Siegestor', 'Königsplatz', 'Bavaria', 'Cathédrale Notre-Dame de Munich', 'Deutsches Museum', 'Friedensengel'], 'Six étapes, et un bretzel à l\'arrivée.'],
+    ['La tournée des chopes', 'Munich Gare Centrale', ['Karlsplatz (Stachus)', 'Neues Rathaus', 'Bier- und Oktoberfestmuseum', 'Haus der Kunst'], 'Les chopes sont à l\'arrière. Vides, rassure-toi.']]),
+  C('barcelonev', 'Barcelone', 'Espagne', 'europe', 'eixample', 'La Sagrada Família, les Ramblas et les pâtés de maisons aux coins coupés', 'Place de Catalogne', 'Garée place de Catalogne', [
+    ['Gaudí de haut en bas', 'Basilique de la Sagrada Família', 'Monument a Colom', 1, 'Des flèches à la mer, tout en ligne droite.'],
+    ['Le marché à l\'aube', 'Tour Glòries', 'Marché de Sant Josep - La Boqueria', 2, 'Les glaçons fondent, et le poisson s\'impatiente.']], [
+    ['Le tour de Gaudí', 'Place de Catalogne', ['Casa Batlló', 'La Pedrera', 'Casa Vicens', 'Basilique de la Sagrada Família', 'Arc de Triomphe', 'Palau Güell'], 'Pas un angle droit dans ses façades, mais plein sur la route.'],
+    ['De la gare à la plage', 'Font de la Plaça d\'Espanya', ['Monument a Colom', 'Estació de França', 'Parc de la Citadelle', 'La Monumental'], 'La serviette est déjà sur le siège.']]),
+  C('porto', 'Porto', 'Portugal', 'europe', 'azulejo', 'Les azulejos, les caves, et le grand pont d\'acier', 'Hôtel de ville de Porto', 'Garée devant l\'hôtel de ville', [
+    ['Un tonneau à livrer', 'Jardim do Morro', 'Casa da Música', 1, 'Des caves au concert. On roule doucement, ou on boit vite.'],
+    ['Les carreaux bleus', 'Capela das Almas', 'Palácio da Bolsa', 2, 'De la chapelle à la Bourse, par des rues qui descendent sur la vraie carte.']], [
+    ['Le tour des monuments', 'Hôtel de ville de Porto', ['Torre dos Clérigos', 'Jardins do Palácio de Cristal', 'Casa da Música', 'Igreja de São Francisco', 'Sé do Porto', 'Gare de São Bento'], 'Six étapes, et des carreaux partout.']]),
+  C('milan', 'Milan', 'Italie', 'europe', 'ocre', 'Le Duomo, la Scala, et les tours de Porta Nuova', 'Dôme de Milan', 'Garée près du Duomo', [
+    ['Le défilé commence', 'Milano Centrale', 'Dôme de Milan', 1, 'Les mannequins sont prêts, les robes sont dans ton coffre.'],
+    ['Le but du derby', 'Basilica di San Lorenzo Maggiore', 'Arena Civica Gianni Brera', 2, 'Le vieux stade napoléonien, de l\'autre côté du château.']], [
+    ['Le tour des monuments', 'Dôme de Milan', ['Basilica di San Lorenzo Maggiore', 'Basilique Saint-Ambroise', 'Château des Sforza', 'Arco della Pace', 'Tour Unicredit', 'Tour Pirelli', 'La Scala de Milan'], 'Du marbre, de la brique, du verre, et un espresso.'],
+    ['La Cène à emporter', 'Milano Cadorna', ['Chiesa di Santa Maria delle Grazie', 'Musée du Duomo de Milan', 'Musée de l\'unification'], 'Trois musées, et rien sur les sièges.']]),
+  C('turin', 'Turin', 'Italie', 'europe', 'baroque', 'La Mole Antonelliana, les arcades et le Pô', 'Piazza San Carlo', 'Garée piazza San Carlo', [
+    ['L\'or se joue à l\'italienne', 'Torino Porta Nuova', 'Mole Antonelliana', 1, 'Trois petites voitures auraient suffi. Une seule part.'],
+    ['Le tour du Pô', 'Turin-Porta Susa', 'Gran Madre di Dio', 2, 'Toute la ville en ligne droite, et le fleuve au bout.']], [
+    ['Le tour des monuments', 'Piazza San Carlo', ['Palazzo Madama', 'Porta Palatina', 'Mole Antonelliana', 'Gran Madre di Dio', 'Parco del Valentino', 'Torino Porta Nuova'], 'Des rues droites comme des i, et des rails au milieu.'],
+    ['La pause gianduja', 'Piazza della Repubblica', ['Palazzo di Città', 'Piazza Carignano', 'Piazza Carlo Emanuele II', 'Ponte Umberto I'], 'Quatre chocolatiers, et le coffre qui embaume.']]),
+  C('naples', 'Naples', 'Italie', 'europe', 'ocre', 'Le port, les châteaux et les ruelles', 'Piazza Garibaldi', 'Garée piazza Garibaldi', [
+    ['La pizza de minuit', 'Stazione di Napoli Centrale', 'Place du Plébiscite', 1, 'Elle est née ici. Elle se mange chaude.'],
+    ['Le front de mer', 'Cattedrale di Santa Maria Assunta', 'Castel dell\'Ovo', 2, 'Des ruelles, puis la mer d\'un coup.']], [
+    ['Le tour des châteaux', 'Piazza Garibaldi', ['Musée archéologique national de Naples', 'Château Sant\'Elmo', 'Castel dell\'Ovo', 'Castel Nuovo'], 'Trois châteaux, un musée, et mille scooters.'],
+    ['La tournée du linge', 'Piazza Dante', ['Basilica di Santa Chiara', 'Cattedrale di Santa Maria Assunta', 'Piazza Nicola Amore'], 'Il sèche au-dessus de la rue. Ne l\'accroche pas.']]),
+  C('chicago', 'Chicago', 'États-Unis', 'ameriques', 'gratteciel', 'Le Loop, les ponts sur la rivière et le lac Michigan', 'Millennium Park', 'Garée devant Millennium Park', [
+    ['Les frères de la mission', 'Chicago Union Station', 'Chicago City Hall', 1, 'Cent six miles jusqu\'au bout, le plein est fait, il fait nuit.'],
+    ['Le Magnificent Mile', 'Buckingham Fountain', '875 North Michigan Avenue', 2, 'Tout Michigan Avenue, du jet d\'eau à la tour noire.']], [
+    ['Le tour des gratte-ciel', 'Millennium Park', ['Willis Tower', 'Merchandise Mart', 'Marina City', 'Chicago Water Tower', 'Navy Pier', 'Art Institute of Chicago'], 'La tête en l\'air, et le lac au bout.'],
+    ['La tournée du blues', 'LaSalle Street Station', ['Harold Washington Library Center', 'Chicago Theatre', 'Holy Name Cathedral'], 'Trois salles, une seule guitare, et des lunettes noires.']]),
+  C('losangeles', 'Los Angeles', 'États-Unis', 'ameriques', 'californie', 'Downtown : les tours, Chinatown, Little Tokyo et les échangeurs', 'Los Angeles City Hall', 'Garée devant l\'hôtel de ville', [
+    ['Course-poursuite', 'Los Angeles Union Station', 'Crypto.com Arena', 1, 'Trois chaînes la filment en direct. Souris.'],
+    ['Le film de la semaine', 'Alpine Park', 'Pershing Square', 2, 'De Chinatown à la place aux palmiers, en une seule prise.']], [
+    ['Le tour de Downtown', 'Los Angeles City Hall', ['Los Angeles Union Station', 'Cathedral of Our Lady of the Angels', 'Walt Disney Concert Hall', 'U.S. Bank Tower', 'Crypto.com Arena', 'Bradbury Building'], 'Six décors que tu as déjà vus au cinéma.'],
+    ['Le camion à tacos', 'Little Tokyo', ['Plaza de Los Ángeles', 'Alpine Park', 'Vista Hermosa Park'], 'Il change de quartier à chaque service.']]),
+  C('houston', 'Houston', 'États-Unis', 'ameriques', 'verre', 'Les tours du pétrole, le stade et le bayou', 'Houston City Hall', 'Garée devant l\'hôtel de ville', [
+    ['On a un problème', 'Market Square Park', 'Toyota Center', 1, 'Rien de grave : il faut juste y être avant le coup d\'envoi.'],
+    ['Le pétrole coule', 'Shell Energy Stadium', 'Eleanor Tinsley Park', 2, 'D\'un bout à l\'autre, entre les tours de verre.']], [
+    ['Le tour de Downtown', 'Houston City Hall', ['JPMorgan Chase Tower', 'Daikin Park', 'Discovery Green', 'Toyota Center', 'Co-Cathedral of the Sacred Heart', 'Eleanor Tinsley Park'], 'Six étapes, et la climatisation à fond.'],
+    ['Le long du bayou', 'Eleanor Tinsley Park', ['Statue de George H. W. Bush', 'Wortham Theatre Center', 'Market Square Park', 'Annunciation Catholic Church'], 'L\'eau à gauche, les autoroutes au-dessus.']]),
+  C('philadelphie', 'Philadelphie', 'États-Unis', 'ameriques', 'quaker', 'La cloche fêlée, la mairie géante et les marches du musée', 'Philadelphia City Hall', 'Garée devant la mairie', [
+    ['Les marches du champion', 'Independence Hall', 'Philadelphia Museum of Art', 1, 'Il les montait en courant, tous les matins. Toi, gare-toi en bas.'],
+    ['Liberté, je roule ton nom', 'Philadelphia 30th Street Station', 'Cloche de la Liberté', 2, 'Elle s\'est fêlée, mais elle sonne encore l\'arrivée.']], [
+    ['Le tour de l\'Indépendance', 'Philadelphia City Hall', ['Philadelphia Museum of Art', 'Cathedral of Saints Peter and Paul', 'National Constitution Center', 'Christ Church Philadelphia', 'Independence Hall', 'Rittenhouse Square'], 'Un pays fondé en six arrêts.'],
+    ['Le sandwich au fromage', 'Rittenhouse Square', ['Saint Peter\'s Church', 'Elfreth\'s Alley', 'Jefferson Station'], 'Il coule un peu. Prends les virages à plat.']]),
+  C('dallas', 'Dallas', 'États-Unis', 'ameriques', 'verre', 'La boule de Reunion Tower et les tours de Downtown', 'Dallas City Hall', 'Garée devant l\'hôtel de ville', [
+    ['Ton univers impitoyable', 'Dallas City Hall', 'American Airlines Center', 1, 'La famille t\'attend dans la loge, et elle n\'aime pas attendre.'],
+    ['Le ranch est loin', 'Perot Museum', 'Pioneer Park', 2, 'Quarante bœufs de bronze t\'attendent au pied des tours.']], [
+    ['Le tour de Downtown', 'Dallas City Hall', ['Reunion Tower', 'Dealey Plaza', 'American Airlines Center', 'Perot Museum', 'Meyerson Symphony Center', 'Bank of America Plaza'], 'Six étapes, et un chapeau trop grand pour l\'habitacle.'],
+    ['L\'œil géant', 'Dallas Union Station', ['Mémorial John F. Kennedy', 'Giant Eye', 'First Presbyterian Church of Dallas'], 'Il fait neuf mètres, et il te regarde passer.']]),
 ];
