@@ -4,6 +4,7 @@ import { EPOQUES, ANS, POINTS } from './data/epoques.js';
 import { momentById } from './data/moments.js';
 import { engagesM, optionsM, poser, juger, noterM } from './moments.js';
 import { Compte } from './fourches.js';
+import { classer, PENALITE } from './rallycross.js';
 import { Temoin } from './temoin.js';
 import * as R from './rallye.js';
 import * as M from './modes.js';
@@ -15,7 +16,8 @@ import { vivant } from './vie.js';
 import { gapTxt } from './uimodes.js';
 
 const $ = (s) => document.querySelector(s), H = 1 / 120, hasard = () => ((Math.random() * 1e9) | 0) || 1;
-export const SAGAS = ['epoques', 'moments', 'rallye', 'fourche'];
+const vide = { n: 0 };
+export const SAGAS = ['epoques', 'moments', 'rallye', 'fourche', 'rx'];
 export const estSaga = (m) => SAGAS.includes(m);
 const VENT = { sec: null, pluie: null, averses: 'averses', brume: 'brume', tempete: 'tempete' };
 
@@ -57,25 +59,30 @@ export const Saga = {
     const seed = hasard(), big = false, L = M.pureField(this.pro, { car: j.car, track: j.place, size: j.size, pace: [0.965, 1, 1.03][j.lvl ?? 1], seed }), wet = j.weather === 'pluie' ? 0.75 : 0;
     return this.launch({ kind: 'saga', saga: { m: 'fourche', ...j }, track: j.place, reverse: !!j.reverse, car: j.car, laps: j.laps }, this.gridUp(L, this.mine(j.car, M.tuneOf(this.pro, j.car), big)), { mode: 'course', seed, sansBoost: j.boost === false, wet });
   },
+  // --- rallycross : six au départ, un détour obligatoire
+  startRx(j) {
+    const seed = hasard(), L = M.pureField(this.pro, { car: j.car, track: j.place, size: j.size, pace: [0.965, 1, 1.03][j.lvl ?? 1], seed }), wet = j.weather === 'pluie' ? 0.75 : 0;
+    return this.launch({ kind: 'saga', saga: { m: 'rx', ...j }, track: j.place, reverse: false, car: j.car, laps: j.laps, pose: (r) => { r.joker = true; } }, this.gridUp(L, this.mine(j.car, M.tuneOf(this.pro, j.car), false)), { mode: 'course', seed, sansBoost: j.boost === false, wet });
+  },
   // le panneau avant l'embranchement, puis le verdict quand les routes se rejoignent
   fourcheHud() {
-    const z = this.compte, p = this.race.player, e = $('#h-note'); if (!z || p.finished) return; const q = p.voie ? null : z.devant(p, 110); const k = q ? `${q.F.k}` : ''; if (k !== this.foK) { this.foK = k; if (!q) { e.className = ''; } else { const F = q.F, C = z.S[F.k].moi, m = (s) => (s.n ? `${(s.t / s.n).toFixed(1).replace('.', ',')} s` : ''); e.innerHTML = `<div class="fo ${F.cote > 0 ? 'd' : 'g'}"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="l" d="M${F.cote > 0 ? '28 46V30Q28 18 12 10' : '20 46V30Q20 18 36 10'}"/><path class="c" d="M${F.cote > 0 ? '28 32Q29 16 40 7' : '20 32Q19 16 8 7'}"/></svg><p><b>${F.nom}</b><small>${F.dit}</small>${C[0].n || C[1].n ? `<em>${C[0].n ? `Court ${m(C[0])}` : ''}${C[0].n && C[1].n ? ' · ' : ''}${C[1].n ? `Long ${m(C[1])}` : ''}</em>` : `<em>${Math.round(F.len)} m au lieu de ${Math.round(F.long)}</em>`}</p></div>`; e.className = 'on fou'; } }
+    const z = this.compte, p = this.race.player, e = $('#h-note'); if (!z || p.finished) return; const q = p.voie ? null : z.devant(p, 110); const k = q ? `${q.F.k}` : ''; if (k !== this.foK) { this.foK = k; if (!q) { e.className = ''; } else { const F = q.F, jk = this.race.joker, C = jk ? [vide, vide] : z.S[F.k].moi, m = (s) => (s.n ? `${(s.t / s.n).toFixed(1).replace('.', ',')} s` : ''); e.innerHTML = `<div class="fo ${F.cote > 0 ? 'd' : 'g'}"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="l" d="M${F.cote > 0 ? '28 46V30Q28 18 12 10' : '20 46V30Q20 18 36 10'}"/><path class="c" d="M${F.cote > 0 ? '28 32Q29 16 40 7' : '20 32Q19 16 8 7'}"/></svg><p><b>${F.nom}</b><small>${jk ? (p.jokers ? 'Déjà pris : reste sur la grande route' : p.lap >= this.race.laps - 1 ? 'Dernière chance de le prendre !' : F.dit) : F.dit}</small>${jk ? '' : C[0].n || C[1].n ? `<em>${C[0].n ? `Court ${m(C[0])}` : ''}${C[0].n && C[1].n ? ' · ' : ''}${C[1].n ? `Long ${m(C[1])}` : ''}</em>` : `<em>${Math.round(F.len)} m au lieu de ${Math.round(F.long)}</em>`}</p></div>`; e.className = 'on fou'; } }
   },
-  fourchePas(dt) { const e = this.compte?.step(dt); if (!e) return; const t = `${e.court ? 'Petite route' : 'Grande route'} : ${e.t.toFixed(1).replace('.', ',')} s`; if (e.d === null) this.feed(t); else this.msg(`${t}, ${gapTxt(e.d)}`, e.d < 0 ? 'gold' : '', 1800); },
+  fourchePas(dt) { const e = this.compte?.step(dt); if (!e) return; if (this.race.track.def.joker) { if (this.race.joker && e.court) this.msg(this.race.player.jokers > 1 ? `Un joker de trop : ${PENALITE} secondes` : 'Joker pris', this.race.player.jokers > 1 ? '' : 'gold', 1800); return; } const t = `${e.court ? 'Petite route' : 'Grande route'} : ${e.t.toFixed(1).replace('.', ',')} s`; if (e.d === null) this.feed(t); else this.msg(`${t}, ${gapTxt(e.d)}`, e.d < 0 ? 'gold' : '', 1800); },
 
   // --- le tronc commun ---------------------------------------------------------------------------------
   // appelé par `lancer`, une fois la course construite et avant que la caméra ne s'en empare
   poserSaga(o, race) { o.pose?.(race); this.compte = race.track.fourches ? new Compte(race) : null; this.temoin = new Temoin(race); this.foK = ''; },
   sagaHud() { const m = this.offer?.saga?.m; if (this.compte) this.fourcheHud(); if (m === 'rallye') this.posteR(); },
-  sagaLap() { const o = this.offer, r = this.race, p = r.player; if (o.saga.m === 'moments') { const m = momentById(o.saga.id); if (m.but.temps && m.tours === 1) return m.rev ? 'La descente' : 'La montée'; return m.sur > 1 ? `Tour ${clamp(m.sur - m.tours + p.lap + 1, 1, m.sur)}/${m.sur}` : 'Fin de spéciale'; } if (o.saga.m === 'rallye') return `Spéciale ${o.saga.k + 1}/${R.NB}`; return null; },
-  refaireSaga() { const s = this.offer.saga; if (s.m === 'epoques') return this.courirEpoque(s.an); if (s.m === 'moments') return this.startMoment(s.id, s.menu); if (s.m === 'fourche') return this.startFourche(s); },
+  sagaLap() { const o = this.offer, r = this.race, p = r.player; if (o.saga.m === 'moments') { const m = momentById(o.saga.id); if (m.but.temps && m.tours === 1) return m.rev ? 'La descente' : 'La montée'; return m.sur > 1 ? `Tour ${clamp(m.sur - m.tours + p.lap + 1, 1, m.sur)}/${m.sur}` : 'Fin de spéciale'; } if (o.saga.m === 'rx') return `Tour ${clamp(p.lap + 1, 1, r.laps)}/${r.laps}${p.jokers ? '' : ', joker à prendre'}`; if (o.saga.m === 'rallye') return `Spéciale ${o.saga.k + 1}/${R.NB}`; return null; },
+  refaireSaga() { const s = this.offer.saga; if (s.m === 'epoques') return this.courirEpoque(s.an); if (s.m === 'moments') return this.startMoment(s.id, s.menu); if (s.m === 'fourche') return this.startFourche(s); if (s.m === 'rx') return this.startRx(s); },
   quitterSaga() { const s = this.offer.saga; if (s.m === 'rallye') { this.race.player.gone = true; this.finishRace(); return; } this.race.player.gone = true; this.toModes(s.menu || s.m); },
   finSaga(o) {
     const r = this.race, p = r.player, s = o.saga, st = this.pro.stats; let out, x = { mode: s.m, lieu: o.track, car: o.car, fini: p.finished && !p.gone };
     if (s.m === 'rallye') { const R0 = this.pro.rallye, T = r.track; out = R.finSpeciale(R0, T, p.finished && !p.gone ? p.finishTime : null, p.dg); if (p.finished && !p.gone) this.inscrire('t', o.track, o.car, p.finishTime, 'r', !!o.reverse); out.fin = R0.k >= R.NB ? R.cloturer(this.pro, R0) : null; out.o = R0; st.races++; if (out.fin?.pos === 1) st.wins++; x = { ...x, pos: out.fin ? out.fin.pos : 0, gagne: out.fin?.pos === 1 }; }
     else {
-      const t0 = performance.now(); if (!p.gone) for (let i = 0; i < 120 * 90 && !r.over && performance.now() - t0 < 900; i++) { r.step(H); if (this.compte) this.compte.step(H); r.events.length = 0; } r.rank();
-      if (s.m === 'epoques') out = this.finEpoque(o, r); else if (s.m === 'moments') { const m = momentById(s.id), ok = p.gone ? [false, false] : juger(m, r, this.temoin); out = { m, ok, ...noterM(this.pro, s.id, ok) }; out.prize = out.gain; } else { out = { bilan: this.compte.bilan(), prize: p.gone || !p.finished ? 0 : M.prize(p.pos, r.cars.length, (r.track.len * r.laps * 4.6) / 3600, false) }; this.pro.cash += out.prize; const b = p.laps.length ? Math.min(...p.laps) : null; if (b) this.inscrire('g', o.track, o.car, b, '', !!o.reverse); }
+      const t0 = performance.now(); if (!p.gone) for (let i = 0; i < 120 * 90 && !r.over && performance.now() - t0 < 900; i++) { r.step(H); if (this.compte) this.compte.step(H); r.events.length = 0; } r.rank(); const rx = s.m === 'rx' ? classer(r) : null;
+      if (s.m === 'epoques') out = this.finEpoque(o, r); else if (s.m === 'moments') { const m = momentById(s.id), ok = p.gone ? [false, false] : juger(m, r, this.temoin); out = { m, ok, ...noterM(this.pro, s.id, ok) }; out.prize = out.gain; } else { out = { rx, bilan: this.compte.bilan(), prize: p.gone || !p.finished ? 0 : M.prize(p.pos, r.cars.length, (r.track.len * r.laps * 4.6) / 3600, false) }; this.pro.cash += out.prize; const b = p.laps.length ? Math.min(...p.laps) : null; if (b) this.inscrire('g', o.track, o.car, b, '', !!o.reverse); }
       st.races++; if (p.pos === 1 && p.finished) st.wins++; if (p.pos <= 3 && p.finished) st.podiums++; x = { ...x, pos: p.finished && !p.gone ? p.pos : 0, gagne: s.m === 'moments' ? out.ok[0] : p.pos === 1 && p.finished && !p.gone };
     }
     this.savePro(); this.ui.sagaResults(o, r, out); this.suivre(x);

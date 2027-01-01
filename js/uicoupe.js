@@ -35,7 +35,7 @@ export function cleanReglages(o) {
 export class CoupeUI extends ReseauUI {
   constructor(app) { super(app); this.x.coupe = cleanReglages((app.opts.parties || {}).coupe); }
   relire() { super.relire(); if (this.s) this.x.coupe = cleanReglages(this.x.coupe); }
-  cats() { return this.m === 'coupe' ? ['ferraille', 'dur', 'mini', 'f1', 'legende', 'rue', 'rallye', 'raid', 'glace', 'perso'] : super.cats(); }
+  cats() { return this.m === 'coupe' ? ['ferraille', 'dur', 'mini', 'f1', 'legende', 'perdu', 'rue', 'rallye', 'raid', 'glace', 'perso'] : super.cats(); }
   // --- préparer
   setup(m = this.m) { if (m !== 'coupe') { super.setup(m); if (DISC[m]) this.formuleRow(m); return; } this.m = m; this.x.coupe = cleanReglages(this.cur); this.prepCoupe(this.cur); }
   // dans l'écran de chaque épreuve : une partie simple, ou une coupe

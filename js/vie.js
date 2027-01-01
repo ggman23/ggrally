@@ -32,7 +32,7 @@ const LIEUX = {
 const GENRES = [[/neige|polaire|alpage|rneige|glace|ice/, D('sapin', 'neige', 'neige')], [/sable|dune|desert|tenere|erg|reg|savane|sec|rnuit|rsec/, D('rochers', 'sable', 'sable')], [/ville|riviera|corniche|neon/, D('enseigne', 'sable', 'orage')]];
 export function lieu(def) {
   const t = String(def.theme || ''); if (LIEUX[t]) return LIEUX[t]; const s = def.surf; if (s === 'neige' || s === 'glace') return GENRES[0][1]; if (s === 'sable') return GENRES[1][1];
-  for (const [r, d] of GENRES) if (r.test(t)) return def.cat === 'f1' || def.cat === 'legende' ? { ...d, chute: 'enseigne' } : d; if (def.cat === 'f1') return D('enseigne', 'boue', 'orage'); return D('arbre', 'boue', 'orage');
+  for (const [r, d] of GENRES) if (r.test(t)) return ['f1', 'legende', 'perdu'].includes(def.cat) ? { ...d, chute: 'enseigne' } : d; if (def.cat === 'f1') return D('enseigne', 'boue', 'orage'); return D('arbre', 'boue', 'orage');
 }
 export const QUOI = {
   conteneur: ['Conteneur', 'Un conteneur est tombé de la grue'], rochers: ['Éboulement', 'La paroi a lâché'], arbre: ['Arbre couché', 'Un arbre est tombé en travers'], sapin: ['Arbre couché', 'Un sapin a cédé sous la neige'], enseigne: ['Panneau tombé', 'Un panneau s\'est décroché'],

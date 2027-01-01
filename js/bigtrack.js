@@ -131,6 +131,7 @@ export function buildBig(def, opts = {}) {
   T.dirtAt = () => 1e3; T.wallNormal = (x, y, out) => { T.hit(T.nearestIdx(x, y), x, y, 0, out); return out; };
   T.grid = (slot) => T.at(-8 - slot * 6.6, (slot % 2 ? 1 : -1) * Math.min(3, hw[0] * 0.5));
   if (col) poserCol(T, S.croix); if (T.mont) T.tempsRoute = (st, skill) => tempsLigne(T, st, skill); if (def.part) T.borner(def.part);
+  if (def.sauts) { const [a, b] = def.coupe || [0, 1]; for (const q of def.sauts) { const f = (q - a) / (b - a); if (f <= 0.01 || f >= 0.99) continue; const s = (rev ? 1 - f : f) * len, p = T.at(s, 0); T.ramps.push({ s, x: p.x, y: p.y, a: p.a, w: hw[p.i] * 2 - 0.4, l: 7, h: 1.05, bump: true }); } }
   if (def.jumps) for (let i = 0; i < def.jumps; i++) { let s = ((i + 0.35 + R() * 0.4) / def.jumps) * len; for (let t = 0; t < 60 && Math.abs(k[w(Math.round(s / ds))]) + Math.abs(k[w(Math.round(s / ds) + 14)]) > 0.012; t++) s += 5; const p = T.at(s, 0); if (s > 60 && s < len - 60) T.ramps.push({ s, x: p.x, y: p.y, a: p.a, w: hw[p.i] * 2 - 0.4, l: 7, h: 1.05, bump: true }); }
   if (def.gen?.puddles) { T.iceSpots = []; for (let i = 0; i < def.gen.puddles; i++) { const p = T.at(((i + R()) / def.gen.puddles) * len, R.range(-0.7, 0.7) * baseHw); T.iceSpots.push({ x: p.x, y: p.y, r: R.range(1.8, 3.2), a: p.a, i: p.i }); } T.iceAt = (x, y) => T.iceSpots.some((q) => (x - q.x) ** 2 + (y - q.y) ** 2 < q.r * q.r * 0.8); }
   // annonces de virage : [abscisse, sens, sévérité 1 (serré) à 5 (rapide)]

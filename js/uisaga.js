@@ -12,14 +12,16 @@ import { dire } from './moments.js';
 import * as R from './rallye.js';
 import { SAGAS, estSaga } from './saga.js';
 import { gapTxt } from './uimodes.js';
+import { PENALITE } from './rallycross.js';
 
-Object.assign(TITRE, { epoques: 'À travers les époques', moments: 'Moments de légende', rallye: 'Vrai rallye', fourche: 'Court ou long ?' });
+Object.assign(TITRE, { epoques: 'À travers les époques', moments: 'Moments de légende', rallye: 'Vrai rallye', fourche: 'Court ou long ?', rx: 'Rallycross' });
 const pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`, vir = (v, n = 1) => v.toFixed(n).replace('.', ','), NIV = ['Tranquilles', 'Sérieux', 'Affamés'], CIEL = { sec: 'Sec', pluie: 'Pluie', averses: 'Averses', brume: 'Brume' };
-const DEF = { epoques: { place: 'spa', format: 'serie', lvl: 1, film: true }, moments: { id: 'garde' }, rallye: { id: 'cols', car: 'wrc', lvl: 1 }, fourche: { place: 'f-vallees', car: 'mistral', laps: 4, size: 10, lvl: 1, reverse: false, boost: true, weather: 'sec' } };
+const DEF = { epoques: { place: 'spa', format: 'serie', lvl: 1, film: true }, moments: { id: 'garde' }, rallye: { id: 'cols', car: 'wrc', lvl: 1 }, fourche: { place: 'f-vallees', car: 'mistral', laps: 4, size: 10, lvl: 1, reverse: false, boost: true, weather: 'sec' }, rx: { place: 'loheac', car: 'p208rx', laps: 6, size: 6, lvl: 1, boost: false, weather: 'sec' } };
 const un = (v, L, d) => (L.includes(v) ? v : d);
 export function cleanSaga(k, s) {
-  const d = DEF[k], o = { ...d, ...(s && typeof s === 'object' ? s : {}) }, car = (id) => (racerById(id) ? id : d.car); if (k === 'epoques') { const p = placeById(o.place); return { place: p && ['f1', 'legende'].includes(p.cat) && !p.epoque ? o.place : d.place, format: o.format === 'serie' ? 'serie' : un(+o.format, ANS, 'serie'), lvl: un(+o.lvl, [0, 1, 2], 1), film: o.film !== false }; }
+  const d = DEF[k], o = { ...d, ...(s && typeof s === 'object' ? s : {}) }, car = (id) => (racerById(id) ? id : d.car); if (k === 'epoques') { const p = placeById(o.place); return { place: p && ['f1', 'legende', 'perdu'].includes(p.cat) && !p.epoque ? o.place : d.place, format: o.format === 'serie' ? 'serie' : un(+o.format, ANS, 'serie'), lvl: un(+o.lvl, [0, 1, 2], 1), film: o.film !== false }; }
   if (k === 'moments') return { id: momentById(o.id) ? o.id : d.id }; if (k === 'rallye') return { id: R.rallyeById(o.id) ? o.id : d.id, car: car(o.car), lvl: un(+o.lvl, [0, 1, 2], 1) };
+  if (k === 'rx') return { place: placeById(o.place)?.cat === 'rx' ? o.place : d.place, car: car(o.car), laps: un(+o.laps, [4, 6, 8, 10], 6), size: un(+o.size, [4, 6, 8], 6), lvl: un(+o.lvl, [0, 1, 2], 1), boost: !!o.boost, weather: un(o.weather, ['sec', 'pluie'], 'sec') };
   return { place: placeById(o.place)?.cat === 'fourche' ? o.place : d.place, car: car(o.car), laps: un(+o.laps, [3, 4, 6, 8], 4), size: un(+o.size, [6, 8, 10, 12], 10), lvl: un(+o.lvl, [0, 1, 2], 1), reverse: !!o.reverse, boost: o.boost !== false, weather: un(o.weather, ['sec', 'pluie'], 'sec') };
 }
 const etat = (v) => `<span class="ets" aria-label="${v & 1 ? 'Réussi' : 'À faire'}${v & 2 ? ', exploit' : ''}"><i class="${v & 1 ? 'on' : ''}"></i><i class="${v & 2 ? 'on' : ''}"></i></span>`;
@@ -27,7 +29,7 @@ const etat = (v) => `<span class="ets" aria-label="${v & 1 ? 'Réussi' : 'À fai
 export class SagaUI extends SimuUI {
   constructor(app) { super(app); const o = app.opts.parties || {}; for (const k of SAGAS) this.x[k] = cleanSaga(k, o[k]); }
   relire() { super.relire(); if (this.s) for (const k of SAGAS) this.x[k] = cleanSaga(k, this.x[k]); }
-  cats() { return this.m === 'epoques' ? ['f1', 'legende'] : super.cats(); }
+  cats() { return this.m === 'epoques' ? ['f1', 'legende', 'perdu'] : super.cats(); }
   setup(m = this.m) { if (!estSaga(m)) return super.setup(m); this.m = m; this['saga_' + m](this.cur); }
   nivRow(s, L = NIV) { return this.fieldRow('Adversaires', this.chips('lvl', L.map((n, i) => [i, n]), s.lvl)); }
 
@@ -74,8 +76,15 @@ export class SagaUI extends SimuUI {
       ${this.carBtn(s.car)}${this.fieldRow('Tours', this.chips('laps', [3, 4, 6, 8].map((n) => [n, n]), s.laps))}${this.fieldRow('Voitures au départ', this.chips('size', [6, 8, 10, 12].map((n) => [n, n]), s.size))}${this.nivRow(s)}${this.fieldRow('Sens', this.chips('reverse', [[false, 'Normal'], [true, 'Inverse']], s.reverse))}${this.fieldRow('Ciel', this.chips('weather', [['sec', 'Sec'], ['pluie', 'Pluie']], s.weather))}${this.boostRow(s)}${this.camRow(false)}`, this.acts('Prendre le départ'));
   }
 
+  // --- rallycross
+  saga_rx(s) {
+    const p = placeById(s.place); this.app.previewPure(s.car);
+    this.side('setup', TITRE.rx, `<div class="where">${mapSvg(s.place)}<div><h3>${esc(p.name)} <small>${esc(p.pays)}</small></h3><p>${esc(p.blurb)}</p></div></div><p>En orange sur le plan, le <b>tour joker</b> : un détour que chacun doit prendre une fois dans la course. Personne ne te dit quand. Qui l'oublie, ou le prend deux fois, reçoit ${PENALITE} secondes.</p>
+      ${this.carBtn(s.car)}${this.fieldRow('Tours', this.chips('laps', [4, 6, 8, 10].map((n) => [n, n]), s.laps))}${this.fieldRow('Voitures au départ', this.chips('size', [4, 6, 8].map((n) => [n, n]), s.size), s.size === 6 ? 'comme en finale' : '')}${this.nivRow(s)}${this.fieldRow('Ciel', this.chips('weather', [['sec', 'Sec'], ['pluie', 'Pluie']], s.weather), s.weather === 'pluie' ? 'la terre devient de la boue' : '')}${this.boostRow(s)}${this.camRow(false)}`, this.acts('Prendre le départ'));
+  }
+
   launchMode() {
-    const m = this.m, s = this.cur, A = this.app; if (!estSaga(m)) return super.launchMode(); A.sound.ui('click'); if (m === 'epoques') return A.startEpoques({ ...s }); if (m === 'moments') return A.startMoment(s.id); if (m === 'fourche') return A.startFourche({ ...s }); A.nouveauRallye(s); this.as = null; return this.setup('rallye');
+    const m = this.m, s = this.cur, A = this.app; if (!estSaga(m)) return super.launchMode(); A.sound.ui('click'); if (m === 'epoques') return A.startEpoques({ ...s }); if (m === 'moments') return A.startMoment(s.id); if (m === 'fourche') return A.startFourche({ ...s }); if (m === 'rx') return A.startRx({ ...s }); A.nouveauRallye(s); this.as = null; return this.setup('rallye');
   }
   act(a, v, b) {
     const A = this.app, o = A.pro.rallye, snd = (k = 'click') => A.sound.ui(k); switch (a) {
@@ -89,7 +98,7 @@ export class SagaUI extends SimuUI {
   loading(o) {
     super.loading(o); if (o.kind !== 'saga') return; const j = o.saga, h = this.el.querySelector('.load h2'), P = this.el.querySelectorAll('.load p'), d = this.el.querySelector('.load'), met = (t, a, b) => { h.textContent = t; h.classList.toggle('lg', t.length > 16); P[0].textContent = a; if (P[1]) P[1].textContent = b; };
     if (j.m === 'epoques') { const e = EPOQUES[j.an]; met(String(j.an), e.carton[0], e.carton[1]); d.classList.add('carton', `an${j.an}`); if (P[1]) P[1].insertAdjacentHTML('afterend', `<p class="regle">${esc(e.regle)}</p>`); } else if (j.m === 'moments') { const m = momentById(j.id); met(m.titre, m.txt, `${dire(m.but)}. L'exploit : ${dire(m.plus)[0].toLowerCase()}${dire(m.plus).slice(1)}.`); }
-    else if (j.m === 'rallye') { const s = R.speciale(this.app.pro.rallye); met(`Spéciale ${j.k + 1}`, `${s.nom}, départ à ${s.depart}`, `${CIEL[s.weather]}. Pneus ${R.PNEUS[this.app.pro.rallye.pneus][0].toLowerCase()}. ${placeById(s.track).blurb}`); } else met(placeById(o.track).name, placeById(o.track).blurb, `${o.laps} tours, ${pl(placeById(o.track).fourches.length, 'embranchement')} par tour.`);
+    else if (j.m === 'rallye') { const s = R.speciale(this.app.pro.rallye); met(`Spéciale ${j.k + 1}`, `${s.nom}, départ à ${s.depart}`, `${CIEL[s.weather]}. Pneus ${R.PNEUS[this.app.pro.rallye.pneus][0].toLowerCase()}. ${placeById(s.track).blurb}`); } else met(placeById(o.track).name, placeById(o.track).blurb, j.m === 'rx' ? `${o.laps} tours. Le joker se prend une fois, quand tu veux.` : `${o.laps} tours, ${pl(placeById(o.track).fourches.length, 'embranchement')} par tour.`);
   }
   pause() { super.pause(); const j = this.app.offer?.saga; if (!j) return; const h = this.el.querySelector('.pz h2'); if (j.m === 'rallye') { this.el.querySelector('[data-a="redo"]')?.remove(); const q = this.el.querySelector('[data-a="quit"]'); if (q) q.textContent = 'Abandonner la spéciale'; h?.insertAdjacentHTML('afterend', '<p class="rap">Pas de seconde chance en rallye. Abandonner donne le plus mauvais temps, et une minute de plus.</p>'); } else if (j.m === 'moments') h?.insertAdjacentHTML('afterend', `<p class="rap">${dire(momentById(j.id).but)}. L'exploit : ${dire(momentById(j.id).plus).toLowerCase()}.</p>`); }
 
@@ -107,6 +116,10 @@ export class SagaUI extends SimuUI {
     } else if (j.m === 'rallye') {
       const q = out.o, F = out.fin, S = R.surSpeciale(q, j.k).map((e, i, Z) => ({ ...e, pos: i + 1, d: e.t - Z[0].t, note: e.moi ? '' : out.C.find((c) => c.did === e.did)?.note })), G = F ? F.G : R.general(q), pos = G.findIndex((e) => e.moi) + 1; t = F ? (F.pos === 1 ? 'Rallye gagné !' : `${ordinal(F.pos)} du rallye`) : out.abandon ? 'Spéciale abandonnée' : out.place === 1 ? 'Meilleur temps !' : `${ordinal(out.place)} temps`; sub = `${R.rallyeById(q.id).nom}, spéciale ${j.k + 1} sur ${R.NB} : ${placeById(o.track).name}`;
       L = `<h3 class="sub">Cette spéciale</h3>${this.tableR(S)}`; const casse = Object.keys(R.TRAVAUX).filter((k) => q.dg[k] > 0.04); if (F) out.prize = F.prize; D = `<h3 class="sub">Classement général${F ? ' final' : ''}</h3>${this.tableR(G)}<dl>${F ? `<dt>Prime</dt><dd>${money(F.prize)}</dd>${caisse}` : `<dt>Au général</dt><dd>${ordinal(pos)}</dd><dt>La voiture</dt><dd class="${casse.some((k) => q.dg[k] >= 1) ? 'ko' : ''}">${casse.length ? casse.map((k) => `${R.TRAVAUX[k][0].toLowerCase()} ${q.dg[k] >= 1 ? 'cassé' : `${Math.round(q.dg[k] * 100)}\u00a0%`}`).join(', ') : 'intacte'}</dd>`}</dl>`; A = [['r-suite', F ? 'Un autre rallye' : 'À l\'assistance']];
+    } else if (j.m === 'rx') {
+      const R = out.rx, t1 = R[0].t, moi = R.find((e) => e.c.isPlayer), jk = me.jokers || 0; t = place; sub = `${placeById(o.track).name}, ${racerById(o.car).name}`;
+      L = `<table>${R.map((e, i) => `<tr class="${e.c.isPlayer ? 'me' : ''}"><td>${i + 1}</td><td>${e.c.isPlayer ? this.myHelm() : this.helmFor(e.c.did, e.c.color)}</td><td>${esc(e.c.name)}<small>${esc(e.c.car.name)}</small></td><td>${e.hors ? 'Abandon' : i ? `+${vir(e.t - t1)}` : fmtTime(e.t)}${e.pen ? `<small class="ko">joker : +${e.pen} s</small>` : ''}</td></tr>`).join('')}</table>`;
+      const b = out.bilan[0]; D = `${moi.pen ? `<p class="ko">${jk ? `Tu as pris le joker ${jk} fois : une seule est permise.` : 'Tu n\'as pas pris ton tour joker.'} ${PENALITE} secondes de plus.</p>` : ''}<dl><dt>Meilleur tour</dt><dd>${me.laps.length ? fmtTime(Math.min(...me.laps)) : '—'}</dd><dt>Le joker t'a coûté</dt><dd>${b.moi[0].n && b.moi[1].n ? `${vir(b.moi[0].t / b.moi[0].n - b.moi[1].t / b.moi[1].n)} s` : '—'}</dd>${prime}${caisse}</dl>`; A = [['redo', 'Rejouer'], ['saga-menu', 'Changer']];
     } else {
       const f = (s) => (s.n ? `${vir(s.t / s.n)} s` : '—'); t = place; sub = `${placeById(o.track).name}, ${racerById(o.car).name}`; L = arr(); D = `<h3 class="sub">Court ou long ?</h3><table class="tlg fork"><tr><th></th><th>Petite route</th><th>Grande route</th><th>Écart</th></tr>${out.bilan.map((b) => { const [c, l] = b.moi, [ec, el] = b.eux, z = c.n && l.n ? c.t / c.n - l.t / l.n : null; return `<tr><td>${esc(b.nom)}<small>${c.n ? `${c.n} fois la petite` : 'Jamais la petite'}${l.n ? `, ${l.n} fois la grande` : ''}</small></td><td>${f(c)}<small>eux ${f(ec)}</small></td><td>${f(l)}<small>eux ${f(el)}</small></td><td class="${z === null ? '' : z < 0 ? 'good' : 'ko'}">${z === null ? '' : gapTxt(z, 1)}</td></tr>`; }).join('')}</table><dl><dt>Meilleur tour</dt><dd>${me.laps.length ? fmtTime(Math.min(...me.laps)) : '—'}</dd>${prime}${caisse}</dl>`; A = [['redo', 'Rejouer'], ['saga-menu', 'Changer']];
     }

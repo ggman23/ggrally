@@ -61,7 +61,7 @@ test('un circuit dessiné devient une piste où l\'on boucle un tour', () => {
   assert.equal(cleanTrack({ id: 'p-1', raw: [[0, 0]] }), null); const plat = [...Array.from({ length: 40 }, (_, i) => [i * 8, 0]), ...Array.from({ length: 40 }, (_, i) => [320 - i * 8, 4])]; assert.ok(faults(polish(plat, 'court'), 'court', 6).length); assert.ok(faults(polish([[0, 0], [9, 9]]), 'court', 6).length);
 });
 test('copilote : des notes sur chaque circuit, annoncées dans l\'ordre', () => {
-  for (const p of PLACES) { if (['arene', 'quartier', 'jeu', 'perso', 'piege'].includes(p.cat)) continue; const N = notesOf(piste(p.id)); assert.ok(N.length >= 2 || p.id === 'indianapolis', p.id); for (const n of N) { assert.ok(n.saut || n.mot || (n.sev >= 1 && n.sev <= 5 && Math.abs(n.d) === 1), p.id); assert.ok(!/undefined/.test(dire(n))); } delete cache[p.id + false]; }
+  for (const p of PLACES) { if (['arene', 'quartier', 'jeu', 'perso', 'piege'].includes(p.cat)) continue; const N = notesOf(piste(p.id)); assert.ok(N.length >= 2 || ['indianapolis', 'anneau'].includes(p.id), p.id); for (const n of N) { assert.ok(n.saut || n.mot || (n.sev >= 1 && n.sev <= 5 && Math.abs(n.d) === 1), p.id); assert.ok(!/undefined/.test(dire(n))); } delete cache[p.id + false]; }
   const c = racerById('wrc'), T = piste('finlande'), r = new Race(T, [{ isPlayer: true, did: 'me', ...me, car: c, up: {}, stats: raceStats(c, {}, true), skill: 0.95, slot: 0 }], { mode: 'chrono', laps: 1, countdown: 0 }), k = new Copilote(r); r.player.auto = true; let n = 0; for (let i = 0; i < 120 * 60; i++) { r.step(H); r.events.length = 0; if (i % 20 === 0 && k.read()?.say) n++; } assert.ok(n > 6 && n < 60, `${n} annonces en une minute`);
 });
 

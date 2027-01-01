@@ -12,13 +12,19 @@ function grille(s, w, h, k) { const E = ecarts(s), A = new Float32Array(w * h); 
 
 const LUS = new Map();
 export function lireCol(def) {
-  const D = def.D; if (LUS.has(D)) return LUS.get(D); const e = ecarts(D.P), P = []; let x = 0, y = 0; for (let i = 0; i < e.length; i += 2) { x += e[i]; y += e[i + 1]; P.push([x / 4, y / 4]); }
+  const D = def.D; if (def.coupe) { const k = D.P.length + def.cle; if (!LUS.has(k)) garder(k, couper(lireCol({ ...def, coupe: null }), def.coupe)); return LUS.get(k); } if (LUS.has(D)) return LUS.get(D); const e = ecarts(D.P), P = []; let x = 0, y = 0; for (let i = 0; i < e.length; i += 2) { x += e[i]; y += e[i + 1]; P.push([x / 4, y / 4]); }
   const [x0, y0, g, w, h] = D.g, [fx, fy, fg, fw, fh] = D.f, C = new Uint8Array(w * h); { let q = 0; for (let i = 0; i < D.C.length; i += 2) { const n = rg(D.C[i + 1]), v = +D.C[i]; for (let k = 0; k < n; k++) C[q++] = v; } }
-  const E = cumule(D.E, 0.1), dz = def.alt[1] * VRAI - D.z - E[E.length - 1], e0 = E[0], de = E[E.length - 1] - e0; for (let i = 0; i < E.length; i++) E[i] += dz * clamp01((E[i] - e0) / de); // l'altitude officielle du sommet fait foi
+  const E = cumule(D.E, 0.1), dz = def.alt[1] * VRAI - D.z - E[E.length - 1], e0 = E[0], de = E[E.length - 1] - e0; if (!def.route) for (let i = 0; i < E.length; i++) E[i] += dz * clamp01((E[i] - e0) / de); // l'altitude officielle du sommet fait foi
   const B = []; for (let i = 0; i < D.B.length; i += 6) B.push({ x: D.B[i] / 2, y: D.B[i + 1] / 2, a: D.B[i + 2] / 100, l: D.B[i + 3] / 2, v: D.B[i + 4] / 2, h: D.B[i + 5] });
   const r = { P, E, z: D.z, B, L: D.L, H: { x: x0, y: y0, g, w, h, A: grille(D.H, w, h, 1) }, F: { x: fx, y: fy, g: fg, w: fw, h: fh, A: grille(D.F, fw, fh, 3) }, C, o: D.o };
   { const { A } = r.H, S = (r.H.S = new Float32Array(w * h)); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = A[j * w + Math.min(w - 1, i + 1)] - A[j * w + Math.max(0, i - 1)], b = A[Math.min(h - 1, j + 1) * w + i] - A[Math.max(0, j - 1) * w + i]; S[j * w + i] = Math.hypot(a, b) / (2 * g); } }
-  LUS.set(D, r); if (LUS.size > 3) LUS.delete(LUS.keys().next().value); return r;
+  garder(D, r); return r;
+}
+const garder = (k, r) => { LUS.set(k, r); if (LUS.size > 4) LUS.delete(LUS.keys().next().value); };
+// un morceau d'une longue route : le tracé, le profil et les lieux-dits entre deux points ; le relief, lui, ne change pas
+function couper(R, [a, b]) {
+  const P = R.P, L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const t = L[L.length - 1], at = (s) => { let i = 1; while (i < L.length - 1 && L[i] < s) i++; const f = (s - L[i - 1]) / (L[i] - L[i - 1] || 1); return [lerp(P[i - 1][0], P[i][0], f), lerp(P[i - 1][1], P[i][1], f)]; }, m = R.E.length - 1, n = Math.max(2, Math.round((b - a) * m)), E = Float32Array.from({ length: n + 1 }, (_, i) => { const f = (a + ((b - a) * i) / n) * m, k = Math.min(m - 1, f | 0); return lerp(R.E[k], R.E[k + 1], f - k); });
+  return { ...R, P: [at(a * t), ...P.filter((_, i) => L[i] > a * t + 1 && L[i] < b * t - 1), at(b * t)], E, L: R.L.filter((q) => q[2] >= a * m && q[2] <= b * m).map((q) => [q[0], q[1], Math.round(q[2] - a * m)]) };
 }
 // courbe lisse qui passe par les points du relevé (Catmull-Rom), et lecture simple entre quatre points
 const cr = (a, b, c, d, t) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
@@ -63,12 +69,12 @@ export function poserCol(T, croix = []) {
   const fin0 = Math.round(T.butS / ds), dep0 = Math.round(DEPART / ds), fin = fin0, dep = dep0, metres = (e) => (e + R.z) / VRAI, a0 = def.alt[0], a1 = def.alt[1];
   T.mont = { fin, dep, idx: (k) => clamp(k, 0, n - 1), rev, bas: a0, haut: a1, den: (a1 - a0) * VRAI, neige: 1e5, arbres: 1e5, alt, metres, jeu: (m) => m * VRAI - R.z, air: (e) => 1 - clamp01((metres(e) - 300) / 13500), loin: (x, y) => cubique(F, x, y) };
   // le revêtement : ce que dit le relevé ; et, les jours de neige, du blanc au-dessus d'une altitude
-  if (def.sol && !def.blanc) { const v = def.sol[0] === 'terre' ? SURF.TRACK : SURF.RUNOFF; for (let i = 0; i < n; i++) { const f = (rev ? n - 1 - i : i) / (n - 1); if (f >= def.sol[1] && f <= def.sol[2]) T.rs[i] = v; } }
-  if (def.blanc) { const h = lerp(el[rev ? n - 1 : 0], el[rev ? 0 : n - 1], def.blanc); T.mont.blanc = h; for (let i = 0; i < n; i++) if (el[i] + (vnoise((i * ds) / 46, 4.1, def.seed + 9) - 0.5) * 26 > h) T.rs[i] = SURF.SNOW; for (let p = 0; p < 2; p++) for (let i = 0; i < n;) { let j = i; while (j < n && T.rs[j] === T.rs[i]) j++; if (j - i < 8 && i > 0) T.rs.fill(T.rs[i - 1], i, j); i = j; } }
+  if (def.sol && !def.blanc) for (const s of def.sols || [def.sol]) { const v = s[0] === 'terre' ? SURF.TRACK : SURF.RUNOFF; for (let i = 0; i < n; i++) { const f = (rev ? n - 1 - i : i) / (n - 1); if (f >= s[1] && f <= s[2]) T.rs[i] = v; } }
+  if (def.blanc) { const h = def.route && !def.cote ? lerp(el.reduce((a, b) => Math.min(a, b)), el.reduce((a, b) => Math.max(a, b)), def.blanc) : lerp(el[rev ? n - 1 : 0], el[rev ? 0 : n - 1], def.blanc); T.mont.blanc = h; for (let i = 0; i < n; i++) if (el[i] + (vnoise((i * ds) / 46, 4.1, def.seed + 9) - 0.5) * 26 > h) T.rs[i] = SURF.SNOW; for (let p = 0; p < 2; p++) for (let i = 0; i < n;) { let j = i; while (j < n && T.rs[j] === T.rs[i]) j++; if (j - i < 8 && i > 0) T.rs.fill(T.rs[i - 1], i, j); i = j; } }
   // on peut ne courir que le haut du col : en montant on part plus loin, en descendant on s'arrête plus tôt
   T.borner = (part = 'tout') => { const m = fin0 - dep0, l = part === 'tout' ? m : Math.min(m, Math.round((part === 'moitie' ? Math.max(FINAL, (m * ds) / 2) : FINAL) / ds)), M = T.mont; M.dep = rev ? dep0 : fin0 - l; M.fin = rev ? dep0 + l : fin0; T.butS = M.fin * ds; return l * ds; };
   // ce qui borde la route, de chaque côté : la pente du terrain décide, le reste change tous les cinquante mètres environ
-  T.garde = [new Uint8Array(n), new Uint8Array(n)]; T.trouV = [new Float32Array(n), new Float32Array(n)]; const sauvage = ['khardung', 'sani', 'caracoles', 'maunakea'].includes(def.cle), vil = (x, y) => { const q = cellule(R, x, y); return q === 5; };
+  T.garde = [new Uint8Array(n), new Uint8Array(n)]; T.trouV = [new Float32Array(n), new Float32Array(n)]; const sauvage = def.sauvage || ['khardung', 'sani', 'caracoles', 'maunakea'].includes(def.cle), vil = (x, y) => { const q = cellule(R, x, y); return q === 5; };
   for (const s of [0, 1]) { const g = s ? 1 : -1, G = T.garde[s], V = T.trouV[s]; for (let i = 0; i < n; i++) { const P = (o) => { const q = (T.wall[s][i] + o) * g, x = T.px[i] - T.ty[i] * q, y = T.py[i] + T.tx[i] * q; return alt(x, y); }, h = el[i], a = h - P(9), b = h - P(20); V[i] = Math.max(a, b * 0.7); }
     const M = Float32Array.from(V); for (let i = 0; i < n; i++) { let v = 0, c = 0; for (let q = -5; q <= 5; q++) { const j = clamp(i + q, 0, n - 1); v += M[j]; c++; } V[i] = v / c; }
     for (let i = 0; i < n; i++) { const v = V[i]; if (v > 2.6) { const z = vnoise((i * ds) / 58, s * 7.3 + 2, def.seed + 11), dehors = T.cn[s][i]; G[i] = sauvage ? (z > 0.72 ? GARDE.muret : GARDE.vide) : vil(T.px[i], T.py[i]) ? GARDE.muret : z + dehors * 0.14 > 0.52 ? GARDE.rail : z > 0.4 ? GARDE.muret : GARDE.vide; } else G[i] = v < -2.2 ? GARDE.mur : GARDE.pre; }

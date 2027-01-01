@@ -31,6 +31,7 @@ export const REELLES = [
   R('xsara', 'rallye', 'xsara', 'Citroën Xsara WRC', 2004, 315, 1230, 222, 4, 39, 46, 0.09, 4.17, 1.95, 0.95, 'Trente-deux victoires, et les trois premiers titres de Sébastien Loeb.', ['#d3141c', '#f5f5f5', 'virgule', 3], { air: TURBO }),
   R('c4', 'rallye', 'c4', 'Citroën C4 WRC', 2008, 315, 1230, 222, 4, 39.6, 47, 0.1, 4.27, 1.98, 0.95, 'Loeb encore : quatre saisons, quatre titres, trente-six victoires.', ['#c8121a', '#f5f5f5', 'virgule', 1], { air: TURBO }),
   R('polo', 'rallye', 'polo', 'Volkswagen Polo R WRC', 2015, 318, 1200, 215, 4, 40, 48, 0.11, 3.98, 2.0, 0.95, 'Quarante-trois victoires en quatre saisons, et quatre titres pour Sébastien Ogier.', ['#f5f6f7', '#16305f', 'lignes', 1], { air: TURBO }),
+  R('p208rx', 'rallye', 'polo', 'Peugeot 208 WRX', 2018, 600, 1300, 205, 4, 41, 49, 0.1, 3.98, 2.02, 0.9, 'Six cents chevaux pour un kilomètre. De zéro à cent en moins de deux secondes.', ['#16181b', '#d81e2c', 'biais', 21], { air: TURBO }),
   R('yaris', 'rallye', 'wrc', 'Toyota GR Yaris Rally1', 2022, 500, 1260, 220, 4, 40.5, 48, 0.14, 4.23, 2.05, 0.95, 'Hybride, et championne du monde dès sa première saison.', ['#f1f1f1', '#cf1f26', 'bloc', 69], { air: TURBO }),
   // --- rallye-raid
   R('p959', 'raid', 'p959', 'Porsche 959 Paris-Dakar', 1986, 400, 1260, 210, 4, 35, 41, 0, 4.35, 2.05, 0.9, 'Le Dakar 1986, en première et deuxième places, avec une voiture de route rehaussée.', ['#f2f2ee', '#1b2f66', 'marine', 186]),

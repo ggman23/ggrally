@@ -17,7 +17,7 @@ export function dater(p, an) {
   memo.set(k, d); return d;
 }
 // « spa~1912 » → le circuit daté ; undefined si la date ou le lieu n'existent pas
-export function lieuDate(id, trouver) { if (typeof id !== 'string') return undefined; const i = id.indexOf('~'); if (i < 1) return undefined; const p = trouver(id.slice(0, i)), an = +id.slice(i + 1); return p && EPOQUES[an] && ['f1', 'legende'].includes(p.cat) ? dater(p, an) : undefined; }
+export function lieuDate(id, trouver) { if (typeof id !== 'string') return undefined; const i = id.indexOf('~'); if (i < 1) return undefined; const p = trouver(id.slice(0, i)), an = +id.slice(i + 1); return p && EPOQUES[an] && ['f1', 'legende', 'perdu'].includes(p.cat) ? dater(p, an) : undefined; }
 // ce qui est gardé : le meilleur tour de chaque époque, circuit par circuit, et la meilleure série
 export const cleanEpo = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).filter(([k, v]) => typeof k === 'string' && k.length < 40 && v && typeof v === 'object').slice(-60).map(([k, v]) => [k, { t: Object.fromEntries(ANS.filter((a) => Number.isFinite(v.t?.[a]) && v.t[a] > 0).map((a) => [a, v.t[a]])), p: Number.isFinite(v.p) ? Math.min(40, Math.max(0, v.p)) : 0, v: Number.isFinite(v.v) ? Math.max(0, v.v | 0) : 0 }]));
 export const joindreEpo = (a = {}, b = {}) => { const o = { ...b }; for (const [k, e] of Object.entries(a)) { const q = o[k]; if (!q) { o[k] = e; continue; } const t = { ...q.t }; for (const [an, v] of Object.entries(e.t)) if (!(t[an] <= v)) t[an] = v; o[k] = { t, p: Math.max(q.p, e.p), v: Math.max(q.v, e.v) }; } return o; };

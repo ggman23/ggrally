@@ -3,6 +3,7 @@
 import { clamp, lerp, rng, vnoise, wrapAngle, smooth } from './util.js';
 import { ouvrages, fondre, PARAPET } from './ouvrages.js';
 import { poserFourches } from './fourches.js';
+import { poserSols } from './rallycross.js';
 import { caler, evaser } from './raccord.js';
 
 const DS = 2;            // pas d'échantillonnage de la route
@@ -282,6 +283,6 @@ export function buildTrack(def, opts = {}) {
   }
   // grille de départ : derrière la ligne (s = 0), en quinconce
   T.grid = (slot) => { const r = T.at(-7 - slot * 5.2, slot % 2 ? 3 : -3); return r; };
-  T.smooth = smooth; if (def.fourches) poserFourches(T);
+  T.smooth = smooth; if (def.terre) { poserSols(T); T.routeAt = (x, y) => sample(T.brut, x, y); } if (def.fourches) poserFourches(T);
   return T;
 }

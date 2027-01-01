@@ -12,7 +12,7 @@ import { profil } from './uiaffaires.js';
 
 for (const [k, s] of Object.entries(ARCADE)) TITRE[k] = s.nom;
 const pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`, vir = (v, n = 1) => v.toFixed(n).replace('.', ','), MED = ['Or', 'Argent', 'Bronze'];
-const CATS = { ferraille: 'Circuits courts', f1: 'F1 2026', legende: 'Légendes', mini: 'Miniature', jouet: 'Sol du garage', kart: 'Karting', elec: 'Circuits électriques', arene: 'Arènes', quartier: 'Quartiers', cote: 'Montagnes', perso: 'Mes circuits' };
+const CATS = { ferraille: 'Circuits courts', f1: 'F1 2026', legende: 'Légendes', perdu: 'Disparus', mini: 'Miniature', jouet: 'Sol du garage', kart: 'Karting', elec: 'Circuits électriques', arene: 'Arènes', quartier: 'Quartiers', cote: 'Montagnes', perso: 'Mes circuits' };
 // entre deux parties, on garde les réglages mais jamais une coupe ou un parcours en cours
 const propre = (k, o) => { const { jeu, ...r } = cleanArcade({ ...(o && typeof o === 'object' ? o : {}), jeu: k, k: 0, pts: null, manche: 0, reste: null, vie: 1, temps: 0, graine: 0, ...(k === 'karts' && o?.format === 'coupe' ? { place: o.place } : {}) }); void jeu; if (k === 'karts' && o?.place) r.place = cleanArcade({ ...o, jeu: k, format: 'course' }).place; return r; };
 // ce qu'un mode a de particulier au tableau de bord

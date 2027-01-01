@@ -14,9 +14,9 @@ const run = (T, car, n, laps, o = {}) => {
   while (!r.over && r.time < 2400) { r.step(1 / 120); for (const e of r.events) ev[e.type] = (ev[e.type] || 0) + 1; r.events.length = 0; }
   return [r, ev];
 };
-test('les 48 circuits réels ont la bonne longueur et des murs praticables', () => {
+test('les 54 circuits réels ont la bonne longueur et des murs praticables', () => {
   assert.equal(CIRCUITS.filter((c) => c.cat === 'f1').length, 24);
-  for (const d of CIRCUITS) { const T = buildBig(d), km = T.len / d.sc / 1000; assert.ok(Math.abs(km / d.km - 1) < 0.045, `${d.id} : ${km.toFixed(2)} km`); for (let i = 0; i < T.n; i++) for (const s of [0, 1]) assert.ok(T.wall[s][i] - T.hw[i] > 0.6 && Number.isFinite(T.line[i]), d.id); assert.ok(T.pit.room >= 5.6); assert.equal(!!T.cross, d.id === 'suzuka'); }
+  for (const d of CIRCUITS) { const T = buildBig(d), km = T.len / d.sc / 1000; assert.ok(Math.abs(km / d.km - 1) < 0.045, `${d.id} : ${km.toFixed(2)} km`); for (let i = 0; i < T.n; i++) for (const s of [0, 1]) assert.ok(T.wall[s][i] - T.hw[i] > 0.6 && Number.isFinite(T.line[i]), d.id); assert.ok(T.pit.room >= 5.6); assert.equal(!!T.cross, ['suzuka', 'monza10'].includes(d.id), d.id); }
 });
 for (const [ids, car] of [['monza,monaco,suzuka,bakou,macao', 'mono'], ['spa,bathurst,indianapolis', 'gt9'], ['charade,ricard', 'clea'], ['brands', 'tracteur'], [STAGES.filter((s) => s.cat === 'rallye').map((s) => s.id).join(), 'wrc'], [STAGES.filter((s) => s.cat === 'raid').map((s) => s.id).join(), 'raid4']])
   test(`${car} : ${ids}`, () => {

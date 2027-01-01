@@ -37,6 +37,14 @@ import caracoles from './cols/caracoles.js';
 import irohazaka from './cols/irohazaka.js';
 import sani from './cols/sani.js';
 import maunakea from './cols/maunakea.js';
+import man from './cols/man.js';
+import targa from './cols/targa.js';
+import ouni from './cols/ouni.js';
+import fafe from './cols/fafe.js';
+import condor from './cols/condor.js';
+import sisteron from './cols/sisteron.js';
+import mtdore from './cols/mtdore.js';
+import turckheim from './cols/turckheim.js';
 
 const C = (cle, D, g, name, pays, theme, d, blurb, x = {}) => ({ id: 'k-' + cle, cle, D, g, name, pays, theme: 'k' + theme, d, blurb, km: D.km, alt: D.alt, cat: 'col', col: true, big: true, laps: 1, surf: 'bitume', run: 'herbe', style: 'col', epoque: 2026, hw: 4.3, sc: 0.62, seed: [...cle].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 9973, ...x });
 export const COLS = [
@@ -81,9 +89,34 @@ export const COLS = [
 const SOM = { ventoux: 1909, zoncolan: 1735, finestre: 2176, gavia: 2621, lavaredo: 2320, mortirolo: 1852, stelvio: 2757, glockner: 2571, transfa: 2042, tremola: 2106, pikes: 4302, khardung: 5359, covadonga: 1108, angliru: 1573, planche: 1035, peyresourde: 1605, veleta: 2500 };
 for (const c of COLS) { if (SOM[c.cle]) c.alt = [c.alt[0], SOM[c.cle]]; c.moy = ((c.alt[1] - c.alt[0]) / c.km) / 10; c.court ||= c.name.replace(/^(L[ea]s? |L')/, ''); }
 export const GROUPES = { tdf: ['Tour de France', 'Les juges de paix de juillet'], giro: ['Tour d\'Italie', 'Les murs du Giro'], vuelta: ['Tour d\'Espagne', 'Là où la Vuelta se décide'], rallye: ['Rallye et courses de côte', 'Sur les traces de Sébastien Loeb'], monde: ['Le toit du monde', 'Les routes les plus folles de la planète'] };
-const by = new Map(COLS.map((c) => [c.id, c]));
+// --- les vraies routes de course : même relevé, même conduite, mais ce ne sont pas des cols. Elles ont leur écran et leur catégorie.
+// alt : point le plus bas et point le plus haut ; coupe : début et fin, en part de la route entière ; sols : tous les morceaux qui ne sont pas du bitume ;
+// sauts : là où les voitures décollent ; cote : vrai si elle monte du départ à l'arrivée
+const V = (cle, D, g, name, pays, theme, d, blurb, x = {}) => C(cle, D, g, name, pays, theme, d, blurb, { route: true, cat: 'vraie', court: name, ...x });
+const ILE = { hw: 4.6, boise: 0.2, lieu: { rock: '#8d8a84', lim: 230, roc: 9e3, nev: 9e3, he: [0.8, 1.06, 0.62], maison: { mur: ['#f2efe6', '#e6e0d2', '#d8d4c8'], bois: 0, toit: ['#4a4d55', '#565b64'] } } }, SIC = { hw: 4.4, boise: 0.12, lieu: { rock: '#c9bfa8', lim: 900, roc: 1300, sec: 0.8, he: [1, 0.94, 0.62] } };
+export const ROUTES = [
+  V('man', man, 'ile', 'L\'île de Man, le tour', 'Mer d\'Irlande', 'asturies', 5, 'Soixante kilomètres de murets, de maisons et de montagne. Le Tourist Trophy y court depuis 1911.', { ...ILE, court: 'L\'île de Man', alt: [7, 428], sauts: [0.4515, 0.478] }),
+  V('manhelen', man, 'ile', 'Île de Man : jusqu\'à Glen Helen', 'Mer d\'Irlande', 'asturies', 3, 'Bray Hill à fond, entre les maisons. Puis Union Mills, Crosby, et la route devient plus étroite.', { ...ILE, court: 'Vers Glen Helen', coupe: [0, 0.255], alt: [18, 126] }),
+  V('mankirk', man, 'ile', 'Île de Man : de Kirk Michael à Ramsey', 'Mer d\'Irlande', 'asturies', 3, 'Le saut du pont de Ballaugh, la ligne droite de Sulby, et les bosses jusqu\'à Ramsey.', { ...ILE, court: 'Vers Ramsey', coupe: [0.376, 0.632], alt: [7, 43], sauts: [0.4515, 0.478] }),
+  V('manmont', man, 'ile', 'Île de Man : la montagne', 'Mer d\'Irlande', 'asturies', 4, 'De Ramsey au niveau de la mer jusqu\'au Snaefell, puis la descente vers Creg-ny-Baa.', { ...ILE, court: 'La montagne', coupe: [0.628, 1], alt: [7, 428] }),
+  V('targa', targa, 'ile', 'La Targa Florio, le tour', 'Sicile', 'corse', 5, 'Des centaines de virages à travers les villages des Madonies. Une course d\'endurance sur route ouverte, jusqu\'en 1977.', { ...SIC, court: 'La Targa Florio', alt: [6, 568] }),
+  V('targanord', targa, 'ile', 'Targa Florio : jusqu\'à Caltavuturo', 'Sicile', 'corse', 4, 'Floriopoli, Cerda, et la montée dans les blés.', { ...SIC, court: 'Vers Caltavuturo', coupe: [0, 0.372], alt: [46, 490] }),
+  V('targasud', targa, 'ile', 'Targa Florio : de Caltavuturo à Collesano', 'Sicile', 'corse', 4, 'Scillato, puis la vieille route de Collesano, celle qu\'un glissement de terrain a coupée en 2015.', { ...SIC, court: 'Vers Collesano', coupe: [0.368, 0.66], alt: [258, 568] }),
+  V('targamer', targa, 'ile', 'Targa Florio : de Collesano à la mer', 'Sicile', 'corse', 4, 'On redescend par Campofelice, et la ligne droite de Buonfornello longe la mer sur six kilomètres.', { ...SIC, court: 'Vers la mer', coupe: [0.655, 1], alt: [6, 500] }),
+  V('ouni', ouni, 'speciale', 'Ouninpohja', 'Rallye de Finlande', 'nord', 4, 'La spéciale la plus célèbre du monde. Des bosses les yeux fermés, à cent quarante de moyenne.', { surf: 'terre', terre: 1, run: 'terre', hw: 4.4, boise: 0.72, alt: [116, 192], sols: [['terre', 0, 1]], sauts: [0.07, 0.13, 0.205, 0.262, 0.318, 0.371, 0.43, 0.49, 0.552, 0.618, 0.68, 0.742, 0.81, 0.872, 0.935], lieu: { lim: 9e3, roc: 9e3 } }),
+  V('fafe', fafe, 'speciale', 'Fafe', 'Rallye du Portugal', 'asturies', 3, 'La montagne aux pierres rondes, et le saut de la Pedra Sentada devant une foule immense.', { surf: 'terre', terre: 1, run: 'terre', hw: 4, boise: 0.14, alt: [615, 731], sols: [['terre', 0, 0.19], ['terre', 0.395, 0.71], ['terre', 0.728, 1]], sauts: [0.9323], lieu: { rock: '#a8a498', lim: 760, roc: 9e3, sec: 0.5, he: [0.96, 1, 0.62] } }),
+  V('condor', condor, 'speciale', 'El Cóndor', 'Rallye d\'Argentine', 'andes', 4, 'Deux mille mètres, le brouillard, les rochers au bord, et les ponts suspendus. On descend jusqu\'à Copina.', { surf: 'terre', terre: 1, run: 'terre', hw: 4, sec: true, boise: 0, alt: [1403, 2150], sols: [['terre', 0, 1]], sauts: [0.21, 0.47], sauvage: true, lieu: { rock: '#a09a8c', roc: 9e3, lim: -1, he: [1, 0.96, 0.6] } }),
+  V('sisteron', sisteron, 'speciale', 'Sisteron, Thoard', 'Rallye Monte-Carlo', 'provence', 5, 'Le col de Fontbelle en janvier : du bitume sec au soleil, de la glace à l\'ombre, et un seul choix de pneus.', { court: 'Sisteron', alt: [491, 1304], hw: 3.9, boise: 0.5 }),
+  V('mtdore', mtdore, 'cote', 'Le Mont-Dore', 'Course de côte, Auvergne', 'vosges', 3, 'Du Mont-Dore au col de la Croix Saint-Robert. La reine des courses de côte françaises.', { cote: true, hw: 4.3, boise: 0.3, lieu: { rock: '#7f7a74', lim: 1330 } }),
+  V('turckheim', turckheim, 'cote', 'Turckheim, les Trois-Épis', 'Course de côte, Alsace', 'vosges', 3, 'Des vignes, puis la forêt, sans un virage facile. On y grimpe depuis 1956.', { cote: true, hw: 4.2, boise: 0.7 }),
+];
+for (const c of ROUTES) { if (c.coupe) c.km = Math.round(c.km * (c.coupe[1] - c.coupe[0]) * 100) / 100; if (c.sols) c.sol = c.sols[0]; c.moy = ((c.alt[1] - c.alt[0]) / c.km) / 10; }
+export const GROUPES_V = { ile: ['Les îles', 'L\'île de Man et la Targa Florio : tout le tour, ou par morceaux'], speciale: ['Spéciales de rallye', 'Celles du championnat du monde, sur leurs vraies routes'], cote: ['Courses de côte', 'Deux manches du championnat de France de la montagne'] };
+const by = new Map([...COLS, ...ROUTES].map((c) => [c.id, c]));
 // « k-alpe~neige » : la même route, blanche au-dessus d'une certaine altitude. « k-alpe~final », « k-alpe~moitie » : une partie seulement, pour courir et se chronométrer
 export const TRONCONS = { final: ['le final', 'Le final'], moitie: ['la moitié', 'La moitié'] }, LONG_FINAL = 5;
+// un vrai parcours se court dans le sens de la course ou à l'envers ; un col se monte ou se descend
+export const sensDe = (c) => (c?.route && !c.cote ? { monte: 'Dans le sens de la course', descend: 'À l\'envers' } : { monte: 'Montée', descend: 'Descente' });
 export const kmPart = (c, part) => (part === 'final' ? Math.min(c.km, LONG_FINAL) : part === 'moitie' ? Math.min(c.km, Math.max(LONG_FINAL, c.km / 2)) : c.km);
 export const troncons = (c) => [...(c.km > 6 ? ['final'] : []), ...(c.km > 12 ? ['moitie'] : []), 'tout'];
 export const avecPart = (id, part) => { const b = String(id).split('~')[0], c = by.get(b); return c && part !== 'tout' && troncons(c).includes(part) ? `${b}~${part}` : b; };

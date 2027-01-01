@@ -27,7 +27,7 @@ const FAM = [['cote', 'Course de côte', ['montagne']], ['rallye', 'Rallye', ['r
 export class DefisUI extends ColsUI {
   constructor(app) { super(app); const o = app.opts.parties || {}; for (const k of MODES_D) this.x[k] = cleanDefi(k, o[k]); }
   relire() { super.relire(); if (this.s) for (const k of MODES_D) this.x[k] = cleanDefi(k, this.x[k]); }
-  cats() { return this.m === 'rapide' ? ['f1', 'legende', 'rue', 'col', 'cote', 'rallye', 'raid', 'glace', 'ferraille', 'dur', 'mini', 'perso'] : super.cats(); }
+  cats() { return this.m === 'rapide' ? ['f1', 'legende', 'perdu', 'rue', 'col', 'vraie', 'cote', 'rallye', 'rx', 'raid', 'glace', 'ferraille', 'dur', 'mini', 'perso'] : super.cats(); }
   setup(m = this.m) { if (!MODES_D.includes(m)) return super.setup(m); this.m = m; this['d_' + m](this.cur); }
 
   // --- bats le vrai temps

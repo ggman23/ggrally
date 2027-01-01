@@ -20,7 +20,7 @@ export class ReseauUI extends VisiteUI {
   constructor(app) { super(app); this.x.wifi = cleanWifi(app.opts.parties?.wifi); this.jo = { L: new Map(), code: '', adr: '' }; }
   relire() { super.relire(); if (this.s) this.x.wifi = cleanWifi(this.x.wifi); }
   get cur() { return this.m === 'tele' ? this.x.wifi : super.cur; }
-  cats() { return this.m === 'wifi' ? ['ferraille', 'dur', 'f1', 'legende', 'rue', 'rallye', 'raid', 'glace', 'mini', 'kart'] : super.cats(); }
+  cats() { return this.m === 'wifi' ? ['ferraille', 'dur', 'f1', 'legende', 'perdu', 'rue', 'rallye', 'raid', 'glace', 'mini', 'kart'] : super.cats(); }
   setup(m = this.m) {
     if (m !== 'wifi' && m !== 'tele') return super.setup(m); this.m = m; const A = this.app, S = A.salon; this.chut(); if (A.mode === 'garage') A.previewPure(this.x.wifi.car, this.x.wifi.col);
     if (m === 'tele') { if (S?.type === 'tele') this.salonTele(S); else this.prep_tele(); return; } if (S?.type === 'course') { A.majSi(); this.salonW(S); } else this.prep_wifi();

@@ -29,6 +29,11 @@ export const VRAIS = [
   V('lusail-25', 'lusail', 'f499', 101.259, 'Alessandro Pier Guidi', 2025, 'Meilleur tour en course', 'Dix-huit cent douze kilomètres de course : comme le 18 décembre, la fête nationale du Qatar.'),
   V('interlagos-14', 'interlagos', 'r18', 78.367, 'André Lotterer', 2014, 'Meilleur tour en course', 'Six heures de course dans le mauvais sens de la montre, entre deux lacs.'),
   V('austin-16', 'austin', 'r18', 107.052, 'Loïc Duval', 2016, 'Meilleur tour en course', 'La dernière saison d\'Audi en endurance.'),
+  V('spa-71', 'spa14', 'p917', 194.6, 'Porsche 917 K', 1971, 'Meilleur tour en course, 1000 kilomètres', 'Deux cent soixante de moyenne sur des routes de campagne. Siffert ou Rodríguez ? Les sources se disputent encore le nom.'),
+  V('montjuic-73', 'montjuic', 'l72', 83.8, 'Ronnie Peterson', 1973, 'Record du tour', 'Entre les rails du parc. On n\'y est plus jamais allé aussi vite.'),
+  V('man-60', 'k-man', 'manx', 1344, 'Derek Minter', 1960, 'Senior TT, 17 juin 1960', 'Le premier tour à cent miles à l\'heure sur un seul cylindre. Le temps est calculé d\'après sa moyenne : 101,05 miles à l\'heure.'),
+  V('ouni-25', 'k-ouni', 'yaris', 604.9, 'Kalle Rovanperä', 2025, 'Dernière spéciale du Rallye de Finlande', 'Vingt-quatre kilomètres de bosses, et la première victoire à la maison.'),
+  V('mtdore-23', 'k-mtdore', 'norma', 128.103, 'Geoffrey Schatz', 2023, 'Record de la montée', 'Cinq kilomètres jusqu\'au col, en deux minutes et huit secondes.'),
   V('pikes-208', 'k-pikes', 'p208', 493.878, 'Sébastien Loeb', 2013, 'Record de la montée, 30 juin 2013', 'Une minute trente-deux de mieux que l\'ancien record.'),
   V('pikes-idr', 'k-pikes', 'idr', 477.148, 'Romain Dumas', 2018, 'Record de la montée, 24 juin 2018', 'Le premier à passer sous les huit minutes, et sans moteur thermique.'),
   V('pikes-norma', 'k-pikes', 'norma', 531.445, 'Romain Dumas', 2016, 'Victoire, 26 juin 2016', 'Sa deuxième victoire là-haut. Il y en aura quatre.'),
@@ -38,7 +43,7 @@ export const vraiById = (id) => VRAIS.find((v) => v.id === id);
 // les paliers : on approche, on approche encore, on le bat ; [part du vrai temps, prime]
 export const PALIERS_V = [[1.1, 1000], [1.05, 2000], [1.02, 4000], [1, 15000]], DIT_V = ['À 10 %', 'À 5 %', 'À 2 %', 'Battu'];
 // ce qu'un pilote parfait ferait ici, en part du vrai temps. Réglé circuit par circuit pour que le meilleur pilote automatique finisse 2 % sous le chrono d'époque : c'est dur partout pareil
-const SOUS = { 'ring-idr': 0.9632, 'ring-956': 0.9583, 'mans-r18': 0.9564, 'mans-499': 0.9526, 'monza-04': 0.9593, 'magny-04': 0.98, 'sakhir-04': 0.9881, 'montreal-04': 0.977, 'budapest-04': 0.98, 'shanghai-04': 1.0016, 'suzuka-23': 0.971, 'silver-23': 0.977, 'monaco-23': 0.983, 'zandvoort-23': 0.981, 'spielberg-23': 0.971, 'miami-23': 0.984, 'imola-24': 0.9651, 'lusail-25': 0.97, 'interlagos-14': 0.981, 'austin-16': 1.0006, 'pikes-208': 1.0059, 'pikes-idr': 1.0069, 'pikes-norma': 0.9902, 'tianmen-idr': 0.976 };
+const SOUS = { 'man-60': 0.987, 'spa-71': 0.946, 'montjuic-73': 0.975, 'ouni-25': 0.976, 'mtdore-23': 1.0027, 'ring-idr': 0.9632, 'ring-956': 0.9583, 'mans-r18': 0.9564, 'mans-499': 0.9526, 'monza-04': 0.9593, 'magny-04': 0.98, 'sakhir-04': 0.9881, 'montreal-04': 0.977, 'budapest-04': 0.98, 'shanghai-04': 1.0016, 'suzuka-23': 0.971, 'silver-23': 0.977, 'monaco-23': 0.983, 'zandvoort-23': 0.981, 'spielberg-23': 0.971, 'miami-23': 0.984, 'imola-24': 0.9651, 'lusail-25': 0.97, 'interlagos-14': 0.981, 'austin-16': 1.0006, 'pikes-208': 1.0059, 'pikes-idr': 1.0069, 'pikes-norma': 0.9902, 'tianmen-idr': 0.976 };
 
 const ech = (st, f) => ({ ...st, grip: st.grip * f, acc: st.acc * Math.sqrt(f), brk: st.brk * f }), F0 = new Map();
 export const idealV = (T, st) => (T.mont ? tempsLigne(T, st, 1) : lapTime(T, st, 1));

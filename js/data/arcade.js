@@ -29,13 +29,13 @@ export const ARCADE = {
     garde: 'Ton drapeau traîne par terre ? Roule dessus, il rentre à la maison.',
   },
   radars: {
-    nom: 'Radars', court: 'Radars', go: 'Écraser la pédale', cats: ['ferraille', 'f1', 'legende', 'mini', 'perso'], place: 'monza', car: 'gtv8', cam: true,
+    nom: 'Radars', court: 'Radars', go: 'Écraser la pédale', cats: ['ferraille', 'f1', 'legende', 'perdu', 'mini', 'perso'], place: 'monza', car: 'gtv8', cam: true,
     intro: 'Des radars tout autour du circuit, en bout de ligne droite comme au milieu des virages. On additionne tes vitesses : le total décide, pas l\'ordre d\'arrivée.',
     opts: { tours: ['Tours', N(1, 2, 3, 5)], n: ['Adversaires', N(5, 7, 11)] }, def: { tours: 2, n: 7 },
     garde: 'Garde de la nitro pour les radars : elle ne sert à rien entre deux.',
   },
   relais: {
-    nom: 'Un engin par tour', court: 'Relais', go: 'En piste', cats: ['ferraille', 'dur', 'f1', 'legende', 'perso'], place: 'port', cars: 'aucun', cam: true,
+    nom: 'Un engin par tour', court: 'Relais', go: 'En piste', cats: ['ferraille', 'dur', 'f1', 'legende', 'perdu', 'perso'], place: 'port', cars: 'aucun', cam: true,
     intro: 'La ligne d\'arrivée change ta voiture. Une moto, puis un camion, puis une monoplace : tout le monde a la même liste, personne n\'a le temps de s\'habituer.',
     opts: { tours: ['Engins', N(3, 4, 6)], n: ['Adversaires', N(5, 7, 9)], liste: ['Tirage', [['neuf', 'Nouveau à chaque fois'], ['meme', 'Toujours le même']]] }, def: { tours: 4, n: 7, liste: 'neuf' },
     garde: 'Regarde en haut de l\'écran : le prochain engin y est annoncé.',

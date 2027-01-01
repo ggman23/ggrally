@@ -11,6 +11,7 @@ const LISTE = [
   { id: 'cinquante', nom: 'Le grand monument', dit: 'Cinquante circuits : toute la Formule 1, toutes les légendes, et deux routes de montagne.', L: () => MONDE },
   { id: 'f1', nom: 'Toute la Formule 1', dit: 'La saison 2026 entière, dans l\'ordre du calendrier.', L: () => de('f1') },
   { id: 'legendes', nom: 'Toutes les légendes', dit: 'Du Mans à l\'Amérique, en passant par la Boucle Nord.', L: () => de('legende') },
+  { id: 'perdus', nom: 'Tous les disparus', dit: 'Reims, Rouen, le vieux Spa, Montjuïc et Monza : des routes où l\'on ne court plus.', L: () => de('perdu') },
   { id: 'courts', nom: 'Tous les circuits courts', dit: 'Ceux de la Côte de Fer, ponts et carrefours compris.', L: () => de('ferraille') },
   { id: 'durs', nom: 'Tous les difficiles', dit: 'Étroits, tout en angles droits et en chicanes. Court, mais sans repos.', L: () => de('dur') },
   { id: 'terre', nom: 'Terre, neige et sable', dit: 'Les huit spéciales de rallye, puis les quatre étapes du désert.', L: () => de('rallye', 'raid') },

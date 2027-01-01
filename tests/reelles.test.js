@@ -5,6 +5,7 @@ import { REELLES } from '../js/data/reelles.js';
 import { ALL, RACERS, CLASSES, racerById, raceStats, niveau, rivauxDe, rivals, habit, field } from '../js/data/race.js';
 import { conseillees, TOUTES_CONSEILLEES } from '../js/data/conseils.js';
 import { PLACES, placeById } from '../js/data/places.js';
+import { COLS, ROUTES } from '../js/data/cols.js';
 import { DRIVERS } from '../js/data/drivers.js';
 import { BODY_R, LIVREES } from '../js/render/reelles.js';
 import { powerOf } from '../js/arms.js';
@@ -15,8 +16,8 @@ import { buildGame } from '../js/jeux.js';
 import * as K from '../js/grandscols.js';
 
 const V = REELLES.map((r) => racerById(r.id));
-test('soixante-dix-huit voitures, une fiche complète et une livrée chacune', () => {
-  assert.equal(V.length, 78); assert.equal(new Set(ALL.map((c) => c.id)).size, ALL.length, 'aucun doublon');
+test('soixante-dix-neuf voitures, une fiche complète et une livrée chacune', () => {
+  assert.equal(V.length, 79); assert.equal(new Set(ALL.map((c) => c.id)).size, ALL.length, 'aucun doublon');
   for (const c of V) { assert.ok(c.name && c.blurb && CLASSES[c.cls], c.id); assert.ok(c.an >= 1950 && c.an <= 2026 && c.ch > 25 && c.kg > (c.cls === 'motos' ? 110 : 380), c.id); assert.match(c.maker, /^\d{4}, [\d\s\u202f]+ ch, [\d\s\u202f]+ kg$/); const s = raceStats(c, {}, true); for (const k of ['vmax', 'acc', 'grip', 'brk', 'df', 'mass']) assert.ok(isFinite(s[k]) && s[k] >= 0, `${c.id} ${k}`); assert.equal(c.liv.length, 4); assert.match(c.liv[0], /^#[0-9a-f]{6}$/); assert.match(c.liv[1], /^#[0-9a-f]{6}$/); assert.notEqual(powerOf(c), undefined); }
 });
 test('chaque discipline a de quoi faire', () => { const n = (k) => V.filter((c) => c.cls === k).length; assert.ok(n('montagne') >= 9 && n('rallye') >= 14 && n('raid') >= 7 && n('endu') >= 7 && n('f1') >= 5 && n('gt') >= 3 && n('tourisme') >= 6 && n('petites') >= 4 && n('popu') >= 4 && n('motos') >= 8 && n('glace') >= 6); });
@@ -26,7 +27,8 @@ test('les livrées existent et les silhouettes aussi', () => {
 });
 test('pour chaque course sans armes, des voitures conseillées qui existent', () => {
   for (const id of TOUTES_CONSEILLEES) assert.ok(racerById(id), id);
-  for (const p of PLACES) if (['f1', 'legende', 'rallye', 'raid', 'glace', 'cote', 'col', 'rue'].includes(p.cat)) { const L = conseillees(p.id); assert.ok(L.length >= 5, p.id); assert.equal(new Set(L).size, L.length, p.id); }
+  for (const p of PLACES) if (['f1', 'legende', 'rallye', 'raid', 'glace', 'cote', 'perdu', 'rue'].includes(p.cat)) { const L = conseillees(p.id); assert.ok(L.length >= 5, p.id); assert.equal(new Set(L).size, L.length, p.id); }
+  for (const c of [...COLS, ...ROUTES]) { const L = conseillees(c.id); assert.ok(L.length >= 5 && new Set(L).size === L.length, c.id); }
   assert.equal(conseillees('k-pikes')[0], 'p208'); assert.equal(conseillees('k-pikes~final')[0], 'p208'); assert.equal(conseillees('k-alpe~neige')[0], 'mini'); assert.deepEqual(conseillees('port'), []); assert.deepEqual(conseillees(null), []); assert.deepEqual(conseillees('nulle-part'), []);
 });
 test('les adversaires roulent dans des voitures du même niveau, et chacun a la sienne', () => {

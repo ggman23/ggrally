@@ -135,6 +135,7 @@ const ruesDe = (villes) => villes.split(' ').map((v) => placesOf('rue').find((p)
 export const CALENDARS = [
   { id: 'f1', name: 'Saison 2026', cat: ['f1'], cls: ['f1', 'gt', 'endu', 'route', 'camion'], desc: 'Les vingt-quatre Grands Prix de l\'année, dans l\'ordre du calendrier.' },
   { id: 'legende', name: 'Trophée des légendes', cat: ['legende'], cls: ['endu', 'gt', 'f1', 'route', 'camion'], desc: 'Le Mans, la Boucle Nord, les vieux monstres et ceux qu\'on a oubliés.' },
+  { id: 'perdu', name: 'Trophée des disparus', cat: ['perdu'], cls: ['f1', 'endu', 'gt', 'motos', 'route'], desc: 'Six circuits qu\'on ne reverra pas : Reims, Rouen, le vieux Spa, Montjuïc et les deux Monza d\'autrefois.' },
   { id: 'rallye', name: 'Coupe des spéciales', cat: ['rallye'], cls: ['rallye', 'raid', 'route'], desc: 'Terre, neige, glace et boue.' },
   { id: 'glace', name: 'Trophée sur glace', cat: ['glace'], cls: ['glace', 'rallye', 'petites', 'popu'], lest: true, desc: 'Six vraies stations, de Val Thorens à Super-Besse. Le vainqueur emporte 60 kg de lest à la course suivante, le deuxième 40, le troisième 20.' },
   { id: 'raid', name: 'Grand Raid', cat: ['raid'], cls: ['raid', 'rallye'], desc: 'Dunes, plateaux de pierre et nuit du désert.' },

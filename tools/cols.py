@@ -4,7 +4,7 @@
   python3 -I tools/cols.py <clé> <dossier> <dossier des tuiles> <dossier des tuiles lointaines> <sortie>
 
 Le dossier contient, pour chaque clé :
-  <clé>.route.json   la route, du bas au sommet : [[lon, lat], …] (OpenStreetMap, par OSRM ou Overpass)
+  <clé>.route.json   la route, du bas au sommet, ou du départ à l'arrivée : [[lon, lat], …] (OpenStreetMap, par OSRM ou Overpass)
   <clé>.ign.json     facultatif : altitudes de l'IGN le long de la route, tous les 25 mètres
   <clé>.ov2.json     facultatif : forêts, rochers, glaciers, eau, maisons et lieux-dits (Overpass)
 Les tuiles sont celles d'« elevation-tiles-prod » (format terrarium) : niveau 13 autour de la route, niveau 10 pour l'horizon.
@@ -51,7 +51,7 @@ def boite(P): # le plus petit rectangle qui suit un des côtés
     return x, y, math.atan2(math.sin(a), math.cos(a)) % math.pi, l, w
 
 # pentes les plus fortes de la vraie route ; ailleurs, 15 % suffisent à écarter les erreurs du relevé
-RAIDE = {'angliru': .225, 'zoncolan': .205, 'mortirolo': .19, 'gavia': .16, 'finestre': .15, 'sani': .2, 'lavaredo': .175, 'maunakea': .165, 'covadonga': .16, 'veleta': .14, 'stelvio': .135, 'transfa': .1, 'khardung': .1, 'glockner': .125, 'tremola': .125, 'trollstigen': .11, 'pikes': .115, 'hafeet': .13, 'calobra': .115, 'irohazaka': .12, 'tianmen': .14, 'caracoles': .11}
+RAIDE = {'angliru': .225, 'zoncolan': .205, 'mortirolo': .19, 'gavia': .16, 'finestre': .15, 'sani': .2, 'lavaredo': .175, 'maunakea': .165, 'covadonga': .16, 'veleta': .14, 'stelvio': .135, 'transfa': .1, 'khardung': .1, 'glockner': .125, 'tremola': .125, 'trollstigen': .11, 'pikes': .115, 'hafeet': .13, 'calobra': .115, 'irohazaka': .12, 'tianmen': .14, 'caracoles': .11, 'man': .13, 'targa': .13, 'ouni': .11, 'fafe': .16, 'condor': .13}
 
 def main(cle, d, tu, tl, sortie):
     R = charge(f'{d}/{cle}.route.json'); lo0 = sum(p[0] for p in R) / len(R); la0 = sum(p[1] for p in R) / len(R); kx, ky = 111320 * math.cos(math.radians(la0)) * SC, 110574 * SC
@@ -76,7 +76,8 @@ def main(cle, d, tu, tl, sortie):
         lim = RAIDE.get(cle, .15) * pas / SC * .8; E = lisse(np.concatenate([[E[0]], E[0] + np.cumsum(np.clip(np.diff(E), -lim, lim))]), 3)
     E = E * SC; z0 = math.floor(E.min()) - 4
     # --- relief autour : une grille dont la maille suit la taille du col
-    mg = 1700 * SC; x0, x1, y0, y1 = min(X) - mg, max(X) + mg, min(Y) - mg, max(Y) + mg; g = max(36, math.ceil(max(x1 - x0, y1 - y0) / 158)); w, h = math.ceil((x1 - x0) / g) + 1, math.ceil((y1 - y0) / g) + 1; H = np.zeros((h, w), int)
+    mg = 1700 * SC; x0, x1, y0, y1 = min(X) - mg, max(X) + mg, min(Y) - mg, max(Y) + mg; g = max(36, math.ceil(max(x1 - x0, y1 - y0) / (158 if L < 16000 else 230))); # une très longue route a droit à une grille plus fine
+    w, h = math.ceil((x1 - x0) / g) + 1, math.ceil((y1 - y0) / g) + 1; H = np.zeros((h, w), int)
     for j in range(h):
         for i in range(w): H[j, i] = round(D.alt(*geo(x0 + i * g, y0 + j * g)) * SC - z0)
     hs = ''.join(nb(int(H[j, i] - (H[j, i - 1] + H[j - 1, i] - H[j - 1, i - 1] if i and j else H[j, i - 1] if i else H[j - 1, i] if j else 0))) for j in range(h) for i in range(w))
@@ -131,7 +132,7 @@ def main(cle, d, tu, tl, sortie):
         try: et = float(str(t.get('building:levels', '')).replace(',', '.'))
         except ValueError: et = 0
         M.append((dd, round(x * 2), round(y * 2), round(a * 100), round(l * 2), round(v * 2), round(min(12, et or (3 if l > 9 else 2)))))
-    M.sort(); M = M[:420]; lieux = []; vus = set(); ordre = ['town', 'village', 'hamlet', 'saddle', 'alpine_hut', 'hotel', 'museum', 'viewpoint', 'isolated_dwelling', 'locality', 'peak']
+    M.sort(); M = M[:max(420, int(L / SC / 1000 * 20))]; lieux = []; vus = set(); ordre = ['town', 'village', 'hamlet', 'saddle', 'alpine_hut', 'hotel', 'museum', 'viewpoint', 'isolated_dwelling', 'locality', 'peak']
     for e, t in sorted(N, key=lambda q: ordre.index(next((q[1][k] for k in ('place', 'tourism', 'natural') if q[1].get(k) in ordre), 'peak'))):
         nom = t.get('name:fr') or t.get('name:en') or t['name']
         la, lo = (e['lat'], e['lon']) if 'lat' in e else (e['geometry'][0]['lat'], e['geometry'][0]['lon']) if e.get('geometry') else (None, None)

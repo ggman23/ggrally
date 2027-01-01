@@ -86,9 +86,9 @@ export const SOLS = {
 // Effet des pièces montées sur les qualités d'origine.
 const regler = (s, k) => (k ? { ...s, vmax: s.vmax * k.v, acc: s.acc * k.a, grip: s.grip * k.g, brk: (s.brk || 46) * k.b, df: (s.df || 0) + k.df, hp: s.hp * k.hp, mass: s.mass * k.mass, off: k.off, nit: k.nit } : s);
 export const CLASSES = {
-  f1: { name: 'Monoplaces', cat: ['f1', 'legende', 'rue'] }, endu: { name: 'Endurance', cat: ['legende', 'f1'] }, gt: { name: 'GT', cat: ['legende', 'f1', 'dur', 'rue', 'col', 'cote'] }, tourisme: { name: 'Tourisme', cat: ['legende', 'f1', 'dur', 'rue'] }, petites: { name: 'Petites sportives', cat: ['dur', 'rallye', 'rue', 'col', 'cote'] }, popu: { name: 'Populaires', cat: ['dur', 'rallye', 'rue', 'col'] }, route: { name: 'De la rue', cat: ['f1', 'legende', 'rallye', 'dur', 'rue', 'col', 'cote'] },
-  motos: { name: 'Motos de course', cat: ['legende', 'f1', 'rue'] }, glace: { name: 'Glace', cat: ['glace'] },
-  camion: { name: 'Camions', cat: ['f1', 'legende'] }, rallye: { name: 'Rallye', cat: ['rallye', 'glace', 'dur', 'col', 'cote'] }, montagne: { name: 'Course de côte', cat: ['col', 'cote'] }, raid: { name: 'Rallye-raid', cat: ['raid', 'rallye'] }, ferraille: { name: 'Ferraille', cat: ['ferraille', 'dur', 'f1', 'legende'] },
+  f1: { name: 'Monoplaces', cat: ['f1', 'legende', 'perdu', 'rue'] }, endu: { name: 'Endurance', cat: ['legende', 'perdu', 'f1'] }, gt: { name: 'GT', cat: ['legende', 'perdu', 'f1', 'dur', 'rue', 'col', 'vraie', 'cote'] }, tourisme: { name: 'Tourisme', cat: ['legende', 'perdu', 'f1', 'dur', 'rue'] }, petites: { name: 'Petites sportives', cat: ['dur', 'rallye', 'rue', 'col', 'vraie', 'cote'] }, popu: { name: 'Populaires', cat: ['dur', 'rallye', 'rue', 'col'] }, route: { name: 'De la rue', cat: ['f1', 'legende', 'perdu', 'rallye', 'dur', 'rue', 'col', 'cote'] },
+  motos: { name: 'Motos de course', cat: ['legende', 'perdu', 'f1', 'rue', 'vraie'] }, glace: { name: 'Glace', cat: ['glace'] },
+  camion: { name: 'Camions', cat: ['f1', 'legende', 'perdu'] }, rallye: { name: 'Rallye', cat: ['rallye', 'rx', 'glace', 'dur', 'col', 'vraie', 'cote'] }, montagne: { name: 'Course de côte', cat: ['col', 'cote', 'vraie'] }, raid: { name: 'Rallye-raid', cat: ['raid', 'rallye'] }, ferraille: { name: 'Ferraille', cat: ['ferraille', 'dur', 'f1', 'legende', 'perdu'] },
   insolite: { name: 'Insolites', cat: [] }, drole: { name: 'Drôles d\'engins', cat: [] }, epoque: { name: 'D\'époque', cat: [] }, kart: { name: 'Karts', cat: ['kart'] },
 };
 

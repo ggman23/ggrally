@@ -42,15 +42,18 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | Poursuite | Tenir le temps demandé, semer la police, livrer un butin, ou jouer la police. Cinq niveaux de recherche, sur circuit ou dans un quartier ouvert |
 | Élimination | Le dernier sort, à chaque tour ou toutes les quelques secondes |
 | Combat libre | Une course armée, un duel à la distance ou une livraison, avec n'importe quel engin sur n'importe quel circuit |
-| Grand Prix | Course pure, sans armes, sur circuit, dans les rues de 59 villes, sur 37 grands cols et 5 courses de côte, avec ou sans qualifications. Pilotage seul : ni essence ni usure |
+| Grand Prix | Course pure, sans armes, sur circuit, dans les rues de 59 villes, sur 37 grands cols, 14 vraies routes de course et 5 courses de côte, avec ou sans qualifications. Pilotage seul : ni essence ni usure |
 | Championnat | Saison 2026, légendes, rallye, raid, circuits courts, capitales, communes, grands cols ou côtes, avec points et améliorations |
+| Vraies routes de course | L'île de Man, la Targa Florio, Ouninpohja, Fafe, El Cóndor, Sisteron, le Mont-Dore, Turckheim : tout le tour ou par morceaux |
+| Circuits disparus | Reims, Rouen, l'ancien Spa, Montjuïc, l'anneau de Monza et le grand tracé de dix kilomètres |
+| Rallycross | Lohéac, moitié goudron, moitié terre, avec un tour joker obligatoire |
 | Trophée sur glace | Six vraies stations, des voitures à clous, et du lest pour ceux qui montent sur le podium |
 | Contre-la-montre | 1 à 100 tours, fantôme du meilleur tour et de la meilleure course, analyse virage par virage, 1 à 16 joueurs à tour de rôle, trois conduites (arcade, simulation, simulation avec dégâts), des portes à passer en option, les deux sens, records séparés, championnat à deux classements (points et temps cumulé), tournoi à élimination, et des monuments de 30, 50 ou 96 circuits en plusieurs soirs |
 | Championnats et tournois | Treize autres épreuves chacun son tour : dérapage, côte, accélération, adresse, bowling, golf, tir, flipper, et tournois de tirs au but, pétanque, curling, billard, froussard |
 | Cent temps à battre | Sur chaque circuit, une échelle de cent temps ajustée à ta voiture. Le prochain à battre roule devant toi |
 | À travers les époques | Le même circuit en 1912, 1936, 1986 et 2026, chacun avec sa piste, sa voiture et son image |
 | Moments de légende | Dix-huit fins de course, prises là où tout se joue. Un objectif, et un exploit |
-| Une voiture, un exploit | Un défi tiré de l'histoire de chacune des 78 vraies voitures et motos, et ce qui s'est passé pour de vrai |
+| Une voiture, un exploit | Un défi tiré de l'histoire de chacune des 79 vraies voitures et motos, et ce qui s'est passé pour de vrai |
 | Vrai rallye | Six spéciales dans la journée, une seule voiture, et un mécano qui n'a que quelques minutes |
 | Court ou long ? | Des circuits où la route se sépare : la grande, sûre, ou la petite, plus courte et mal pavée |
 | Caisse à savon | Les cinq montagnes à l'envers, sans moteur. Couché on file, assis on tourne |
@@ -90,7 +93,7 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 ![Quilles, de la voiture au triangle](docs/quilles.jpg)
 ![Un bus scolaire à Monza](docs/bus-monza.jpg)
 
-L'accueil range ces modes en six familles (Arcade, Simulation, Sports, À plusieurs, Aventure, Inventer), chacune avec son écran illustré, et garde les quatre derniers modes joués sous la main.
+L'accueil range ces modes en sept familles (Arcade, Simulation, Vraies courses, Sports, À plusieurs, Aventure, Inventer), chacune avec son écran illustré, et garde les quatre derniers modes joués sous la main.
 
 ![Les sports](docs/famille.jpg)
 
@@ -397,6 +400,16 @@ Trente-sept vraies routes de montagne, en montée et en descente : l'Alpe d'Huez
 ![Le Ventoux](docs/cols.jpg)
 ![La descente du Stelvio](docs/cols-descente.jpg)
 
+## Vraies routes de course, circuits disparus, rallycross
+
+- **Quatorze routes** (`ROUTES` dans `js/data/cols.js`), sur le moteur des grands cols : l'île de Man et la Targa Florio, en entier ou par morceaux, quatre spéciales du championnat du monde des rallyes et deux courses de côte françaises. Une route peut mêler goudron et terre (`sols`), et ses bosses font décoller (`sauts`)
+- Tracés d'OpenStreetMap, altitudes de Mapzen et de l'IGN. La première moitié de Fafe et le passage de la Targa emporté par un glissement de terrain sont redessinés ; la Targa d'aujourd'hui fait 66 km, celle d'époque 72
+- **Six circuits disparus** (catégorie `perdu` dans `js/data/circuits.js`), à leur longueur d'époque, sans relief. Là où un rond-point ou une chicane a changé la route, la ligne d'origine est redessinée
+- **Lohéac** (`js/data/rallycross.js`, `js/rallycross.js`) : deux sols dans le même tour, et un joker à prendre une fois. L'oublier coûte trente secondes
+
+![L'île de Man](docs/routes.jpg)
+![Lohéac](docs/rx.jpg)
+
 ## Dans les rues, sur les cols : au chrono et contre des pilotes
 
 - **107 circuits de rue** (`js/data/rues.js`, calculés par `tools/rues.mjs`) : des boucles de 2 à 8,5 km sur les vraies rues des 59 villes, dans les deux sens, avec leurs pentes. Ceux de San Francisco sont dessinés à la main : l'un passe par Lombard Street, l'autre deux fois sur le Golden Gate. La chaussée est élargie et fermée ; les façades qui dépassent reculent (`js/cloisons.js`, `js/render/citecourse.js`). Ils servent au Grand Prix, au championnat, au contre-la-montre, à la fabrique de règles et à plusieurs
@@ -471,9 +484,10 @@ Les effets ne comptent pas en chrono, en qualification, à l'adresse ni à l'éc
 - 22 circuits courts, dont 6 à ponts, tunnels et carrefours, 8 circuits difficiles (angles droits, épingles, chicanes) et 6 arènes de démolition, inventés
 - Les 24 circuits de Formule 1 de 2026 et 24 circuits de légende, dont La Sarthe, la Nordschleife et Mount Panorama
 - 8 spéciales de rallye (terre, neige, glace, boue, asphalte) et 4 étapes de raid dans le désert
+- 6 circuits disparus, 14 vraies routes de course et le rallycross de Lohéac
 - 6 vrais circuits de glace de stations de ski, de Val Thorens à Super-Besse (`js/data/glace.js`, tracés OpenStreetMap)
 - Voitures de combat, monoplaces, hypercars et prototypes, GT, voitures de tous les jours, camions, rallye et raid, voitures d'époque et engins insolites (bus, moissonneuse, camion de glaces, moto, side-car…), aux noms et aux dessins inventés
-- 78 voitures et motos qui ont existé (`js/data/reelles.js`) : course de côte, rallye, rallye-raid, endurance, GT, tourisme, petites sportives, populaires, motos de Grand Prix, glace, gendarmerie et Formule 1, de la 4L à la Ferrari 499P. Année, chevaux et poids sont les vrais ; les reprises en découlent. Carrosseries et livrées dessinées pour le jeu, sans logo (`js/render/reelles.js`)
+- 79 voitures et motos qui ont existé (`js/data/reelles.js`) : course de côte, rallye, rallye-raid, endurance, GT, tourisme, petites sportives, populaires, motos de Grand Prix, glace, gendarmerie et Formule 1, de la 4L à la Ferrari 499P. Année, chevaux et poids sont les vrais ; les reprises en découlent. Carrosseries et livrées dessinées pour le jeu, sans logo (`js/render/reelles.js`)
 - « Pour cette course » : les voitures qui conviennent à l'endroit choisi (`js/data/conseils.js`). Les rivaux prennent des voitures du même niveau que celle du joueur
 - Tous les engins roulent sur tous les circuits, et quatre karts entre eux. L'adhérence dépend de l'engin et du sol : une monoplace domine à Monza, une voiture de rallye sur la neige
 - Un copilote annonce les virages, en flèches et à voix haute
