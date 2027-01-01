@@ -1,6 +1,6 @@
 // Les vraies villes : ce qu'on y fait. Les relevés eux-mêmes sont dans js/data/villes/, fabriqués par tools/villes.py.
 // Les adresses sont désignées par leur nom dans le relevé : un lieu (voir `lieux`) ou une rue.
-const V = (id, name, cp, dep, x) => ({ id, name, cp, dep, cat: 'ville', theme: 'ville', big: true, libre: true, ville: true, laps: 1, seed: +cp, style: 'libre', hors: [], ...x });
+const V = (id, name, cp, dep, x) => ({ id, name, cp, dep, cat: 'ville', theme: 'commune', big: true, libre: true, ville: true, laps: 1, seed: +cp, style: 'libre', hors: [], ...x });
 // depart : où la voiture attend ; hors : noms qu'on ne demande pas à « Trouve la rue » ; vue : centre et largeur (en mètres) du plan d'accueil ; marge : jusqu'où on sort de la commune
 // epreuves, n : adversaires ; via : les adresses, dans l'ordre ; m : longueur en mètres, par les rues
 export const VILLES = [
