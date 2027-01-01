@@ -10,6 +10,7 @@ import * as M from './modes.js';
 import * as X from './telemetrie.js';
 import { TON } from './vision.js';
 import { brider } from './conduite.js';
+import * as V from './vrais.js';
 
 const $ = (s) => document.querySelector(s), LILAS = '#c9a2ff', OR = '#ffc21a';
 // perdu ou gagné sur un petit bout de piste : secondes par cent mètres
@@ -18,7 +19,7 @@ export const teinte = (d) => (d > 0.006 ? TON.PERTE : d < -0.006 ? TON.GAIN : TO
 export const Chrono = {
   // --- le moniteur : la même voiture, menée par un pilote artificiel. Gardé en mémoire, circuit par circuit.
   async moniteur(o) {
-    const T = this.track(o.track, o.reverse), big = !!T.big, up = o.tuned ? M.tuneOf(this.pro, o.car) : {}, E = this.mine(o.car, up, big, { slot: 0 }), k = [o.track, +!!o.reverse, T.len.toFixed(1), JSON.stringify(E.stats), M.optK(o)].join('|'), L = (this.monis ||= new Map()); if (L.has(k)) return L.get(k);
+    const T = this.track(o.track, o.reverse), big = !!T.big, up = o.tuned ? M.tuneOf(this.pro, o.car) : {}, E = this.mine(o.car, up, big, { slot: 0 }); if (o.vrai) E.stats = V.caler(V.vraiById(o.vrai), T, E.stats); const k = [o.track, +!!o.reverse, T.len.toFixed(1), JSON.stringify(E.stats), M.optK(o)].join('|'), L = (this.monis ||= new Map()); if (L.has(k)) return L.get(k);
     const m = new X.Moniteur(T, E, undefined, o.boost === false, M.enSimu(o), !!o.portes); for (;;) { const t = performance.now(); let fin = false; while (!fin && performance.now() - t < 24) fin = m.avance(240); if (fin) break; await new Promise((r) => setTimeout(r, 0)); }
     let out = null; if (m.ok) { const f = [m.fantome(false), m.fantome(true)]; out = { T, tour: m.tour(false), depart: m.tour(true), f, Q: X.decouper(T, m.tour(false)), tiers: X.tiers(T, makeProfile(m.r.Tp, M.enSimu(o) ? brider(E.stats) : E.stats, 0.95)) }; } L.set(k, out); if (L.size > 8) L.delete(L.keys().next().value); return out;
   },

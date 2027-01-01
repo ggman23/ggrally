@@ -2,6 +2,8 @@
 // v(c) lit le cahier (compteurs t), le profil p et la carrière k ; c'est gagné quand la valeur atteint le but.
 import { MISSIONS, CONTRATS } from './missions.js';
 import { MOMENTS } from './moments.js';
+import { EXPLOITS } from './exploits.js';
+import { battus } from '../vrais.js';
 import { EXOS } from './adresse.js';
 import { TABLES } from './tables.js';
 import { COTES } from './cotes.js';
@@ -22,6 +24,7 @@ import { medailleCol, faitsCols } from '../grandscols.js';
 export const FAMS = { route: 'Au volant', propre: 'Proprement', gagne: 'Gagner', temps: 'Contre le chrono', sport: 'Sports et arcade', histoire: 'Les grandes histoires', pays: 'Routes et missions', garage: 'Garage et carrière', drole: 'Pour la beauté du geste' };
 export const RANGS = ['Bronze', 'Argent', 'Or'], PRIMES = [500, 1500, 5000];
 const n = (o) => Object.keys(o || {}).length, somme = (o, f) => Object.values(o || {}).reduce((s, e) => s + (f(e) || 0), 0), lieux = (t, cat) => placesOf(cat).filter((q) => t.lv[q.id]).length, max = (L) => L.reduce((a, b) => Math.max(a, b), 0);
+const nbM = (p, L, n) => L.filter((m) => ((p.moments?.[m.id] | 0) & n) === n).length;
 const S = (id, f, r, nom, d, but, v, u = '') => ({ id, f, r, nom, d, but, v, u });
 export const SUCCES = [
   // au volant
@@ -56,7 +59,9 @@ export const SUCCES = [
   S('po2', 'sport', 0, 'Dans le rétro', 'Échapper à la police', 1, (c) => c.p.stats.cavales), S('po3', 'sport', 1, 'Avis de recherche', 'Échapper 15 fois à la police', 15, (c) => c.p.stats.cavales), S('de1', 'sport', 0, 'Dernier debout', 'Gagner une démolition', 1, (c) => c.p.stats.derby), S('de2', 'sport', 1, 'Compression', 'Gagner 12 démolitions', 12, (c) => c.p.stats.derby),
   S('mi1', 'sport', 1, 'Chef de table', 'Gagner sur 4 tables du monde miniature', 4, (c) => Object.values(c.p.tables || {}).filter((v) => v === 1).length), S('mi2', 'sport', 2, 'Le ménage est fait', 'Gagner sur toutes les tables', TABLES.length, (c) => Object.values(c.p.tables || {}).filter((v) => v === 1).length),
   // les grandes histoires
-  S('mo1', 'histoire', 0, 'J\'y étais', 'Réussir 3 moments de légende', 3, (c) => Object.values(c.p.moments || {}).filter((v) => v & 1).length), S('mo2', 'histoire', 1, 'Mémoire vivante', 'Réussir 10 moments de légende', 10, (c) => Object.values(c.p.moments || {}).filter((v) => v & 1).length), S('mo3', 'histoire', 2, 'La légende, c\'est toi', 'Réussir tous les moments, exploits compris', MOMENTS.length, (c) => Object.values(c.p.moments || {}).filter((v) => v === 3).length),
+  S('mo1', 'histoire', 0, 'J\'y étais', 'Réussir 3 moments de légende', 3, (c) => nbM(c.p, MOMENTS, 1)), S('mo2', 'histoire', 1, 'Mémoire vivante', 'Réussir 10 moments de légende', 10, (c) => nbM(c.p, MOMENTS, 1)), S('mo3', 'histoire', 2, 'La légende, c\'est toi', 'Réussir tous les moments, exploits compris', MOMENTS.length, (c) => nbM(c.p, MOMENTS, 3)),
+  S('ex1', 'histoire', 0, 'Une page d\'histoire', 'Refaire l\'exploit d\'une vraie voiture', 1, (c) => nbM(c.p, EXPLOITS, 1)), S('ex2', 'histoire', 1, 'Le musée roulant', 'Réussir le défi de 15 vraies voitures', 15, (c) => nbM(c.p, EXPLOITS, 1)), S('ex3', 'histoire', 2, 'Conservateur en chef', 'Réussir le défi de toutes les vraies voitures', EXPLOITS.length, (c) => nbM(c.p, EXPLOITS, 1)),
+  S('vr1', 'histoire', 1, 'Plus vite qu\'en vrai', 'Battre un vrai temps', 1, (c) => battus(c.p)), S('vr2', 'histoire', 2, 'Le chronomètre a tort', 'Battre 10 vrais temps', 10, (c) => battus(c.p)),
   S('rl1', 'histoire', 0, 'Six sur six', 'Aller au bout d\'un vrai rallye', 1, (c) => somme(c.p.rallyes, (e) => e.n)), S('rl2', 'histoire', 1, 'Rallye gagné', 'Gagner un vrai rallye', 1, (c) => somme(c.p.rallyes, (e) => (e.v ? 1 : 0))), S('rl3', 'histoire', 2, 'Le grand chelem', 'Gagner chacun des rallyes', RALLYES.length, (c) => somme(c.p.rallyes, (e) => (e.v ? 1 : 0))),
   S('ep1', 'histoire', 0, 'Un tour en 1912', 'Boucler un tour en 1912', 1, (c) => somme(c.p.epo, (e) => (e.t[1912] ? 1 : 0))), S('ep2', 'histoire', 1, 'Cent quatorze ans d\'avance', 'Gagner une série des quatre époques', 1, (c) => somme(c.p.epo, (e) => e.v)), S('ep3', 'histoire', 2, 'Voyageur du temps', 'Rouler les quatre époques sur 8 circuits', 8, (c) => Object.values(c.p.epo || {}).filter((e) => n(e.t) === 4).length),
   S('fk1', 'histoire', 1, 'La bonne route', 'Gagner sur chaque circuit à embranchements', placesOf('fourche').length, (c) => lieux(c.t, 'fourche')), S('en4', 'histoire', 1, 'Vingt-quatre heures', 'Gagner une endurance', 1, (c) => c.t.mo.endu || 0),

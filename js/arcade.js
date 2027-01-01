@@ -164,7 +164,7 @@ export class Radars extends Jeu {
 const GENRES = [['mono', 'turbo86', 'hyper', 'groupec'], ['tracteur', 'pompier', 'craid', 'bus'], ['moto', 'sidecar'], ['mistral', 'gtv8', 'gtita', 'rs'], ['wrc', 'groupeb', 'buggy', 'berlinette'], ['deuche', 'glaces', 'remorque', 'moisson', 'torpedo', 'traction'], ['gt9', 'ailerons', 'patrouille', 'fourgon']];
 export function listeRelais(n, R) { const G = R.shuffle(GENRES.slice()), L = []; for (let k = 0; k < n; k++) L.push(R.pick(G[k % G.length].filter((q) => !L.includes(q)))); return L; }
 export function changerEngin(r, c, car, o = {}) {
-  const T = r.track, big = !!T.big, st = { ...fightStats(car, UP_A, big), gun: 0 }, f = c.fac ?? 1; for (const q of ['vmax', 'acc', 'grip']) st[q] *= f; const cl = (r.profils ||= {}), k = `${car.id}/${f.toFixed(3)}/${(c.skill ?? 0.9).toFixed(2)}`;
+  const T = r.track, big = !!T.big, st = { ...(o.st || fightStats(car, UP_A, big)), gun: 0 }, f = o.st ? 1 : c.fac ?? 1; for (const q of ['vmax', 'acc', 'grip']) st[q] *= f; const cl = (r.profils ||= {}), k = `${car.id}/${f.toFixed(3)}/${(c.skill ?? 0.9).toFixed(2)}`;
   c.car = car; c.st = st; c.len = car.len * (c.ech || 1); c.wid = car.wid * (c.ech || 1); c.r = c.wid * 0.5; c.off = (c.len - c.wid) * 0.5; c.aff = Math.max(car.off || 0, st.off || 0); c.ai.prof = cl[k] ||= makeProfile(T, st, c.skill ?? 0.9); r.emit('engin', { car: c, x: c.x, y: c.y, muet: o.muet });
 }
 export class Relais extends Jeu {

@@ -1,6 +1,7 @@
 // Moments de légende : des courses inventées, prises en route au moment où tout se joue.
 // `de` : où l'on reprend, en part de tour ; `tours` : ce qu'il reste ; `av`, `ar` : écarts en secondes devant et derrière.
 // `k` : ce que valent les autres ; `but`, `plus` : ce qu'il faut faire, et ce qui rend le moment inoubliable.
+import { EXPLOITS } from './exploits.js';
 const M = (id, titre, lieu, car, x, txt) => ({ id, titre, lieu, car, tours: 2, de: 0.05, av: [], ar: [], k: 1, sk: [0.86, 0.95], but: { place: 1 }, plus: { propre: 1 }, meteo: 'sec', heure: 'lieu', txt, ...x });
 export const MOMENTS = [
   M('garde', 'Garde ta place', 'dijon', 'mono', { tours: 5, sur: 71, av: [9], ar: [2.2, 3.6, 7], k: 0.99, pluie: 0.3, pneus: ['medium', 0.4], leurs: 'medium', but: { place: 2 } }, 'Cinq tours. Tes pneus sont lisses, il pleut, et tu es deuxième. Personne ne te demande de gagner. Garde ta place.'),
@@ -22,5 +23,5 @@ export const MOMENTS = [
   M('stand', 'Rentrer ou pas', 'silverstone', 'hyper', { tours: 4, sur: 196, av: [], ar: [17, 21, 26, 33], k: 1, pneus: ['medium', 0.8], leurs: 'medium', essence: 1.4, but: { place: 1 }, plus: { ecart: 5 } }, 'Dix-sept secondes d\'avance, quatre tours, des pneus à la corde. Un arrêt en coûte presque autant. Personne ne peut décider à ta place.'),
   M('neuf', 'La remontée du siècle', 'spielberg', 'turbo86', { tours: 3, sur: 52, de: 0.1, av: [3.5, 5, 8, 9.5], ar: [2], k: 0.945, sk: [0.84, 0.93], plus: { ecart: 1 } }, 'Le turbo a retrouvé son souffle. Quatre voitures devant, trois tours, et une montagne pour les avaler.'),
 ];
-export const momentById = (id) => MOMENTS.find((m) => m.id === id);
+export const momentById = (id) => MOMENTS.find((m) => m.id === id) || EXPLOITS.find((m) => m.id === id);
 export const PRIME_M = [2500, 2500]; // l'objectif, puis l'exploit : une fois chacun

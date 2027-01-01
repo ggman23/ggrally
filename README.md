@@ -49,6 +49,7 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | Cent temps à battre | Sur chaque circuit, une échelle de cent temps ajustée à ta voiture. Le prochain à battre roule devant toi |
 | À travers les époques | Le même circuit en 1912, 1936, 1986 et 2026, chacun avec sa piste, sa voiture et son image |
 | Moments de légende | Dix-huit fins de course, prises là où tout se joue. Un objectif, et un exploit |
+| Une voiture, un exploit | Un défi tiré de l'histoire de chacune des 48 vraies voitures, et ce qui s'est passé pour de vrai |
 | Vrai rallye | Six spéciales dans la journée, une seule voiture, et un mécano qui n'a que quelques minutes |
 | Court ou long ? | Des circuits où la route se sépare : la grande, sûre, ou la petite, plus courte et mal pavée |
 | Caisse à savon | Les cinq montagnes à l'envers, sans moteur. Couché on file, assis on tourne |
@@ -191,6 +192,12 @@ Les hauteurs des bâtiments viennent de la BD TOPO de l'IGN, ou sont estimées q
 - **En piste** : trois secteurs, l'écart annoncé à la sortie de chaque virage, la petite carte qui se colore derrière toi. Tout se coupe
 - **Contre soi-même** : tes anciens tours roulent dans ton sens, à contresens ou dans les deux. Un temps maximum par tour, une vie rendue tous les cinq tours, une version sans fin
 
+- **Bats le vrai temps** : 24 chronos qui ont vraiment été faits (Dumas au Nürburgring, Schumacher à Magny-Cours, Verstappen à Suzuka, Loeb à Pikes Peak), dans la même voiture, avec le fantôme du pilote. L'adhérence est réglée voiture par voiture pour que le chrono d'époque soit à la portée d'un très bon tour
+- **La plus rapide ici ?** : toutes les voitures classées sur le circuit de ton choix
+- **Voitures d'un championnat** : la même partout, un engin par circuit (même au milieu d'un cumul, sans s'arrêter), ou un lot où chacune ne sert qu'une fois
+
+![Bats le vrai temps](docs/vrai.jpg)
+![Une voiture, une seule fois](docs/lot.jpg)
 ![Analyse du tour](docs/analyse.jpg)
 ![Un virage de près](docs/virage.jpg)
 ![Contre soi-même](docs/contre-soi.jpg)
@@ -415,7 +422,7 @@ Dix engins de plus roulent partout : aéroglisseur, motoneige, dameuse, quad, tr
 
 Chaque voiture du garage prend de l'expérience en roulant : dix niveaux, et cinq talents à choisir pour de bon. Son carnet garde ses kilomètres, ses victoires et ses souvenirs.
 
-122 succès et trois défis par circuit avancent tout seuls dans tous les modes. Ils paient des primes et ouvrent six décorations.
+127 succès et trois défis par circuit avancent tout seuls dans tous les modes. Ils paient des primes et ouvrent six décorations.
 
 ![Trophées](docs/aide-trophees.jpg)
 
@@ -464,7 +471,7 @@ Les effets ne comptent pas en chrono, en qualification, à l'adresse ni à l'éc
 - Les 24 circuits de Formule 1 de 2026 et 24 circuits de légende, dont La Sarthe, la Nordschleife et Mount Panorama
 - 8 spéciales de rallye (terre, neige, glace, boue, asphalte) et 4 étapes de raid dans le désert
 - Voitures de combat, monoplaces, hypercars et prototypes, GT, voitures de tous les jours, camions, rallye et raid, voitures d'époque et engins insolites (bus, moissonneuse, camion de glaces, moto, side-car…), aux noms et aux dessins inventés
-- 47 voitures de course qui ont existé (`js/data/reelles.js`) : course de côte, rallye, rallye-raid, endurance, GT et Formule 1, de la Mini Cooper S à la Ferrari 499P. Année, chevaux et poids sont les vrais ; les reprises en découlent. Carrosseries et livrées dessinées pour le jeu, sans logo (`js/render/reelles.js`)
+- 48 voitures de course qui ont existé (`js/data/reelles.js`) : course de côte, rallye, rallye-raid, endurance, GT et Formule 1, de la Mini Cooper S à la Ferrari 499P. Année, chevaux et poids sont les vrais ; les reprises en découlent. Carrosseries et livrées dessinées pour le jeu, sans logo (`js/render/reelles.js`)
 - « Pour cette course » : les voitures qui conviennent à l'endroit choisi (`js/data/conseils.js`). Les rivaux prennent des voitures du même niveau que celle du joueur
 - Tous les engins roulent sur tous les circuits, et quatre karts entre eux. L'adhérence dépend de l'engin et du sol : une monoplace domine à Monza, une voiture de rallye sur la neige
 - Un copilote annonce les virages, en flèches et à voix haute

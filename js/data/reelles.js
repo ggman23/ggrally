@@ -43,6 +43,7 @@ export const REELLES = [
   // --- endurance
   R('gt40', 'endu', 'gt40', 'Ford GT40', 1968, 425, 1000, 320, 2, 33.5, 42, 0.05, 4.18, 1.95, 0, 'Quatre Vingt-Quatre Heures du Mans de suite, pour une histoire de vexation.', ['#8ec4e0', '#ee7326', 'filet', 9]),
   R('p917', 'endu', 'p917', 'Porsche 917 K', 1970, 600, 800, 345, 2, 34.5, 44, 0.16, 4.12, 2.1, 0, 'Au début, personne ne voulait la conduire. Ensuite, personne ne pouvait la battre.', ['#c81e24', '#f5f5f5', 'salz', 23]),
+  R('p956', 'endu', 'p962', 'Porsche 956', 1983, 640, 820, 350, 2, 38, 49, 0.5, 4.77, 2.1, 0, 'La première à coller au sol chez Porsche. Stefan Bellof, la Boucle Nord en 6 min 11 s 13 : trente-cinq ans sans rival.', ['#1d3f8f', '#f2f2ee', 'nez', 2]),
   R('p962', 'endu', 'p962', 'Porsche 962 C', 1987, 700, 850, 352, 2, 38, 50, 0.52, 4.77, 2.1, 0, 'La reine des années quatre-vingt. Il y en avait parfois dix au départ.', ['#f2f2ee', '#1b2f66', 'marine', 17]),
   R('m787', 'endu', 'm787', 'Mazda 787B', 1991, 700, 830, 345, 2, 38.5, 51, 0.54, 4.78, 2.1, 0, 'Moteur rotatif, Le Mans 1991, et un cri qu\'on entendait depuis le camping.', ['#f07c1a', '#12875a', 'losanges', 55], { son: [146, 4, 2] }),
   R('p905', 'endu', 'p905', 'Peugeot 905', 1992, 715, 750, 348, 2, 40.5, 56, 0.62, 4.8, 2.1, 0, 'Une Formule 1 habillée pour la nuit. Le podium entier du Mans 1993.', ['#f3f4f6', '#1f57b5', 'lignes', 1], { son: [112, 7, 1.7] }),

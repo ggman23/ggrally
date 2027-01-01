@@ -37,9 +37,9 @@ export const Saga = {
   },
 
   // --- moments de légende --------------------------------------------------------------------
-  startMoment(id) {
+  startMoment(id, menu = 'moments') {
     const m = momentById(id), big = !!placeById(m.lieu).big, seed = hasard(), car = racerById(m.car), L = engagesM(m, this.mine(m.car, {}, big), seed), i = m.av.length; L.forEach((e, k) => { if (k !== i) e.color ||= '#888'; });
-    return this.launch({ kind: 'saga', saga: { m: 'moments', id }, track: m.lieu, reverse: false, car: m.car, laps: m.tours, nuit: m.heure === 'nuit', film: placeById(m.lieu).epoque ? EPOQUES[placeById(m.lieu).epoque].film : 0, pose: (r) => poser(r, m) }, L, { ...optionsM(m, seed), wet: m.pluieS || (m.meteo === 'pluie' ? 0.75 : 0), vie: vivant({ heure: ['soir', 'aube'].includes(m.heure) ? m.heure : null, ciel: VENT[m.meteo] }, seed) });
+    return this.launch({ kind: 'saga', saga: { m: 'moments', id, menu }, track: m.lieu, reverse: !!m.rev, car: m.car, laps: m.tours, nuit: m.heure === 'nuit', film: placeById(m.lieu).epoque ? EPOQUES[placeById(m.lieu).epoque].film : 0, pose: (r) => poser(r, m) }, L, { ...optionsM(m, seed), wet: m.pluieS || (m.meteo === 'pluie' ? 0.75 : 0), vie: vivant({ heure: ['soir', 'aube'].includes(m.heure) ? m.heure : null, ciel: VENT[m.meteo] }, seed) });
   },
 
   // --- vrai rallye --------------------------------------------------------------------------------
@@ -67,9 +67,9 @@ export const Saga = {
   // appelé par `lancer`, une fois la course construite et avant que la caméra ne s'en empare
   poserSaga(o, race) { o.pose?.(race); this.compte = race.track.fourches ? new Compte(race) : null; this.temoin = new Temoin(race); this.foK = ''; },
   sagaHud() { const m = this.offer?.saga?.m; if (this.compte) this.fourcheHud(); if (m === 'rallye') this.posteR(); },
-  sagaLap() { const o = this.offer, r = this.race, p = r.player; if (o.saga.m === 'moments') { const m = momentById(o.saga.id); return m.sur > 1 ? `Tour ${clamp(m.sur - m.tours + p.lap + 1, 1, m.sur)}/${m.sur}` : 'Fin de spéciale'; } if (o.saga.m === 'rallye') return `Spéciale ${o.saga.k + 1}/${R.NB}`; return null; },
-  refaireSaga() { const s = this.offer.saga; if (s.m === 'epoques') return this.courirEpoque(s.an); if (s.m === 'moments') return this.startMoment(s.id); if (s.m === 'fourche') return this.startFourche(s); },
-  quitterSaga() { const s = this.offer.saga; if (s.m === 'rallye') { this.race.player.gone = true; this.finishRace(); return; } this.race.player.gone = true; this.toModes(s.m); },
+  sagaLap() { const o = this.offer, r = this.race, p = r.player; if (o.saga.m === 'moments') { const m = momentById(o.saga.id); if (m.but.temps && m.tours === 1) return m.rev ? 'La descente' : 'La montée'; return m.sur > 1 ? `Tour ${clamp(m.sur - m.tours + p.lap + 1, 1, m.sur)}/${m.sur}` : 'Fin de spéciale'; } if (o.saga.m === 'rallye') return `Spéciale ${o.saga.k + 1}/${R.NB}`; return null; },
+  refaireSaga() { const s = this.offer.saga; if (s.m === 'epoques') return this.courirEpoque(s.an); if (s.m === 'moments') return this.startMoment(s.id, s.menu); if (s.m === 'fourche') return this.startFourche(s); },
+  quitterSaga() { const s = this.offer.saga; if (s.m === 'rallye') { this.race.player.gone = true; this.finishRace(); return; } this.race.player.gone = true; this.toModes(s.menu || s.m); },
   finSaga(o) {
     const r = this.race, p = r.player, s = o.saga, st = this.pro.stats; let out, x = { mode: s.m, lieu: o.track, car: o.car, fini: p.finished && !p.gone };
     if (s.m === 'rallye') { const R0 = this.pro.rallye, T = r.track; out = R.finSpeciale(R0, T, p.finished && !p.gone ? p.finishTime : null, p.dg); if (p.finished && !p.gone) this.inscrire('t', o.track, o.car, p.finishTime, 'r', !!o.reverse); out.fin = R0.k >= R.NB ? R.cloturer(this.pro, R0) : null; out.o = R0; st.races++; if (out.fin?.pos === 1) st.wins++; x = { ...x, pos: out.fin ? out.fin.pos : 0, gagne: out.fin?.pos === 1 }; }

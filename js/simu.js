@@ -5,6 +5,7 @@ import { placeById } from './data/places.js';
 import { conseiller, estimer, caractere } from './finesse.js';
 import { assembler, garder, relire, GhostTel, Coach } from './coach.js';
 import * as K from './cent.js';
+import * as V from './vrais.js';
 import { parler } from './copilote.js';
 import { vault } from './save.js';
 import * as M from './modes.js';
@@ -18,7 +19,7 @@ const DEPART = { parfait: ['Départ parfait !', 'gold', 1500], bien: ['Bon dépa
 export const Simu = {
   // les options poussées ne touchent ni la carrière, ni les missions, ni le défi du jour, ni les parties à plusieurs
   finDe(o) {
-    const f = this.opts.fin || FIN0, k = o.kind === 'qualif' ? 'qualif' : o.kind; if (o.multi) return null; if (o.kind === 'tt') return f.reglages ? { ...FIN0, reglages: true } : null; if (k === 'qualif') return f.reglages ? { ...FIN0, reglages: true } : null;
+    const f = this.opts.fin || FIN0, k = o.kind === 'qualif' ? 'qualif' : o.kind; if (o.multi) return null; if (o.kind === 'tt') return f.reglages && !o.vrai ? { ...FIN0, reglages: true } : null; if (k === 'qualif') return f.reglages ? { ...FIN0, reglages: true } : null;
     return ['gp', 'champ', 'endu'].includes(o.kind) || (o.kind === 'mix' && o.x?.from === 'libre' && !['derby', 'survie'].includes(o.mix.goal)) ? f : null;
   },
   voitureDe: (o) => o.car || o.mix?.car,
@@ -46,7 +47,8 @@ export const Simu = {
   // --- tour idéal et cent temps : un fantôme de plus, tiré d'un relevé
   async armIdeal(o, tt, s) {
     const T = this.race.track; tt.idl = tt.Q ? relire(await vault.get(M.idlKey(o)), T) : null; if (tt.idl && tt.rec.lap && tt.rec.lap.t < tt.idl.time - 0.02 && tt.recT && tt.Q) tt.idl = assembler(tt.idl, tt.recT, tt.Q).x; tt.idl ||= tt.recT && !tt.recT.muet && tt.Q ? assembler(null, tt.recT, tt.Q).x : null; const car = racerById(o.car);
-    if (o.cent && tt.mon) { tt.fan = 'cent'; tt.parC = tt.mon.tour.time; tt.rg = this.pro.cent?.[o.track]?.r ?? K.N + 1; tt.rg0 = tt.rg; tt.plusG = this.rivalCent(o, tt); } else if (tt.fan === 'ideal') tt.plusG = { ghost: tt.idl ? new GhostTel(tt.idl, T) : null, car, color: '#8fe3a8', name: 'Tour idéal', lap: true, mon: true, vide: tt.idl ? '' : 'Tour idéal : après un tour' };
+    if (o.vrai && tt.mon) { const v = V.vraiById(o.vrai), k = v.t / tt.mon.tour.time; tt.plusG = { ghost: new GhostTel(tt.mon.tour, T, k), car, color: '#ff9a5c', name: v.qui, lap: true, mon: true }; tt.mon = { ...tt.mon, tour: V.etirer(tt.mon.tour, k), depart: V.etirer(tt.mon.depart, k) }; tt.fan = 'cent'; } // le vrai pilote : même trajectoire que le moniteur, à son allure à lui
+    else if (o.cent && tt.mon) { tt.fan = 'cent'; tt.parC = tt.mon.tour.time; tt.rg = this.pro.cent?.[o.track]?.r ?? K.N + 1; tt.rg0 = tt.rg; tt.plusG = this.rivalCent(o, tt); } else if (tt.fan === 'ideal') tt.plusG = { ghost: tt.idl ? new GhostTel(tt.idl, T) : null, car, color: '#8fe3a8', name: 'Tour idéal', lap: true, mon: true, vide: tt.idl ? '' : 'Tour idéal : après un tour' };
     tt.coach = s.coach && s.coach !== 'non' && tt.mon ? new Coach(T, { kmh: tt.kmh }) : null; tt.voix = s.coach === 'voix'; if (tt.coach) this.coachMot({ txt: 'Fais un tour, je regarde.', q: 'conseil' });
   },
   rivalCent(o, tt) { const r = K.cible(tt.rg), T = this.race.track; if (!r) return { ghost: new GhostTel(tt.mon.tour, T, (this.pro.cent[o.track].t || tt.parC) / tt.parC), car: racerById(o.car), color: '#ffc21a', name: 'Ton meilleur', lap: true, mon: true }; return { ghost: new GhostTel(tt.mon.tour, T, K.temps(r, tt.parC) / tt.parC), car: racerById(o.car), color: '#ff9a5c', name: `${r}. ${K.noms(o.track)[r - 1]}`, lap: true, mon: true }; },
@@ -56,6 +58,11 @@ export const Simu = {
     if (tt.fan === 'ideal' && a.pris.length) { this.placerPlus({ ...tt.plusG, ghost: new GhostTel(tt.idl, T), vide: '' }); if (!neuf && a.gain > 0.01) this.feed(`Tour idéal : ${gapTxt(-a.gain)}`, 'good'); }
     if (o.cent && tt.parC) { const c = K.inscrire(this.pro, o.track, x.time, tt.parC, o.car); if (c.mieux && c.r < c.old) { tt.rg = c.r; tt.gainC = (tt.gainC || 0) + c.gain; this.pro.cash += c.gain; this.savePro(); this.msg(c.r === 1 ? 'Premier sur cent !' : c.old > K.N ? `${c.r}e sur cent` : `${c.old} → ${c.r}`, 'gold', 2600); this.input.buzz(120); if (c.gain) { this.feed(`Palier ${c.paliers.map((p) => (p === 1 ? 'premier' : `top ${p}`)).join(', ')} : +${money(c.gain)}`, 'good'); this.sound.ui('buy'); } this.placerPlus(this.rivalCent(o, tt)); } else if (!c.mieux) this.feed(`${gapTxt(x.time - K.temps(Math.max(1, tt.rg - 1), tt.parC))} sur le ${Math.max(1, tt.rg - 1)}e`.replace(' 1e', ' premier')); }
     if (tt.coach && tt.mon) { const best = tt.sesT && tt.sesT.time < tt.mon.tour.time ? tt.idl : tt.mon.tour, t = tt.coach.bilan(x, best, tt.Q); this.coachMot({ txt: t, q: 'bilan' }, 4200); }
+  },
+  // un tour (ou une montée) contre un vrai temps : on dit où l'on en est, et on paie les paliers franchis
+  tourVrai(t) {
+    const o = this.offer, v = V.vraiById(o.vrai), c = V.noterV(this.pro, o.vrai, t), tt = this.tt; if (!c.rec) return; tt.gainV = (tt.gainV || 0) + c.gain; this.savePro(); const bat = c.paliers.includes(3);
+    if (bat) { this.msg(`Plus vite que ${v.qui} !`, 'gold', 3600); this.input.buzz(200); this.sound.ui('buy'); } else if (c.paliers.length) { this.feed(`${V.DIT_V[c.paliers.at(-1)]} : +${money(c.gain)}`, 'good'); this.sound.ui('buy'); } if (!bat) this.feed(`${gapTxt(t - v.t)} sur ${v.qui}`, t < v.t ? 'good' : '');
   },
   placerPlus(q) { const tt = this.tt; tt.plusG = q; const G = [q, ...this.view.ghosts.filter((g) => !g.mon).map(({ ghost, car, color, name, lap, ref, mon }) => ({ ghost, car, color, name, lap, ref, mon }))]; this.view.setGhosts(G); tt.view = this.view.ghosts; },
   coachTick() { const tt = this.tt, r = this.race; if (!tt?.coach || !tt.tel || r.countdown > 0 || r.player.finished) return; const e = tt.coach.step(tt.tel, r.time); if (e) this.coachMot(e, e.q === 'conseil' ? 3600 : 1800); },

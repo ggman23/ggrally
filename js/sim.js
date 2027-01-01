@@ -82,7 +82,7 @@ export class Race {
     this.sansBoost = !!opts.sansBoost; if (this.sansBoost) { for (const c of this.cars) c.nitro = 0; let k = 0; for (const p of this.pickups) if (p.kind === 'nitro') p.kind = this.unarmed || k++ % 2 ? 'fix' : 'ammo'; } else if (opts.merite) { this.merite = new Merite(this); for (const p of this.pickups) if (p.kind === 'nitro') p.kind = this.unarmed ? 'fix' : 'ammo'; }
     if (this.track.vide) this.bord = new Bord(this); if (opts.vie) this.vie = new Vie(this, { seed: opts.seed || 1, ...opts.vie });
     if (opts.fin && Object.values(opts.fin).some(Boolean) && !this.derby) this.fin = new Finesse(this, opts.fin);
-    if (opts.portes && this.player) this.portes = new Portes(this); if (opts.usure && !this.fin) this.usure = new Usure(this);
+    if (opts.portes && this.player) this.portes = new Portes(this); this.enfile = opts.enfile || null; if (opts.usure && !this.fin) this.usure = new Usure(this);
     this.rank();
   }
 
@@ -143,7 +143,7 @@ export class Race {
       this.collideCars();
       this.stepBullets(dt);
       this.stepMines(dt);
-      stepArms(this, dt); if (this.things.length) stepThings(this, dt); if (this.rules) this.rules.step(dt); if (this.ligne) this.ligne.step(dt); if (this.portes) this.portes.step(); if (this.usure) this.usure.step(dt);
+      stepArms(this, dt); if (this.things.length) stepThings(this, dt); if (this.rules) this.rules.step(dt); if (this.ligne) this.ligne.step(dt); if (this.portes) this.portes.step(); if (this.enfile) this.enfile.step(this); if (this.usure) this.usure.step(dt);
       this.stepPickups(dt);
       this.rank();
     }
