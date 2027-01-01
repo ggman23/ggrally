@@ -29,7 +29,7 @@ export class Fx {
   add(o) {
     if (this.n >= this.max) { if (o.life < 0.4) return; this.kill(Math.floor(R() * this.n)); }
     const i = this.n++ * F, d = this.d, c = o.add ? [1, 1, 1] : this.tint;
-    d[i] = o.x; d[i + 1] = o.y + this.y0; d[i + 2] = o.z; d[i + 3] = o.vx || 0; d[i + 4] = o.vy || 0; d[i + 5] = o.vz || 0; d[i + 6] = o.life; d[i + 7] = o.life; d[i + 8] = o.s0; d[i + 9] = o.s1 ?? o.s0; d[i + 10] = o.rot ?? R() * 6.28; d[i + 11] = o.vr || 0; d[i + 12] = o.cell || 0; d[i + 13] = (o.r ?? 1) * c[0]; d[i + 14] = (o.g ?? 1) * c[1]; d[i + 15] = (o.b ?? 1) * c[2]; d[i + 16] = o.a ?? 1; d[i + 17] = o.add || 0; d[i + 18] = o.drag || 0; d[i + 19] = (o.grav || 0) + (o.stretch ? 1000 * o.stretch : 0);
+    d[i] = o.x; d[i + 1] = o.y + this.y0; d[i + 2] = o.z; d[i + 3] = o.vx || 0; d[i + 4] = o.vy || 0; d[i + 5] = o.vz || 0; d[i + 6] = o.life; d[i + 7] = o.life; d[i + 8] = o.s0; d[i + 9] = o.s1 ?? o.s0; d[i + 10] = o.rot ?? R() * 6.28; d[i + 11] = o.vr || 0; d[i + 12] = o.cell || 0; d[i + 13] = (o.r ?? 1) * c[0]; d[i + 14] = (o.g ?? 1) * c[1]; d[i + 15] = (o.b ?? 1) * c[2]; d[i + 16] = o.a ?? 1; d[i + 17] = o.add || 0; d[i + 18] = o.drag || 0; d[i + 19] = (o.grav || 0) + 1000 * Math.round(o.stretch || 0);
   }
   kill(k) { this.n--; if (k !== this.n) this.d.copyWithin(k * F, this.n * F, this.n * F + F); }
   update(dt) {

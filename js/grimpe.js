@@ -16,28 +16,35 @@ export const gomme = (p, eau, blanc) => (blanc ? { route: 0.84, pluie: 0.98, clo
 // la pente ajoute à la vitesse de pointe ou en retire ; le frein moteur retient moins en descente
 export const roueLibre = (p) => (p > 0 ? 1 + 2 * p : Math.max(0.16, 1 + 7.5 * p));
 
-// feuille des temps : les mêmes moteurs, la même montagne, des pilotes plus ou moins adroits
+// là-haut, à Pikes Peak : l'air est si rare que le moteur perd le tiers de ce qui lui restait, et le bitume ne chauffe jamais
+export const rudesse = (T) => T.def.rude || [1, 1];
+// feuille des temps : les mêmes moteurs, la même montagne, des pilotes plus ou moins adroits.
+// Pour chaque niveau, ce que mettent le premier et le dernier, en parts du temps calculé pour un bon pilote ; un très bon joueur est vers 0,93
+export const ALLURE = [[1, 1.13], [0.945, 1.06], [0.9, 0.99]];
 export const COL_CALE = { monte: 1, descend: 0.985 };
-export function feuille(T, E, seed, meteo = 'beau') {
-  const R = rng(seed * 53 + 19), k0 = COL_CALE[T.reverse ? 'descend' : 'monte'] * { beau: 1, nuit: 1.01, pluie: 1.07, neige: 1.02 }[meteo]; return E.map((e) => { const sk = clamp(e.skill * R.range(0.97, 1.03), 0.6, 1), [t, L] = tempsCol(T, e.stats, makeProfile(T, e.stats, sk)), k = k0 * (1 - 0.2 * (0.95 - sk)) * R.range(0.992, 1.018); return { name: e.name, color: e.color, car: e.car, did: e.did, t: t * k, L: L.map((q) => q * k * R.range(0.995, 1.005)) }; }).sort((a, b) => a.t - b.t);
+// `st` : la voiture du joueur. Les autres s'en rapprochent, sans quoi le tirage des voitures pèserait plus que le niveau choisi
+export function feuille(T, E, seed, meteo = 'beau', lvl = 1, st = null) {
+  const R = rng(seed * 53 + 19), [ra, rg] = rudesse(T), k0 = COL_CALE[T.reverse ? 'descend' : 'monte'] * { beau: 1, nuit: 1.01, pluie: 1.07, neige: 1.02 }[meteo], [a, b] = ALLURE[lvl] || ALLURE[1], O = E.map((e, i) => [e.skill + R.range(-0.03, 0.03), i]).sort((x, y) => y[0] - x[0]).map((q) => q[1]), n = Math.max(1, E.length - 1);
+  const ideal = (s) => { const q = { ...s, acc: s.acc * ra, grip: s.grip * rg }; return tempsCol(T, q, makeProfile(T, q, 1)); }, I = E.map((e) => ideal(e.stats)), ref = st ? ideal(st)[0] : I.reduce((s, q) => s + q[0], 0) / (E.length || 1);
+  return E.map((e, i) => { const [t, L] = I[i], k = k0 * (a + (b - a) * (O.indexOf(i) / n) ** 0.9) * R.range(0.996, 1.006) * (0.35 + (0.65 * ref) / t); return { name: e.name, color: e.color, car: e.car, did: e.did, t: t * k, L: L.map((q) => q * k * R.range(0.995, 1.005)) }; }).sort((x, y) => x.t - y.t);
 }
 export const graineCol = (j, n = 0) => hashStr(`col/${j.place}/${j.sens}/${j.part}/${j.lvl}/${n}`) >>> 1;
 
 export class Grimpe {
   // o : { part, adv (chrono | peloton), chute, meteo, carbu, pneus, table }
   constructor(R, o) {
-    this.R = R; const r = (this.r = R.r), T = (this.T = r.track); this.o = o; this.P = r.player; this.rev = !!T.reverse; this.dep = T.mont.dep * T.ds; this.but = T.butS; this.L = []; this.k = 0; this.postes = [0.25, 0.5, 0.75].map((f) => lerp(this.dep, this.but, f)); this.table = o.table || []; this.chutes = 0; this.profond = 0; this.top = 0; this.fini = null; this.chaud = this.brule = 0; this.chute = o.chute || 'oui'; this.eauB = r.wet; this.tole = true;
+    this.R = R; const r = (this.r = R.r), T = (this.T = r.track); this.o = o; this.ru = o.doux ? [1, 1] : rudesse(T); this.P = r.player; this.rev = !!T.reverse; this.dep = T.mont.dep * T.ds; this.but = T.butS; this.L = []; this.k = 0; this.postes = [0.25, 0.5, 0.75].map((f) => lerp(this.dep, this.but, f)); this.table = o.table || []; this.chutes = 0; this.profond = 0; this.top = 0; this.fini = null; this.chaud = this.brule = 0; this.chute = o.chute || 'oui'; this.eauB = r.wet; this.tole = true;
     for (const c of r.racers) { c.base = c.i * T.ds; c.prog = c.base; c.hk = Math.ceil(c.prog / 10); c.mo = 0.3; c.fr = 0; c.kx = [1, 1, 1, 1, 1, 1]; c.watt = /^elec/.test(c.car.look || '') || !!c.car.elec; c.carbu = c === this.P ? o.carbu ?? 1 : 1; c.gom = c === this.P ? o.pneus || 'route' : o.meteo === 'neige' ? 'clous' : o.meteo === 'pluie' ? 'pluie' : 'route'; this.etat(c, 0); } r.rank();
   }
   // ce que la montagne fait à cette voiture, à cet instant
   etat(c, dt) {
-    const { T, r } = this, i = c.i, st = c.st, cs = !!st.caisse, sens = Math.cos(c.a) * T.tx[i] + Math.sin(c.a) * T.ty[i] < 0 ? -1 : 1, p = T.pente[i] * sens, h = T.mont.metres(c.el || 0), air = T.mont.air(c.el || 0), v = Math.max(0, c.vf), s = T.rs[i], blanc = s === 5 || s === 10 || s === 3 || s === 11, kx = c.kx, robot = !c.isPlayer;
+    const { T, r } = this, i = c.i, st = c.st, cs = !!st.caisse, sens = Math.cos(c.a) * T.tx[i] + Math.sin(c.a) * T.ty[i] < 0 ? -1 : 1, p = T.pente[i] * sens, h = T.mont.metres(c.el || 0), air = T.mont.air(c.el || 0), v = Math.max(0, c.vf), s = T.rs[i], blanc = s === 5 || s === 10 || s === 3 || s === 11, kx = c.kx, robot = !c.isPlayer, ru = this.ru;
     c.penteV = p; if (this.eauB && T.def.blanc) c.eau = blanc ? 0 : this.eauB;
     if (!cs) {
       const gaz = c.boosting ? 1 : c.ctl.gas, chauffe = gaz * (0.03 + 0.155 * Math.max(0, p)) * (c.boosting ? 2.1 : 1) * (c.watt ? 0.55 : 1), refroidi = (0.03 + 0.0023 * v) * lerp(0.72, 1, air); c.mo = clamp(c.mo + (chauffe - refroidi * c.mo) * dt, 0, 1.25);
       const f = c.ctl.brake > 0 && v > 1 ? c.ctl.brake * v * 0.0082 * (1 + 2 * Math.max(0, -p)) : 0; c.fr = clamp(c.fr + (f - (0.034 + 0.0017 * v) * c.fr) * dt, 0, 1.25);
     }
-    const eb = robot ? 0 : clamp01((c.mo - 0.88) / 0.24), fade = (robot ? 0.35 : 1) * clamp01((c.fr - 0.74) / 0.4); kx[0] = effets(p); kx[1] = (c.watt ? 1 / air : robot ? 1 : melange(T, c.carbu, h)) * (1 - 0.34 * eb); kx[2] = gomme(c.gom, c.eau ?? r.wet, blanc) * (1 - 0.35 * Math.max(0, -p)); kx[3] = 1 - 0.62 * fade; kx[4] = Math.sqrt(kx[2] * lerp(1, kx[3], 0.5)); kx[5] = cs ? 1 : roueLibre(p); c.ebul = eb; c.fume = fade;
+    const eb = robot ? 0 : clamp01((c.mo - 0.88) / 0.24), fade = (robot ? 0.35 : 1) * clamp01((c.fr - 0.74) / 0.4); kx[0] = effets(p); kx[1] = (c.watt ? 1 / air : robot ? 1 : melange(T, c.carbu, h)) * (1 - 0.34 * eb) * ru[0]; kx[2] = gomme(c.gom, c.eau ?? r.wet, blanc) * (1 - 0.35 * Math.max(0, -p)) * ru[1]; kx[3] = 1 - 0.62 * fade; kx[4] = Math.sqrt(kx[2] * lerp(1, kx[3], 0.5)); kx[5] = cs ? 1 : roueLibre(p); c.ebul = eb; c.fume = fade;
   }
   step(dt) {
     const { r, P, T } = this; for (const c of r.racers) if (!c.dead && !c.out) { if (!(c.trou > 0)) this.etat(c, dt); if (!c.finished && c.prog >= this.but) this.arrivee(c, dt); }

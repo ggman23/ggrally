@@ -5,6 +5,7 @@ import { clamp, rng, hashStr } from './util.js';
 import { MOTEURS, CURIEUX, PRIX, RAYON, POSTES, MOTIFS, AUTOCOLLANTS, ZONES, TEINTES, NEONS, JANTES } from './data/pieces.js';
 import { ALL, FERRAILLE, racerById, raceStats, fightStats, kmhDe, setGarage } from './data/race.js';
 import { effets, cleanVie } from './carnet.js';
+import { engageeA } from './attente.js';
 
 export const PLACES_GARAGE = 12, PLACES_STOCK = 40;
 const SANS_AILE = ['formula', 'formula80', 'moto', 'sidecar', 'torpedo', 'gp12', 'gp36', 'aeroglisseur', 'motoneige', 'dameuse', 'quad', 'agricole', 'tuktuk', 'golfette', 'fenwick', 'tondeuse'], pc = (v) => Math.round(v / 10) * 10, N = (v, d) => (Number.isFinite(v) ? v : d);
@@ -74,7 +75,7 @@ const poser = (p, s, q) => { if (q && prixPiece(s, q[0]) && p.stock.length < PLA
 export function monterNeuf(p, id, s, k) { const c = monAuto(p, id); if (!c || !postes(c.m).includes(s) || !pieceDe(s, k) || (c.p[s]?.[0] === k && c.p[s][1] > 0.995) || !payer(p, prixPiece(s, k))) return false; poser(p, s, c.p[s]); c.p[s] = [k, 1]; touche(p, c); return true; }
 export function monterStock(p, id, qid) { const c = monAuto(p, id), i = p.stock.findIndex((q) => q.id === qid); if (!c || i < 0 || !postes(c.m).includes(p.stock[i].s)) return false; const [q] = p.stock.splice(i, 1), old = c.p[q.s]; c.p[q.s] = [q.k, q.u]; poser(p, q.s, old); touche(p, c); return true; }
 export function retaper(p, id, s) { const c = monAuto(p, id); if (!c) return false; if (s === 'tout') { const v = prixTotal(c); if (!v || !payer(p, v)) return false; c.tole = 1; for (const q of Object.values(c.p)) if (q) q[1] = 1; } else if (s === 'tole') { const v = prixTole(c); if (!v || !payer(p, v)) return false; c.tole = 1; } else { const q = c.p[s], v = q ? prixRemise(s, q) : 0; if (!v || !payer(p, v)) return false; q[1] = 1; } touche(p, c); return true; }
-export const engagee = (p, id) => p.champ?.car === id || p.chrono?.car === id;
+export const engagee = (p, id) => p.champ?.car === id || p.chrono?.car === id || engageeA(p, id);
 // La voiture s'en va : ses formules reprennent l'engin d'origine, ses records partent avec elle.
 function sortir(p, id) { const c = monAuto(p, id); p.cars = p.cars.filter((q) => q.id !== id); p.gone[id] = Date.now(); for (const q of p.mixes) if (q.mix.car === id) q.mix = { ...q.mix, car: c.m }; for (const k of Object.keys(p.rec)) if (k.split('|')[2] === id) delete p.rec[k]; for (const k of Object.keys(p.adr)) if (k.split('|')[1] === id) delete p.adr[k]; for (const k of Object.keys(p.best)) if (k.split('/').includes(id)) delete p.best[k]; p.t = Date.now(); return c; }
 export function vendre(p, id) { const c = monAuto(p, id); if (!c || engagee(p, id)) return 0; const v = reprise(c); sortir(p, id); p.cash += v; return v; }

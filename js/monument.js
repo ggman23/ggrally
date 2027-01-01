@@ -3,6 +3,7 @@
 // c.mon : lequel ; c.rep : étapes recommencées
 import { cumulTable, roundTable } from './coupe.js';
 import { optK } from './modes.js';
+import { mettreDeCote } from './attente.js';
 
 export const cleMonu = (c) => `${c.mon}|${c.reverse ? 'i' : 'n'}|${c.car}|${optK(c)}`;
 // le temps au bout de chaque étape déjà faite, pour un joueur ; s'arrête à la première qui manque
@@ -18,8 +19,8 @@ export const finiM = (c) => c.round >= c.places.length - 1 && c.players.every((_
 // --- plusieurs peuvent attendre leur suite : un par monument
 export const enCoursM = (p, id) => (p.chrono?.mon === id ? p.chrono : p.monus?.[id] || null);
 // le chrono en cours est un monument inachevé : on le met de côté au lieu de le perdre. Vrai si c'est fait
-export function rangerM(p) { const c = p.chrono; if (!c?.mon || finiM(c)) return false; (p.monus ||= {})[c.mon] = c; p.chrono = null; return true; }
-export function sortirM(p, id) { if (p.chrono?.mon === id) return true; const c = p.monus?.[id]; if (!c) return false; rangerM(p); p.chrono = c; delete p.monus[id]; return true; }
+export function rangerM(p) { const c = p.chrono; if (!c?.mon || finiM(c)) return false; c.d = Date.now(); (p.monus ||= {})[c.mon] = c; p.chrono = null; return true; }
+export function sortirM(p, id) { if (p.chrono?.mon === id) return true; const c = p.monus?.[id]; if (!c) return false; mettreDeCote(p); p.chrono = c; delete p.monus[id]; return true; }
 export const etapeDe = (c) => Math.min(c.round + 1, c.places.length);
 export { roundTable };
 

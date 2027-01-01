@@ -13,7 +13,7 @@ export function tempsLigne(T, st, skill = 0.95) { const k = 1 - 0.2 * (0.95 - sk
 
 export class Ligne extends Grimpe {
   constructor(r) {
-    const blanc = !!r.track.def.blanc, eau = r.wet > 0.3; super({ r, done: false, end() {} }, { meteo: blanc ? 'neige' : eau ? 'pluie' : 'beau', pneus: blanc ? 'clous' : eau ? 'pluie' : 'route' });
+    const blanc = !!r.track.def.blanc, eau = r.wet > 0.3; super({ r, done: false, end() {} }, { meteo: blanc ? 'neige' : eau ? 'pluie' : 'beau', pneus: blanc ? 'clous' : eau ? 'pluie' : 'route', doux: true });
     this.but = arriveeDe(r.track); this.dep = departDe(r.track); this.long = this.but - this.dep;
     const T = r.track; if (!T.col && !T.mont.rev) { for (const c of r.racers) if (c.i > T.n / 2) { c.base = c.prog = (c.i - T.n) * T.ds; c.hk = 0; } r.rank(); } // au pied d'une côte, la grille est juste avant la ligne
   }

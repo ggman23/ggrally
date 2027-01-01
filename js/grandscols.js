@@ -2,8 +2,9 @@
 import { clamp, clamp01, rng, hashStr } from './util.js';
 import { racerById, fightStats, raceStats, CAISSES } from './data/race.js';
 import { COLS, GROUPES, colById } from './data/cols.js';
-import { lireCol, VRAI } from './col.js';
+import { lireCol, tempsCol, VRAI } from './col.js';
 import { PARTIES, VIDES, METEOS, PNEUS, CARBUS, feuille, graineCol } from './grimpe.js';
+import { makeProfile } from './ai.js';
 import { TOURS, EVEREST } from './data/tours.js';
 import { adversaires, PREPA } from './pilotage.js';
 
@@ -41,10 +42,13 @@ export function rivaux(car, n, lvl, seed) {
 }
 // un vrai temps, mesuré sur la vraie route : le 30 juin 2013, 19,99 km
 export const REELS = { 'pikes/monte/tout': { name: 'Loeb, 2013', t: 493.878 } };
+// il roulait en voiture de rallye : on ne compare pas son temps à celui d'un engin plus rapide que les nôtres
+const ideal = (T, c) => { const st = fightStats(c, PREPA, true); return tempsCol(T, st, makeProfile(T, st, 1))[0]; }, loyal = (T, c) => c.cls === 'rallye' || ideal(T, c) > ideal(T, racerById('groupeb')) * 0.985;
 export const N_CHRONO = 9, N_PELOTON = 7;
 export function preparerCol(p, j, T) {
   const t = j.tour && p.cols?.cours, car = racerById(j.car); T.borner(j.part); const seed = t ? (t.seed + t.k * 7919) >>> 0 : graineCol(j, car.caisse ? 1 : 0), E = t ? rivauxTour(t) : rivaux(car, j.adv === 'peloton' ? N_PELOTON : N_CHRONO, j.lvl, seed); j.table = []; j.reel = null;
-  if (j.adv !== 'peloton') { j.table = feuille(T, E, seed, j.meteo); const r = !t && !car.caisse && j.meteo === 'beau' && REELS[`${cle0(j.place)}/${j.sens}/${j.part}`]; if (r) { const a = j.table[0], k = r.t / a.t; j.table.push({ name: r.name, color: '#1f4fa8', car: { name: 'Le vrai record' }, did: null, t: r.t, L: a.L.map((v) => v * k), reel: true }); j.table.sort((x, y) => x.t - y.t); j.reel = r.t; } } return seed;
+  if (j.adv !== 'peloton') { j.table = feuille(T, E, seed, j.meteo, t ? t.lvl : j.lvl, car.caisse ? raceStats(car, {}, true) : fightStats(car, PREPA, true)); const r = !t && !car.caisse && j.meteo === 'beau' && loyal(T, car) && REELS[`${cle0(j.place)}/${j.sens}/${j.part}`]; if (r) { const m = (r.t * 1.006) / j.table[0].t; if (m > 1) for (const e of j.table) { e.t *= m; e.L = e.L.map((v) => v * m); } const a = j.table[0], k = r.t / a.t; // aucun robot ne passe devant lui
+      j.table.push({ name: r.name, color: '#1f4fa8', car: { name: 'Le vrai record' }, did: null, t: r.t, L: a.L.map((v) => v * k), reel: true }); j.table.sort((x, y) => x.t - y.t); j.reel = r.t; } } return seed;
 }
 // de quoi lancer la course, pour buildGame
 export function buildCol(j, me, seed) {
@@ -59,6 +63,8 @@ export function finirCol(r, dt = 1 / 120, budget = 700) {
 
 // --- carnet des cols --------------------------------------------------------------------------
 // r : { « alpe/monte/final » : { t, car, d, m, l } } ; h : mètres grimpés ; x : chutes ; b : la plus profonde ; t : les grands tours ; cours : celui qui est commencé
+// la 7.5.1 a durci Pikes Peak : un temps d'avant est gardé, compté pour ce qu'il vaudrait aujourd'hui
+const DURCI = { pikes: 1.06 };
 export const defCarnet = () => ({ r: {}, n: 0, h: 0, x: 0, b: 0, loeb: 0, t: {}, cours: null });
 export const cleCol = (j) => `${cle0(j.place)}/${j.sens}/${j.part}${racerById(j.car)?.caisse ? '/s' : ''}`;
 export const RANG_M = { chrono: [1, 3, 5], peloton: [1, 2, 3] };
@@ -69,7 +75,7 @@ export function bilanCol(p, j, r, fini) {
   const C = (p.cols ||= defCarnet()), g = r.rules.game, c = colById(j.place), M = mesures(c, j.part), T = g.classement(), moi = T.find((e) => e.moi), t = fini && !g.perdu && moi?.t ? Math.round(moi.t * 1000) / 1000 : null, sans = T.filter((e) => !e.reel), pos = t ? sans.indexOf(moi) + 1 : 0, out = { fini: !!t, t, pos, table: T, m: t ? RANG_M[j.adv === 'peloton' ? 'peloton' : 'chrono'].findIndex((v) => pos <= v) : -1, prize: 0, chutes: g.chutes, profond: Math.round(g.profond / VRAI), top: g.top, chaud: g.chaud, brule: g.brule, M, win: pos === 1, postes: g.L.slice(), reel: j.reel ? t !== null && t < j.reel : null };
   C.x += g.chutes; C.b = Math.max(C.b, out.profond); if (!t) return out;
   const k = cleCol(j), e = C.r[k], m = out.m; out.old = e ? { ...e } : null; out.rec = !e || t < e.t; C.n++; if (j.sens === 'monte') C.h += Math.round(M.den); if (out.reel) C.loeb = 1;
-  const nv = m >= 0 && mieux(m, j.lvl, e); C.r[k] = { ...(out.rec ? { t, car: j.car, d: Date.now() } : { t: e.t, car: e.car, d: e.d }), m: nv ? m : e?.m ?? -1, l: nv ? j.lvl : e?.l ?? 0 }; out.nv = nv;
+  const nv = m >= 0 && mieux(m, j.lvl, e); C.r[k] = { ...(DURCI[cle0(j.place)] ? { v: 2 } : {}), ...(out.rec ? { t, car: j.car, d: Date.now() } : { t: e.t, car: e.car, d: e.d, ...(e.av ? { av: e.av } : {}) }), m: nv ? m : e?.m ?? -1, l: nv ? j.lvl : e?.l ?? 0 }; out.nv = nv;
   const f = (0.7 + 0.15 * c.d) * LONG[j.part] * FL[j.lvl]; out.prize = arr((m >= 0 ? PRIME[m] * (nv ? 1 : 0.25) : 250) * f) + (out.reel && !p.cols.lp ? 10000 : 0); if (out.reel) C.lp = 1; p.cash += out.prize; return out;
 }
 // la plus belle médaille d'un col dans un sens, toutes longueurs confondues
@@ -103,12 +109,12 @@ function cleanTour(t) {
   return { v: 1, id: t.id, car: t.car, lvl: un(t.lvl, [0, 1, 2], 1), chute: VIDES[t.chute] ? t.chute : 'oui', boost: t.boost !== false, seed: num(t.seed, 0, 2 ** 32, 1) >>> 0, k, moi: t.moi.slice(), T: Object.fromEntries(Object.entries(t.T).map(([a, L]) => [a, L.slice()])), x: num(t.x, 0, 1e4), d: num(t.d, 0, 1e14) };
 }
 export function cleanCarnet(o) {
-  const d = defCarnet(); if (!o || typeof o !== 'object') return d; for (const [k, e] of Object.entries(o.r && typeof o.r === 'object' ? o.r : {})) { const q = CLE.exec(k); if (!q || !colById('k-' + q[1]) || !e || !(e.t > 0) || !racerById(e.car)) continue; d.r[k] = { t: +e.t, car: e.car, d: num(e.d, 0, 1e14), m: un(e.m, [-1, 0, 1, 2], -1), l: un(e.l, [0, 1, 2], 0) }; }
+  const d = defCarnet(); if (!o || typeof o !== 'object') return d; for (const [k, e] of Object.entries(o.r && typeof o.r === 'object' ? o.r : {})) { const q = CLE.exec(k); if (!q || !colById('k-' + q[1]) || !e || !(e.t > 0) || !racerById(e.car)) continue; const f = DURCI[q[1]], vieux = f && e.v !== 2; d.r[k] = { t: vieux ? Math.round(e.t * f * 1000) / 1000 : +e.t, car: e.car, d: num(e.d, 0, 1e14), m: un(e.m, [-1, 0, 1, 2], -1), l: un(e.l, [0, 1, 2], 0), ...(f ? { v: 2 } : {}), ...(vieux ? { av: +e.t } : f && e.av > 0 ? { av: +e.av } : {}) }; }
   for (const k of ['n', 'h', 'x', 'b']) d[k] = Math.round(num(o[k], 0, 1e9)); d.loeb = o.loeb ? 1 : 0; if (o.lp) d.lp = 1; for (const [k, e] of Object.entries(o.t && typeof o.t === 'object' ? o.t : {})) if (TOURS[k] && e) d.t[k] = { p: Math.round(num(e.p, 0, 99)), l: un(e.l, [0, 1, 2], 0), n: Math.round(num(e.n, 0, 1e6)), v: Math.round(num(e.v, 0, 1e6)) }; d.cours = cleanTour(o.cours); return d;
 }
 // deux appareils : le meilleur temps et la plus belle médaille de chacun ; le tour commencé vient du plus récent
 export function joindreCarnet(n, o) {
-  const a = cleanCarnet(n), b = cleanCarnet(o); for (const [k, e] of Object.entries(b.r)) { const q = a.r[k]; if (!q) { a.r[k] = e; continue; } const t = e.t < q.t ? e : q, m = mieux(e.m, e.l, q) && e.m >= 0 ? e : q; a.r[k] = { t: t.t, car: t.car, d: t.d, m: m.m, l: m.l }; }
+  const a = cleanCarnet(n), b = cleanCarnet(o); for (const [k, e] of Object.entries(b.r)) { const q = a.r[k]; if (!q) { a.r[k] = e; continue; } const t = e.t < q.t ? e : q, m = mieux(e.m, e.l, q) && e.m >= 0 ? e : q; a.r[k] = { ...t, m: m.m, l: m.l }; }
   for (const k of ['n', 'h', 'x', 'b', 'loeb']) a[k] = Math.max(a[k], b[k]); if (b.lp) a.lp = 1; for (const [k, e] of Object.entries(b.t)) { const q = a.t[k]; a.t[k] = !q ? e : { ...(e.p && (!q.p || e.p < q.p || e.p === q.p && e.l > q.l) ? { p: e.p, l: e.l } : { p: q.p, l: q.l }), n: Math.max(e.n, q.n), v: Math.max(e.v, q.v) }; } return a;
 }
 export { TOURS, EVEREST, COLS, GROUPES, PARTIES, VIDES, METEOS, PNEUS, CARBUS, colById, hashStr };

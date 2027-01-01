@@ -8,6 +8,7 @@ import { placeById } from './data/places.js';
 import { monuments, monumentDe, nomMonument, etapesM, lieuxM, compteM } from './data/monuments.js';
 import { mesureCumul } from './cumul.js';
 import { cleMonu, ecartRec, enCoursM, etapeDe, inscrireM, rangerM, sortirM } from './monument.js';
+import { pleine } from './attente.js';
 import * as M from './modes.js';
 import * as K from './coupe.js';
 
@@ -25,10 +26,9 @@ export class MonuUI extends CoupeUI {
       ${c ? `<div class="resume"><span>En cours : étape ${etapeDe(c)} sur ${c.places.length}, ${esc(racerById(c.car).name)}${c.players.length > 1 ? `, ${esc(c.players.map((e) => e.name).join(', '))}` : ''}. Les réglages du départ restent.</span><button class="btn alt" data-a="mon-efface" data-v="${m.id}">Effacer</button></div>` : ''}`;
   }
   monuGo(s) { const c = enCoursM(this.app.pro, this.monu(s).id); return c ? `Reprendre l'étape ${etapeDe(c)}` : 'Partir'; }
-  reprise(c, go) { return c?.mon ? (this.s.tt.format === 'mon' && this.s.tt.mon === c.mon ? '' : `<div class="resume"><span>${esc(nomMonument(c.mon))} en cours : étape ${etapeDe(c)} sur ${c.places.length}</span><button class="btn go" data-a="mon-go" data-v="${c.mon}">Reprendre</button></div>`) : super.reprise(c, go); }
   launchMode() {
     const s = this.cur, A = this.app, p = A.pro; if (this.m !== 'tt' || s.format !== 'mon') return super.launchMode(); const m = this.monu(s); if (enCoursM(p, m.id)) { A.sound.ui('click'); sortirM(p, m.id); A.savePro(); this.reprendreC(); return; }
-    A.sound.ui('click'); A.libererChrono(); p.chrono = M.newChrono({ car: s.car, tuned: s.tuned, boost: s.boost !== false, conduite: s.conduite, reverse: !!s.reverse, portes: !!s.portes, laps: 1, places: lieuxM(m), mon: m.id, robots: this.robotsDe(s, s.players), players: s.players === 1 ? [A.me().name] : Array.from({ length: s.players }, (_, i) => p.names[i] ?? `Joueur ${i + 1}`), seed: (Math.random() * 1e9) | 0 }); A.savePro(); this.debutC();
+    if (pleine(p)) return this.tropA(); A.sound.ui('click'); A.libererChrono(); p.chrono = M.newChrono({ car: s.car, tuned: s.tuned, boost: s.boost !== false, conduite: s.conduite, reverse: !!s.reverse, portes: !!s.portes, laps: 1, places: lieuxM(m), mon: m.id, robots: this.robotsDe(s, s.players), players: s.players === 1 ? [A.me().name] : Array.from({ length: s.players }, (_, i) => p.names[i] ?? `Joueur ${i + 1}`), seed: (Math.random() * 1e9) | 0 }); A.savePro(); this.debutC();
   }
 
   // --- en route
@@ -52,7 +52,7 @@ export class MonuUI extends CoupeUI {
       case 'mon-go': snd(); this.m = 'tt'; if (sortirM(p, v)) { A.savePro(); this.reprendreC(); } return;
       // l'étape est faite : la suivante attendra
       case 'mon-pause': snd(); if (p.chrono?.mon) { A.etapeFaite(); rangerM(p); A.savePro(); } this.setup('tt'); return;
-      case 'mon-efface': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Vraiment ?'; snd(); return; } snd('no'); if (sortirM(p, v)) A.dropChrono(); A.savePro(); this.setup(); return;
+      case 'mon-efface': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Vraiment ?'; snd(); return; } snd('no'); { const c = enCoursM(p, v); if (c && c === p.chrono) A.dropChrono(); else if (c) { A.oublierC(c); delete p.monus[v]; } } A.savePro(); this.setup(); return;
     } return super.act(a, v, b);
   }
 }

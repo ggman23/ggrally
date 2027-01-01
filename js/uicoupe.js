@@ -12,11 +12,16 @@ import { exoById } from './data/adresse.js';
 import * as M from './modes.js';
 import * as K from './coupe.js';
 import { jusqua } from './data/joueurs.js';
+import { enCoursA, idA, pleine } from './attente.js';
+import { enCoursM, sortirM } from './monument.js';
+import { nomMonument } from './data/monuments.js';
 import { COLS } from './grandscols.js';
 import { profilSvg } from './profil.js';
 import { DISC, DISCS, RONDES, EXOS, COTES, newCoupe, cleanOpts, lieuBonD, nomLieu, direD, duellistes } from './disciplines.js';
 
 TITRE.coupe = 'Championnats et tournois';
+// quand on l'a laissée
+const quand = (d, t = new Date()) => { if (!(d > 1e12)) return ''; const a = new Date(d), j = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5); return j <= 0 ? '' : j === 1 ? 'laissée hier' : `laissée le ${a.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`; };
 const pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`, rond = (c) => `<i class="dot" style="background:${c}"></i>`, un = (v, L, d) => (L.includes(v) ? v : d), hasard = () => ((Math.random() * 1e9) | 0) || 1, PLURIEL = { 'Huitième de finale': 'Huitièmes de finale', 'Quart de finale': 'Quarts de finale', 'Demi-finale': 'Demi-finales', Finale: 'Finale' };
 export const REGLE = { champ: 'Deux classements : aux points, et au cumul de toutes les manches. L\'ordre de passage est tiré au sort à chaque manche, et chacun ouvre à son tour.', tournoi: 'Un match, deux adversaires, un seul qui reste : qui gagne le plus de circuits. À égalité, le cumul départage ; s\'il est identique, le match se rejoue. Quand le compte n\'est pas rond, quelqu\'un est exempté du premier tour, ou les meilleurs perdants sont repêchés.' };
 const REGLE_C = { champ: 'Une seule course chacun, sur le circuit géant : le temps total fait le classement, rien d\'autre. Dès le départ tu vois ta place parmi ceux qui sont déjà passés.', tournoi: 'Un match, une course chacun sur le circuit géant : le meilleur temps passe. Le second à partir voit en direct s\'il est en avance ou en retard.' };
@@ -73,16 +78,26 @@ export class CoupeUI extends ReseauUI {
     return `${!egal ? 'Chaque match se joue sur tous les circuits de son tour.' : n === 1 ? `Chaque match se joue sur ${mot === 'manche' ? 'une seule manche' : this.enC(s) ? 'une seule course' : 'un seul circuit'}.` : mot === 'manche' ? `Chaque match se joue en ${n} manches.` : `Chaque match se joue sur ${n} circuits, l'un après l'autre.`} En tout : ${pl(nb, 'match').replace(' ', '\u00a0')}${tous ? `, ${pl(pas, D?.duel ? 'partie' : 'passage').replace(' ', '\u00a0')}` : ''}.`;
   }
   robotsDe(s, n) { return n === 1 ? 7 : Math.max(0, (s.robots || 0) - n); }
-  reprise(c, go = 'chrono-go') { if (!c) return ''; const q = c.jeu ? `${DISC[c.jeu.jeu].nom}, ` : ''; return `<div class="resume"><span>${q}${c.tn ? 'tournoi' : c.players.length > 1 && c.places.length < 2 ? 'défi' : 'championnat'} en cours : ${esc(c.players.map((e) => e.name).join(', '))}</span><button class="btn go" data-a="${go}">Reprendre</button></div>`; }
+  // tout ce qui attend sa suite : on reprend l'une, on efface l'autre, et on peut toujours en lancer une nouvelle
+  reprise(k) {
+    const p = this.app.pro, L = enCoursA(p, k), T = this.toutA ? L : L.slice(0, 2); if (!L.length) return '';
+    return `<div class="attente"><h3>${L.length > 1 ? `${L.length} compétitions en cours` : 'Une compétition en cours'}</h3><p class="petit">Si tu en lances une autre, ${L.length > 1 ? 'celles-ci t\'attendent' : 'celle-ci t\'attend'} ici.</p>${T.map((c) => { const la = c === p[k], id = c.mon ? c.mon : idA(c), [t, d] = this.direA(c); return `<div class="att"><span><b>${esc(t)}</b><small>${esc(d)}</small></span><button class="btn go" data-a="att-go" data-v="${c.mon ? 'm' : la ? 'ici' : 'a'}:${id}">Reprendre</button><button class="btn alt" data-a="att-non" data-v="${c.mon ? 'm' : la ? 'ici' : 'a'}:${id}" aria-label="Effacer ${esc(t)}">Effacer</button></div>`; }).join('')}${L.length > 2 ? `<button class="btn alt" data-a="att-tout">${this.toutA ? 'Montrer moins' : L.length > 3 ? `Voir les ${L.length - 2} autres` : 'Voir l\'autre'}</button>` : ''}</div>`;
+  }
+  // ce qu'on joue, qui joue, et où l'on en est
+  direA(c) {
+    const n = c.places.length, N = c.players.map((e) => e.name), qui1 = N.length > 1 ? N[K.qui(c)] : '', dit = N.length > 4 ? `${N.slice(0, 3).join(', ')} et ${N.length - 3} autres` : N.join(', '), D = c.jeu && DISC[c.jeu.jeu], seul = !c.tn && !c.mon && n < 2;
+    const t = c.mon ? nomMonument(c.mon) : `${D ? `${D.nom} : ` : ''}${c.tn ? 'tournoi' : seul ? (D && !D.lieu ? 'défi' : this.lieuDit(c)) : `championnat, ${n} ${D && !D.lieu ? 'manches' : 'circuits'}`}`, ou = c.mon ? `étape ${Math.min(c.round + 1, n)} sur ${n}` : c.tn || seul ? '' : `${c.round + 1} sur ${n}${D && !D.lieu ? '' : `, ${this.lieuDit(c)}`}`;
+    return [t[0].toUpperCase() + t.slice(1), [dit, racerById(c.jeu ? c.jeu.car : c.car).name, !c.jeu && M.route(K.lieuC(c)) && seul ? (c.reverse ? 'en descente' : 'en montée') : '', ou, qui1 && !c.tn ? `à ${qui1} de passer` : '', quand(c.d)].filter(Boolean).join(' · ')];
+  }
   prepCoupe(s) {
     const D = DISC[s.jeu], duel = D.duel, n = s.joueurs;
-    this.app.previewPure(s.car); this.side('setup', 'Championnats et tournois', `${this.reprise(this.app.pro.coupe)}<p>Chacun son tour, on se passe le téléphone. Le contre-la-montre a les mêmes formules, dans son propre écran.</p>${this.fieldRow('Épreuve', `<div class="chips" role="group"><button data-a="m-tt">Contre-la-montre</button>${DISCS.map((k) => `<button data-a="cp-jeu" data-v="${k}" aria-pressed="${k === s.jeu}">${esc(DISC[k].nom)}</button>`).join('')}</div>`, D.dit)}
+    this.app.previewPure(s.car); this.side('setup', 'Championnats et tournois', `${this.reprise('coupe')}<p>Chacun son tour, on se passe le téléphone. Le contre-la-montre a les mêmes formules, dans son propre écran.</p>${this.fieldRow('Épreuve', `<div class="chips" role="group"><button data-a="m-tt">Contre-la-montre</button>${DISCS.map((k) => `<button data-a="cp-jeu" data-v="${k}" aria-pressed="${k === s.jeu}">${esc(DISC[k].nom)}</button>`).join('')}</div>`, D.dit)}
       ${duel ? '' : this.fieldRow('Formule', this.chips('fmt', [['champ', 'Championnat'], ['tournoi', 'Tournoi']], s.fmt))}${this.joueursA(s, duel ? jusqua(16, 2) : jusqua())}${this.coupeRows(s, n, s.fmt)}${this.carBtn(s.car)}${Object.entries(D.opts).map(([k, [t, V]]) => this.fieldRow(t, this.chips(k, V, s[k]))).join('')}`, this.acts(s.fmt === 'champ' ? 'Ouvrir le championnat' : 'Tirer au sort'));
   }
   lieuxC(s) { return s.jeu === 'adresse' ? s.exos : s.jeu === 'cote' ? s.cotes : s.jeu === 'cols' ? s.cols : s.jeu === 'derive' ? this.s.coupe.places.filter((q) => lieuBonD('derive', q)) : Array.from({ length: s.fmt === 'champ' ? s.rondes : 1 }, () => '-'); }
   launchMode() {
     if (this.m !== 'coupe') return super.launchMode(); const A = this.app, s = cleanReglages(this.cur), places = this.lieuxC(s), tours = s.fmt === 'tournoi' ? this.toursS(s) : null; if (!(tours ? tours[0] : places).length) { A.sound.ui('no'); this.el.querySelector('.side h2')?.insertAdjacentHTML('afterend', '<p class="ko" role="alert"><b>Choisis d\'abord au moins un circuit.</b></p>'); return; }
-    A.sound.ui('click'); A.pro.coupe = newCoupe({ jeu: s.jeu, car: s.car, opts: s, players: this.tables(s.joueurs).map((j) => j.nom), places, tours, robots: this.robotsDe(s, s.joueurs), seed: hasard() }); A.savePro(); this.debutC();
+    if (pleine(A.pro, 'coupe')) return this.tropA(); A.sound.ui('click'); A.libererCoupe(); A.pro.coupe = newCoupe({ jeu: s.jeu, car: s.car, opts: s, players: this.tables(s.joueurs).map((j) => j.nom), places, tours, robots: this.robotsDe(s, s.joueurs), seed: hasard() }); A.savePro(); this.debutC();
   }
   // un tournoi commence par son tableau, un championnat par le premier passage
   debutC() { return this.app.cc().tn ? this.tableauT(true) : this.turn(); }
@@ -165,11 +180,14 @@ export class CoupeUI extends ReseauUI {
       case 'cp-vers': { snd('move'); const [jeu, fmt] = v.split(':'), s = this.cur; this.x.coupe = cleanReglages({ ...this.x.coupe, ...s, jeu, fmt, joueurs: s.joueurs > 1 ? s.joueurs : Math.max(2, this.x.coupe.joueurs), car: s.car }); if (jeu === 'derive' && s.place && !this.s.coupe.places.includes(s.place) && lieuBonD('derive', s.place)) this.s.coupe.places.unshift(s.place); if (jeu === 'cols' && lieuBonD('cols', s.place) && !this.x.coupe.cols.includes(s.place)) this.x.coupe.cols = [s.place]; this.keep(); this.setup('coupe'); return; }
       case 'cp-jeu': snd('move'); this.x.coupe = cleanReglages({ ...this.x.coupe, jeu: v, car: DISC[v].car }); this.keep(); this.setup(); return;
       case 'cp-lieu': { snd('move'); const s = this.x.coupe, T = s.fmt === 'tournoi' && s.parTour && this.etapesS(s).length > 1, L = T ? this.propreT(s, s.vue) : this.lieuxC(s), i = L.indexOf(v); if (i < 0) L.push(v); else if (T || L.length > 1) L.splice(i, 1); this.keep(); this.setup(); return; }
-      case 'chrono-go': snd(); this.reprendreC(); return; case 'cp-turn': snd(); this.turn(); return; case 'cp-tab': snd(); this.tableauT(); return; case 'cp-suite': snd(); A.apresMatch(); return;
+      case 'chrono-go': snd(); this.reprendreC(); return;
+      case 'att-tout': snd('move'); this.toutA = !this.toutA; this.setup(); return;
+      case 'att-go': { snd(); const [k, id] = v.split(':'); if (this.m !== 'coupe') this.m = 'tt'; if (k === 'm') sortirM(p, id); else if (k === 'a') A.reprendrePartie(id); A.savePro(); this.reprendreC(); return; }
+      case 'att-non': { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Vraiment ?'; snd(); return; } snd('no'); const [k, id] = v.split(':'); if (k === 'a') A.effacerPartie(id); else if (k === 'm') { const c = enCoursM(p, id); if (c === p.chrono) A.dropChrono(); else if (c) { A.oublierC(c); delete p.monus[id]; } } else if (this.m === 'coupe') A.dropCoupe(); else A.dropChrono(); A.savePro(); this.setup(); return; } case 'cp-turn': snd(); this.turn(); return; case 'cp-tab': snd(); this.tableauT(); return; case 'cp-suite': snd(); A.apresMatch(); return;
       case 'cumul-durs': snd(); this.s.chrono.places = placesOf('dur').map((q) => q.id); this.s.cat = 'dur'; this.keep(); this.setup(); return;
       case 'cp-revanche': { snd(); const c = A.cc(), P = c.players.map((j) => j.name); if (c.jeu) p.coupe = newCoupe({ jeu: c.jeu.jeu, car: c.jeu.car, opts: c.jeu, players: P, tours: K.toursC(c), robots: c.bots.length, seed: hasard() }); else { A.dropChrono(); p.chrono = M.newChrono({ ...c, mon: null, players: P, robots: c.bots.length, tours: K.toursC(c), boost: c.boost !== false, seed: hasard() }); } A.savePro(); this.debutC(); return; }
-      case 'cp-menu': snd(); if (this.m === 'coupe') p.coupe = null; else A.dropChrono(); A.savePro(); A.toTitle(); return;
-      case 'cp-stop': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Vraiment arrêter ?'; snd(); return; } snd('no'); if (this.m === 'coupe') p.coupe = null; else A.dropChrono(); A.savePro(); this.setup(); return;
+      case 'cp-menu': snd(); if (this.m === 'coupe') A.dropCoupe(); else A.dropChrono(); A.savePro(); A.toTitle(); return;
+      case 'cp-stop': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Vraiment arrêter ?'; snd(); return; } snd('no'); if (this.m === 'coupe') A.dropCoupe(); else A.dropChrono(); A.savePro(); this.setup(); return;
     } return super.act(a, v, b);
   }
 }

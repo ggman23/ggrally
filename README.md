@@ -355,6 +355,8 @@ Les **portes** (`js/portes.js`) sont des passages obligés posés à l'écart de
 
 Le **sens inverse** vaut pour un circuit, un championnat, un tournoi ou un cumul entier, et pour un championnat de course.
 
+Plusieurs compétitions peuvent rester en cours (`js/attente.js`) : celle qu'on quitte attend dans une file, en haut de l'écran de son épreuve, avec ses fantômes.
+
 Les **monuments** (`js/data/monuments.js`, `js/monument.js`) sont des cumuls de trente, cinquante ou quatre-vingt-seize circuits, et un par famille. Ils se courent par étapes de cinq grands circuits ou six petits ; on peut s'arrêter entre deux étapes et reprendre un autre jour, et plusieurs monuments peuvent attendre en même temps. Seul le temps total compte, et le record garde le passage à chaque étape.
 
 Le **crissement des pneus** (`js/crisse.js`) a deux voix : une note aiguë quand la voiture commence à glisser, un cri plus grave quand elle dérape. Le seuil suit l'adhérence de chaque voiture, et l'angle réel des pneus en simulation.
@@ -378,7 +380,8 @@ Trente-sept vraies routes de montagne, en montée et en descente : l'Alpe d'Huez
 - **La descente** est une épreuve à part, avec ses temps, ses médailles et la caisse à savon
 - **Contre la montre** face à neuf temps, ou **tous ensemble** à huit ; championnats et tournois jusqu'à seize joueurs
 - **Cinq grands tours** (`js/data/tours.js`) : cinq à neuf étapes, onze rivaux fixes, un classement général au temps, un grimpeur et un descendeur
-- **Pikes Peak** : le temps de Sébastien Loeb en 2013, 8 min 13 s 878, est dans la feuille
+- **Pikes Peak** : le temps de Sébastien Loeb en 2013, 8 min 13 s 878, est dans la feuille quand on roule dans une voiture comparable à la sienne. L'air y est plus rare et la route plus glissante qu'ailleurs (`rude` dans `js/data/cols.js`)
+- **Trois niveaux** (`ALLURE` dans `js/grimpe.js`) : la feuille des temps part du temps idéal de la voiture du joueur
 
 ![Le Ventoux](docs/cols.jpg)
 ![La descente du Stelvio](docs/cols-descente.jpg)

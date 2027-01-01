@@ -1,11 +1,11 @@
 // Championnats et tournois où l'on se passe le téléphone, côté jeu : qui passe, ce qu'il a fait, ce qui vient après.
-// S'ajoute à l'application (voir main.js). Deux parties peuvent attendre leur reprise : le chrono (pro.chrono) et une autre épreuve (pro.coupe).
+// S'ajoute à l'application (voir main.js). La partie qu'on joue est dans pro.chrono (contre la montre) ou pro.coupe (une autre épreuve) ; celles qu'on a laissées attendent dans pro.attente (voir attente.js).
 import * as K from './coupe.js';
 import * as D from './disciplines.js';
 import * as M from './modes.js';
 import { racerById } from './data/race.js';
 import { vault } from './save.js';
-import { rangerM } from './monument.js';
+import { mettreDeCote, reprendreA, effacerA, noterFin } from './attente.js';
 
 export const Tournois = {
   // la partie dont parle l'écran
@@ -21,10 +21,16 @@ export const Tournois = {
   etapeFaite() { const c = this.cc(); if (!c.jeu) this.oublierT([c.round]); c.round++; c.ord = (c.ord ?? c.round - 1) + 1; c.turn = 0; },
   // une nouvelle tentative : tout le monde repasse, dans un autre ordre, et garde son meilleur essai
   againRound() { const c = this.cc(); if (c.mon) c.rep = (c.rep || 0) + 1; c.ord = (c.ord ?? c.round) + 1; c.turn = 0; this.savePro(); this.versC('turn'); },
-  dropChrono() { const c = this.pro.chrono; if (c) this.oublierT(Array.from({ length: Math.max(c.results.length, c.round + 1) }, (_, k) => k)); this.pro.chrono = null; },
-  // une autre partie commence : un monument en route attend son tour, le reste s'efface
-  libererChrono() { if (!rangerM(this.pro)) this.dropChrono(); },
-  endChrono() { if (this.ui.m === 'coupe') this.pro.coupe = null; else this.dropChrono(); this.savePro(); this.toModes(this.ui.m); },
+  dropChrono() { const c = this.pro.chrono; if (c) this.oublierC(c); this.pro.chrono = null; },
+  dropCoupe() { noterFin(this.pro, this.pro.coupe); this.pro.coupe = null; },
+  // une compétition finie ou effacée : ses fantômes s'en vont avec elle
+  oublierC(c) { noterFin(this.pro, c); if (!c.jeu) for (let k = Math.max(c.results.length, c.round + 1) - 1; k >= 0; k--) c.players.forEach((_, i) => vault.del(`s|${c.seed}|${k}|${i}`)); },
+  // une autre partie commence : celle qu'on laisse attend son tour, sauf si elle est finie
+  libererChrono() { if (!mettreDeCote(this.pro)) this.dropChrono(); },
+  libererCoupe() { if (!mettreDeCote(this.pro, 'coupe')) this.dropCoupe(); },
+  reprendrePartie(id) { const k = id[0] === 'j' ? 'coupe' : 'chrono'; if (!this.pro.attente.some((c) => id === (c.jeu ? 'j' : 'c') + c.seed)) return false; if (k === 'coupe') this.libererCoupe(); else this.libererChrono(); return reprendreA(this.pro, id); },
+  effacerPartie(id) { const c = effacerA(this.pro, id); if (c) this.oublierC(c); return !!c; },
+  endChrono() { if (this.ui.m === 'coupe') this.dropCoupe(); else this.dropChrono(); this.savePro(); this.toModes(this.ui.m); },
   startChrono() { return this.ui.m === 'coupe' ? this.startCoupe() : this.startTT(M.chronoOffer(this.pro.chrono)); },
   // un temps de référence par circuit : les pilotes artificiels s'y mesurent
   noterPar(c, race, o) { (c.pars ||= [])[c.round] = M.parDe(race.track, o, o.tuned ? M.tuneOf(this.pro, o.car) : undefined); if (o.portes) (c.nbp ||= [])[c.round] = race.portes.G.length; },

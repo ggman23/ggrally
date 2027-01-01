@@ -60,7 +60,7 @@ export function repere(c, r) {
   const j = c.jeu, car = racerById(j.car), g = r.rules.game, elan = (q, d) => { const s = fightStats(racerById(q), PREPA); let v = 0, x = 0, t = 0; while (x < d && t < 60) { v += s.acc * Math.max(0.05, 1 - v / s.vmax) * 0.02; x += v * 0.02; t += 0.02; } return t; };
   switch (j.jeu) {
     case 'derive': return [g.par, g.par * 0.2]; case 'cote': { const T = tableCote(r.track, car, { place: lieuC(c), lvl: 1 }, c.seed + c.round).map((e) => e.t); return [Math.min(...T), Math.max(...T) * 1.08]; }
-    case 'cols': { const T = feuille(r.track, rivaux(car, 9, 1, c.seed + c.round), c.seed + c.round).map((e) => e.t); return [Math.min(...T), Math.max(...T) * 1.08]; }
+    case 'cols': { const T = feuille(r.track, rivaux(car, 9, 1, c.seed + c.round), c.seed + c.round, 'beau', 1, r.player.st).map((e) => e.t); return [Math.min(...T), Math.max(...T) * 1.08]; }
     case 'accel': { const t = (7.7 * elan(j.car, j.dist)) / elan('gt9', 300); return [t, t * 1.3]; } case 'adresse': { const M = exoMedals(exoPar(exoById(lieuC(c)), r.player.st, r.player.car)); return [M[0], M[2] * 1.35]; }
     case 'quilles': return [13 * j.carreaux, 4 * j.carreaux]; case 'golf': { const M = medGolf(j.trous); return [M[0], M[2] + j.trous]; } case 'tir': return [3200, 900]; default: return [SPORTS.flipper.med[0] * (j.billes === 5 ? 1.7 : 1), 1500];
   }
