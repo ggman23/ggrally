@@ -456,6 +456,21 @@ Chaque voiture du garage prend de l'expérience en roulant : dix niveaux, et cin
 
 ![Trophées](docs/aide-trophees.jpg)
 
+## Rendu réaliste (essai)
+
+Un premier circuit refait : la montée de Pikes Peak, en 208 T16. Le rendu d'origine reste celui par défaut ; on passe de l'un à l'autre par l'accueil ou les options. La conduite, le tracé, les chronos et les sauvegardes n'y voient aucune différence.
+
+- **Photos** : roche, terre, herbe, bitume, écorce et quatre ciels (jour, couchant, couvert, nuit), libres de droits
+- **Arbres** : vraies branches de près, photo de l'arbre sous huit angles au loin ; herbe et buissons au bord de la route
+- **Lumière** : ciel photographié qui se reflète sur la carrosserie, ombres dans les creux, route mouillée, brouillard, étoiles, phares qui éclairent la paroi et passent en code derrière une voiture
+- **Quatre niveaux** : Bas, Moyen, Élevé, Ultra. La définition s'ajuste seule si l'appareil peine
+- **Mesure** : douze secondes avec chaque rendu, la voiture roulant seule, puis un tableau d'images par seconde
+
+![Avant et après](docs/rendu-avant-apres.jpg)
+![Selon le temps et l'heure](docs/rendu-lumieres.jpg)
+
+Le code tient dans `js/render/vrai*.js` ; `tools/reel.py` fabrique les planches de `js/data/reel/`.
+
 ## Confort
 
 - **Retour haptique** : un seul bouton, dans les options et dans la pause, active ou coupe tout ; un tic très court sous le doigt à chaque bouton touché
@@ -566,6 +581,8 @@ Tracés des circuits réels : © les contributeurs d'[OpenStreetMap](https://www
 Les vraies villes (`js/data/villes/`) : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), licence [ODbL](https://opendatacommons.org/licenses/odbl/) ; ces fichiers dérivés restent sous la même licence. Hauteurs en France : IGN, BD TOPO et RGE ALTI, [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/). Relief ailleurs : [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (USGS 3DEP pour les États-Unis, Environment Agency pour Londres, Kartverket pour Oslo, data.gv.at pour Vienne), Geospatial Information Authority of Japan pour Tokyo, et pour les autres villes Copernicus DEM GLO-30, © DLR e.V. 2010-2014 et © Airbus Defence and Space GmbH 2014-2018, fourni par l'Union européenne et l'ESA dans le cadre de COPERNICUS ; tous droits réservés.
 
 Les grands cols (`js/data/cols/`) : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), licence [ODbL](https://opendatacommons.org/licenses/odbl/) ; ces fichiers dérivés restent sous la même licence. Relief : IGN, RGE ALTI (Licence Ouverte 2.0), et [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) de Mapzen.
+
+Le rendu réaliste (`js/data/reel/`) : photos et modèles de [Poly Haven](https://polyhaven.com/), domaine public ([CC0](https://polyhaven.com/license)).
 
 Ferraille Royale n'est lié à aucun championnat, circuit ou constructeur.
 

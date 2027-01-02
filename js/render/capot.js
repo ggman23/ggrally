@@ -13,7 +13,7 @@ function oeil(v) {
   let b = null; for (let i = 0; i < 4; i++) { const m = Math.max(...X.slice(i).map((q) => q[1])); if (!b || m < b.y - 0.12) b = { x: X[i][0], y: m }; } return (v.oeil = { x: b.x, y: Math.max(b.y + 0.32, 0.98) });
 }
 export function ciel(V) {
-  if (V.ciel && V.cielS === V.world.scene) return V.ciel; V.ciel?.geometry.dispose(); V.ciel?.material.dispose(); V.cielS = V.world.scene; const th = V.world.th, e = th.env || {}, table = V.T.table ? 1 : 0;
+  if (V.ciel && V.cielS === V.world.scene) return V.ciel; if (V.ciel && !V.ciel.userData.vrai) { V.ciel.geometry.dispose(); V.ciel.material.dispose(); } V.cielS = V.world.scene; if (V.world.dome) { V.world.dome.userData.vrai = 1; return (V.ciel = V.world.dome); } const th = V.world.th, e = th.env || {}, table = V.T.table ? 1 : 0;
   const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { h: { value: new THREE.Color() }, a: { value: new THREE.Color(e.top || '#5b7fa8') }, b: { value: new THREE.Color(e.mid || '#c9d3da') }, s: { value: new THREE.Color(e.sun || '#fff2d8') }, d: { value: new THREE.Vector3(0.5, 0.7, 0.3) }, nuit: { value: 0 }, gris: { value: 0 }, plat: { value: table }, gr: { value: (V.T.seed || 1) % 97 }, mont: { value: V.T.col ? 0 : th.hills?.[0] > 6 || /neige|alp|mont/.test(th.id || '') ? 1 : 0.45 } },
     vertexShader: 'varying vec3 v; void main(){ v = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
     fragmentShader: `varying vec3 v; uniform vec3 h,a,b,s,d; uniform float nuit,gris,plat,gr,mont;

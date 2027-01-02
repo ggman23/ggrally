@@ -112,7 +112,7 @@ function paintAtlas(B, col, c2, pat, num, plaque) {
   const t = tex(c, { repeat: false, aniso: 8 }), te = tex(e, { repeat: false }); return [t, te];
 }
 let DMG = null;
-function damageTex() { // masque d'usure : révélé progressivement quand la santé baisse
+export function damageTex() { // masque d'usure : révélé progressivement quand la santé baisse
   if (DMG) return DMG;
   const n = 512, c = cv(n), g = c.getContext('2d'), R = rng(77); g.fillStyle = '#000'; g.fillRect(0, 0, n, n);
   for (let i = 0; i < 90; i++) { const x = R() * n, y = R() * n, r = R.range(8, 44), k = g.createRadialGradient(x, y, 0, x, y, r), v = R.range(0.25, 0.8); k.addColorStop(0, rgb(255, 255, 255, v)); k.addColorStop(0.5, rgb(255, 255, 255, v * 0.6)); k.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = k; g.fillRect(x - r, y - r, 2 * r, 2 * r); }

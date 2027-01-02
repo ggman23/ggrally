@@ -1,0 +1,27 @@
+// Rendu réaliste : où il s'applique, ce qu'il ne touche pas, et la mesure de fluidité.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { Mesure, Essais, avis, ESSAI, DUREE } from '../js/essais.js';
+import { RENDUS, QUALITES } from '../js/uirendu.js';
+import { DEFAULTS } from '../js/save.js';
+import { placeById } from '../js/data/places.js';
+import { racerById } from '../js/data/race.js';
+
+const R = new URL('../js/', import.meta.url), lire = (f) => readFileSync(new URL(f, R), 'utf8');
+test('la mesure compte les images, les plus lentes et la définition', () => {
+  const m = new Mesure(); assert.equal(m.bilan(), null); for (let i = 0; i < 198; i++) m.image(1 / 60, 1); m.image(0.1, 0.5); m.image(0.1, 0.5); m.image(0, 1); m.image(-1, 1); const b = m.bilan(); assert.equal(b.n, 200); assert.ok(Math.abs(b.ips - 200 / (198 / 60 + 0.2)) < 1e-9); assert.ok(Math.abs(b.lent - 10) < 1e-9); assert.ok(Math.abs(b.def - 199 / 200) < 1e-9); m.raz(); assert.equal(m.bilan(), null);
+  assert.equal(avis({ ips: 60, lent: 50 }), 'Fluide'); assert.equal(avis({ ips: 60, lent: 12 }), 'Fluide, avec des à-coups'); assert.equal(avis({ ips: 45, lent: 30 }), 'Correct'); assert.match(avis({ ips: 31, lent: 20 }), /^Jouable/); assert.equal(avis({ ips: 20, lent: 10 }), 'Trop lourd'); assert.ok(DUREE >= 10);
+});
+test('l\'essai enchaîne les deux rendus, puis remet le réglage d\'avant', async () => {
+  const vus = [], A = { ...Essais, opts: { rendu: 'classique', quality: 'auto' }, scale: 0.7, capped: true, mode: 'race', applyOptions() {}, resize() {}, hush() {}, feed() {}, ui: { rendu() { vus.push('ecran'); } }, ensureGarage() {}, swap(f) { f(); }, async startTT(o) { vus.push(this.opts.rendu); assert.equal(o.fantome, 'aucun'); this.race = { time: 0, player: {} }; } };
+  await A.comparer(1); assert.ok(A.race.player.auto, 'la voiture roule seule'); A.compter(0.02); assert.equal(A.essai.m.L.length, 0, 'rien ne compte avant le départ'); A.race.time = 3; for (let i = 0; i < 51; i++) A.compter(0.02); await null; assert.equal(A.opts.rendu, 'vrai'); A.race.time = 3; for (let i = 0; i < 51; i++) A.compter(0.02); await null;
+  assert.deepEqual(vus, ['classique', 'vrai', 'ecran']); assert.equal(A.opts.rendu, 'classique'); assert.equal(A.essai, null); assert.equal(Math.round(A.mesures.vrai.ips), 50); assert.equal(Math.round(A.mesures.classique.ips), 50); assert.equal(A.mesures.q, 'auto'); assert.equal(A.scale, 1);
+});
+test('l\'ancien rendu reste le réglage d\'origine, et l\'essai désigne un lieu et une voiture du jeu', () => { assert.equal(DEFAULTS.rendu, 'classique'); assert.deepEqual(RENDUS.map((q) => q[0]), ['classique', 'vrai']); assert.deepEqual(QUALITES.map((q) => q[0]), ['auto', 'low', 'medium', 'high', 'ultra']); assert.equal(placeById(ESSAI.track).id, ESSAI.track); assert.equal(racerById(ESSAI.car).id, ESSAI.car); });
+test('le rendu réaliste ne vaut que pour Pikes Peak', async () => { const { vraiPossible } = await import('../js/render/vrai.js'); assert.ok(vraiPossible({ col: {}, def: { cle: 'pikes' } })); assert.ok(!vraiPossible({ col: {}, def: { cle: 'galibier' } })); assert.ok(!vraiPossible({ def: { cle: 'pikes' } })); assert.ok(!vraiPossible(null)); });
+test('le rendu n\'écrit rien dans la course : ni conduite, ni chrono, ni sauvegarde', () => {
+  for (const f of readdirSync(new URL('render/', R)).filter((q) => /^vrai/.test(q))) { const t = lire('render/' + f); for (const m of t.matchAll(/from '([^']+)'/g)) assert.ok(!/sim|save|career|modes|main|ai\.js|physi/.test(m[1]), `${f} ne doit pas lire ${m[1]}`); assert.ok(!/\bc\.(x|y|a|vx|vy|hp|s|prog)\s*[-+*]?=[^=]/.test(t.replace(/\bc = [^;]*;/g, '')), `${f} ne déplace pas de voiture`); }
+  for (const f of readdirSync(R).filter((q) => q.endsWith('.js'))) assert.ok(!/from '\.\/render\/vrai/.test(lire(f)), `${f} passe par raceview`);
+});
+test('les planches de photos sont là, avec leur origine libre', () => { const t = lire('../tools/reel.py') + lire('render/vrai.planches.js'); assert.match(t, /Poly Haven/); for (const f of ['sols', 'arbres', 'ciels']) assert.ok(readFileSync(new URL(`data/reel/${f}.js`, R)).length > 2e5); });

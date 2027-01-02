@@ -1,0 +1,23 @@
+// L'écran du rendu réaliste : ce qu'il change, de quoi l'essayer par tous les temps, et la mesure de fluidité de l'appareil.
+import { AccueilUI } from './uiaccueil.js';
+import { ESSAI, avis } from './essais.js';
+
+export const RENDUS = [['classique', 'Classique'], ['vrai', 'Réaliste (essai)']], QUALITES = [['auto', 'Automatique'], ['low', 'Bas'], ['medium', 'Moyen'], ['high', 'Élevé'], ['ultra', 'Ultra']];
+const MOMENTS = [['lieu', 'Plein jour'], ['soir', 'Le soir tombe'], ['nuit', 'Nuit']], TEMPS = [['sec', 'Beau'], ['pluie', 'Pluie'], ['brume', 'Brouillard']], OU = [['k-pikes', 'La montée entière'], ['k-pikes~final', 'Le haut, cinq kilomètres']], QUI = [['seul', 'Seul, au chrono'], ['course', 'Contre sept pilotes']];
+export class RenduUI extends AccueilUI {
+  constructor(app) { super(app); this.rd = { ou: 'k-pikes', qui: 'seul', heure: 'lieu', temps: 'sec' }; }
+  title() { super.title(); if (this.screen !== 'title') return; this.el.querySelector('.fams .duo')?.insertAdjacentHTML('afterend', `<button class="tile v v-rendu wide rdt" data-a="rendu"><b>Rendu réaliste, l'essai</b><span>${this.app.opts.rendu === 'vrai' ? 'Il est en marche. ' : ''}Pikes Peak refait avec de vraies photos de roche, d'herbe et de ciel</span></button>`); }
+  options() { super.options(); this.el.querySelector('[data-o="quality"]')?.closest('label').insertAdjacentHTML('afterend', `<label title="Un seul circuit pour l'instant : la montée de Pikes Peak">Rendu de Pikes Peak<select data-o="rendu">${RENDUS.map(([v, t]) => `<option value="${v}" ${this.app.opts.rendu === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label>Images par seconde<input type="checkbox" data-o="fluide" ${this.app.opts.fluide ? 'checked' : ''}></label>`); }
+  rendu() {
+    const o = this.app.opts, r = this.rd, R = this.app.mesures, puces = (k, L, v) => `<div class="chips" role="group">${L.map(([x, n]) => `<button data-a="rd" data-v="${k}:${x}" aria-pressed="${v === x}">${n}</button>`).join('')}</div>`, vrai = o.rendu === 'vrai';
+    const mes = R ? `<table class="mesu"><tr><th>Rendu</th><th>Images/s</th><th>Au pire</th><th>Définition</th><th>Avis</th></tr>${RENDUS.map(([k, n]) => { const b = R[k]; return b ? `<tr><td>${n.replace(' (essai)', '')}</td><td>${Math.round(b.ips)}</td><td>${Math.round(b.lent)}</td><td>${Math.round(b.def * 100)}&nbsp;%</td><td>${avis(b)}</td></tr>` : ''; }).join('')}</table><p class="note">Qualité réglée sur « ${QUALITES.find((q) => q[0] === R.q)?.[1]} ». « Au pire » : la cadence des images les plus lentes, une sur cent. La définition baisse toute seule quand l'appareil peine.</p>` : '<p class="note">Deux passages de douze secondes, la voiture roule toute seule. Tu sauras si ton appareil tient le nouveau rendu.</p>';
+    this.set('rendu', `<div class="hi rdx"><div class="plate"><div class="whead"><h2>Rendu réaliste</h2><button class="btn alt" data-a="title" data-back>Accueil</button></div><div class="scroll"><p class="petit">Un essai sur une seule route : Pikes Peak, en 208 T16. La conduite, le tracé et les chronos ne changent pas.</p>${this.fieldRow('Rendu', puces('rendu', RENDUS, o.rendu))}${this.fieldRow('Qualité', puces('quality', QUALITES, o.quality))}${this.fieldRow('Où', puces('ou', OU, r.ou), 'la montée part en forêt, le haut est au-dessus des arbres')}${this.fieldRow('Qui roule', puces('qui', QUI, r.qui))}${r.qui === 'course' ? this.fieldRow('Moment', puces('heure', MOMENTS, r.heure)) + this.fieldRow('Temps', puces('temps', TEMPS, r.temps)) : ''}</div><div class="acts"><button class="btn go" data-f data-a="rd-go">Rouler en ${vrai ? 'réaliste' : 'classique'}</button></div></div><div class="plate"><h2>Ton appareil suit-il ?</h2><div class="scroll">${mes}<p class="petit">Le choix du rendu vaut partout où l'on monte à Pikes Peak. Il se change aussi dans les Options.</p></div><div class="acts"><button class="btn" data-a="rd-mes">${R ? 'Mesurer encore' : 'Mesurer la fluidité'}</button></div></div></div>`);
+  }
+  async act(a, v, b) {
+    const A = this.app, snd = () => A.sound.ui('click'); if (a === 'rendu') { snd(); this.rendu(); return; }
+    if (a === 'rd') { snd(); const [k, x] = v.split(':'); if (k === 'rendu' || k === 'quality') { A.opts[k] = x; A.applyOptions(k); } else this.rd[k] = x; this.rendu(); return; }
+    if (a === 'rd-go') { snd(); const r = this.rd, o = { ...ESSAI, track: r.ou, laps: 1, reverse: false, boost: true, tuned: false, conduite: 'arcade' }; if (r.qui === 'seul') return A.startTT({ kind: 'tt', ...o, weather: 'sec', fantome: 'record' }); return A.startPure({ kind: 'gp', ...o, size: 8, mixed: true, weather: r.temps, heure: r.heure, piste: 0, qualif: false }); }
+    if (a === 'rd-mes') { snd(); return A.comparer(); }
+    return super.act(a, v, b);
+  }
+}
