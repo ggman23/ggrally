@@ -25,7 +25,7 @@ export const Revoir = {
 
   // --- après l'arrivée : la fin de la course, à la télé. Vrai quand il est temps de passer aux résultats
   finie(r, raw) {
-    const p = r.player; if (this.paused) return false; if (!p || !(p.finished || p.dead)) { this.finT = 0; return false; } const F = this.fint; this.finT += raw;
+    const p = r.player; if (this.paused || this.offer.royale) return false; if (!p || !(p.finished || p.dead)) { this.finT = 0; return false; } const F = this.fint; this.finT += raw;
     if (!F) { if (this.finT < (p.dead ? 2.2 : 1.1)) return false; if (TELE.includes(this.offer.kind) && !r.derby && !r.jeu && !r.track.cumul && !this.multi && this.opts.teleFin !== false && this.restants(r).length) { this.ouvrirTele(r); return false; } return this.finT > (p.dead ? 2.4 : 2.6); }
     if (F.sortir) return true; F.t += raw; const L = this.restants(r); if (F.reste && !F.t0 && !L.length) F.t0 = F.t; this.realiser(r, L, raw); if (!F.reste) return F.t > 4.6 || !L.length; return F.t0 !== undefined && F.t - F.t0 > 3.2;
   },

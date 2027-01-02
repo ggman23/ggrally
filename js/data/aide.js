@@ -30,6 +30,7 @@ import { FETES } from '../saisons.js';
 import { EPREUVES, FORMATS_D, CORSER } from './defis.js';
 import { lire as lireE } from '../epreuves.js';
 import { monuments, etapesM } from './monuments.js';
+import { CAISSES_R } from './royale.js';
 import { VILLES, PRIME_RUE, PEINE_AIDE, CREDIT, FORMULES } from './ville.js';
 import { nomsLocaux } from '../ville.js';
 
@@ -680,6 +681,21 @@ ${ul(['Tant qu\'une patrouille te voit, les étoiles montent.', 'Dès qu\'elle t
 <h3>Se faire prendre</h3>
 ${ul(['À l\'arrêt avec une patrouille collée à toi, une jauge rouge se remplit : accélère, ou recule.', 'Un plongeon ou une voiture détruite, et c\'est fini aussi.', 'L\'hélicoptère te suit partout, sauf sous un pont ou un porche. Toutes les trente secondes environ, il part faire le plein.', 'Dans « Tiens bon », on finit toujours par se faire prendre : c\'est le temps qui compte, et la moitié du butin est pour toi.'])}
 <p>Tu pars de l'endroit où ta voiture est garée. Le choix de la voiture, l'heure, le ciel et la circulation sont les mêmes que dans ((villes|les vraies villes)), et les rues nouvelles comptent aussi. En pause, <b>Jouer ici</b> lance une cavale sans quitter la ville. Pour une poursuite sur circuit, avec des armes, c'est le mode ((poursuite|Poursuite)).</p>` },
+
+  { id: 'royale', g: 'pays', t: 'La vraie Ferraille Royale', m: ['royale'], f: [['Joueurs', '1, contre 11, 19 ou 29 autres'], ['Où', 'toute la Côte de Fer'], ['Durée', 'de 4 à 9 minutes']], i: [['royale', 'Le saut : choisis ta route, et la caisse à côté.'], ['royalerouille', 'Le mur de rouille avance. La route bleue mène à l\'abri.'], ['royalecolis', 'Un colis tombe du ciel : tout le monde l\'a vu.']], h: `
+<p>Trente voitures sautent en parachute sur la Côte de Fer, sans une seule arme. La rouille referme le pays, cercle après cercle. La dernière qui roule gagne.</p>
+<h3>Le saut</h3>
+${ul(['Tourne avec la direction. Les gaz t\'emmènent plus loin, le frein te fait tomber presque droit.', 'Vise une route : les caisses sont au bord, surtout près des carrefours. La petite carte les montre, chaque couleur est un genre de caisse.', '« Où tu sautes » choisit la région. Trois autres voitures au moins y sautent aussi.'])}
+<h3>Dans les caisses</h3>
+${tab(['Caisse', 'Ce qu\'elle donne'], Object.values(CAISSES_R).map(([n, t]) => [n, t[0].toUpperCase() + t.slice(1) + '.']))}
+<p>Les armes sont celles de ((armes|l'arsenal)) : mines, huile, missiles, onde, tourelle, bélier, harpon, fumée. Une voiture détruite laisse la sienne par terre. Chaque caisse ne sert qu'une fois.</p>
+<h3>La rouille</h3>
+${ul(['Sur la petite carte, le <b>trait orange</b> est le bord de la rouille, le <b>cercle blanc</b> le prochain abri. Une route bleue t\'y mène quand tu es dehors.', 'En haut, le temps avant qu\'elle avance, et la distance de l\'abri. Il y a six cercles ; le dernier se referme complètement.', 'Dans la rouille, la tôle part toute seule : un peu au début, très vite à la fin. Le blindage n\'y fait rien.'])}
+<h3>Le colis</h3>
+<p>À chacun des quatre premiers cercles, un avion lâche un colis dans le prochain abri : une arme forte bien garnie, des balles, tout le blindage et une réparation. Une colonne jaune le signale de loin, à toi comme aux autres.</p>
+<h3>Durer</h3>
+${ul(['La petite carte ne montre que les voitures proches, ou celles qui tirent. Toi aussi, on t\'entend tirer.', 'Sans arme, n\'insiste pas : file, fouille, reviens.', 'Passe le cercle avant qu\'il bouge, puis attends ceux qui arrivent en retard.', 'Les arbres et les murs abîment peu ; un plongeon coûte un cinquième de la vie.'])}
+<p>La prime dépend de la place, des épaves et de la force des autres. Les records se gardent par nombre de voitures, durée et force. Pour une bagarre sans carte ni caisses, c'est ((demolition|Démolition)).</p>` },
 
   { id: 'voyage', g: 'pays', t: 'Grand voyage', m: ['voyage', 'relais', 'etape'], f: [['Joueurs', '1, contre 4 rivaux'], ['Étapes', '4, 8 ou 12'], ['Se reprend', 'oui, à chaque relais']], i: [['relais', 'Un relais : deux routes, et quelqu\'un qui a une idée.'], ['etape', 'Une étape au coucher du soleil.']], h: `
 <p>Une seule longue course à travers la Côte de Fer. Le temps, les bosses, la nitro et l'argent se gardent d'une étape à l'autre. Le plus petit temps total gagne.</p>

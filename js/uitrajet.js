@@ -1,5 +1,5 @@
 // Écran « Ton trajet devient un circuit » : choisir un fichier, régler la boucle, l'enregistrer.
-import { AilleursUI } from './uiailleurs.js';
+import { RoyaleUI } from './uiroyale.js';
 import { esc } from './util.js';
 import * as J from './trajet.js';
 import * as M from './modes.js';
@@ -8,7 +8,7 @@ import { oubliCarte } from './ui.js';
 
 const $ = (s, r = document) => r.querySelector(s), TYPES = '.gpx,.tcx,.kml,.geojson,.json,.txt,.csv,application/gpx+xml,application/vnd.google-earth.kml+xml,application/geo+json,text/xml,text/plain';
 
-export class TrajetUI extends AilleursUI {
+export class TrajetUI extends RoyaleUI {
   // --- premier écran : d'où vient le tracé
   trajet(msg = '') {
     this.m = 'tt'; this.set('trajet', `<div class="plate picker trj"><div class="whead"><h2>Ton trajet devient un circuit</h2><div class="acts"><button class="btn alt" data-a="atelier" data-back>Retour</button></div></div><div class="scroll"><p>Une sortie à vélo, une randonnée, la route des vacances : si une montre ou un téléphone l'a enregistrée, tu peux courir dessus. Le jeu lit le fichier, referme la boucle, l'adoucit et pose les murs.</p>

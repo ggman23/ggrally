@@ -27,6 +27,12 @@ function recul(V, v, dx, dz, L, dt) {
   const W = V.world, C = W.vrai && W.lieu, piste = W.ville ? W.T : null; if (!C?.dansBati) return 1; let f = 1; for (let k = 0.3; k < 1.11; k += 0.1) if (C.dansBati(v.x - dx * L * k, v.z - dz * L * k) && !(piste?.wallAt(v.x - dx * L * k, v.z - dz * L * k) < 1.2)) { f = Math.max(0.34, k - 0.16); break; }
   return (V.rec = damp(V.rec ?? 1, f, f < (V.rec ?? 1) ? 14 : 2, dt));
 }
+// Sous un parachute, quelle que soit la caméra choisie : de derrière, et le sol où l'on va se poser
+export function planeur(V, dt, v) {
+  const { cam, T } = V, R = V.world.vrai, net = !V.plane, h = v.c.z || 0, haut = cam.aspect < 1, fov = haut ? 78 : 60; if (net) { V.plane = V.mode3 = true; V.alp = V.perche = V.large = V.haut = false; V.yw = v.a; cam.near = 1; cam.fov = fov; cam.updateProjectionMatrix(); } V.zf = 1; V.intro = 0; if (R) ciel(V).visible = true;
+  V.yw = angleLerp(V.yw, v.a, 1 - Math.exp(-3.2 * dt)); const k = clamp01(h / 16), dx = Math.cos(V.yw), dz = Math.sin(V.yw), L = lerp(9, R ? 17 : 12.5, k) * (haut ? 1.3 : 1), y = Math.max(v.y + lerp(2.6, R ? 6.2 : 14, k), T.alt(v.x - dx * L, v.z - dz * L) + 1.2); cam.up.set(0, 1, 0); cam.position.set(v.x - dx * L, y, v.z - dz * L); const w = R ? 12 : lerp(12, 4, k); cam.lookAt(v.x + dx * w, v.y + lerp(1, R ? -4 : -2, k), v.z + dz * w); V.yaw = -(V.yw + Math.PI / 2); V.cx = v.x + dx * 40; V.cz = v.z + dz * 40; if (R) brumer(V); else { const q = V.world.scene.fog; q.near = 80; q.far = 190; }
+}
+export function quitterPlaneur(V) { V.plane = V.mode3 = false; V.cam.near = 2; V.cam.fov = 34; V.cam.updateProjectionMatrix(); V.hh = V.lx = V.lz = V.lx0 = V.ely = undefined; if (V.ciel) V.ciel.visible = false; }
 export function quitterAlpin(V) { V.alp = false; V.mode3 = false; V.tomb = null; V.cam.near = 2; V.cam.fov = 34; V.cam.updateProjectionMatrix(); V.hh = V.lx = V.lz = undefined; if (V.ciel) V.ciel.visible = false; }
 // Derrière et en hauteur, comme dans l'ancien rendu. Jamais dans la pente ni dans un immeuble : l'œil monte, ou se rapproche.
 export function percher(V, dt, v) {

@@ -41,6 +41,7 @@ import { Simu } from '../js/simu.js';
 import { Saga } from '../js/saga.js';
 import { Progres } from '../js/progres.js';
 import { GrandeTraversee } from '../js/grandetraversee.js';
+import { GrandeRoyale } from '../js/granderoyale.js';
 import { Tablee } from '../js/tablee.js';
 import { CoupeUI } from '../js/uicoupe.js';
 import { Tournois } from '../js/tournois.js';
@@ -57,6 +58,6 @@ test('aucun écran n\'écrase par mégarde une méthode d\'un autre', () => {
   L.forEach((C, i) => { for (const [k, d] of Object.entries(noms(C))) { if (k === 'constructor' || VOULU.has(`${C.name}.${k}`)) continue; const av = L.slice(0, i).reverse().find((B) => k in noms(B)); if (av && !String(d.value || d.get).includes(`super.${k}`)) pb.push(`${C.name}.${k} remplace ${av.name}.${k}`); } });
   assert.deepEqual(pb, []);
 });
-test('les morceaux de l\'application ne portent pas les mêmes noms', () => { const M = [Parties, Chrono, Voyage, Multi, Confort, GrandVoyage, Simu, Saga, Progres, GrandeTraversee, Tablee, Tournois, Voisins, Parcours, Brigade, Accueillir, Essais]; M.forEach((A, i) => assert.deepEqual(Object.keys(A).filter((k) => M.slice(0, i).some((B) => k in B)), [])); });
+test('les morceaux de l\'application ne portent pas les mêmes noms', () => { const M = [Parties, Chrono, Voyage, Multi, Confort, GrandVoyage, Simu, Saga, Progres, GrandeTraversee, GrandeRoyale, Tablee, Tournois, Voisins, Parcours, Brigade, Accueillir, Essais]; M.forEach((A, i) => assert.deepEqual(Object.keys(A).filter((k) => M.slice(0, i).some((B) => k in B)), [])); });
 
 test('la version affichée est celle du paquet', async () => { const { VERSION } = await import('../js/version.js'); assert.equal(VERSION, JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version); });

@@ -10,6 +10,7 @@ import { Rules } from './rules.js';
 import { Balade } from './balade.js';
 import { Viree } from './viree.js';
 import { Cavale } from './cavale.js';
+import { Royale } from './royale.js';
 import { Etape } from './enroute.js';
 import { Traversee } from './traversee.js';
 import { Vie, heurter, dist } from './vie.js';
@@ -80,7 +81,7 @@ export class Race {
     this.tmp = { x: 0, y: 0 };
     this.lastBeep = 99;
     if (opts.endurance) this.endu = new Endurance(this, opts.endurance);
-    if (opts.balade) this.rules = new (opts.balade.cav ? Cavale : opts.balade.ville ? Viree : opts.balade.trav ? Traversee : opts.balade.etape ? Etape : Balade)(this, opts.balade); else if (opts.rules) this.rules = new Rules(this, opts.rules);
+    if (opts.balade) this.rules = new (opts.balade.royale ? Royale : opts.balade.cav ? Cavale : opts.balade.ville ? Viree : opts.balade.trav ? Traversee : opts.balade.etape ? Etape : Balade)(this, opts.balade); else if (opts.rules) this.rules = new Rules(this, opts.rules);
     if (this.ouverte) this.ligne = new Ligne(this);
     this.sansBoost = !!opts.sansBoost; if (this.sansBoost) { for (const c of this.cars) c.nitro = 0; let k = 0; for (const p of this.pickups) if (p.kind === 'nitro') p.kind = this.unarmed || k++ % 2 ? 'fix' : 'ammo'; } else if (opts.merite) { this.merite = new Merite(this); for (const p of this.pickups) if (p.kind === 'nitro') p.kind = this.unarmed ? 'fix' : 'ammo'; }
     if (this.track.vide) this.bord = new Bord(this); if (opts.vie) this.vie = new Vie(this, { seed: opts.seed || 1, ...opts.vie });
@@ -449,7 +450,7 @@ export class Race {
 
   stepPickups(dt) {
     for (const p of this.pickups) {
-      if (!p.on) { p.t -= dt; if (p.t <= 0) p.on = true; continue; } if (this.track.el) p.el = this.track.elAt((p.i ??= this.track.nearestIdx(p.x, p.y)), p.x, p.y);
+      if (!p.on) { p.t -= dt; if (p.t <= 0) p.on = true; continue; } if (this.track.el && !p.fixe) p.el = this.track.elAt((p.i ??= this.track.nearestIdx(p.x, p.y)), p.x, p.y);
       for (const c of this.cars) {
         if (c.dead || c.finished || c.out || (c.npc && !c.loot) || c.z > 1.3 || ailleurs(c, p) || (c.x - p.x) ** 2 + (c.y - p.y) ** 2 > 6) continue;
         p.on = false; p.t = p.big ? 26 : p.kind === 'cash' ? 15 : 11;
