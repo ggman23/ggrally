@@ -19,6 +19,7 @@ import { Finesse } from './finesse.js';
 import { rouler, piloter, tenue, REG } from './conduite.js';
 import { obstacles } from './fourches.js';
 import { Portes, portesDe } from './portes.js';
+import { Tirs } from './biathlon.js';
 import { Usure } from './usure.js';
 import { Ligne } from './ligne.js';
 
@@ -82,7 +83,7 @@ export class Race {
     this.sansBoost = !!opts.sansBoost; if (this.sansBoost) { for (const c of this.cars) c.nitro = 0; let k = 0; for (const p of this.pickups) if (p.kind === 'nitro') p.kind = this.unarmed || k++ % 2 ? 'fix' : 'ammo'; } else if (opts.merite) { this.merite = new Merite(this); for (const p of this.pickups) if (p.kind === 'nitro') p.kind = this.unarmed ? 'fix' : 'ammo'; }
     if (this.track.vide) this.bord = new Bord(this); if (opts.vie) this.vie = new Vie(this, { seed: opts.seed || 1, ...opts.vie });
     if (opts.fin && Object.values(opts.fin).some(Boolean) && !this.derby) this.fin = new Finesse(this, opts.fin);
-    if (opts.portes && this.player) this.portes = new Portes(this); this.enfile = opts.enfile || null; if (opts.usure && !this.fin) this.usure = new Usure(this);
+    if (opts.portes && this.player) this.portes = new Portes(this); this.enfile = opts.enfile || null; if (opts.usure && !this.fin) this.usure = new Usure(this); if (opts.tir && this.pure && !this.endu) this.tirs = new Tirs(this, opts.tir);
     this.rank();
   }
 
@@ -143,7 +144,7 @@ export class Race {
       this.collideCars();
       this.stepBullets(dt);
       this.stepMines(dt);
-      stepArms(this, dt); if (this.things.length) stepThings(this, dt); if (this.rules) this.rules.step(dt); if (this.ligne) this.ligne.step(dt); if (this.portes) this.portes.step(); if (this.enfile) this.enfile.step(this); if (this.usure) this.usure.step(dt);
+      stepArms(this, dt); if (this.things.length) stepThings(this, dt); if (this.rules) this.rules.step(dt); if (this.ligne) this.ligne.step(dt); if (this.portes) this.portes.step(); if (this.tirs) this.tirs.step(dt); if (this.enfile) this.enfile.step(this); if (this.usure) this.usure.step(dt);
       this.stepPickups(dt);
       this.rank();
     }
@@ -171,7 +172,7 @@ export class Race {
     if (st.df) grip *= 1 + st.df * Math.min(1.2, Math.max(0, vf) / st.vmax) ** 2;
     const cs = st.caisse, plat = cs && ctl.gas > 0 && vf > 6; if (plat) grip *= 0.86; // couché, on file ; assis, on tourne
     if (this.mode === 'course' || this.aspire) { // aspiration derrière une voiture
-      let d = 0; const vd = cs ? 9 : 20; if (vf > vd && !c.finished) for (const o of this.cars) { if (o === c || o.pit || o.out) continue; const dx = o.x - c.x, dy = o.y - c.y, u = dx * ca + dy * sa; if (u < 3 || u > 30) continue; if (Math.abs(-dx * sa + dy * ca) < 2.1 && o.vf > vd * 0.75) d = Math.max(d, 1 - u / 34); }
+      let d = 0; const vd = cs ? 9 : 20; if (vf > vd && !c.finished) for (const o of this.cars) { if (o === c || o.pit || o.hors || o.out) continue; const dx = o.x - c.x, dy = o.y - c.y, u = dx * ca + dy * sa; if (u < 3 || u > 30) continue; if (Math.abs(-dx * sa + dy * ca) < 2.1 && o.vf > vd * 0.75) d = Math.max(d, 1 - u / 34); }
       c.draft += clamp(d - c.draft, -1.4 * dt, 2.2 * dt); vmax *= 1 + 0.05 * c.draft; acc *= 1 + 0.25 * c.draft;
     }
     if (c.tank !== undefined) { acc *= 1 - 0.1 * c.tank; if (c.tank <= 0) { vmax *= 0.34; acc *= 0.4; } }
@@ -275,16 +276,16 @@ export class Race {
     const at = (p) => this.time - dt * clamp((c.prog - p) / Math.max(1e-6, c.prog - was), 0, 1);
     while (c.prog >= c.hk * HK && c.hk <= (this.laps * T.len) / HK) { if (c.hk >= c.hist.length) { const h = new Float32Array(c.hist.length * 2); h.set(c.hist); c.hist = h; } c.hist[c.hk] = at(c.hk * HK); c.hk++; }
     if (this.ligne) { const L = this.ligne; if (c.prog < L.but) return; const t = at(L.but), pb = c.bestLap; c.lap = 1; c.lapStart = c.lastLap = c.bestLap = t; c.laps.push(t); this.finish(c, t); c.rang = this.finishedCount; c.brain = L.arret; if (this.mode === 'chrono') this.emit('lap', { car: c, lap: 1, time: t, prev: pb, last: true }); return; } // une seule ligne, au bout de la route
-    const lap = Math.floor(c.prog / T.len); if (lap <= c.lap) return;
+    const lap = Math.floor(c.prog / T.len); if (lap <= c.lap) return; if (this.tirs && this.mode === 'chrono' && lap < this.laps) { c.lap = lap; return; } // biathlon au chrono : un seul temps, du départ à l'arrivée
     const t = at(lap * T.len), lt = t - c.lapStart; c.lapStart = t; c.lap = lap; c.lastLap = lt; c.laps.push(lt); const pb = c.bestLap; if (lt < pb) c.bestLap = lt;
-    if (lap >= this.laps || (this.mode === 'course' && this.finishedCount)) { this.finish(c, t); if (this.mode === 'chrono') this.emit('lap', { car: c, lap, time: lt, prev: pb, last: true }); }
+    if (lap >= this.laps || (this.mode === 'course' && this.finishedCount && !this.tirs)) { this.finish(c, t); if (this.mode === 'chrono') this.emit('lap', { car: c, lap, time: lt, prev: pb, last: true }); }
     else this.emit('lap', { car: c, lap, time: lt, prev: pb });
   }
   // Écart en secondes entre deux voitures, mesuré au dernier repère franchi par celle de derrière.
   gap(front, back) { const k = Math.min(back.hk, front.hk) - 1; return k < 0 ? null : Math.max(0, back.hist[k] - front.hist[k]); }
 
   finish(c, t = this.time) {
-    c.finished = true; c.finishTime = t; this.finishedCount++;
+    c.finished = true; c.finishTime = t + (c.pena || 0); this.finishedCount++;
     this.emit('finish', { car: c, place: this.finishedCount });
   }
 
@@ -318,7 +319,7 @@ export class Race {
     const C = this.cars; if (this.elec) return; // chacun son rail
     for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) {
       const A = C[i], B = C[j];
-      if (A.out || B.out || A.trou > 0 || B.trou > 0 || Math.abs(A.z - B.z) > 1.2 || ailleurs(A, B) || A.pit || B.pit || (this.ligne && A.finished !== B.finished)) continue;
+      if (A.out || B.out || A.trou > 0 || B.trou > 0 || Math.abs(A.z - B.z) > 1.2 || ailleurs(A, B) || A.pit || B.pit || A.hors || B.hors || (this.ligne && A.finished !== B.finished)) continue;
       const dx = B.x - A.x, dy = B.y - A.y;
       if (dx * dx + dy * dy > Math.max(40, ((A.len + B.len) * 0.5 + 0.6) ** 2)) continue;
       const ca = Math.cos(A.a), sa = Math.sin(A.a), cb = Math.cos(B.a), sb = Math.sin(B.a), rr = A.r + B.r;
@@ -464,7 +465,7 @@ export class Race {
   }
 
   rank() {
-    const fini = this.jeu && this.rules?.done; this.order.sort((a, b) => {
+    const fini = this.jeu && this.rules?.done; if (this.tirs) { for (const c of this.racers) c.cle = (c.dead && !c.finished ? 1e6 - c.deadT : 0) + this.tirs.prevu(c); this.order.sort((a, b) => a.cle - b.cle); } else this.order.sort((a, b) => {
       if (this.scored === 2) return (b.score || 0) - (a.score || 0) || b.prog - a.prog; // seul le total compte, pas l'ordre d'arrivée
       if (fini && this.scored) return (b.score || 0) - (a.score || 0) || b.prog - a.prog; if (a.perdu !== b.perdu) return a.perdu ? 1 : -1;
       if (a.finished !== b.finished) return a.finished ? -1 : 1;

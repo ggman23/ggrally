@@ -28,7 +28,7 @@ export class MonuUI extends CoupeUI {
   monuGo(s) { const c = enCoursM(this.app.pro, this.monu(s).id); return c ? `Reprendre l'étape ${etapeDe(c)}` : 'Partir'; }
   launchMode() {
     const s = this.cur, A = this.app, p = A.pro; if (this.m !== 'tt' || s.format !== 'mon') return super.launchMode(); const m = this.monu(s); if (enCoursM(p, m.id)) { A.sound.ui('click'); sortirM(p, m.id); A.savePro(); this.reprendreC(); return; }
-    if (pleine(p)) return this.tropA(); A.sound.ui('click'); A.libererChrono(); p.chrono = M.newChrono({ car: s.car, tuned: s.tuned, boost: s.boost !== false, conduite: s.conduite, reverse: !!s.reverse, portes: !!s.portes, laps: 1, places: lieuxM(m), mon: m.id, robots: this.robotsDe(s, s.players), players: s.players === 1 ? [A.me().name] : Array.from({ length: s.players }, (_, i) => p.names[i] ?? `Joueur ${i + 1}`), seed: (Math.random() * 1e9) | 0 }); A.savePro(); this.debutC();
+    if (pleine(p)) return this.tropA(); A.sound.ui('click'); A.libererChrono(); p.chrono = M.newChrono({ car: s.car, tuned: s.tuned, boost: s.boost !== false, conduite: s.conduite, reverse: !!s.reverse, portes: !!s.portes, tir: s.tir, regle: s.regle, laps: 1, places: lieuxM(m), mon: m.id, robots: this.robotsDe(s, s.players), players: s.players === 1 ? [A.me().name] : Array.from({ length: s.players }, (_, i) => p.names[i] ?? `Joueur ${i + 1}`), seed: (Math.random() * 1e9) | 0 }); A.savePro(); this.debutC();
   }
 
   // --- en route

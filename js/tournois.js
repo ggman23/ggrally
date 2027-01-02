@@ -33,7 +33,7 @@ export const Tournois = {
   endChrono() { if (this.ui.m === 'coupe') this.dropCoupe(); else this.dropChrono(); this.savePro(); this.toModes(this.ui.m); },
   startChrono() { return this.ui.m === 'coupe' ? this.startCoupe() : this.startTT(M.chronoOffer(this.pro.chrono)); },
   // un temps de référence par circuit : les pilotes artificiels s'y mesurent
-  noterPar(c, race, o) { (c.pars ||= [])[c.round] = M.parDe(race.track, o, o.tuned ? M.tuneOf(this.pro, o.car) : undefined); if (o.portes) (c.nbp ||= [])[c.round] = race.portes.G.length; },
+  noterPar(c, race, o) { (c.pars ||= [])[c.round] = M.parDe(race.track, o, o.tuned ? M.tuneOf(this.pro, o.car) : undefined); if (race.portes) (c.nbp ||= [])[c.round] = race.portes.G.length; if (race.tirs) (c.nbt ||= [])[c.round] = race.tirs.n; },
   startCoupe() {
     const c = this.pro.coupe, i = K.qui(c), p = c.players[i], X = D.monterD(c, this.piloteDe({ nom: p.name, col: p.tint }, i, c.players.length), ((Math.random() * 1e9) | 0) || 1); this.busy = true; return this.launch({ ...X.offre, passe: { m: 'coupe', q: i }, engin: c.jeu.car }, X.E, X.opts);
   },

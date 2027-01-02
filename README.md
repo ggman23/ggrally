@@ -51,6 +51,7 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | Saisons d'époque | L'endurance de 1970, le rallye de 1986, la Formule 1 de 1988, avec seulement les voitures de l'année |
 | Le grand raid | Dix étapes dans le désert. Ce qui casse reste cassé jusqu'au bivouac |
 | Trophée sur glace | Six vraies stations, des voitures à clous, et du lest pour ceux qui montent sur le podium |
+| Biathlon | Rouler, s'arrêter au pas de tir, toucher cinq cibles, repartir : 2 ou 4 tirs, une cible manquée coûte une balle de pioche, une minute ou un tour d'anneau. Contre des pilotes, ou au contre-la-montre de 1 à 16 joueurs |
 | Contre-la-montre | 1 à 100 tours, fantôme du meilleur tour et de la meilleure course, analyse virage par virage, 1 à 16 joueurs à tour de rôle, trois conduites (arcade, simulation, simulation avec dégâts), des portes à passer en option, les deux sens, records séparés, championnat à deux classements (points et temps cumulé), tournoi à élimination, et des monuments de 30, 50 ou 96 circuits en plusieurs soirs |
 | Championnats et tournois | Treize autres épreuves chacun son tour : dérapage, côte, accélération, adresse, bowling, golf, tir, flipper, et tournois de tirs au but, pétanque, curling, billard, froussard |
 | Cent temps à battre | Sur chaque circuit, une échelle de cent temps ajustée à ta voiture. Le prochain à battre roule devant toi |
@@ -206,6 +207,7 @@ Les hauteurs des bâtiments viennent de la BD TOPO de l'IGN, ou sont estimées q
 - **La plus rapide ici ?** : toutes les voitures classées sur le circuit de ton choix
 - **Voitures d'un championnat** : la même partout, un engin par circuit (même au milieu d'un cumul, sans s'arrêter), ou un lot où chacune ne sert qu'une fois
 
+![Biathlon : le pas de tir](docs/biathlon.jpg)
 ![Bats le vrai temps](docs/vrai.jpg)
 ![Une voiture, une seule fois](docs/lot.jpg)
 ![Analyse du tour](docs/analyse.jpg)
@@ -370,6 +372,8 @@ Quatre options, éteintes au départ, pour le Grand Prix, le championnat, l'endu
 Au chrono, la **conduite** se choisit : arcade, ou simulation. En simulation, chaque essieu a sa réserve d'adhérence, partagée entre freiner, accélérer et tourner (`js/conduite.js`) : les murs et les bas-côtés coûtent de la vitesse, et un freinage mal placé coûte une à trois secondes par tour, là où l'arcade le rattrape. Mêmes règles pour tous, sans pneus, essence ni météo à gérer ; records, fantômes et médailles à part. Huit **circuits difficiles** (`js/data/serres.js`) vont avec : angles droits, épingles à la suite, chicanes, spirale, verglas.
 
 La **simulation avec dégâts** (`js/usure.js`) se conduit exactement pareil ; un tour propre y donne le même temps. Mais un choc touche le moteur, une sortie de piste use les pneus, et la voiture va de moins en moins vite jusqu'à l'arrivée. Chaque faute compte un peu moins que la précédente : on finit toujours.
+
+Le **biathlon** (`js/biathlon.js` pour les règles, `js/uitir.js` pour l'écran de tir) pose ses pas de tir en ligne droite, toujours aux mêmes endroits sur un circuit donné. La voiture s'y range seule. Le rythme cardiaque vient de la conduite et règle le tremblement du viseur ; retenir son souffle le calme. Les pilotes artificiels suivent les mêmes règles, et le classement en course compte les pénalités en direct. Au chrono, la partie est un seul temps, tirs compris, avec ses propres records.
 
 Les **portes** (`js/portes.js`) sont des passages obligés posés à l'écart de la trajectoire idéale, toujours les mêmes sur un circuit et dans un sens donnés. En rater une ajoute trois secondes, tout de suite. Une seconde trajectoire, tendue à travers toutes les portes, sert au moniteur, aux médailles et aux pilotes artificiels.
 
@@ -578,7 +582,7 @@ npm run build
 
 L'APK se fabrique avec `android/build.sh` (SDK Android, plateforme 35, build-tools 35.0.1). La clé de signature n'est pas dans le dépôt : une mise à jour doit être signée avec la même clé, sinon Android oblige à désinstaller l'ancienne version.
 
-`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/conduite.js`, `js/usure.js`, `js/portes.js`, `js/crisse.js`, `js/monument.js`, `js/ville.js`, `js/viree.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/plusieurs.js`, `js/vibre.js`, `js/histoire.js`, `js/etapes.js`, `js/enroute.js`, `js/bord.js`, `js/vision.js`, `js/touches.js`, `js/monstres.js`, `js/sports.js`, `js/matchs.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js`, `js/uipilotage.js`, `js/uimulti.js`, `js/uiconfort.js`, `js/uidecors.js`, `js/uiaide.js`, `js/uisports.js` et `js/uiaccueil.js`, le jeu à plusieurs dans `js/multi.js` et `js/commandes.js`, le son synthétisé dans `js/audio.js`.
+`js/sim.js`, `js/ai.js`, `js/track.js`, `js/endurance.js`, `js/modes.js`, `js/career.js`, `js/rules.js`, `js/cops.js`, `js/arms.js`, `js/games.js`, `js/mix.js`, `js/trace.js`, `js/copilote.js`, `js/vie.js`, `js/telemetrie.js`, `js/conduite.js`, `js/usure.js`, `js/portes.js`, `js/biathlon.js`, `js/crisse.js`, `js/monument.js`, `js/ville.js`, `js/viree.js`, `js/doubles.js`, `js/atelier.js`, `js/monde.js`, `js/balade.js`, `js/affaires.js`, `js/style.js`, `js/accel.js`, `js/cote.js`, `js/pilotage.js`, `js/plusieurs.js`, `js/vibre.js`, `js/histoire.js`, `js/etapes.js`, `js/enroute.js`, `js/bord.js`, `js/vision.js`, `js/touches.js`, `js/monstres.js`, `js/sports.js`, `js/matchs.js` et `js/codes.js` ne dépendent pas du navigateur et sont couverts par les tests. Le rendu est dans `js/render/`, les menus dans `js/ui.js`, `js/uimodes.js`, `js/uiparties.js`, `js/uigarage.js`, `js/uimissions.js`, `js/uichrono.js`, `js/uimonde.js`, `js/uiaffaires.js`, `js/uipilotage.js`, `js/uimulti.js`, `js/uiconfort.js`, `js/uidecors.js`, `js/uiaide.js`, `js/uisports.js` et `js/uiaccueil.js`, le jeu à plusieurs dans `js/multi.js` et `js/commandes.js`, le son synthétisé dans `js/audio.js`.
 
 ## Idées pour la suite
 
