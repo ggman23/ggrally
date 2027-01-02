@@ -57,3 +57,11 @@ test('le rythme régulier : une image sur deux à 120 Hz, aucune de sautée à 6
   const D = new Cadence(); for (let i = 0; i < 61; i++) D.sauter(i * 16.67, true); assert.equal(D.div, 1); assert.ok(!D.juger(0.03)); const E = new Cadence(); for (let i = 0; i < 61; i++) E.sauter(i * 11.1, true); assert.equal(E.div, 1, 'à 90 Hz, une sur deux tomberait à 45');
   const F = new Cadence(); let t = 0; for (let i = 0; i < 61; i++) F.sauter((t += 8.333), true); for (let i = 0; i < 180; i++) F.sauter((t += 16.667), true); assert.equal(F.div, 2, 'un écran à 120 Hz reste à 120 Hz même quand la charge espace les battements'); assert.ok(F.juger(0.018)); assert.ok(F.regulier);
 });
+test('chaque carrosserie a sa peau réaliste : des mesures valables, des normales qui sortent, et des ailes au-dessus des roues', async () => {
+  const { BODY } = await import('../js/render/carmodel.js'), { ODD } = await import('../js/render/odd.js'), { apte, formeDe } = await import('../js/render/vrai.pieces.js'), { peau } = await import('../js/render/vrai.peau.js'); let n = 0;
+  for (const [k, B] of Object.entries({ ...BODY, ...ODD })) {
+    if (!apte(B)) continue; n++; const L = 4.3, W = 1.9, F = formeDe(B, L, W), { g } = peau(F, B, L, W, 0), P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv.array, I = g.index.array; assert.ok([P, N, U].every((A) => A.every(Number.isFinite)), k); assert.ok(U.every((v) => v >= -0.001 && v <= 1.001), `${k} : planche`);
+    let faux = 0, tous = 0; for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [I[i], I[i + 1], I[i + 2]].map((q) => q * 3), e = [0, 1, 2].map((q) => P[b + q] - P[a + q]), f = [0, 1, 2].map((q) => P[c + q] - P[a + q]), m = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...m); if (l < 1e-6) continue; tous++; if ((m[0] * N[a] + m[1] * N[a + 1] + m[2] * N[a + 2]) / l < -0.2) faux++; } assert.ok(faux / tous < 0.02, `${k} : ${faux} faces retournées sur ${tous}`);
+    for (const a of B.ax) assert.ok(F.epaule(a) > F.axe + F.passage, `${k} : la roue dépasse de l'aile`);
+  } assert.ok(n > 50, `${n} carrosseries`);
+});

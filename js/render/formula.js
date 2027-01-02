@@ -1,12 +1,21 @@
 // Monoplaces : carrosserie en fuseaux, ailerons, suspension apparente, halo.
 import * as THREE from '../../vendor/three.module.js';
 import { cv, tex, SPONSORS } from './textures.js';
-import { Mesher, mat } from './geom.js';
+import { Mesher, mat, visiere, FIN } from './geom.js';
 import { pattern, paintMat, trimMat, wheelMat, wheelGeo } from './carmodel.js';
 
 const W0 = 1024, H0 = 512;
 // fuseau : sections [x, demi-largeur, bas, haut, z] ; couleurs lues dans la vue de dessus
+// (rendu réaliste : les sections sont lissées par une courbe monotone, et le tour a plus de facettes)
+function lisser(st, k) {
+  const m = st.length, D = [0], R = []; if (m < 3) return st; for (let i = 1; i < m; i++) D.push(D[i - 1] + Math.max(0.02, Math.hypot(st[i][0] - st[i - 1][0], st[i][1] - st[i - 1][1], st[i][3] - st[i - 1][3])));
+  const C = [0, 1, 2, 3, 4].map((c) => { const v = st.map((q) => q[c] ?? 0), s = []; for (let i = 0; i < m - 1; i++) s.push((v[i + 1] - v[i]) / (D[i + 1] - D[i])); return { v, t: v.map((_, i) => (i === 0 ? s[0] : i === m - 1 ? s[m - 2] : s[i - 1] * s[i] <= 0 ? 0 : 2 * s[i - 1] * s[i] / (s[i - 1] + s[i]))) }; });
+  for (let i = 0; i < m - 1; i++) { const h = D[i + 1] - D[i], q = h < 0.05 ? 1 : Math.min(k, Math.ceil(h / 0.07)); for (let j = 0; j < q; j++) { const u = j / q, a = u * u, b = a * u; R.push(C.map(({ v, t }) => (2 * b - 3 * a + 1) * v[i] + (b - 2 * a + u) * h * t[i] + (3 * a - 2 * b) * v[i + 1] + (b - a) * h * t[i + 1])); } }
+  R.push(st[m - 1].length > 4 ? st[m - 1] : [...st[m - 1], 0]); return R;
+}
 export function loft(st, L, W, n = 2.6, seg = 20) {
+  if (st[0][0] < st[st.length - 1][0]) st = [...st].reverse(); // toujours de l'avant vers l'arrière, sinon la coque est retournée
+  if (FIN.on) { st = lisser(st, FIN.gros ? 5 : 3); seg = Math.max(seg, FIN.gros ? 36 : 24); }
   const P = [], U = [], I = []; for (const [x, w, y0, y1, z = 0] of st) for (let i = 0; i <= seg; i++) { const t = (i / seg) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), cy = (y0 + y1) / 2, a = Math.sign(c) * Math.abs(c) ** (2 / n) * w, y = cy + Math.sign(s) * Math.abs(s) ** (2 / n) * (y1 - y0) / 2, side = z ? Math.sign(z) : Math.sign(a) || 1; P.push(x, y, z + a); U.push(x / L + 0.5, 0.5 - ((z + a + side * (y1 - y) * 0.55) / W) * 0.92); }
   const m = seg + 1; for (let k = 0; k < st.length - 1; k++) for (let i = 0; i < seg; i++) { const a = k * m + i, b = a + m; I.push(a, a + 1, b, a + 1, b + 1, b); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g;
@@ -35,7 +44,7 @@ export function buildFormula(car, o = {}) {
   if (old) { wp(W * 0.86, 0.5, 2.2, 0.2, 0, 0.06); wp(1.05, 0.52, -2.2, 1.0, 0, 0.16); wp(1.05, 0.26, -2.42, 1.1, 0, 0.5); for (const z of [-1, 1]) { T.box(0.66, 0.2, 0.04, D, X(2.2), 0.22, z * W * 0.43); T.box(0.8, 0.52, 0.04, D, X(-2.25), 0.86, z * 0.53); T.cyl(0.13, 0.13, 0.3, '#8b8f95', X(-1.0), 0.5, z * 0.5, 0, 0, Math.PI / 2, 12); } T.box(0.9, 0.24, 0.5, '#2a2c30', X(-1.25), 0.6, 0); for (let i = 0; i < 4; i++) for (const z of [-1, 1]) T.cyl(0.03, 0.03, 0.2, '#c9ccd1', X(-1.5 + i * 0.16), 0.72, z * 0.2, z * 0.7, 0, 0, 6); T.box(0.1, 0.5, 0.1, D, X(-2.05), 0.66, 0); }
   else { wp(W * 0.94, 0.34, 2.38, 0.17, 0, 0.05); wp(W * 0.92, 0.2, 2.14, 0.23, 0, 0.3); wp(W * 0.9, 0.16, 1.98, 0.29, 0, 0.5); wp(1.0, 0.36, -2.32, 0.98, 0, 0.16); wp(1.0, 0.2, -2.52, 1.06, 0, 0.6); wp(0.86, 0.22, -2.3, 0.56, 0, 0.3); for (const z of [-1, 1]) { T.box(X(0.72), 0.26, 0.035, col, X(2.18), 0.24, z * W * 0.47); T.box(X(0.62), 0.62, 0.035, col, X(-2.36), 0.78, z * 0.51); T.box(0.24, 0.09, 0.16, D, X(0.62), 0.66, z * 0.5); } T.box(X(3.1), 0.05, 1.5, '#101114', X(-0.6), 0.09, 0); T.box(X(0.5), 0.16, 0.9, '#0d0e10', X(-2.1), 0.17, 0, 0, 0, -0.3); T.box(0.09, 0.42, 0.06, D, X(-2.2), 0.7, 0); }
   // poste de pilotage, casque, halo
-  T.add(new THREE.SphereGeometry(1, 16, 8), '#0b0b0d', mat(X(old ? 0.28 : 0.4), old ? 0.6 : 0.64, 0, 0, 0, 0, 0.46, 0.1, 0.25)); T.add(new THREE.SphereGeometry(0.17, 14, 10), c2, mat(X(old ? 0.12 : 0.22), old ? 0.8 : 0.78, 0)); T.box(0.12, 0.09, 0.24, '#101418', X(old ? 0.24 : 0.34), old ? 0.82 : 0.8, 0); T.box(0.36, 0.035, 0.06, col, X(old ? 0.12 : 0.2), old ? 0.98 : 0.96, 0);
+  T.add(new THREE.SphereGeometry(1, 16, 8), '#0b0b0d', mat(X(old ? 0.28 : 0.4), old ? 0.6 : 0.64, 0, 0, 0, 0, 0.46, 0.1, 0.25)); { const xc = X(old ? 0.12 : 0.22), yc = old ? 0.8 : 0.78; T.add(new THREE.SphereGeometry(0.17, FIN.gros ? 26 : 14, FIN.gros ? 18 : 10), c2, mat(xc, yc, 0)); visiere(T, xc, yc, 0, 0.17, [0.12, 0.09, 0.24, X(0.12), 0.02]); if (!FIN.on) T.box(0.36, 0.035, 0.06, col, X(old ? 0.12 : 0.2), old ? 0.98 : 0.96, 0); else T.add(new THREE.TorusGeometry(0.168, 0.012, 6, 22, Math.PI), col, mat(xc, yc, 0)); }
   if (halo) { const hp = [[-0.12, 0.8, 0.27], [0.12, 0.93, 0.31], [0.5, 0.95, 0.27], [0.74, 0.94, 0.12], [0.8, 0.935, 0]], hl = [...hp, ...hp.slice(0, -1).reverse().map(([x, y, z]) => [x, y, -z])].map(([x, y, z]) => new THREE.Vector3(X(x), y, z)); T.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hl), 24, 0.035, 6), D, mat(0, 0, 0)); arm(X(0.98), 0.64, 0, X(0.8), 0.93, 0, 0.06); T.box(0.3, 0.2, 0.2, '#0d0e10', X(-0.22), 1.02, 0); }
   // triangles de suspension et transmission
   for (const z of [-1, 1]) for (const [ax, wr, ww] of [[axF, wrF, wwF], [axR, wrR, wwR]]) { const zi = z * 0.16, zo = z * (H - ww); for (const d of [-0.3, 0.24]) { arm(ax + d, 0.5, zi, ax, wr + 0.12, zo); arm(ax + d, 0.26, zi, ax, wr - 0.12, zo); } }

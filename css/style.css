@@ -369,7 +369,7 @@ td small.in{display:inline}td:last-child small{font-weight:500}
 
 .ver{color:var(--bone);opacity:.72;font-size:15px;align-self:center;white-space:nowrap}.title p.panne{background:var(--red);color:#fff;padding:8px 12px;font-size:17px;max-width:30em}.panne small{display:block;opacity:.85;font-size:14px;overflow-wrap:anywhere}
 /* vue d'ensemble : compteur et score rangés à gauche, le terrain reste dégagé */
-@media (min-aspect-ratio:1/1){.touch.ensemble #hud .bars{left:calc(var(--sl) + 10px);right:auto;transform:none;top:calc(var(--st) + 62px);padding:5px 9px 6px;gap:8px}.touch.ensemble .bar u{width:9vw}.touch.ensemble #h-rules{left:calc(var(--sl) + 10px);transform:none;justify-content:flex-start;top:calc(var(--st) + 118px);max-width:22vw}}
+@media (min-aspect-ratio:1/1){.touch.ensemble #hud .bars{left:calc(var(--sl) + 10px);right:auto;transform:none;top:calc(var(--st) + 62px);padding:5px 9px 6px;gap:8px}.touch.ensemble.pure:not(.solo) #h-gaps{top:calc(var(--st) + 116px)}.touch.ensemble.pure:not(.solo).regles #h-rules{top:calc(var(--st) + 178px)}.touch.ensemble .bar u{width:9vw}.touch.ensemble #h-rules{left:calc(var(--sl) + 10px);transform:none;justify-content:flex-start;top:calc(var(--st) + 118px);max-width:22vw}}
 @media (max-aspect-ratio:1/1){.touch.ensemble #hud .bars{left:calc(var(--sl) + 118px);top:calc(var(--st) + 12px);padding:5px 9px 6px;gap:8px}.touch.ensemble #h-rules{top:calc(var(--st) + 72px)}}
 .ensemble #h-map{display:none}
 

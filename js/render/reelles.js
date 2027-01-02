@@ -2,7 +2,7 @@
 // E (équipement), positions en parts de longueur (0 arrière, 1 avant) et en mètres :
 //  aile [u, hauteur, largeur, corde, joue, 'n' noir ou 'c' couleur], aile2 (même chose), lame [avancée, largeur], ailettes, phares [u, y, combien, écart, rayon, teinte]
 //  prise (sur le toit), derive [u0, u1, hauteur], bavettes, casque [u, y, arceau], parebrise, secours (roues de secours), treuil, capot (bosse de capot), ecope (flancs), barres (phares de toit)
-import { mat, sphGeo } from './geom.js';
+import { mat, sphGeo, visiere, bulle } from './geom.js';
 
 export const BODY_R = {
   // --- côte
@@ -84,25 +84,25 @@ export const BODY_R = {
 };
 
 // Pose l'équipement ; T assemble les boîtes, L et W sont la longueur et la largeur, X passe d'une part de longueur à des mètres
-export function equiper(T, E, { B, L, W, H, X, sh, topAt, col, c2 }) {
+export function equiper(T, E, { B, L, W, H, X, sh, topAt, col, c2, V }) {
   const N = '#17181b', teinte = (k) => (k === 'c' ? col : k === '2' ? c2 : N);
   const aile = ([u, y, e, c, j, k], second) => {
     T.box(c, 0.05, W * e, teinte(k), X(u), y, 0, 0, 0, second ? 0.06 : 0.13); if (!second) T.box(c * 0.32, 0.04, W * e * 0.99, k === 'c' ? N : c2, X(u) - c * 0.46, y + 0.07, 0, 0, 0, 0.5);
-    if (j) { const bas = Math.min(y - 0.04, y - j * 0.62); for (const s of [-1, 1]) T.box(c * 1.25, j, 0.04, k === 'c' ? col : c2, X(u) + 0.02, (y + bas) / 2 + j * 0.14, s * W * e * 0.495); }
+    if (j) { if (V) { j *= 0.66; c *= 0.94; } const bas = Math.min(y - 0.04, y - j * 0.62); for (const s of [-1, 1]) T.box(c * 1.25, j, V ? 0.022 : 0.04, k === 'c' ? col : c2, X(u) + 0.02, (y + bas) / 2 + j * 0.14, s * W * e * 0.495); }
     if (!second) { const yb = Math.max(sh.sh(0.1), Math.min(B.cab.h, topAt(X(0.1), 0))) - 0.06; for (const s of [-1, 1]) T.box(0.12, Math.max(0.06, y - yb), 0.05, N, X(u) + c * 0.42, (y + yb) / 2, s * W * 0.2, 0, 0, 0.16); }
   };
   if (E.aile) aile(E.aile); if (E.aile2) aile(E.aile2, 1);
-  if (E.avant) { const [u, y, e, c] = E.avant; T.box(c, 0.05, W * e, N, X(u), y, 0, 0, 0, -0.16); for (const s of [-1, 1]) T.box(c * 1.15, 0.26, 0.04, col, X(u), y - 0.02, s * W * e * 0.495); T.box(0.3, 0.06, W * 0.1, N, X(u) - c * 0.5, y - 0.05, W * 0.22); T.box(0.3, 0.06, W * 0.1, N, X(u) - c * 0.5, y - 0.05, -W * 0.22); }
-  if (E.lame) { const [d, e] = E.lame; T.box(d + 0.3, 0.04, W * e, N, L / 2 + d / 2 - 0.15, B.sill + 0.0, 0); for (const s of [-1, 1]) T.box(d + 0.24, 0.16, 0.04, c2, L / 2 + d / 2 - 0.14, B.sill + 0.07, s * W * e * 0.49); }
+  if (E.avant) { const [u, y, e, c] = E.avant; T.box(c, 0.05, W * e, N, X(u), y, 0, 0, 0, -0.16); for (const s of [-1, 1]) T.box(c * 1.15, V ? 0.17 : 0.26, V ? 0.02 : 0.04, col, X(u), y - 0.02, s * W * e * 0.495); T.box(0.3, 0.06, W * 0.1, N, X(u) - c * 0.5, y - 0.05, W * 0.22); T.box(0.3, 0.06, W * 0.1, N, X(u) - c * 0.5, y - 0.05, -W * 0.22); }
+  if (E.lame) { const [d, e] = E.lame; T.box(d + 0.3, 0.04, W * e, N, L / 2 + d / 2 - 0.15, B.sill + 0.0, 0); for (const s of [-1, 1]) T.box(d + 0.24, V ? 0.11 : 0.16, V ? 0.02 : 0.04, c2, L / 2 + d / 2 - 0.14, B.sill + 0.07, s * W * e * 0.49); }
   if (E.ailettes) for (const s of [-1, 1]) for (const q of [0, 1]) T.box(0.34, 0.04, 0.17, N, X(0.935), B.sill + 0.24 + q * 0.17, s * (H * 0.95 + 0.06), s * 0.12, 0, 0.32);
-  if (E.becquet) { const [u, y] = E.becquet; T.box(0.24, 0.06, W * 0.84, col, X(u) + 0.06, y, 0, 0, 0, 0.42); }
+  if (E.becquet) { const [u, y] = E.becquet, yv = V ? Math.min(y, topAt(X(u) + 0.2, 0) + 0.045) : y; T.box(V ? 0.2 : 0.24, 0.06, W * (V ? 0.76 : 0.84), col, X(u) + 0.06, yv, 0, 0, 0, V ? 0.3 : 0.42); }
   if (E.ailerons) { const [u, v, h] = E.ailerons; for (const s of [-1, 1]) T.box((v - u) * L, h, 0.05, col, X((u + v) / 2), sh.sh(0.12) + h * 0.4, s * W * 0.43, 0, 0, 0.14); T.box(0.3, 0.05, W * 0.8, N, X(u), sh.sh(0.05) + h * 0.5, 0, 0, 0, 0.3); }
   if (E.toit) { const [u, y, e, c = 0.22] = E.toit; T.box(c, 0.05, W * e, col, X(u), y, 0, 0, 0, 0.24); for (const s of [-1, 1]) T.box(c * 0.9, 0.1, 0.04, N, X(u), y - 0.05, s * W * e * 0.48); }
   if (E.derive) { const [u, v, h] = E.derive, n = 5; for (let i = 0; i < n; i++) { const a = u + ((v - u) * i) / n, y0 = topAt(X(a), 0) - 0.04, q = h * (1 - (0.5 * i) / n); T.box(((v - u) * L) / n + 0.01, q, 0.04, i % 2 ? col : col, X(a + (v - u) / n / 2), y0 + q / 2, 0); } }
-  if (E.prise) { const a = Array.isArray(E.prise), x = a ? X(E.prise[0]) : X((B.cab.r[0] + B.cab.r[1]) / 2 + 0.03), y = a ? E.prise[1] : B.cab.h + 0.04; T.box(0.52, 0.16, 0.42, a ? col : N, x, y, 0, 0, 0, 0.05); T.box(0.05, 0.11, 0.34, '#050506', x + 0.27, y + 0.01, 0); }
+  if (E.prise) { const a = Array.isArray(E.prise), x = a ? X(E.prise[0]) : X((B.cab.r[0] + B.cab.r[1]) / 2 + 0.03), y = a ? E.prise[1] : B.cab.h + 0.04; if (V && !a) { T.box(0.4, 0.1, 0.32, N, x, y - 0.01, 0, 0, 0, 0.06); T.box(0.04, 0.07, 0.26, '#050506', x + 0.19, y + 0.005, 0); } else { T.box(0.52, 0.16, 0.42, a ? col : N, x, y, 0, 0, 0, 0.05); T.box(0.05, 0.11, 0.34, '#050506', x + 0.27, y + 0.01, 0); } }
   if (E.capot) { const x = X((B.cab.b[1] + 0.94) / 2); T.box(0.5, 0.12, 0.5, col, x, topAt(x, 0) + 0.04, 0, 0, 0, -0.06); T.box(0.04, 0.08, 0.42, '#050506', x + 0.26, topAt(x, 0) + 0.04, 0); }
   if (E.ecope) for (const s of [-1, 1]) { const x = X(B.ax[0]) + B.wr + 0.22, y = sh.sh(0.4) - 0.2; T.box(0.42, 0.3, 0.12, col, x, y, s * (H * B.waist + 0.06)); T.box(0.04, 0.24, 0.1, '#050506', x + 0.22, y, s * (H * B.waist + 0.06)); }
-  if (E.phares) { const [u, y, n, e, r, t] = E.phares; for (let i = 0; i < n; i++) { const z = (i - (n - 1) / 2) * e; T.cyl(r * 1.12, r * 1.12, 0.1, N, X(u) + 0.03, y, z, 0, 0, Math.PI / 2, 14); T.cyl(r, r, 0.12, t, X(u) + 0.04, y, z, 0, 0, Math.PI / 2, 14); } }
+  if (E.phares && !(V && E.phares[2] === 2)) { const [u, y, n, e, r, t] = E.phares; for (let i = 0; i < n; i++) { const z = (i - (n - 1) / 2) * e; T.cyl(r * 1.12, r * 1.12, 0.1, N, X(u) + 0.03, y, z, 0, 0, Math.PI / 2, 14); T.cyl(r, r, 0.12, t, X(u) + 0.04, y, z, 0, 0, Math.PI / 2, 14); } }
   if (E.barres) { const [u, y] = E.barres; T.box(0.14, 0.12, W * 0.5, N, X(u), y, 0); for (let i = 0; i < 4; i++) T.cyl(0.1, 0.1, 0.12, '#fff3cf', X(u) + 0.04, y + 0.03, (i - 1.5) * 0.28, 0, 0, Math.PI / 2, 12); }
   if (E.barre) { T.cyl(0.045, 0.045, W * 0.7, '#26272b', L / 2 + 0.14, B.sill + 0.34, 0, Math.PI / 2, 0, 0, 8); for (const s of [-1, 1]) T.box(0.24, 0.06, 0.06, '#26272b', L / 2 + 0.04, B.sill + 0.34, s * W * 0.26); }
   if (E.bavettes) for (const a of B.ax) for (const s of [-1, 1]) T.box(0.03, 0.32, 0.3, E.bavettes, X(a) - B.wr - 0.1, 0.25, s * H * 0.9);
@@ -110,8 +110,8 @@ export function equiper(T, E, { B, L, W, H, X, sh, topAt, col, c2 }) {
   if (E.nervures) { for (const s of [-1, 1]) for (let i = 0; i < 13; i++) T.box(0.05, 0.4, 0.03, col, X(0.27) + i * 0.1, 0.72, s * (H * B.waist + 0.01)); for (let i = 0; i < 6; i++) T.box(0.66, 0.025, 0.05, col, X(0.83), sh.sh(0.83) + 0.05, (i - 2.5) * W * 0.11); }
   if (E.bache) { const [u, v, y] = E.bache, x = X((u + v) / 2), l = (v - u) * L; T.box(l, 0.05, W * 0.82, c2, x, y, 0); T.box(0.05, y - 1.0, W * 0.8, c2, X(u), (y + 1.0) / 2, 0, 0, 0, -0.08); for (const s of [-1, 1]) { T.box(l, 0.1, 0.04, c2, x, y - 0.06, s * W * 0.41); for (const q of [u + 0.02, (u + v) / 2, v]) T.cyl(0.022, 0.022, y - 0.98, '#c9ccd1', X(q), (y + 0.98) / 2, s * W * 0.4, 0, 0, 0, 7); for (const q of [0.24, 0.44]) { T.box(0.4, 0.12, 0.42, '#2a2c30', X(q), 1.06, s * W * 0.2); T.box(0.1, 0.42, 0.42, '#2a2c30', X(q) - 0.2, 1.26, s * W * 0.2, 0, 0, 0.16); } } T.box(0.04, 0.5, W * 0.78, '#9fc4d4', X(v) + 0.02, 1.27, 0, 0, 0, 0.14); T.box(0.05, 0.05, W * 0.82, '#c9ccd1', X(v) + 0.0, 1.5, 0); T.box(0.3, 0.44, 0.38, '#3a5a8c', X(0.44), 1.3, W * 0.2 * 0); }
   if (E.galerie) for (const q of [-1, 0, 1]) T.box(0.7, 0.03, 0.05, '#2a2c30', X(0.3), B.cab.h + 0.03, q * W * 0.2);
-  if (E.casque) { const [u, y, a] = E.casque; T.add(sphGeo(0.16, 14, 10), c2, mat(X(u), y, 0)); T.box(0.1, 0.07, 0.2, '#101418', X(u) + 0.1, y + 0.01, 0); if (a) { for (const s of [-1, 1]) T.cyl(0.028, 0.028, 0.46, '#c9ccd1', X(u) - 0.24, y - 0.12, s * 0.22, 0, 0, 0, 8); T.cyl(0.028, 0.028, 0.48, '#c9ccd1', X(u) - 0.24, y + 0.11, 0, Math.PI / 2, 0, 0, 8); } }
-  if (E.parebrise) { const [u, y] = E.parebrise; T.box(0.04, 0.16, W * 0.56, '#9fc4d4', X(u), y, 0, 0, 0, 0.7); }
+  if (E.casque) { const [u, y, a] = E.casque; T.add(sphGeo(0.16, 14, 10), c2, mat(X(u), y, 0)); visiere(T, X(u), y, 0, 0.16, [0.1, 0.07, 0.2, 0.1, 0.01]); if (a) { for (const s of [-1, 1]) T.cyl(0.028, 0.028, 0.46, '#c9ccd1', X(u) - 0.24, y - 0.12, s * 0.22, 0, 0, 0, 8); T.cyl(0.028, 0.028, 0.48, '#c9ccd1', X(u) - 0.24, y + 0.11, 0, Math.PI / 2, 0, 0, 8); } }
+  if (E.parebrise) { const [u, y] = E.parebrise; bulle(T, V ? 0.36 : 0.04, 0.16, W * 0.56, '#9fc4d4', X(u), y, 0, 0.7); }
 }
 
 // --- livrées ; même repère que pattern() : avant à droite, `flanc` pour les côtés -------------------
