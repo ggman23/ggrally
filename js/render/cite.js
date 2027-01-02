@@ -206,6 +206,6 @@ export class Cite extends World3 {
     if (!this.tileI) { const I = []; for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const a = j * n + i, b = a + 1, c = a + n, e = c + 1; I.push(a, c, b, b, c, e); } this.tileI = new THREE.Uint16BufferAttribute(I, 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aW1', new THREE.BufferAttribute(A, 4, true)); g.setAttribute('aW2', new THREE.BufferAttribute(B, 4, true)); g.setAttribute('aCr', new THREE.BufferAttribute(D, 1)); g.setIndex(this.tileI); const o = new THREE.Mesh(g, this.M.terrain); o.receiveShadow = true; this.scene.add(o); return o;
   }
   update(dt, focus) {
-    super.update(dt, focus); const r = (this.viewR || 95) + 24 + (this.loinR || 0); if (this.cv && Math.hypot(focus.x - this.cv[0], focus.z - this.cv[1]) < 6 && Math.abs(r - this.cv[2]) < 6) return; this.cv = [focus.x, focus.z, r]; for (const c of this.carreaux) c.q.visible = Math.hypot(c.x - focus.x, c.y - focus.z) < r + c.r;
+    super.update(dt, focus); const r = (this.viewR || 95) + 24 + (this.loinR || 0); if (this.garde && Math.hypot(focus.x - this.garde[0], focus.z - this.garde[1]) < 6 && Math.abs(r - this.garde[2]) < 6) return; this.garde = [focus.x, focus.z, r]; for (const c of this.carreaux) c.q.visible = Math.hypot(c.x - focus.x, c.y - focus.z) < r + c.r;
   }
 }

@@ -27,6 +27,9 @@ import { CiteCourse } from './citecourse.js';
 import { Massif } from './massif.js';
 import { Vrai, vraiPossible } from './vrai.js';
 import { VraiPlaine } from './vrai.plaine.js';
+import { VraiPetit } from './vrai.petit.js';
+import { VraieVille, VraieCourse, VraiPays } from './vrai.cite.js';
+import { VraiSel } from './vrai.sel.js';
 import { alpin, quitterAlpin, brumer } from './alpin.js';
 import { TON } from '../vision.js';
 import { Enchaine } from './enchaine.js';
@@ -49,7 +52,8 @@ export class RaceView {
   }
   // tout dessiner une fois derrière l'écran de chargement : la carte graphique finit de préparer un effet la première fois qu'elle s'en sert
   echauffer() {
-    const R = []; this.world.scene.traverse((o) => { if (o.isLight) return; const g = o.geometry; R.push([o, o.visible, o.frustumCulled, o.count, g?.instanceCount]); o.visible = true; o.frustumCulled = false; if (o.isInstancedMesh && !o.count) o.count = 1; if (g?.isInstancedBufferGeometry && !g.instanceCount) g.instanceCount = 1; });
+    const R = [], vu = new Set(), loin = new Set(); for (const { q } of this.world.carreaux || []) { if (q.visible || !vu.has(q.material)) vu.add(q.material); else loin.add(q); } // d'une ville, un carreau par matière suffit
+    this.world.scene.traverse((o) => { if (o.isLight || loin.has(o)) return; const g = o.geometry; R.push([o, o.visible, o.frustumCulled, o.count, g?.instanceCount]); o.visible = true; o.frustumCulled = false; if (o.isInstancedMesh && !o.count) o.count = 1; if (g?.isInstancedBufferGeometry && !g.instanceCount) g.instanceCount = 1; });
     try { this.image({}); } finally { for (const [o, v, c, n, i] of R.reverse()) { o.visible = v; o.frustumCulled = c; if (o.isInstancedMesh) o.count = n; if (i !== undefined) o.geometry.instanceCount = i; } } this.image({});
   }
   // les effets dépendent de la surface où l'on dessine : on les prépare pour celle de la course, pas pour l'écran
@@ -58,7 +62,7 @@ export class RaceView {
   garnir() { this.ex = new Extras(this); this.vi = new VieVue(this); this.fete = new FeteVue(this); }
   // le décor d'un circuit
   async batir(T, race, progress, nuit, vif) {
-    this.T = T; const w = (this.world = new (T.def.sel ? Sel : T.ville ? Cite : T.def.cite ? CiteCourse : T.col ? (this.reel(T) ? Vrai : Massif) : T.libre ? World3 : T.big ? (this.reel(T) ? VraiPlaine : World2) : World)(this.r, T, this.q, nuit, vif)); if (!this.big && race.wet) w.th.wet = Math.max(w.th.wet || 0, race.wet); await w.build(progress);
+    this.T = T; const w = (this.world = new (T.def.sel ? (this.reel(T) ? VraiSel : Sel) : T.ville ? (this.reel(T) ? VraieVille : Cite) : T.def.cite ? (this.reel(T) ? VraieCourse : CiteCourse) : T.col ? (this.reel(T) ? Vrai : Massif) : T.libre ? (this.reel(T) ? VraiPays : World3) : T.big ? (this.reel(T) ? VraiPlaine : World2) : this.reel(T) ? VraiPetit : World)(this.r, T, this.q, nuit, vif)); if (!this.big && race.wet) w.th.wet = Math.max(w.th.wet || 0, race.wet); await w.build(progress);
     const night = w.th.night > 0.5; this.night = night; const k = night ? 0.4 : 1.05; this.fx = new Fx(w.scene, this.q.particles, night ? [0.42, 0.42, 0.55] : w.th === undefined ? [1, 1, 1] : [k, k * 0.97, k * 0.92]); this.nk = night ? 1 : 0;
     if (w.wet) w.wet.value = Math.max(race.wet, race.endu ? 0 : w.th.wet || 0); this.oc = undefined; this.wetLoaded = race.wet || 0;
     this.dust = hex(w.th.dustCol).map((v) => (v / 255) ** 1.8);

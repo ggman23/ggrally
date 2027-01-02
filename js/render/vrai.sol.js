@@ -4,7 +4,7 @@ import * as THREE from '../../vendor/three.module.js';
 import { lit, VIVRE } from './lit.js';
 
 // 0 goudron fissuré (ou seconde matière de la route), 1 herbe, 2 herbe sèche, 3 sol de forêt, 4 gravier, 5 roche, 6 pelouse rocailleuse, 7 goudron à gros grain
-const COMMUN = `uniform highp sampler2DArray uSC, uSN; uniform vec3 uMy[8], uTe[8]; uniform float uWet; vec3 gN = vec3(0.,1.,0.); float gRo = .95, gWet = 0.;
+export const COMMUN = `uniform highp sampler2DArray uSC, uSN; uniform vec3 uMy[8], uTe[8]; uniform float uWet; vec3 gN = vec3(0.,1.,0.); float gRo = .95, gWet = 0.;
 struct Mt { vec3 c; float h; vec2 n; float r, a; };
 // uFl : 0 laisse la bruyère en fleur des montagnes, 1 l'éteint
 uniform float uFl;
@@ -12,9 +12,9 @@ Mt prendre(int i, vec2 u, vec2 x, vec2 y){ x *= .72; y *= .72; vec4 c = textureG
 Mt fondre(Mt a, Mt b, float k){ float ha = a.h+(1.-k)*1.5, hb = b.h+k*1.5, m = max(ha,hb)-.22; ha = max(ha-m,0.)*step(.001,1.-k); hb = max(hb-m,0.)*step(.001,k); float s = hb/max(ha+hb,1e-4); return Mt(mix(a.c,b.c,s), mix(a.h,b.h,s), mix(a.n,b.n,s), mix(a.r,b.r,s), mix(a.a,b.a,s)); }
 float alea(vec2 p){ return fract(sin(dot(p, vec2(12.71,78.23)))*4375.85); }
 `;
-const BRUITS = 'vec3 n1 = texture2D(uNz, p*.0123).rgb, n2 = texture2D(uNz, p*.083).rgb, n3 = texture2D(uNz, p*.37).rgb;';
-const FIN = { rough: 'roughnessFactor = clamp(mix(gRo, .05, gWet), .04, 1.);' };
-const poser = (m) => { const o = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { o(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);'); }; return m; };
+export const BRUITS = 'vec3 n1 = texture2D(uNz, p*.0123).rgb, n2 = texture2D(uNz, p*.083).rgb, n3 = texture2D(uNz, p*.37).rgb;';
+export const FIN = { rough: 'roughnessFactor = clamp(mix(gRo, .05, gWet), .04, 1.);' };
+export const poser = (m) => { const o = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { o(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);'); }; return m; };
 
 // neige : croûte striée par le vent, creux bleutés, cailloux et terre qui percent par plaques (uMo.w : de 0, par plaques, à 1, épaisse)
 const NEIGER = `if (ng > .01) { ng *= 1.-.92*(1.-uMo.w)*(1.-.7*L)*smoothstep(.5,.66, n2.b*.5+n1.r*.3+k.h*.34+sl*.35); vec2 v = vec2(p.x*.92+p.y*.39, (p.y*.92-p.x*.39)*3.4); float st = texture2D(uNz, v*.031).g, s1 = texture2D(uNz, v*.031+vec2(.006,0.)).g-st, s2 = texture2D(uNz, v*.031+vec2(0.,.006)).g-st, gr = texture2D(uNz, v*.19).b;
@@ -99,10 +99,13 @@ export function matieres(w, P, J) {
   const sol = (loin) => std({ roughness: 1 }, { key: 'vsol' + (loin ? 'l' : 'p'), uniforms: US, pars: PARS, color: SOL, vpars: 'attribute vec4 aL, aM; varying vec4 vL, vM;' + (loin ? ' uniform vec4 uFoc; attribute float aB;' : ''), vert: 'vL = aL; vM = aM;' + (loin ? ' transformed.y -= uFoc.w*aB*(1.-smoothstep(uFoc.z*.72, uFoc.z*.98, distance(position.xz, uFoc.xy)));' : '') }); M.terrain = sol(0); M.loin = sol(1);
   const R = w.roadU, c = J.circuit; M.road = std({ roughness: 0.9 }, { key: 'vroute' + (c ? Object.values(c).join('') : ''), uniforms: { ...U, ...w.vieU, uUs: { value: J.usure ?? 1 }, ...(c ? { uMo: US.uMo, uK1: R.uK1, uK2: R.uK2, uSf: { value: new THREE.Vector4(...(J.boue || [1, 1, 1, 1])) } } : null), uGuide: R.uGuide, uGa: R.uGa, uGb: R.uGb, uJa: { value: new THREE.Vector2(J.axe, J.bords) }, uSd: { value: new THREE.Vector4(...J.route) } }, vpars: 'attribute vec4 aA, aB; attribute vec3 aP; attribute float aG; varying vec4 vA, vB; varying vec3 vP; varying float vGd;' + (c ? 'attribute vec4 aL; varying vec4 vL;' : ''), vert: 'vA = aA; vB = aB; vP = aP; vGd = aG;' + (c ? ' vL = aL;' : ''),
     pars: COMMUN + VIVRE + (c ? 'varying vec4 vL; uniform vec4 uMo, uSf; uniform vec3 uK1, uK2;\n' + PRE : '') + 'uniform float uUs; varying vec4 vA, vB; varying vec3 vP; varying float vGd; uniform float uGuide; uniform vec3 uGa, uGb; uniform vec2 uJa; uniform vec4 uSd; float gGu = 0.; float tr2(float d){ return exp(-pow((abs(d)-.85)/.4,2.)); }', color: route(c), emissive: 'if (gGu > 0.) totalEmissiveRadiance += gGu*mix(uGa, uGb, clamp(vGd,0.,1.))*.5;' });
-  // rochers posés sur le sol, vus sous trois plans
-  M.rock = std({ roughness: 1 }, { key: 'vroc', uniforms: U, pars: COMMUN, color: `{ vec3 N = normalize(vWN), W = pow(abs(N), vec3(5.)); W /= W.x+W.y+W.z; vec3 q = vWP/3.1; vec2 x1 = dFdx(q.zy), x2 = dFdy(q.zy), y1 = dFdx(q.xz), y2 = dFdy(q.xz), z1 = dFdx(q.xy), z2 = dFdy(q.xy); vec3 c = vec3(0.), T = vec3(0.); float a = 0., r = 0.; if (W.x > .02) { Mt m = prendre(5, q.zy, x1, x2); c += m.c*W.x; T += vec3(0.,-m.n.y,m.n.x)*W.x; a += m.a*W.x; r += m.r*W.x; } if (W.y > .02) { Mt m = prendre(5, q.xz, y1, y2); c += m.c*W.y; T += vec3(m.n.x,0.,-m.n.y)*W.y; a += m.a*W.y; r += m.r*W.y; } if (W.z > .02) { Mt m = prendre(5, q.xy, z1, z2); c += m.c*W.z; T += vec3(m.n.x,-m.n.y,0.)*W.z; a += m.a*W.z; r += m.r*W.z; }
-    vec3 g = texture2D(uNz, vWP.xz*.11).rgb; c *= (.8+.4*g.r)*mix(.5,1.,smoothstep(-.1,.7,N.y+g.g*.8)); gN = normalize(N+T*1.1); gRo = mix(.75,1.,r); diffuseColor.rgb = c*mix(1.,a,.8)*mix(1.,.6,uWet); }` });
-  if (c) barrieres(w, U, J, std);
+  M.rock = rocher(U, std); if (c) barrieres(w, U, J, std);
+}
+// rochers posés sur le sol, vus sous trois plans
+// `k` : la planche de pierre du lieu, `c` : sa teinte
+export function rocher(U, std, k = 5, c = '1.,1.,1.') {
+  return std({ roughness: 1 }, { key: 'vroc' + k + c, uniforms: U, pars: COMMUN, color: `{ vec3 N = normalize(vWN), W = pow(abs(N), vec3(5.)); W /= W.x+W.y+W.z; vec3 q = vWP/3.1; vec2 x1 = dFdx(q.zy), x2 = dFdy(q.zy), y1 = dFdx(q.xz), y2 = dFdy(q.xz), z1 = dFdx(q.xy), z2 = dFdy(q.xy); vec3 c = vec3(0.), T = vec3(0.); float a = 0., r = 0.; if (W.x > .02) { Mt m = prendre(${k}, q.zy, x1, x2); c += m.c*W.x; T += vec3(0.,-m.n.y,m.n.x)*W.x; a += m.a*W.x; r += m.r*W.x; } if (W.y > .02) { Mt m = prendre(${k}, q.xz, y1, y2); c += m.c*W.y; T += vec3(m.n.x,0.,-m.n.y)*W.y; a += m.a*W.y; r += m.r*W.y; } if (W.z > .02) { Mt m = prendre(${k}, q.xy, z1, z2); c += m.c*W.z; T += vec3(m.n.x,-m.n.y,0.)*W.z; a += m.a*W.z; r += m.r*W.z; }
+    vec3 g = texture2D(uNz, vWP.xz*.11).rgb; c *= (.8+.4*g.r)*mix(.5,1.,smoothstep(-.1,.7,N.y+g.g*.8)); gN = normalize(N+T*1.1); gRo = mix(.75,1.,r); diffuseColor.rgb = c*vec3(${c})*mix(1.,a,.8)*mix(1.,.6,uWet); }` });
 }
 
 // Barrières d'un circuit ou d'une spéciale, d'après le genre lu sur chaque point (GENRES, world2.js) : béton coulé, mousse peinte,
@@ -118,6 +121,36 @@ function barrieres(w, U, J, std) {
       if (kd > 6.5 && kd < 7.5) { float fe = texture2D(uNz, q*1.3).r, f2 = texture2D(uNz, q*3.1).g; m.c *= mix(vec3(.34,.42,.3), vec3(1.05,1.15,.8), smoothstep(.3,.75,fe*.55+f2*.5)); m.n += vec2(fe-.5, f2-.5)*1.6; f = 1.6; }
       gN = normalize(N + (plat ? vec3(m.n.x,0.,-m.n.y) : U*m.n.x+V*m.n.y)*f*(.4+.6*pres)); gRo = mix(.75,1.,m.r); diffuseColor.rgb = m.c*mix(1.,m.a,.75); }
     diffuseColor.rgb *= mix(1.,.62,uWet*.8); gRo = mix(gRo, .4, uWet*.5); }` });
-  // le grillage des circuits en ville : des mailles de près, un voile de loin
-  w.M.fence = w.keep(lit(new THREE.MeshStandardMaterial({ color: '#8d949a', transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 0.5, metalness: 0.6 }), { grunge: 0, ao: 0, neige: '', key: 'vgril', color: '{ float h = (vWP.x*abs(vWN.z)+vWP.z*abs(vWN.x))*7.1, v = vWP.y*7.1, a = abs(fract(h+v)-.5), b = abs(fract(h-v)-.5), w = max(fwidth(h)+fwidth(v), .001), f = max(smoothstep(.46-w*.5,.47+w*.4,a), smoothstep(.46-w*.5,.47+w*.4,b)); diffuseColor.a = mix(f*.75, .15, smoothstep(.35,1.1,w)); }' }));
+  w.M.fence = grillage(w);
+}
+// le grillage des circuits en ville : des mailles de près, un voile de loin
+function grillage(w) {
+  return w.keep(lit(new THREE.MeshStandardMaterial({ color: '#8d949a', transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 0.5, metalness: 0.6 }), { grunge: 0, ao: 0, neige: '', key: 'vgril', color: '{ float h = (vWP.x*abs(vWN.z)+vWP.z*abs(vWN.x))*7.1, v = vWP.y*7.1, a = abs(fract(h+v)-.5), b = abs(fract(h-v)-.5), w = max(fwidth(h)+fwidth(v), .001), f = max(smoothstep(.46-w*.5,.47+w*.4,a), smoothstep(.46-w*.5,.47+w*.4,b)); diffuseColor.a = mix(f*.75, .15, smoothstep(.35,1.1,w)); }' }));
+}
+
+// --- petits circuits : le même pays, avec la piste peinte dessus d'après les distances relevées (uF : route, terre battue, mur, eau)
+const PISTE = `{ vec4 F = texture2D(uF, (p-uFe.xy)*uFe.zw); float rd = (F.r-.502)*31.9+(n2.g-.5)*.9+(n3.b-.5)*.6, dd = (F.g-.502)*31.9+(n2.r-.5)*2.2+(n3.b-.5)*1.1, wl = (F.b*255.-60.)/5.+(n2.b-.5)*3.;
+    float inn = smoothstep(1.4,-.9,wl), te = smoothstep(.9,-.9,dd); if (inn > .01) { Mt V = prendre(6, p/2.9, dp/2.9, dq/2.9); { vec2 r = vec2(p.x*.8+p.y*.6, p.y*.8-p.x*.6)/13.; V.c = mix(V.c, prendre(6, r, dp/13., dq/13.).c, .4); } V.c *= (.8+.4*n1.b)*(.9+.2*n2.r); k = fondre(k, V, inn*.9); fl *= 1.-inn; fa *= 1.-inn; }
+    if (te > .01) { Mt V = prendre(4, p/3.1, dp/3.1, dq/3.1); V.c = mix(V.c, k.c*.75, .35)*(.75+.5*n2.r); k = fondre(k, V, te*.85); }
+    float rm = smoothstep(.16,-.16,rd+(k.h-.5)*.5); if (rm > .001) { Mt A = prendre(7, p/2.3, dp/2.3, dq/2.3); { vec2 r = vec2(p.x*.8+p.y*.6, p.y*.8-p.x*.6)/9.7; Mt A2 = prendre(7, r, dp/9.7, dq/9.7); A.c = mix(A.c, A2.c, .45); A.h = mix(A.h, A2.h, .3); } float zo = smoothstep(.5,.66, n1.r*.7+n2.g*.35); if (zo > .01) A = fondre(A, prendre(0, p/4.2, dp/4.2, dq/4.2), zo*.75*uUs);
+      { float g = texture2D(uNz, p*.031+.37).r, f = max(fwidth(g)*1.3, .006), l = smoothstep(f,f*.35,abs(g-.5))*smoothstep(.42,.56,n1.b)*uUs; A.c = mix(A.c, vec3(.012), l*.8); A.r = mix(A.r,.35,l); } A.c *= (.82+.36*n1.r)*(.93+.14*n2.b); A.c = mix(A.c, uTe[6]*.8, smoothstep(-2.4,.2, rd+(n3.g-.5)*2.4)*.3*uPo.x); ${''}
+      { float ne = smoothstep(-2.2,.3, rd+(n2.r-.5)*3.4+(n3.g-.5)*1.6)*uPo.y; if (ne > .01) { Mt V = prendre(1, p/3.4, dp/3.4, dq/3.4); A = fondre(A, V, ne*.8); } } k = Mt(mix(k.c,A.c,rm), mix(k.h,A.h,rm), mix(k.n*.9,A.n*(1.-.7*uPo.z),rm), mix(k.r,mix(A.r,.25,uPo.z),rm), mix(k.a,A.a,rm)); fl *= 1.-rm; }
+    if (uVk > .5) { vec4 V = texture2D(uVi, (p-uVg.xy)*uVg.zw), kk = vec4(k.c, k.h); V = mix(vec4(0., uWet, V.b, 0.), vec4(V.r, max(V.g, uVb), V.ba), smoothstep(1.6,-.6,wl)); vivre(V, kk, rm, n2, n3); k.c = kk.rgb; }
+    k.c *= mix(vec3(1.), texture2D(uSh, (p-uSe.xy)*uSe.zw).rgb, .85); } `;
+const SOLP = SOL.replace('  float mo = (1.-', PISTE + '  float mo = (1.-');
+// `f` : les distances ; `ombre` : taches, gomme et ombres de contact, dessinées une fois pour toutes
+export function solPetit(w, P, J, f, ombre) {
+  const { U, US, std } = w.reglage, T = w.T; return std({ roughness: 1 }, { key: 'vpetit', uniforms: { ...US, ...w.vieU, uF: { value: f }, uSh: { value: ombre }, uFe: { value: new THREE.Vector4(T.x0 - 0.5, T.y0 - 0.5, 1 / T.gw, 1 / T.gh) }, uSe: { value: new THREE.Vector4(T.x0, T.y0, 1 / (T.x1 - T.x0), 1 / (T.y1 - T.y0)) }, uUs: { value: J.usure }, uPo: { value: new THREE.Vector3(...J.poudre) } }, pars: COMMUN + VIVRE + 'varying vec4 vL, vM; uniform vec3 uFo, uPo; uniform vec4 uMo, uFe, uSe; uniform float uLoin, uUs; uniform sampler2D uF, uSh;', color: SOLP, vpars: 'attribute vec4 aL, aM; varying vec4 vL, vM;', vert: 'vL = aL; vM = aM;' });
+}
+export function matieresPetit(w, P, J) {
+  const U = { uSC: { value: P.c }, uSN: { value: P.n }, uMy: { value: P.moy }, uTe: { value: J.teintes.map((v) => new THREE.Vector3(...v)) }, uWet: w.wet, uFl: { value: 1 } }, std = (o, l) => w.keep(poser(lit(new THREE.MeshStandardMaterial(o), { grunge: 0, ao: 0, neige: '', ...FIN, ...l }))), US = { ...U, uFo: { value: new THREE.Color(...J.foret) }, uMo: { value: new THREE.Vector4(J.sec, Math.min(1e5, J.nevé), 1, J.epais || 0) }, uLoin: w.uLoin, uFoc: w.foc }; w.reglage = { U, US, std };
+  w.M.loin = std({ roughness: 1 }, { key: 'vsoll', uniforms: US, pars: COMMUN + 'varying vec4 vL, vM; uniform vec3 uFo; uniform vec4 uMo; uniform float uLoin;', color: SOL, vpars: 'attribute vec4 aL, aM; varying vec4 vL, vM; uniform vec4 uFoc; attribute float aB;', vert: 'vL = aL; vM = aM; transformed.y -= uFoc.w*aB*(1.-smoothstep(uFoc.z*.72, uFoc.z*.98, distance(position.xz, uFoc.xy)));' });
+  w.M.rock = rocher(U, std); w.M.fence = grillage(w);
+  // les barrières des petits circuits : béton, pierre, rondins ou neige, avec leurs couleurs (attribut `color`) ; uv : travers, longueur
+  const mur = (kd, e, i) => std({ vertexColors: true, roughness: 0.9 }, { key: 'vmur' + kd, uniforms: U, vpars: 'varying vec2 vQ;', vert: 'vQ = vec2(uv.y*4., uv.x);', pars: COMMUN + 'varying vec2 vQ;', color: `{ vec3 N = normalize(vWN), Uu = normalize(cross(vec3(0.,1.,0.), N)+vec3(1e-5)), V = cross(N, Uu); float s = vQ.x, y = vWP.y, pres = 1.-smoothstep(20.,90.,distance(cameraPosition, vWP)); bool plat = abs(N.y) > .72; vec2 q = plat ? vWP.xz : vec2(s, y), dx = dFdx(q), dy = dFdy(q); vec3 n1 = texture2D(uNz, vec2(s*.013, y*.05)).rgb, n2 = texture2D(uNz, vec2(s*.09, y*.3)+vWP.xz*.01).rgb, n3 = texture2D(uNz, q*.47).rgb; vec3 v = diffuseColor.rgb; gN = N; gRo = .9;
+      ${kd === 'beton' ? `float sa = max(v.r,max(v.g,v.b))-min(v.r,min(v.g,v.b)), pe = max(smoothstep(.2,.3,sa), smoothstep(.62,.72,dot(v,vec3(.33)))); vec3 b = vec3(.34,.325,.3)*(.7+.36*n1.r+.3*n3.g); float co = texture2D(uNz, vec2(s*.31, y*.04)).g; b *= 1.-.45*smoothstep(.5,.75,co)*smoothstep(1.1,.1,y-.1); float j = fract(s/3.); b = mix(b, v*(.7+.4*n3.g), pe*smoothstep(.15,.4,n3.b+n2.r*.3)); b *= 1.-.6*smoothstep(.02,.006,min(j,1.-j)); b *= 1.-.5*smoothstep(.25,0.,y); b = mix(b, vec3(.03), smoothstep(.6,.72,n2.g+.12*n3.r)*smoothstep(.75,.4,y)*.55*(1.-abs(N.y))); gN = normalize(N+(Uu*(n3.r-.5)+V*(n3.b-.5))*.22*pres); diffuseColor.rgb = b;`
+      : kd === 'bois' ? `float g = texture2D(uNz, vec2(s*.05, q.y*2.3+vQ.y*3.)).r, g2 = texture2D(uNz, vec2(s*.21, vQ.y*7.)).g, j = fract(s/5.); vec3 b = mix(vec3(.075,.045,.026), vec3(.26,.175,.11), smoothstep(.25,.75,g*.6+g2*.5)); b = mix(b, vec3(.07,.1,.035), smoothstep(.55,.75,n2.g)*smoothstep(.1,.8,N.y)*.7); b *= (1.-.7*smoothstep(.018,.004,min(j,1.-j)))*mix(.5,1.,smoothstep(-.5,.5,N.y)); gN = normalize(N+V*(g-.5)*1.5*pres+Uu*(g2-.5)*.3*pres); diffuseColor.rgb = b;`
+      : `Mt m = prendre(${i}, q/${e}, dx/${e}, dy/${e}); { float e2 = ${e}*4.7; vec2 r = vec2(q.x*.8+q.y*.6, q.y*.8-q.x*.6)/e2; m.c = mix(m.c, prendre(${i}, r, dx/e2, dy/e2).c, .35); } m.c *= (.74+.36*n1.g+.2*n2.b)*mix(.62,1.,smoothstep(-.05,.5,y)); ${kd === 'pierre' ? 'float ro = floor(y/.24), h = alea(vec2(ro, 3.)), c = (s+h*3.)/(.38+.22*alea(vec2(ro,9.))), ic = alea(vec2(floor(c), ro)), j = min(min(fract(c), 1.-fract(c))*.5, min(fract(y/.24), 1.-fract(y/.24))*.24), t = smoothstep(0.,.035,j+(n3.r-.5)*.02); if (!plat) m.c *= mix(.3, .8+.45*ic, t);' : ''} gN = normalize(N+(plat ? vec3(m.n.x,0.,-m.n.y) : Uu*m.n.x+V*m.n.y)*1.1*(.4+.6*pres)); gRo = mix(.75,1.,m.r); diffuseColor.rgb = m.c*mix(1.,m.a,.75);`}
+      diffuseColor.rgb *= mix(1.,.62,uWet*.8); gRo = mix(gRo,.4,uWet*.5); }` });
+  const g = w.th.wall; w.murs = { vc: g === 'snowbank' ? mur('neige', '2.9', 1) : g === 'stone' ? mur('pierre', '1.9', 5) : g === 'log' ? mur('bois') : mur('beton'), metal: w.keep(lit(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.8, roughness: 0.42, envMapIntensity: 1.2 }), { grunge: 0.3, ao: 0, neige: '', key: 'vlisse', color: 'diffuseColor.rgb *= .8; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2,.075,.03), smoothstep(.68,.84, texture2D(uNz, vWP.xz*.09 + vWP.y*.6).r)*.5);' })) };
 }

@@ -91,7 +91,7 @@ export class Race {
     const st = e.stats, ech = e.ech || 1, lg = e.car.len * ech, la = e.car.wid * ech, g = e.s0 !== undefined ? this.track.at(((e.s0 % this.track.len) + this.track.len) % this.track.len, e.o0 || 0) : e.at ? { i: this.track.nearestIdx(e.at.x, e.at.y), ...e.at } : this.derby ? this.ring(e.slot ?? i) : this.track.grid(e.slot ?? i, this.ouverte), gs = this.track.big ? 8 + (e.slot ?? i) * 6.6 : 7 + (e.slot ?? i) * 5.2;
     const c = {
       ...e, id: i, st, x: g.x, y: g.y, a: g.a, px: g.x, py: g.y, pa: g.a, vx: 0, vy: 0, w: 0, spin: 0,
-      z: 0, vz: 0, air: false, pz: 0, i: g.i, prog: -gs, base: -gs, lap: 0, el: this.track.mont ? this.track.elAt(g.i, g.x, g.y) : 0, gm: 1, aff: Math.max(e.car.off || 0, e.stats?.off || 0), hist: new Float32Array(512), hk: 0, laps: [], draft: 0, pos: i + 1,
+      z: 0, vz: 0, air: false, pz: 0, i: g.i, prog: -gs, base: -gs, lap: 0, el: this.track.mont || this.track.denivele ? this.track.elAt(g.i, g.x, g.y) : 0, gm: 1, aff: Math.max(e.car.off || 0, e.stats?.off || 0), hist: new Float32Array(512), hk: 0, laps: [], draft: 0, pos: i + 1,
       hpMax: st.hp * (this.derby ? 2.4 + this.count * 0.06 : 1) * (e.life ?? 1), hp: st.hp * (this.derby ? 2.4 + this.count * 0.06 : e.health ?? 1) * (e.life ?? 1), nitro: 60, ammo: 100, mines: e.mines || 0, spikes: !!e.spikes,
       fuel: !!e.fuel, kit: !!e.kit, cd: 0, mineCd: 0, hitCd: 0, dead: false, finished: false, finishTime: 0,
       ech, len: lg, wid: la, r: la * 0.5, off: (lg - la) * 0.5,

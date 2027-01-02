@@ -31,6 +31,9 @@ test('cinquante et une grandes villes, rangées par région, chacune avec son re
 test('une grande ville : ses monuments sont posés, ses rues se rejoignent, ses épreuves partent de vraies adresses', async () => {
   for (const id of ['dublin', 'ottawa']) { await chargerVille(id); const T = buildVille(id); assert.ok(T.n > 2000 && T.batis.length > 300, id); for (const n of Object.keys(MONUMENTS[id])) assert.ok(T.monuments.some((m) => m.nom === n), `${id} ${n}`); for (const e of villeById(id).epreuves) for (const n of [e.de, ...e.via]) assert.ok(T.repere.some((l) => l.nom === n) || T.parNom.some?.((l) => l?.nom === n) || T.parNom[n], `${id} ${n}`); }
 });
+test('personne ne décolle sur la grille : la voiture naît à la hauteur de la rue', () => {
+  let n = 0; for (const b of BOUCLES) { if (n >= 12) break; const T = piste(b.id); if (!T.denivele || T.el[0] < 0.3 || T.el[0] > 3) continue; n++; const r = plateau(b.id); assert.ok(r.cars.every((c) => Math.abs(c.el - T.elAt(c.i, c.x, c.y)) < 1e-6), b.id); for (let k = 0; k < 60; k++) { r.step(1 / 120); assert.ok(r.cars.every((c) => !c.air), `${b.id} décolle`); } } assert.ok(n >= 3, `${n} circuits essayés`);
+});
 test('les circuits de rue : un ou deux par ville, et le départ au même endroit dans les deux sens', () => {
   assert.equal(BOUCLES.length, 108); for (const v of VILLES) { const L = BOUCLES.filter((b) => b.cite === v.id); assert.ok(L.length >= 1 && L.length <= 2, v.id); } assert.ok(BOUCLES.every((b) => b.cat === 'rue' && b.km > 1.9 && b.km < 8.7 && b.name && b.blurb && b.region)); assert.equal(placesOf('rue').filter((b) => b.region === 'france').length, 9);
   for (const id of ['r-vaires', 'r-londres', 'r-tokyo2']) { const A = piste(id), B = piste(id, true); assert.ok(Math.abs(A.len - B.len) < 2, id); assert.ok(A.len / 1000 > placeById(id).km * 0.95 && A.len / 1000 < placeById(id).km * 1.05, `${id} ${A.len}`); }

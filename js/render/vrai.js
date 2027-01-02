@@ -14,7 +14,7 @@ import { CielVrai } from './vrai.ciel.js';
 import { lieuDe } from './vrai.lieux.js';
 import { MONDE, habiller } from './vrai.monde.js';
 
-export const vraiPossible = (T) => !!T && !T.cumul && !!(T.col || (T.big && !T.libre && !T.ville && !T.arena && !T.def.cite && !T.def.sel));
+export const vraiPossible = (T) => !!T && !T.cumul && !!(T.col || T.libre || (!T.table && !(T.big && T.arena)));
 // quatre niveaux ; `loin` : portée des arbres, `pres` : ceux qui montrent leurs branches, `herbe` : portée de l'herbe
 export const NIVEAUX = {
   low: { tex: 512, loin: 380, pres: 17, maille: 11.5, serre: 0, branches: 0.5, herbe: 0, dens: 0, vues2: false, a2c: false, ao: 0, blocs: [2, 1], objets: 260 },
@@ -53,7 +53,7 @@ export const Reel = (Base) => class extends Base {
     scene.environmentIntensity = this.noir ? 0.1 : 1.2; const U = this.bo?.U; if (U) { U.uCi.value.copy(cv.voute).multiplyScalar(1.25); U.uSo2.value.copy(this.cSol || cv.voute).multiplyScalar(0.8); U.uVent.value = 1 + 2 * voile; if (pro) { U.uCi.value.addScalar(0.16 * pro); U.uSo2.value.addScalar(0.05 * pro); } } void dt;
   }
   // un circuit éclairé la nuit : des projecteurs partout, une lumière blanche qui vient d'en haut
-  get projecteurs() { return this.th.night > 0.5 && this.th.lamps > 0.5 && !this.noir ? 1 : 0; }
+  get projecteurs() { return this.th.night > 0.5 && !this.noir ? (this.th.lamps > 0.5 && !this.J.petit && !this.J.ville ? 1 : this.J.petit ? 0.8 : this.J.ville ? 0.5 : 0) : 0; }
   // le détail (branches, herbe) se prépare autour de la voiture, pas autour du point que vise la caméra
   situer(el, i, v, L) { this.elF = el; this.devant = [90, 135, 180].map((d) => { const j = this.apres(i, d); return [this.T.px[j], this.T.py[j]]; }); this.pilote = v; this.autres = L; const j = this.apres(i, 9); this.ici = [this.T.px[j], this.T.py[j]]; }
   // de nuit, de vrais phares : une lampe devant la voiture, qui éclaire la route, les glissières et les arbres

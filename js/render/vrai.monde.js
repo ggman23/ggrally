@@ -26,7 +26,10 @@ const FOULE = 150;
 // un arbre à palmes ou à parasol : entier de près, simplifié plus loin
 const PRES = 42;
 const arbre = (f) => (v) => { const [a, b] = f(v, false), [c, d] = f(v, true); return [[a, 'ecorce', 0, PRES], [b, 'palme', 0, PRES], [c, 'ecorce', PRES], [d, 'palme', PRES]]; };
+// une pile de trois pneus : un profil tourné, moitié moins de facettes que des tores entiers
+const pneu = new THREE.LatheGeometry([[0.4, -0.15], [0.5, -0.09], [0.5, 0.09], [0.35, 0.16], [0.2, 0.1]].map((p) => new THREE.Vector2(...p)), 10), pile = (c) => { const M = new Mesher(); for (let i = 0; i < 3; i++) M.add(pneu, i === 1 ? c : '#17171a', mat((i % 2) * 0.04, 0.17 + i * 0.3, 0, 0, i * 0.7)); return [[M.build(), 'vc']]; };
 export const MONDE = {
+  tyres: () => pile('#cfc9b9'), tyresR: () => pile('#a02a1a'),
   vine() { const [a, b] = vigne(); return [[a, 'ecorce'], [b, 'palme']]; },
   palm: arbre(palm), acacia: arbre(acacia),
   // grande tribune couverte : gradins de béton, sièges, charpente, face vers +z
@@ -39,6 +42,8 @@ export const MONDE = {
     const F = new Mesher(), C = new Mesher(), L = (C.loin = new Mesher()), W = 13; for (let i = 0; i < 5; i++) { F.add(B(W, 0.08, 0.86), '#a9adb0', mat(0, 0.7 + i * 0.6, -i * 0.95)); F.add(B(W, 0.05, 0.3), '#8a7250', mat(0, 1.08 + i * 0.6, -i * 0.95 - 0.1)); rang(C, -W / 2 + 0.4, W / 2 - 0.3, 0.72 + i * 0.6, -i * 0.95 - 0.06, 0.66, R() < 0.2); }
     for (let i = 0; i <= 6; i++) { const x = ((i - 3) * W) / 6; F.add(B(0.07, 3.6, 0.07), '#8f9498', mat(x, 1.8, -4.3)); F.add(B(0.07, 0.07, 5.2), '#8f9498', mat(x, 1.75, -2, -0.56)); F.add(B(0.06, 4.8, 0.06), '#8f9498', mat(x, 1.7, -2.3, 0.98)); } F.add(B(W, 0.05, 0.05), '#a9adb0', mat(0, 4.3, -4.3)); return [[F.build(), 'metal'], [C.build(), 'crowd2', 0, FOULE], [L.build(), 'crowd2', FOULE]];
   },
+  // un spectateur de petit circuit : le vêtement prend la couleur demandée
+  person() { const H = new Mesher(), C = new Mesher(); H.add(tronc, '#ffffff', mat(0, 0.34, 0)); for (const s of [-1, 1]) H.add(barre, '#ffffff', mat(s * 0.24, 0.66, 0.06, -0.3, 0, s * 0.12, 1, 0.5, 1)); C.add(tete, R.pick(PEAUX), mat(0, 1.05, 0.015)); C.add(tete, R.pick(CHEVEUX), mat(0, 1.085, -0.02, 0, 0.5, 0, 1.04, 0.9, 1)); C.add(jambe, R.pick(BAS), mat(0, 0.36, 0.2, 1.45, 0, 0, 1.7, 0.42, 1)); return [[H.build(), 'crowd2'], [C.build(), 'crowd2', 0, 0, 1]]; },
   fans1() { const C = new Mesher(); rang(C, -0.9, 1, 0, 0, 0.8, true, 0.66); return [[C.build(), 'crowd2']]; },
   fans() { const C = new Mesher(); for (let r = 0; r < 3; r++) rang(C, -4.4, 4.4, 0, -r * 0.85, 0.42, true, 0.7); return [[C.build(), 'crowd2']]; },
   public() { const C = new Mesher(); rang(C, -0.8, 1, 0, 0.1, 1, true, 0.72); return [[C.build(), 'crowd2']]; },
@@ -51,7 +56,11 @@ export function habiller(w) {
   const { M, th } = w, std = (o, l) => w.keep(lit(new THREE.MeshStandardMaterial(o), { neige: '', ...l }));
   M.crowd2 = std({ vertexColors: true, roughness: 0.95 }, { grunge: 0.34, ao: 0.5, key: 'vgens', vert: 'float ph = floor(position.x/.56+.5)*1.73 + floor(position.y/.6)*2.9 + instanceMatrix[3].x, qui = step(.86, fract(ph*.377)); transformed.y += max(0., sin(uTime*5.+ph))*.13*qui; transformed.x += sin(uTime*(1.1+fract(ph*.7))+ph)*.02;' });
   M.palme = matierePalme(w); M.ecorce = std({ vertexColors: true, roughness: 0.95 }, { grunge: 0.5, ao: 0.4, key: 'ecorce', color: 'diffuseColor.rgb *= .7+.6*texture2D(uNz, vec2(vWP.x+vWP.z, vWP.y*3.)*.9).r;' });
-  if (!th.city) return; const C = th.city, neon = C.neon ? 1 : 0; M.bld = std({ vertexColors: true, roughness: 0.9 }, { grunge: 0.12, ao: 0.35, key: 'vbati' + neon + (C.tile ? 't' : ''), uniforms: { uRf: { value: new THREE.Color(C.roof).multiplyScalar(0.8) }, uNi: (w.uNi = { value: th.night > 0.05 ? 1 : 0 }) }, vpars: 'varying vec3 vL, vNl; varying vec2 vSd;', vert: 'vec3 ta = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vL = position*ta; vNl = normal; vSd = vec2(fract(instanceMatrix[3].x*.137+instanceMatrix[3].z*.291), ta.y);',
+  if (th.city) M.bld = facade(w, { roof: th.city.roof, neon: !!th.city.neon, tile: !!th.city.tile });
+}
+// façades : trois familles d'immeubles, tirées au sort pour chacun ; `tile` : rien que des façades anciennes sous des tuiles
+export function facade(w, C) {
+  const { th } = w, neon = C.neon ? 1 : 0, std = (o, l) => w.keep(lit(new THREE.MeshStandardMaterial(o), { neige: '', ...l })); return std({ vertexColors: true, roughness: 0.9 }, { grunge: 0.12, ao: 0.35, key: 'vbati' + neon + (C.tile ? 't' : ''), uniforms: { uRf: { value: new THREE.Color(C.roof).multiplyScalar(0.8) }, uNi: (w.uNi = { value: th.night > 0.05 ? 1 : 0 }) }, vpars: 'varying vec3 vL, vNl; varying vec2 vSd;', vert: 'vec3 ta = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vL = position*ta; vNl = normal; vSd = vec2(fract(instanceMatrix[3].x*.137+instanceMatrix[3].z*.291), ta.y);',
     pars: 'varying vec3 vL, vNl; varying vec2 vSd; uniform vec3 uRf; uniform float uNi; float gV = 0., gR = 0., gB = 0.; float h21(vec2 p){ return fract(sin(dot(p, vec2(12.71,78.23)))*4375.85); } float bande(float a, float b, float x, float w){ return smoothstep(a-w,a+w,x)*smoothstep(b+w,b-w,x); }',
     // trois familles : logements à balcons, bureaux vitrés, façades anciennes aux fenêtres hautes
     color: `if (vNl.y > .5) { float g = texture2D(uNz, vL.xz*.31).g; diffuseColor.rgb = uRf*(.65+.6*g)*(${C.tile ? '.75+.35*abs(sin(vL.z*7.))' : '1.'}); } else {

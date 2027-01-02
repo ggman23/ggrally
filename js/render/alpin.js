@@ -17,9 +17,14 @@ export function alpin(V, dt, v) {
   }
   if (V.tomb) { V.tomb = null; V.yw = v.a; V.pc = pte(c.i) * (Math.cos(c.a) * T.tx[c.i] + Math.sin(c.a) * T.ty[c.i]); V.ey = undefined; }
   V.yw = angleLerp(V.yw, v.a + clamp(c.w * 0.1, -0.16, 0.16), 1 - Math.exp(-5.2 * dt)); const p = pte(c.i) * (Math.cos(v.a) * T.tx[c.i] + Math.sin(v.a) * T.ty[c.i]); V.pc = damp(V.pc, clamp(p, -0.34, 0.34), 3.4, dt);
-  const yw = V.yw + e * 0.26, dx = Math.cos(yw), dz = Math.sin(yw), L = (haut ? 11.5 : 8.6 - 2.5 * R) + 2.6 * sp + e * 13 + c.len * 0.35, h = (haut ? 4.6 : 3.3 - 0.95 * R) + 0.5 * sp + e * 9, pc = V.pc * (1 - e); const el = c.el || 0, X = v.x - dx * L, Z = v.z - dz * L; let y = el + h - pc * L * 0.86;
+  const yw = V.yw + e * 0.26, dx = Math.cos(yw), dz = Math.sin(yw), L0 = (haut ? 11.5 : 8.6 - 2.5 * R) + 2.6 * sp + e * 13 + c.len * 0.35, L = L0 * recul(V, v, dx, dz, L0, dt), h = (haut ? 4.6 : 3.3 - 0.95 * R) + 0.5 * sp + e * 9, pc = V.pc * (1 - e); const el = c.el || 0, X = v.x - dx * L, Z = v.z - dz * L; let y = el + h - pc * L * 0.86;
   // jamais dans la pente : ni l'œil, ni le regard jusqu'à la voiture
   for (const [k, m] of [[1, 1.5], [0.66, 1.1], [0.33, 0.5]]) { const g = sol(v.x - dx * L * k, v.z - dz * L * k) + m, b = (g - (el + 1) * (1 - k)) / k; if (b > y) y = b; } V.ey = V.ey === undefined || net ? y : damp(V.ey, y, y > V.ey ? 9 : 5, dt); y = Math.max(V.ey, sol(X, Z) + 0.9);
   const av = 16 + 8 * sp; cam.up.set(0, 1, 0); cam.position.set(X + sx, y + sy, Z); cam.lookAt(v.x + dx * av, el + (c.z || 0) * 0.5 + 0.9 + pc * av * 0.92, v.z + dz * av); V.yaw = -(V.yw + Math.PI / 2); V.cx = v.x + dx * 52; V.cz = v.z + dz * 52; brumer(V);
+}
+// en ville, l'œil ne recule pas dans les murs : il se rapproche de la voiture
+function recul(V, v, dx, dz, L, dt) {
+  const W = V.world, C = W.vrai && W.lieu, piste = W.ville ? W.T : null; if (!C?.dansBati) return 1; let f = 1; for (let k = 0.3; k < 1.11; k += 0.1) if (C.dansBati(v.x - dx * L * k, v.z - dz * L * k) && !(piste?.wallAt(v.x - dx * L * k, v.z - dz * L * k) < 1.2)) { f = Math.max(0.34, k - 0.16); break; }
+  return (V.rec = damp(V.rec ?? 1, f, f < (V.rec ?? 1) ? 14 : 2, dt));
 }
 export function quitterAlpin(V) { V.alp = false; V.mode3 = false; V.tomb = null; V.cam.near = 2; V.cam.fov = 34; V.cam.updateProjectionMatrix(); V.hh = V.lx = V.lz = undefined; if (V.ciel) V.ciel.visible = false; }

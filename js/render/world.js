@@ -45,18 +45,11 @@ export class World {
 
   async build(progress = () => {}) {
     const { T, th, scene } = this;
-    progress(0.05, 'Préparation du terrain'); await tick();
-    scene.background = new THREE.Color(th.bg);
-    if (!this.cles) { this.envRT = makeEnv(this.r, th.env); scene.environment = this.envRT.texture; } this.ouvrirCiel(); scene.environmentIntensity = this.noir ? 0.07 : th.night > 0.5 ? 0.75 : 0.62;
-    scene.fog = new THREE.Fog(th.bg, 95, 190);
-    const [sc, si, sd] = th.sun; this.sunDir = new THREE.Vector3(...sd).normalize();
-    const sun = (this.sun = new THREE.DirectionalLight(sc, si)); sun.castShadow = true; sun.shadow.mapSize.set(this.q.shadow, this.q.shadow); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
-    this.sunI = si; scene.add((this.hemi = new THREE.HemisphereLight(...th.hemi)));
-    this.blasts = [0, 1, 2].map(() => { const l = new THREE.PointLight('#ff9a3c', 0, 34, 1.6); l.position.set(0, -50, 0); scene.add(l); return { l, t: 0, k: 1 }; });
+    progress(0.05, 'Préparation du terrain'); await tick(); this.ambiance();
     this.findPockets(); this.setupHeights();
     this.initCanvases();
     progress(0.2, 'Coulée du bitume'); await tick();
-    this.materials(); this.ouv = T.ouv ? new Ouvrages(this) : null;
+    this.materials(); this.moreMaterials(); this.ouv = T.ouv ? new Ouvrages(this) : null;
     this.contours = this.traceWalls();
     this.buildBarriers();
     progress(0.4, 'Pose des barrières'); await tick();
@@ -70,6 +63,18 @@ export class World {
     feter(this); this.finishLights();
     progress(0.95, 'Chauffe des moteurs'); await tick();
   }
+  // ciel, soleil, lumière ambiante et lueurs des explosions
+  ambiance() {
+    const { th, scene } = this; scene.background = new THREE.Color(th.bg);
+    if (!this.cles) { this.envRT = makeEnv(this.r, th.env); scene.environment = this.envRT.texture; } this.ouvrirCiel(); scene.environmentIntensity = this.noir ? 0.07 : th.night > 0.5 ? 0.75 : 0.62;
+    scene.fog = new THREE.Fog(th.bg, 95, 190);
+    const [sc, si, sd] = th.sun; this.sunDir = new THREE.Vector3(...sd).normalize();
+    const sun = (this.sun = new THREE.DirectionalLight(sc, si)); sun.castShadow = true; sun.shadow.mapSize.set(this.q.shadow, this.q.shadow); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
+    this.sunI = si; scene.add((this.hemi = new THREE.HemisphereLight(...th.hemi)));
+    this.blasts = [0, 1, 2].map(() => { const l = new THREE.PointLight('#ff9a3c', 0, 34, 1.6); l.position.set(0, -50, 0); scene.add(l); return { l, t: 0, k: 1 }; });
+  }
+  moreMaterials() {}
+  modele(type) { return PROPS[type]; }
 
   // Grands espaces libres à l'intérieur du tracé : reçoivent les pièces maîtresses.
   findPockets() {
@@ -326,8 +331,8 @@ export class World {
   flushInstances() {
     const parts = {}, c = new THREE.Color();
     for (const { type, v, items } of this.inst.values()) {
-      const pk = type + v; parts[pk] ||= PROPS[type](this.th.neige && type === 'pine' ? 1 : v).map(([g, m]) => [this.keep(g), m]);
-      for (const [g, mk] of parts[pk]) { const q = new THREE.InstancedMesh(g, this.M[mk], items.length); items.forEach((it, i) => { q.setMatrixAt(i, it.m); if (it.color) q.setColorAt(i, c.set(it.color)); }); q.castShadow = !(mk === 'lampglow' || mk === 'winglow' || mk === 'crowd'); q.receiveShadow = true; q.computeBoundingSphere(); this.scene.add(q); this.keep(q); }
+      const pk = type + v; parts[pk] ||= this.modele(type)(this.th.neige && type === 'pine' ? 1 : v).map(([g, m, , , uni]) => [this.keep(g), m, uni]);
+      for (const [g, mk, uni] of parts[pk]) { const q = new THREE.InstancedMesh(g, this.M[mk], items.length); items.forEach((it, i) => { q.setMatrixAt(i, it.m); if (it.color && !uni) q.setColorAt(i, c.set(it.color)); }); q.castShadow = !(mk === 'lampglow' || mk === 'winglow' || mk === 'crowd'); q.receiveShadow = true; q.computeBoundingSphere(); q.name = type; this.scene.add(q); this.keep(q); }
     } this.inst.clear();
   }
 
@@ -340,7 +345,7 @@ export class World {
     const [A, B, C] = th.ground.map(TX.ground), st = this.q.terrain, X0 = T.x0 - PAD, Y0 = T.y0 - PAD, nx = Math.ceil((T.x1 - T.x0 + 2 * PAD) / st), ny = Math.ceil((T.y1 - T.y0 + 2 * PAD) / st);
     const hs = new Float32Array((nx + 1) * (ny + 1)); for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) hs[j * (nx + 1) + i] = H(X0 + i * st, Y0 + j * st);
     const h = (i, j) => hs[clamp(j, 0, ny) * (nx + 1) + clamp(i, 0, nx)];
-    const m = this.keep(lit(new THREE.MeshStandardMaterial({ roughness: 0.93, metalness: 0 }), {
+    const m = this.matiereSol?.(f) || this.keep(lit(new THREE.MeshStandardMaterial({ roughness: 0.93, metalness: 0 }), {
       grunge: 0, ao: 0, key: 'ground' + (th.wet ? 'w' : '') + (th.hills || '') + (T.table ? 'table' : '') + (th.neige ? 'neige' : ''),
       uniforms: { uF: { value: f }, uSh: { value: this.shadeT }, uA: { value: A }, uB: { value: B }, uC: { value: C }, uAs: { value: TX.ground(th.route || 'asphalt') }, uFo: { value: new THREE.Vector4(T.x0 - 0.5, T.y0 - 0.5, 1 / T.gw, 1 / T.gh) }, uSo: { value: new THREE.Vector4(T.x0, T.y0, 1 / (T.x1 - T.x0), 1 / (T.y1 - T.y0)) }, uAc: { value: new THREE.Color(th.asph).multiplyScalar(th.route ? 1.25 : 4.4) }, uRk: { value: new THREE.Color(th.rock || '#77736b') }, uWet: this.wet, ...this.vieU },
       pars: 'uniform sampler2D uF,uSh,uA,uB,uC,uAs; uniform vec4 uFo,uSo; uniform vec3 uAc,uRk; uniform float uWet; float gH; float gWet=0.; vec3 gShd;' + VIVRE,
@@ -359,14 +364,14 @@ export class World {
         gE = uWet; gWet = uWet*smoothstep(.47,.62, n1.g*.55+n2.r*.5 - (1.-rm)*.05)*(1.-rk); float cw = .85; if (uVk > .5) { vec4 V = texture2D(uVi, (p-uVg.xy)*uVg.zw); float inn = smoothstep(1.6, -.6, wl); V = mix(vec4(0., uWet, V.b, 0.), vec4(V.r, max(V.g, uVb), V.ba), inn); vivre(V, k, rm, n2, n3); gH = k.a*(1.-.45*rm); gWet *= 1.-rk; cw = .62; } k.rgb *= mix(1., .5, gWet) * mix(1., cw, smoothstep(0., .7, gE)); diffuseColor.rgb = k.rgb; }`,
       rough: 'roughnessFactor = mix(mix(.97, .62, gE), .045, gWet); roughnessFactor = clamp(roughnessFactor - (gH-.5)*.12, .04, 1.);',
     }));
-    const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `{ vec2 d = vec2(dFdx(gH), dFdy(gH)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); float bs = .11*(1.-gWet); vec3 gr = sign(dt)*(d.x*r1 + d.y*r2)*bs; normal = normalize(abs(dt)*normal - gr); }`); };
+    const old = m.onBeforeCompile; if (!this.matiereSol) m.onBeforeCompile = (s, r) => { old(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `{ vec2 d = vec2(dFdx(gH), dFdy(gH)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); float bs = .11*(1.-gWet); vec3 gr = sign(dt)*(d.x*r1 + d.y*r2)*bs; normal = normalize(abs(dt)*normal - gr); }`); };
     if (T.table) { plateau(this, m); return; }
     const TILE = 40;
     for (let tj = 0; tj < ny; tj += TILE) for (let ti = 0; ti < nx; ti += TILE) {
       const w = Math.min(TILE, nx - ti), v = Math.min(TILE, ny - tj), P = new Float32Array((w + 1) * (v + 1) * 3), N = new Float32Array(P.length), I = []; let k = 0;
       for (let j = 0; j <= v; j++) for (let i = 0; i <= w; i++, k += 3) { const a = ti + i, b = tj + j; P[k] = X0 + a * st; P[k + 1] = h(a, b); P[k + 2] = Y0 + b * st; const gx = (h(a + 1, b) - h(a - 1, b)) / (2 * st), gz = (h(a, b + 1) - h(a, b - 1)) / (2 * st), l = Math.hypot(gx, 1, gz); N[k] = -gx / l; N[k + 1] = 1 / l; N[k + 2] = -gz / l; }
       for (let j = 0; j < v; j++) for (let i = 0; i < w; i++) { const a = j * (w + 1) + i, b = a + 1, c = a + w + 1, e = c + 1; I.push(a, c, b, b, c, e); }
-      const g = this.keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((w + 1) * (v + 1) * 2), 2)); g.setIndex(I); const q = new THREE.Mesh(g, m); q.receiveShadow = true; if (th.hills) q.castShadow = th.hills === 'alpine' || th.hills === 'bench'; scene.add(q);
+      const g = this.keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((w + 1) * (v + 1) * 2), 2)); g.setIndex(I); this.garnirSol?.(g); const q = new THREE.Mesh(g, m); q.receiveShadow = true; if (th.hills) q.castShadow = th.hills === 'alpine' || th.hills === 'bench'; scene.add(q);
     }
     if (th.water && th.water[0] === 'south' && !th.beach) { const q = new Mesher(); for (let x = T.x0 - PAD; x < T.x1 + PAD; x += 6) { q.box(5.96, 3.6, 1.2, '#8c877c', x + 3, -1.62, this.seaY + 0.4); q.box(5.96, 0.35, 0.5, '#e2a21a', x + 3, 0.2, this.seaY + 0.75); if ((x / 6 | 0) % 2) { q.cyl(0.28, 0.34, 0.8, '#2b2d31', x + 3, 0.45, this.seaY - 0.6); q.cyl(0.4, 0.4, 0.14, '#2b2d31', x + 3, 0.85, this.seaY - 0.6); } } const w = new THREE.Mesh(this.keep(q.build()), this.M.vc); w.receiveShadow = true; scene.add(w); }
   }
@@ -415,7 +420,7 @@ export class World {
   finishLights() {
     const { T, th } = this; for (const [x, y, r, c, a] of this.lights) this.glow(x, y, r, c, a);
     const on = th.night > 0.05 && (this.lights.length || th.night > 0.5); this.lightT = this.keep(TX.tex(this.lightC, { repeat: false, srgb: true, mip: false })); this.lightT.flipY = false;
-    this.worldLight = () => setWorldLight(on ? this.lightT : null, T.x0, T.y0, T.x1 - T.x0, T.y1 - T.y0, 2.6 * Math.max(0.35, th.night)); const poser = this.worldLight; this.worldLight = () => { poser(); setSol(...(this.solT || [null])); }; this.worldLight();
+    this.worldLight = () => setWorldLight(on ? this.lightT : null, T.x0, T.y0, T.x1 - T.x0, T.y1 - T.y0, 2.6 * Math.max(0.35, th.night)); const poser = this.worldLight; this.worldLight = () => { poser(); WL.uLMb.value = this.vrai ? 1 : 0; setSol(...(this.solT || [null])); }; this.worldLight();
   }
   // intensité lumineuse d'une explosion ou d'un tir
   flash(x, z, y, k, col = '#ff9a3c', dur = 0.45) { const b = this.blasts.reduce((a, q) => (q.t < a.t ? q : a)); b.l.position.set(x, z, y); b.l.color.set(col); b.t = dur; b.d = dur; b.k = k; }

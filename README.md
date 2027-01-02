@@ -458,11 +458,14 @@ Chaque voiture du garage prend de l'expérience en roulant : dix niveaux, et cin
 
 ## Rendu réaliste
 
-Tous les cols, courses de côte, grands circuits et rallyes sont refaits ; les petits circuits et les villes suivront. L'écran partagé et le cumul de circuits gardent le rendu d'origine. Le rendu d'origine reste celui par défaut ; on passe de l'un à l'autre par l'accueil ou les options. La conduite, le tracé, les chronos et les sauvegardes n'y voient aucune différence.
+Toutes les courses sont refaites : cols, courses de côte, grands et petits circuits, rallyes, courses en ville, arènes ; les balades en ville, la Côte de Fer, le lac salé et les jeux aussi. Les voitures suivront. L'écran partagé, le cumul de circuits, les circuits de jouets et le circuit électrique gardent le rendu d'origine. Le rendu d'origine reste celui par défaut ; on passe de l'un à l'autre par l'accueil ou les options. La conduite, le tracé, les chronos et les sauvegardes n'y voient aucune différence.
 
 - **Photos** : roche, terre, herbe, bitume, écorce et quatre ciels (jour, couchant, couvert, nuit), libres de droits
 - **Pays** : roche, herbe, sable, essences d'arbres et peinture de route déduites de chaque région (`js/render/vrai.lieux.js`) ; routes en terre, pavées ou enneigées
 - **Circuits** : herbe tondue, vibreurs usés, bacs à gravier, glissières à trois lisses, béton et pneus, tribunes et public, façades vitrées ou à balcons, collines ou ville jusqu'à l'horizon (`js/render/vrai.plaine.js`, `vrai.monde.js`)
+- **Petits circuits et arènes** : sols, murs de béton, de pierre ou de rondins, et un pays qui continue jusqu'à l'horizon (`js/render/vrai.petit.js`)
+- **Villes** : façades à fenêtres en creux, volets, balcons, boutiques, toits de tuiles ou terrasses, trottoirs, pavés, arbres relevés un par un, rues visibles jusqu'au bout (`js/render/vrai.cite.js`, `vrai.rues.js`)
+- **Pays libre et lac salé** : huit sols fondus et cinq sortes de routes ; croûte de sel en relief (`js/render/vrai.sel.js`)
 - **Spéciales** : terre, boue, sable, neige et glace vive, talus, congères, palmiers, acacias et vignes (`js/render/vrai.palmes.js`)
 - **Arbres** : sapins et feuillus, vraies branches de près, photo de l'arbre sous huit angles au loin ; herbe et buissons au bord de la route
 - **Lumière** : ciel photographié qui se reflète sur la carrosserie, ombres dans les creux, route mouillée, brouillard, étoiles, phares qui éclairent la paroi et passent en code derrière une voiture
@@ -472,6 +475,7 @@ Tous les cols, courses de côte, grands circuits et rallyes sont refaits ; les p
 ![Avant et après](docs/rendu-avant-apres.jpg)
 ![Selon le temps et l'heure](docs/rendu-lumieres.jpg)
 ![Grands circuits et rallyes](docs/rendu-circuits.jpg)
+![Villes, pays libre et jeux](docs/rendu-villes.jpg)
 ![Un pays, un décor](docs/rendu-cols.jpg)
 
 Le code tient dans `js/render/vrai*.js` ; `tools/reel.py` fabrique les planches de `js/data/reel/`.

@@ -14,20 +14,24 @@ const PORTEE = { gstand: 1500, bleach: 900, garage: 1200, motorhome: 500, bldg: 
 const ARBRES = new Set(['palm', 'acacia']);
 const PIED = { bank: 3.4, snowbank: 3.2, dune: 7.5, roche: 4.2, stone: 0.9, haie: 1, paille: 0.9 };
 
+// des collines ou des montagnes autour d'un décor `w0`, de plus en plus hautes quand on s'éloigne de la piste
+export function horizon(w0) {
+  const { T, J } = w0, G = 40, M = 1100, x0 = T.x0 - M, y0 = T.y0 - M, w = Math.ceil((T.x1 - T.x0 + 2 * M) / G) + 1, h = Math.ceil((T.y1 - T.y0 + 2 * M) / G) + 1, D = new Float32Array(w * h).fill(1e6), r2 = Math.SQRT2;
+    for (let i = 0; i < T.n; i += 4) D[Math.round((T.py[i] - y0) / G) * w + Math.round((T.px[i] - x0) / G)] = 0; const min = (q, v) => { if (v < D[q]) D[q] = v; };
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = j * w + i; if (i) min(q, D[q - 1] + 1); if (j) { min(q, D[q - w] + 1); if (i) min(q, D[q - w - 1] + r2); if (i < w - 1) min(q, D[q - w + 1] + r2); } }
+    for (let j = h - 1; j >= 0; j--) for (let i = w - 1; i >= 0; i--) { const q = j * w + i; if (i < w - 1) min(q, D[q + 1] + 1); if (j < h - 1) { min(q, D[q + w] + 1); if (i) min(q, D[q + w - 1] + r2); if (i < w - 1) min(q, D[q + w + 1] + r2); } }
+    // distance à la piste, même très loin
+    w0.ecart = (x, y) => { const u = (x - x0) / G, v = (y - y0) / G, a = clamp(u, 0, w - 1.001), b = clamp(v, 0, h - 1.001), i = a | 0, j = b | 0, f = a - i, k = b - j, q = j * w + i; return lerp(lerp(D[q], D[q + 1], f), lerp(D[q + w], D[q + w + 1], f), k) * G + Math.hypot(u - a, v - b) * G; };
+    const sd = T.seed, H0 = w0.H, A = J.relief * (T.mont ? 0.6 : 1), P = J.pic, L = P ? 620 : 380;
+    w0.collines = (x, y) => { if (!A) return 0; const d = w0.ecart(x, y); if (d < 70) return 0; const n = fbm(x / L + 31, y / L + 17, 3, sd + 41), c = 1 - Math.abs(2 * fbm(x / 760 + 5, y / 760 + 9, 3, sd + 43) - 1), m = smooth(70, P > 0.5 ? 1500 : 700, d), t = m * (lerp(Math.max(0, n - 0.3) * 1.55, 0.18 + 0.95 * c * c, P) * A) + (P ? smooth(1400, 3600, d) * A * P * (0.5 + 1.1 * c * c) : 0); return w0.th.water ? t * clamp01(-w0.seaW(x, y) * 7) : t; };
+    w0.H = (x, y, w1 = T.wallAt(x, y)) => (w1 < 59 && !J.petit ? H0(x, y, w1) : H0(x, y, w1) + w0.collines(x, y));
+  }
 export class VraiPlaine extends Reel(World2) {
   constructor(r, T, q, nuit, vif) { super(r, T, q, nuit, vif); this.J = plaineDe(T, this.th); this.foc = { value: new THREE.Vector4(1e6, 1e6, 100, 0) }; this.ch = new Float32Array(6); this.zones = []; this.maxCells = 1e9; this.pied = PIED[T.mont ? this.th.vide || this.th.wall : this.th.wall] ?? 0.02; }
 
   // --- le relief : celui de World2 au bord de la piste, puis des collines ou des montagnes -----------------------------
   heights() {
-    super.heights(); const { T, J } = this, G = 40, M = 1100, x0 = T.x0 - M, y0 = T.y0 - M, w = Math.ceil((T.x1 - T.x0 + 2 * M) / G) + 1, h = Math.ceil((T.y1 - T.y0 + 2 * M) / G) + 1, D = new Float32Array(w * h).fill(1e6), r2 = Math.SQRT2;
-    for (let i = 0; i < T.n; i += 4) D[Math.round((T.py[i] - y0) / G) * w + Math.round((T.px[i] - x0) / G)] = 0; const min = (q, v) => { if (v < D[q]) D[q] = v; };
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = j * w + i; if (i) min(q, D[q - 1] + 1); if (j) { min(q, D[q - w] + 1); if (i) min(q, D[q - w - 1] + r2); if (i < w - 1) min(q, D[q - w + 1] + r2); } }
-    for (let j = h - 1; j >= 0; j--) for (let i = w - 1; i >= 0; i--) { const q = j * w + i; if (i < w - 1) min(q, D[q + 1] + 1); if (j < h - 1) { min(q, D[q + w] + 1); if (i) min(q, D[q + w - 1] + r2); if (i < w - 1) min(q, D[q + w + 1] + r2); } }
-    // distance à la piste, même très loin
-    this.ecart = (x, y) => { const u = (x - x0) / G, v = (y - y0) / G, a = clamp(u, 0, w - 1.001), b = clamp(v, 0, h - 1.001), i = a | 0, j = b | 0, f = a - i, k = b - j, q = j * w + i; return lerp(lerp(D[q], D[q + 1], f), lerp(D[q + w], D[q + w + 1], f), k) * G + Math.hypot(u - a, v - b) * G; };
-    const sd = T.seed, H0 = this.H, A = J.relief * (T.mont ? 0.6 : 1), P = J.pic, L = P ? 620 : 380;
-    this.collines = (x, y) => { if (!A) return 0; const d = this.ecart(x, y); if (d < 70) return 0; const n = fbm(x / L + 31, y / L + 17, 3, sd + 41), c = 1 - Math.abs(2 * fbm(x / 760 + 5, y / 760 + 9, 3, sd + 43) - 1), m = smooth(70, P > 0.5 ? 1500 : 700, d), t = m * (lerp(Math.max(0, n - 0.3) * 1.55, 0.18 + 0.95 * c * c, P) * A) + (P ? smooth(1400, 3600, d) * A * P * (0.5 + 1.1 * c * c) : 0); return this.th.water ? t * clamp01(-this.seaW(x, y) * 7) : t; };
-    this.H = (x, y, w1 = T.wallAt(x, y)) => (w1 < 59 ? H0(x, y, w1) : H0(x, y, w1) + this.collines(x, y));
+    super.heights(); horizon(this);
   }
   // --- ce qui couvre le sol : [forêt, roche, neige, cultures, eau, -]
   taillis(x, y) { const sd = this.T.seed; return vnoise(x / 46, y / 46, sd + 61) * 0.42 + vnoise(x / 168, y / 168, sd + 62) * 0.58; }
@@ -41,7 +45,9 @@ export class VraiPlaine extends Reel(World2) {
   mure() { return false; }
 
   // --- matières, sol lointain, forêts ------------------------------------------------------------------------------
-  moreMaterials() { super.moreMaterials(); if (this.J.bois) { const V = [], T = this.T; for (let j = 0; j < 40; j++) for (let i = 0; i < 40; i++) V.push(this.taillis(lerp(T.x0, T.x1, i / 39), lerp(T.y0, T.y1, j / 39))); V.sort((a, b) => a - b); this.seuil = V[Math.min(V.length - 1, Math.floor((1 - this.J.bois) * V.length))]; } matieres(this, this.PS, this.J); }
+  moreMaterials() { super.moreMaterials(); this.seuiller(); matieres(this, this.PS, this.J); }
+  // à partir de quelle valeur du bruit la forêt commence, pour couvrir la part de pays voulue
+  seuiller() { if (this.J.bois) { const V = [], T = this.T; for (let j = 0; j < 40; j++) for (let i = 0; i < 40; i++) V.push(this.taillis(lerp(T.x0, T.x1, i / 39), lerp(T.y0, T.y1, j / 39))); V.sort((a, b) => a - b); this.seuil = V[Math.min(V.length - 1, Math.floor((1 - this.J.bois) * V.length))]; } }
   // le sol jusqu'à l'horizon : serré autour du circuit, de plus en plus large ensuite
   lointain() {
     const T = this.T, pas = this.q.terrain > 2.2 ? 20 : 16, axe = (a, b) => { const L = []; for (let v = a - 260; v <= b + 260; v += pas) L.push(v); for (let s = pas * 1.12, lo = L[0], hi = L[L.length - 1]; s < 760; s *= 1.12) { L.unshift((lo -= s)); L.push((hi += s)); } return L; }, X = axe(T.x0, T.x1), Y = axe(T.y0, T.y1), W = new Float32Array(6);
