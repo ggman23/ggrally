@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { Mesure, Essais, avis, ESSAI, DUREE } from '../js/essais.js';
+import { Cadence } from '../js/cadence.js';
 import { RENDUS, QUALITES } from '../js/uirendu.js';
 import { DEFAULTS } from '../js/save.js';
 import { placeById } from '../js/data/places.js';
@@ -14,7 +15,7 @@ test('la mesure compte les images, les plus lentes et la définition', () => {
   assert.equal(avis({ ips: 60, lent: 50 }), 'Fluide'); assert.equal(avis({ ips: 60, lent: 12 }), 'Fluide, avec des à-coups'); assert.equal(avis({ ips: 45, lent: 30 }), 'Correct'); assert.match(avis({ ips: 31, lent: 20 }), /^Jouable/); assert.equal(avis({ ips: 20, lent: 10 }), 'Trop lourd'); assert.ok(DUREE >= 10);
 });
 test('l\'essai enchaîne les trois passages, puis remet le réglage d\'avant', async () => {
-  const vus = [], A = { ...Essais, opts: { rendu: 'classique', quality: 'auto' }, scale: 0.7, capped: true, mode: 'race', applyOptions() {}, resize() {}, hush() {}, feed() {}, ui: { rendu() { vus.push('ecran'); } }, ensureGarage() {}, swap(f) { f(); }, async startTT(o) { vus.push(this.opts.rendu); assert.equal(o.fantome, 'aucun'); this.race = { time: 0, player: {} }; }, async startPure(o) { vus.push(`${this.opts.rendu} à ${o.size}`); assert.deepEqual(o.grille, ['me']); assert.equal(o.qualif, false); this.race = { time: 0, player: {} }; } };
+  const vus = [], A = { ...Essais, opts: { rendu: 'classique', quality: 'auto' }, scale: 0.7, capped: true, cad: new Cadence(), mode: 'race', applyOptions() {}, resize() {}, hush() {}, feed() {}, ui: { rendu() { vus.push('ecran'); } }, ensureGarage() {}, swap(f) { f(); }, async startTT(o) { vus.push(this.opts.rendu); assert.equal(o.fantome, 'aucun'); this.race = { time: 0, player: {} }; }, async startPure(o) { vus.push(`${this.opts.rendu} à ${o.size}`); assert.deepEqual(o.grille, ['me']); assert.equal(o.qualif, false); this.race = { time: 0, player: {} }; } };
   await A.comparer(1); assert.ok(A.race.player.auto, 'la voiture roule seule'); A.compter(0.02); assert.equal(A.essai.m.L.length, 0, 'rien ne compte avant le départ'); A.race.time = 3; for (let i = 0; i < 51; i++) A.compter(0.02); await null; assert.equal(A.opts.rendu, 'vrai'); A.race.time = 3; for (let i = 0; i < 51; i++) A.compter(0.02); await null;
   A.race.time = 3; for (let i = 0; i < 51; i++) A.compter(0.04); await null; assert.deepEqual(vus, ['classique', 'vrai', 'vrai à 8', 'ecran']); assert.equal(Math.round(A.mesures.foule.ips), 25); assert.equal(A.opts.rendu, 'classique'); assert.equal(A.essai, null); assert.equal(Math.round(A.mesures.vrai.ips), 50); assert.equal(Math.round(A.mesures.classique.ips), 50); assert.equal(A.mesures.q, 'auto'); assert.equal(A.scale, 1);
 });
@@ -34,4 +35,10 @@ test('la mesure dit ce que le calcul pèse dans les images lentes', () => { cons
 test('la forêt se pose par petits bouts, dans le temps accordé, et finit toujours', async () => {
   const { Bois } = await import('../js/render/vrai.bois.js'), faits = new Map(), B = {}, F = [[0, 1, 1], [1, 2, 2], [2, 1, 1]]; let n = 0, fins = 0; const faire = function* (i, j) { for (let k = 0; k < 5; k++) { n++; yield; } faits.set(i * 65536 + j, 1); };
   Bois.prototype.pousser.call(B, 'jC', F, faits, faire, performance.now(), -1, () => fins++); assert.equal(n, 0, 'sans temps, on ne fait rien'); Bois.prototype.pousser.call(B, 'jC', F, faits, faire, performance.now(), 1e9, () => fins++); assert.equal(fins, 2); assert.equal(n, 10, 'un carré déjà fait ne se refait pas'); assert.equal(F.length, 0); assert.equal(B.jC, null);
+});
+test('le rythme régulier : une image sur deux à 120 Hz, aucune de sautée à 60, et jamais deux retards de suite', () => {
+  const C = new Cadence(), tour = (pas, n, actif = true, t0 = 0) => { let k = 0; for (let i = 0; i < n; i++) if (!C.sauter(t0 + i * pas, actif)) k++; return k; };
+  assert.equal(tour(8.333, 61), 61, 'libre au départ'); assert.equal(C.div, 2); assert.ok(!C.juger(0.0084), 'un appareil qui suit reste libre'); assert.ok(C.juger(0.014)); assert.ok(C.regulier); assert.equal(tour(8.333, 100, true, 1000), 50); assert.equal(tour(8.333, 100, false, 2000), 100, 'les menus restent à pleine cadence');
+  C.sauter(5000, true); assert.ok(C.sauter(5008.3, true)); assert.ok(!C.sauter(5025, true), 'après un retard, on dessine tout de suite'); C.raz(); assert.ok(!C.regulier);
+  const D = new Cadence(); for (let i = 0; i < 61; i++) D.sauter(i * 16.67, true); assert.equal(D.div, 1); assert.ok(!D.juger(0.03)); const E = new Cadence(); for (let i = 0; i < 61; i++) E.sauter(i * 11.1, true); assert.equal(E.div, 1, 'à 90 Hz, une sur deux tomberait à 45');
 });

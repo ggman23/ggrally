@@ -44,6 +44,7 @@ import { Accueillir } from './accueillir.js';
 import { manettes, virtuelles } from './manettes.js';
 import { Temoin } from './temoin.js';
 import { AIR } from './render/saison.js';
+import { Cadence } from './cadence.js';
 import { airDuTemps } from './saisons.js';
 import { finiMulti } from './plusieurs.js';
 import { Partage } from './render/vues.js';
@@ -83,7 +84,7 @@ class App {
     this.opts = loadOptions(); this.career = loadCareer(); this.pro = loadPro(); this.dl = globalThis.claude?.use?.('downloads')?.catch(() => null) ?? null; this.sound = new Sound(this.opts); this.input = new Input(this.opts); this.mode = null; this.busy = false; this.paused = false; this.acc = 0; this.slow = 1; this.tracks = {}; this.ft = 0; this.fn = 0; this.hudCache = {};
     this.input.vibre = this.vibre; this.input.on.key = (k, e, rep) => this.key(k, e, rep); this.input.on.mode = (v) => this.touchMode(v); this.input.on.tic = () => this.toucherBouton(); $('#hud').addEventListener('pointerdown', (e) => { if (e.target.closest('[data-tap]')) this.toucherBouton(); }); this.input.bind($('#touch')); this.touchMode(this.input.isTouch);
     this.r = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, powerPreference: 'high-performance', stencil: false }); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.info.autoReset = true;
-    this.post = new Post(this.r); this.scale = 1; this.q = this.pickQuality(); this.view = new RaceView(this.r, this.post, this.q); this.ui = new RenduUI(this); this.bindHud(); this.applyOptions(); this.resize();
+    this.post = new Post(this.r); this.scale = 1; this.cad = new Cadence(); this.q = this.pickQuality(); this.view = new RaceView(this.r, this.post, this.q); this.ui = new RenduUI(this); this.bindHud(); this.applyOptions(); this.resize();
     addEventListener('resize', () => this.resize()); addEventListener('orientationchange', () => setTimeout(() => this.resize(), 250));
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.mode === 'race' && !this.done) this.pause(); this.sound.ctx?.suspend(); } else this.sound.ctx?.resume(); });
     for (const ev of ['pointerup', 'keydown', 'touchend']) addEventListener(ev, () => this.sound.unlock(), { passive: true }); $('#h-pause').addEventListener('click', () => this.pause());
@@ -102,6 +103,7 @@ class App {
     const w = innerWidth, h = innerHeight, max = Math.min(devicePixelRatio || 1, this.q.dpr); this.r.setPixelRatio(max * this.scale); this.r.setSize(w, h, false); this.post.set(this.q.samples, this.q.bloom); if (this.view.world) this.view.resize(); if (this.mj) this.placerMulti(); if (this.garage) this.garageShift(); this.poserTouches();
   }
   applyOptions(k) {
+    if (k === 'rendu' || k === 'quality') this.cad.raz();
     const o = this.opts; saveOptions(o); this.sound.volumes(); for (const q of ['camera', 'camBig', 'camFoot', 'camQuil', 'camDrag', 'camSport', 'camTable', 'camArene', 'camElec', 'camSel', 'recul', 'tags', 'ghosts', 'rendu']) this.view.opts[q] = o[q]; if (this.mode === 'race') { this.camClass(); this.guide(); this.unPouce(); } AIR.porte = o.chapeaux; if (k === 'chapeaux' && this.mode === 'race') for (const c of this.race.cars) if (!c.out) this.view.refaire(c); if (k === 'pouce') this.orienter(this.sensVoulu); $('#touch').style.setProperty('--k', o.size); $('#hud').style.setProperty('--ho', o.hud); $('#touch').classList.toggle('swap', o.swap); this.confort(o, k); if (k === 'quality') { this.q = this.pickQuality(); this.view.q = this.q; this.scale = 1; this.resize(); }
   }
   touchMode(v) { document.body.classList.toggle('touch', v); if (this.view) this.view.touch = v; $('#touch').hidden = !(v && this.mode === 'race' && !this.paused && !this.done && !(this.multi && this.multi.joueurs > 1)); if (this.post) this.poserTouches(); }
@@ -325,8 +327,8 @@ class App {
     } }
   }
 
-  frame(now) { requestAnimationFrame((t) => this.frame(t)); try { this.image(now); this.panne = 0; } catch (e) { this.panne = (this.panne || 0) + 1; if (this.panne === 1) console.error(e); if (this.panne > 5 && this.mode === 'race' && !this.busy) this.secours(e); } }
-  image(now) { const t0 = performance.now(); try { this.dessiner(now); } finally { this.calcul = performance.now() - t0; } }
+  frame(now) { requestAnimationFrame((t) => this.frame(t)); if (this.cad.sauter(now, this.mode === 'race' && !this.busy && !!this.view.world?.vrai)) return; try { this.image(now); this.panne = 0; } catch (e) { this.panne = (this.panne || 0) + 1; if (this.panne === 1) console.error(e); if (this.panne > 5 && this.mode === 'race' && !this.busy) this.secours(e); } }
+  image(now) { const t0 = performance.now(); try { this.dessiner(now); } finally { this.calcul = performance.now() - t0; const g = this.r.info.memory.geometries; this.pose = g > (this.geo0 ?? g); this.geo0 = g; } }
   dessiner(now) {
     if (this.busy || this.mode === 'manette') { this.last = now; return; } const raw = Math.min(0.1, Math.max(0, (now - (this.last ?? now)) / 1000)); this.last = now; if (raw > 0) { this.adapt(raw); this.compter(raw); } if (manettes().length) this.naviguer(raw); if (virtuelles.length) this.informer(raw);
     if (this.mode === 'garage') { this.garage.update(raw); this.garage.render(); this.sound.update(null, null, false); return; } if (!this.race || !this.view.world) return;
@@ -339,13 +341,13 @@ class App {
   }
   // ajuste la définition pour tenir la cadence
   adapt(dt) {
-    this.ft += dt; this.fn++; if (this.fn < 50) return; const a = this.ft / this.fn; this.ft = this.fn = 0; const w = this.view.world, vrai = !!w?.vrai && this.mode === 'race', bas = this.opts.quality === 'auto' ? 0.55 : 0.7; if (this.opts.quality !== 'auto' && !vrai || this.capped) return; const s = this.scale;
+    this.ft += dt; this.fn++; if (this.fn < 50) return; const a = this.ft / this.fn; this.ft = this.fn = 0; const w = this.view.world, vrai = !!w?.vrai && this.mode === 'race', bas = this.opts.quality === 'auto' ? 0.55 : 0.7; if (this.opts.quality !== 'auto' && !vrai || this.capped) return; const s = this.scale; if (vrai && this.cad.juger(a)) return; const reg = vrai && this.cad.regulier; // au pas régulier, 60 par seconde est le plafond : on juge autour de lui
     // changer de définition coûte une image longue : on ne remonte qu'après un moment d'aisance, plus tard encore si la fois d'avant n'a pas tenu
-    if (a > 0.0205) {
+    if (a > (reg ? 0.0185 : 0.0205)) {
       this.aise = 0; if (this.haussee) { this.haussee = false; this.prud = Math.min(40, this.prud * 3); }
       // si réduire l'image ne change rien (écran bridé à 30 Hz, économie d'énergie), on rend la netteté
       if (s === 1) this.a0 = a; this.scale = Math.max(bas, s * 0.88); if (this.scale <= 0.7 && this.a0 && a > this.a0 * 0.93) { this.scale = 1; this.capped = true; }
-    } else if (a < 0.0128 && s < 1) { if (++this.aise > (this.prud ||= 3)) { this.aise = 0; this.haussee = true; this.scale = s > 0.86 ? 1 : s / 0.88; } } else this.aise = 0; if (vrai) w.alleger(this.scale < 0.78);
+    } else if (a < (reg ? 0.0172 : 0.0128) && s < 1) { if (++this.aise > (this.prud ||= 3)) { this.aise = 0; this.haussee = true; this.scale = s > 0.86 ? 1 : s / 0.88; } } else this.aise = 0; if (vrai) w.alleger(this.scale < 0.78);
     if (Math.abs(s - this.scale) > 0.01) this.resize();
   }
 }
