@@ -12,7 +12,7 @@ import { TEINTES_R } from '../js/reseau.js';
 import { pilote } from './pilotes.js';
 
 const NOMS = 'ABCDEFGHIJKLMNOP'.split('').map((l) => `Nom ${l}`), pistes = {}, H = 1 / 120;
-const COURT = { tirs: { frappes: 3 }, petanque: { manches: 2 }, curling: { manches: 2 }, golf: { trous: 3 }, billard: {}, flipper: { billes: 3 }, tir: {}, froussard: { manches: 3 } };
+const COURT = { tirs: { frappes: 3 }, petanque: { manches: 2 }, curling: { manches: 2 }, golf: { trous: 3 }, billard: {}, flipper: { billes: 3 }, briques: { balles: 3 }, tir: {}, froussard: { manches: 3 } };
 for (const [jeu, o] of Object.entries(COURT)) test(`${jeu} à ${SPORTS[jeu].joueurs.at(-1)}`, () => {
   const n = SPORTS[jeu].joueurs.at(-1), names = NOMS.slice(0, n), b = buildGame({ jeu, car: 'mistral', lvl: 1, names, ...o }, undefined, 5), T = (pistes[b.track] ||= buildTrack(placeById(b.track))), r = new Race(T, b.E, b.opts), g = r.rules.game; assert.equal(n, jeu === 'billard' ? 8 : 16);
   while (!r.rules.done && r.time < 6000) { pilote(r, g); r.step(H); r.events.length = 0; } assert.ok(r.rules.done, `fini en ${Math.round(r.time)} s`); const L = g.table(); assert.equal(L.length, n); assert.deepEqual(L.map((e) => e.name).sort(), names); assert.ok(L.every((e) => Number.isFinite(e.total)));

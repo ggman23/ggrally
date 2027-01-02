@@ -5,6 +5,7 @@ import { Mesher, mat } from './geom.js';
 import { cv, tex } from './textures.js';
 import { decal } from './city.js';
 import { PT } from './fx.js';
+import { CASSE } from '../data/briques.js';
 import { GOLF, TABLE, FLIP, QUAI, BOULES, STAND } from '../data/sports.js';
 
 const ADD = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }, rond = (g, x, y, r, c, plein = true) => { g.beginPath(); g.arc(x, y, r, 0, TAU); if (plein) { g.fillStyle = c; g.fill(); } else { g.strokeStyle = c; g.stroke(); } };
@@ -75,6 +76,15 @@ const TERRAIN = {
     // le bloc triangulaire derrière chaque lance-bille
     for (const s of [-1, 1]) { const S = new THREE.Shape([[-41.6, 15.6], [-32.6, 17.2], [-20, 19.4], [-17.2, 22.6], [-30.6, 22.6]].map(([x, y]) => new THREE.Vector2(x, y * s))), g = new THREE.ExtrudeGeometry(S, { depth: 0.9, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, 0.9, 0); M.add(g, '#7a1f86'); } poserM(W, M);
     for (const [x, y, c] of [[30, 0, '#ff4fd0'], [6, 24, '#19d8ff'], [6, -24, '#19d8ff'], [-38, 0, '#ffb02e'], [50, 0, '#ffc21a']]) W.lights.push([x, y, 26, c, 0.55]);
+  },
+  // la cour de la casse : du béton taché d'huile, et le broyeur qui attend en bas
+  briques(W) {
+    const { w, h, barre } = CASSE, R = W.R; decal(W, w * 2, h * 2, (g) => {
+      g.fillStyle = '#343941'; g.fillRect(-w, -h, w * 2, h * 2); for (let i = 0; i < 46; i++) { const r = R.range(0.8, 3.4); g.fillStyle = `rgba(12,13,16,${R.range(0.06, 0.2)})`; tache(g, R.range(-w, w), R.range(-h, h), r, R() * 9); } g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 0.12; for (let y = -h; y <= h; y += 5.5) { g.beginPath(); g.moveTo(-w, y); g.lineTo(w, y); g.stroke(); } for (let x = -w + 3; x <= w; x += 6.5) { g.beginPath(); g.moveTo(x, -h); g.lineTo(x, h); g.stroke(); }
+      g.fillStyle = 'rgba(255,194,26,.5)'; g.fillRect(barre - 3.6, -h, 0.22, h * 2); g.fillRect(barre + 0.9, -h, 0.14, h * 2); g.save(); g.beginPath(); g.rect(-w, -h, 2.4, h * 2); g.clip(); g.fillStyle = '#15161a'; g.fillRect(-w, -h, 2.4, h * 2); g.fillStyle = 'rgba(226,54,30,.9)'; for (let y = -h - 4; y < h; y += 2.6) { g.beginPath(); g.moveTo(-w, y); g.lineTo(-w + 2.4, y + 2.4); g.lineTo(-w + 2.4, y + 3.6); g.lineTo(-w, y + 1.2); g.fill(); } g.restore();
+      g.save(); g.translate(-5.4, 0); g.rotate(Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 5px "FR Titre", Impact, sans-serif'; g.fillStyle = 'rgba(255,255,255,.07)'; g.fillText('CASSE AUTO', 0, 0); g.restore();
+    }, 0, 0, W.q.bake > 1500 ? 22 : 13, 1);
+    for (const [x, y, c] of [[8, -14, '#ffd9a0'], [8, 14, '#ffd9a0'], [-15, 0, '#ff8a50']]) W.lights.push([x, y, 24, c, 0.5]);
   },
   tir(W) {
     const A = W.T.arena, R = W.R, M = new Mesher(); decal(W, 14, A.h * 2, (g) => { g.fillStyle = 'rgba(255,194,26,.9)'; g.fillRect(-0.4, -A.h, 0.8, A.h * 2); g.fillStyle = 'rgba(250,246,234,.8)'; for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(6, k * 4.4); g.lineTo(2.4, k * 4.4 - 1.4); g.lineTo(2.4, k * 4.4 + 1.4); g.fill(); } }, STAND.depart + 10, 0, 12);
@@ -163,4 +173,4 @@ export function cadrer(V, dt, G) {
   const q = V.shake ** 2, t = V.time, sx = Math.sin(t * 61) * q, sz = Math.sin(t * 53 + 2) * q, lx = V.ctx - rx * px + ux * py + sx, lz = V.ctz - rz * px + uz * py + sz; cam.up.set(ux, 0, uz); cam.position.set(lx - ux * Math.sin(tilt) * hh, Math.cos(tilt) * hh, lz - uz * Math.sin(tilt) * hh); cam.lookAt(lx, 0, lz); const f = V.world.scene.fog; f.near = hh * 1.5 + 20; f.far = hh * 3 + 90;
 }
 // rien d'autre à regarder que la table : pas de vue de rechange
-export const fixe = (G) => ['golf', 'billard', 'flipper'].includes(G?.o?.sport);
+export const fixe = (G) => ['golf', 'billard', 'flipper', 'briques'].includes(G?.o?.sport);

@@ -27,6 +27,7 @@ export const DISC = {
   golf: S('golf', { car: 'golfette', prec: 1, pen: 10, u: 'coup', def: { trous: 3 }, total: 'Total des coups', dit: 'Le moins de coups.' }),
   tir: S('tir', { car: 'mistral', haut: true, u: 'point', total: 'Total des points', dit: 'Trois passages, quatorze balles à chaque fois.' }),
   flipper: S('flipper', { car: 'mistral', haut: true, u: 'point', total: 'Total des points', dit: 'La bille, c\'est toi.' }),
+  briques: S('briques', { car: 'mistral', haut: true, u: 'point', total: 'Total des points', dit: 'Le mur d\'épaves, et le pare-chocs pour raquette.' }),
   tirs: S('tirs', { car: 'puce', haut: true, u: 'but', duel: true, dit: 'L\'un tire, l\'autre garde, puis on échange.' }),
   petanque: S('petanque', { car: 'mistral', haut: true, u: 'point', duel: true, dit: 'Tête à tête, au plus près du cochonnet.' }),
   curling: S('curling', { car: 'mistral', haut: true, u: 'point', duel: true, dit: 'Tête à tête, au plus près du centre.' }),
@@ -62,7 +63,7 @@ export function repere(c, r) {
     case 'derive': return [g.par, g.par * 0.2]; case 'cote': { const T = tableCote(r.track, car, { place: lieuC(c), lvl: 1 }, c.seed + c.round).map((e) => e.t); return [Math.min(...T), Math.max(...T) * 1.08]; }
     case 'cols': { const T = feuille(r.track, rivaux(car, 9, 1, c.seed + c.round), c.seed + c.round, 'beau', 1, r.player.st).map((e) => e.t); return [Math.min(...T), Math.max(...T) * 1.08]; }
     case 'accel': { const t = (7.7 * elan(j.car, j.dist)) / elan('gt9', 300); return [t, t * 1.3]; } case 'adresse': { const M = exoMedals(exoPar(exoById(lieuC(c)), r.player.st, r.player.car)); return [M[0], M[2] * 1.35]; }
-    case 'quilles': return [13 * j.carreaux, 4 * j.carreaux]; case 'golf': { const M = medGolf(j.trous); return [M[0], M[2] + j.trous]; } case 'tir': return [3200, 900]; default: return [SPORTS.flipper.med[0] * (j.billes === 5 ? 1.7 : 1), 1500];
+    case 'quilles': return [13 * j.carreaux, 4 * j.carreaux]; case 'golf': { const M = medGolf(j.trous); return [M[0], M[2] + j.trous]; } case 'tir': return [3200, 900]; case 'briques': return [SPORTS.briques.med[1] * (j.balles === 5 ? 1.7 : 1), 2500]; default: return [SPORTS.flipper.med[0] * (j.billes === 5 ? 1.7 : 1), 1500];
   }
 }
 export const mesureD = (c, k, b, R) => { const [or, bas] = connu(c, c.reps, k) || [c.haut ? 100 : 60, c.haut ? 20 : 90], q = clamp(0.25 + ((b.skill - 0.74) / 0.23) * 0.5 + R.range(-0.2, 0.26), 0, 1.1), v = bas + (or - bas) * q, p = c.prec; return { time: p === 1 ? Math.max(c.haut ? 0 : 1, c.jeu.jeu === 'quilles' || c.jeu.jeu === 'golf' ? Math.round(v) : Math.round(v / 10) * 10) : Math.floor(v * p) / p, best: null }; };

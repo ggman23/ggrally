@@ -165,7 +165,7 @@ export class RaceView {
       case 'touche': if (e.bon) { fx.sparks(e.x, 1.7, e.y, 9, 12, 0, 0, [9, 5, 1.2]); if (Math.random() < 0.5) fx.flame(e.x, 1.7, e.y, 0.9); if (Math.random() < 0.3) fx.shards(e.x, 1.7, e.y, 2, [0.4, 0.12, 0.06], 8); } else fx.sparks(e.x, 1.3, e.y, 2, 6, 0, 0, [1.6, 1.8, 2.2]); break;
       case 'jet': for (let i = 0; i < (e.gros ? 7 : 4); i++) fx.tire(e.x, e.y, e.car.vx * 0.5, e.car.vy * 0.5, this.dust, 0.5); this.shake = Math.max(this.shake, (e.gros ? 0.35 : 0.2) * near(e.x, e.y)); break;
       case 'defaut': if (e.k === 'reservoir') this.flash = Math.max(this.flash, 0.16 * near(e.car.x, e.car.y)); break;
-      case 'points': case 'casse': case 'bosse': case 'rentre': case 'cible2': case 'batteur': case 'frappe': this.ex.sv?.effet(e, this, near); break;
+      case 'points': case 'brique': case 'souffle': case 'lot': case 'rafale': case 'casse': case 'bosse': case 'rentre': case 'cible2': case 'batteur': case 'frappe': this.ex.sv?.effet(e, this, near); break;
       case 'engin': if (!e.muet) this.ex.av?.effet(e, this, near); this.refaire(e.car); break;
       case 'beep': world.setStart(e.n); break;
       case 'go': world.setStart(0); break;

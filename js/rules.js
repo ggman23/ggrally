@@ -15,12 +15,14 @@ import { Descente, Avalanche } from './descente.js';
 import { Grimpe } from './grimpe.js';
 import { Manches } from './plusieurs.js';
 import { JEUX_S } from './sports.js';
+import { Briques } from './briques.js';
 import { JEUX_A } from './arcade.js';
 import { Elec } from './elec.js';
 import { Piege } from './piege.js';
 import { JEUX_G } from './services.js';
 import { Guide } from './visite.js';
 import { Extra, EXTRA_K } from './extra.js';
+JEUX_S.briques = Briques;
 
 const mmss = (t) => { t = Math.max(0, t); return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; };
 export const WHY = { arrete: 'Arrêté', bombe: 'Explosé avec la bombe', lent: 'Trop lent, boum', temps: 'Temps écoulé', dernier: 'Éliminé', chasseur: 'Rattrapé par ton fantôme', soi: 'Rattrapé par toi-même', perdu: 'Perdu', casse: 'Colis en miettes', neige: 'Enseveli', nuee: 'Avalé par la nuée' };

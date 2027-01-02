@@ -73,4 +73,4 @@ export function fmtTime(t) {
 }
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // le réglage de caméra qui vaut pour cette piste
-export const camCle = (T) => (T.arena?.goal ? 'camFoot' : T.arena?.sport ? (['golf', 'billard', 'flipper'].includes(T.arena.sport) ? 'camTable' : T.arena.sport === 'tir' ? 'camDrag' : 'camSport') : T.arena?.lane ? 'camQuil' : T.arena?.drag ? 'camDrag' : T.arena?.piege && T.arena.piege !== 'ruee' ? 'camArene' : T.def?.cat === 'elec' ? 'camElec' : T.def?.sel ? 'camSel' : T.big ? 'camBig' : 'camera');
+export const camCle = (T) => (T.arena?.goal ? 'camFoot' : T.arena?.sport ? (['golf', 'billard', 'flipper', 'briques'].includes(T.arena.sport) ? 'camTable' : T.arena.sport === 'tir' ? 'camDrag' : 'camSport') : T.arena?.lane ? 'camQuil' : T.arena?.drag ? 'camDrag' : T.arena?.piege && T.arena.piege !== 'ruee' ? 'camArene' : T.def?.cat === 'elec' ? 'camElec' : T.def?.sel ? 'camSel' : T.big ? 'camBig' : 'camera');

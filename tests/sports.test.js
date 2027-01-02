@@ -8,6 +8,7 @@ import { Race } from '../js/sim.js';
 import { SPORTS, GOLF, TABLE, QUAI, TERRAINS, medGolf } from '../js/data/sports.js';
 import { cleanSport, bilanSport, cleanSports, estSport } from '../js/matchs.js';
 import { pilote } from './pilotes.js';
+import { MURS, CASSE, LOTS_B } from '../js/data/briques.js';
 
 const pistes = {}, H = 1 / 120;
 const lancer = (o, seed = 1) => { const b = buildGame({ car: 'mistral', lvl: 1, names: ['Moi'], ...o }, undefined, seed), T = (pistes[b.track] ||= buildTrack(placeById(b.track))), r = new Race(T, b.E, b.opts); return { r, g: r.rules.game, b }; };
@@ -46,6 +47,16 @@ test('froussard : tomber à l\'eau ne marque rien, ramper ne sert à rien', () =
 });
 test('flipper : la bille ne sort jamais de la table et finit par tomber', () => {
   const { r, g } = lancer({ jeu: 'flipper' }, 3), c = r.player; while (!r.rules.done && r.time < 900) { r.step(H); assert.ok(Math.abs(c.x) < 80 && Math.abs(c.y) < 35, `${c.x} ${c.y}`); } assert.ok(r.rules.done, 'même sans toucher aux batteurs'); assert.equal(g.B[0], 3);
+});
+test('casse-briques : rien ne traverse, les lots tombent, un mur rasé en amène un autre', () => {
+  for (const m of MURS) { assert.ok(m.g.length <= 7, m.nom); for (const l of m.g) { assert.equal(l.length, CASSE.col, m.nom); assert.match(l, /^[a-fMBX$.]+$/); } }
+  const { r, g } = lancer({ jeu: 'briques' }, 4), P = r.player; pas(r, 1); assert.equal(g.st, 'colle'); g.glisser(6); pas(r, 0.4); assert.ok(Math.abs(P.y - 6) < 0.3, 'la voiture suit le doigt'); assert.ok(Math.abs(g.balles[0].y - P.y) < 0.1, 'et la balle la voiture'); P.ctl.fire = true; pas(r, 0.1); P.ctl.fire = false; assert.equal(g.st, 'joue');
+  for (const k of Object.keys(LOTS_B)) { const v = g.j.vies, n = g.balles.length; g.prendre({ g: k, x: -12, y: P.y }); if (k === 'trio') assert.equal(g.balles.length, n + 2); if (k === 'vie') assert.equal(g.j.vies, v + 1); } assert.ok(g.filet && g.effets.tir && !g.effets.large && !g.effets.lent, 'le dernier pris l\'emporte');
+  const X = g.L.find((b) => b.g === '$'); g.toucher(X); assert.ok(g.lots.length > 0 && !X.on); g.glisser(99); pas(r, 0.5); assert.ok(P.y + g.demi <= CASSE.h + 0.01); const mur = g.j.mur, L = g.L.filter((b) => b.on && b.g !== 'B'); for (const b of L) if (b.on) { b.v = 1; g.toucher(b); } assert.equal(g.st, 'mur'); pas(r, 2); assert.equal(g.j.mur, mur + 1); assert.equal(g.st, 'colle');
+});
+test('casse-briques : le béton tient, les bidons soufflent, la presse descend sans écraser la balle', () => {
+  const { r, g } = lancer({ jeu: 'briques' }, 6); g.j.mur = 7; g.murer(g.j); g.dep(); const x0 = Math.min(...g.L.map((b) => b.x)); let n = 0; while (g.j.cran < 2 && r.time < 90) { const b = g.balles[0]; if (b) g.but = b.y; r.player.ctl.fire = true; r.step(H); for (const q of g.balles) assert.ok(q.x < CASSE.w - 1.2 - g.j.cran * CASSE.lx + 0.1); if (++n % 120 === 0) g.j.vies = 3; } assert.ok(g.j.cran >= 2); assert.ok(Math.min(...g.L.map((b) => b.x)) < x0 - 4);
+  const q = lancer({ jeu: 'briques' }, 2).g; q.j.mur = 6; q.murer(q.j); const B = q.L.find((b) => b.g === 'B'); q.toucher(B); q.toucher(B, true); assert.ok(B.on); const X = q.L.find((b) => b.g === 'X'), v = q.L.filter((b) => b.on).length; q.toucher(X); assert.ok(q.L.filter((b) => b.on).length < v - 2);
 });
 test('stand de tir : un passant coûte cher, une balle gardée rapporte', () => {
   const { r, g } = lancer({ jeu: 'tir' }); pas(r, 1); const civ = g.cibles.find((q) => q.g === 'civil'), or = g.cibles.find((q) => q.g === 'or'); g.toucher(civ); assert.equal(g.S[0], -200); g.toucher(or); assert.equal(g.S[0], 100); r.player.x = 170; pas(r, 0.1); assert.equal(g.S[0], 240);

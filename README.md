@@ -56,7 +56,7 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | Revoir | Tous les essais d'un contre-la-montre, ou toutes les voitures d'une course, rejoués ensemble : écarts en direct, courbes, temps de chacun virage par virage, cinq caméras |
 | Biathlon | Rouler, s'arrêter au pas de tir, toucher cinq cibles, repartir, puis la poursuite si on veut : 2 ou 4 tirs, une cible manquée coûte une balle de pioche, une minute ou un tour d'anneau. Contre des pilotes, ou au contre-la-montre de 1 à 16 joueurs |
 | Contre-la-montre | 1 à 100 tours, fantôme du meilleur tour et de la meilleure course, analyse virage par virage, 1 à 16 joueurs à tour de rôle, trois conduites (arcade, simulation, simulation avec dégâts), des portes à passer en option, les deux sens, records séparés, championnat à deux classements (points et temps cumulé), tournoi à élimination, et des monuments de 30, 50 ou 96 circuits en plusieurs soirs |
-| Championnats et tournois | Treize autres épreuves chacun son tour : dérapage, côte, accélération, adresse, bowling, golf, tir, flipper, et tournois de tirs au but, pétanque, curling, billard, froussard |
+| Championnats et tournois | Quinze autres épreuves chacun son tour : dérapage, côte, accélération, adresse, bowling, golf, tir, flipper, casse-briques, et tournois de tirs au but, pétanque, curling, billard, froussard |
 | Cent temps à battre | Sur chaque circuit, une échelle de cent temps ajustée à ta voiture. Le prochain à battre roule devant toi |
 | À travers les époques | Le même circuit en 1912, 1936, 1986 et 2026, chacun avec sa piste, sa voiture et son image |
 | Moments de légende | Dix-huit fins de course, prises là où tout se joue. Un objectif, et un exploit |
@@ -81,6 +81,8 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | Bowling | On pousse la boule au pare-chocs, 1 à 16 joueurs. La vue montre la voiture, la boule et les quilles, puis se rapproche quand la boule arrive |
 | Pétanque, curling | La boule, ou la pierre, c'est la voiture : on prend son élan, le moteur se coupe à la ligne, le plus près marque |
 | Mini-golf, billard | On vise, on dose, on lâche : la voiture sert de club ou de queue. Neuf trous, ou dix billes |
+| Casse-briques | Ta voiture sert de raquette : dix murs d'épaves, des lots qui tombent, une presse qui descend |
+| Course sur papier | Au tour par tour sur du papier quadrillé, de 1 à 16 sur un seul téléphone : l'élan ne change que d'un carreau à chaque coup |
 | Flipper | La bille, c'est toi : deux batteurs, quatre plots, six cibles et un multiplicateur |
 | Stand de tir | Trois passages, quatorze balles à chaque fois, et des passants à épargner |
 | Le jeu du froussard | Foncer vers le bout du quai et freiner le plus tard possible, sans tomber à l'eau |

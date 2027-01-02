@@ -13,7 +13,7 @@ export function filer(r, c, dt) {
 }
 
 // chacun son tour : les noms, qui joue, et la voiture que l'on regarde
-class Tour {
+export class Tour {
   constructor(R, o) { this.R = R; this.r = R.r; this.o = o; this.names = o.names?.length ? o.names : ['Moi']; this.who = 0; this.t = 0; this.st = ''; this.P = this.r.player; this.rnd = rng((this.r.seed0 || 7) * 13 + 5); this.lvl = o.lvl ?? 1; this.suivi = this.P; }
   dire(t, k = '', d = 1500, x = {}) { this.r.emit('sport', { t, k, d, ...x }); }
   passer(st) { this.st = st; this.t = 0; }

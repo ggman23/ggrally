@@ -9,7 +9,7 @@ import { estSport, cleanSport, bareme, cleRecord, TEINTES } from './matchs.js';
 
 for (const [k, s] of Object.entries(SPORTS)) TITRE[k] = s.court;
 const MED = ['Or', 'Argent', 'Bronze'], pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`, nbr = (n) => Math.round(n).toLocaleString('fr-FR'), HOCKEY = { car: 'mistral', n: 2, duree: 180, buts: 5, lvl: 1, mixte: false };
-const unite = (S, v, duel) => (S.unite === 'coup' && !duel ? pl(v, 'coup') : `${nbr(v)} ${Math.abs(v) > 1 ? 'points' : 'point'}`), TABLES = ['golf', 'billard', 'flipper'];
+const unite = (S, v, duel) => (S.unite === 'coup' && !duel ? pl(v, 'coup') : `${nbr(v)} ${Math.abs(v) > 1 ? 'points' : 'point'}`), TABLES = ['golf', 'billard', 'flipper', 'briques'];
 // ce qu'on garde d'une partie à l'autre : la fiche du sport, plus le nombre de joueurs
 const propre = (k, o) => { if (k === 'hockey') return { ...HOCKEY, ...(o && typeof o === 'object' ? o : {}), car: racerById(o?.car) ? o.car : 'mistral' }; const { jeu, names, ...r } = cleanSport({ ...(o || {}), jeu: k, names: [] }); return { ...r, joueurs: SPORTS[k].joueurs.includes(o?.joueurs) ? o.joueurs : 1 }; };
 export class SportsUI extends AideUI {

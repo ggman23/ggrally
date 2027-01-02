@@ -1,5 +1,5 @@
 // Écrans de la vraie Ferraille Royale : réglages, chargement, pause, résultats.
-import { AilleursUI } from './uiailleurs.js';
+import { PapierUI } from './uipapier.js';
 import { esc, money, fmtTime } from './util.js';
 import { carteSvg } from './data/carte.js';
 import { ECH } from './data/monde.js';
@@ -8,7 +8,7 @@ import { cleanRoyale } from './royale.js';
 import { COUL_R } from './granderoyale.js';
 
 const N = ' ', e1 = (n) => (n === 1 ? '1er' : `${n}e`), mn = (t) => fmtTime(t).replace(/\.\d+$/, ''), pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
-export class RoyaleUI extends AilleursUI {
+export class RoyaleUI extends PapierUI {
   constructor(app) { super(app); this.x.royale = cleanRoyale((app.opts.parties || {}).royale); }
   relire() { super.relire(); if (this.s) this.x.royale = cleanRoyale(this.x.royale); }
   setup(m = this.m) { if (m !== 'royale') return super.setup(m); this.m = m; this.prepRoyale(this.cur); }
