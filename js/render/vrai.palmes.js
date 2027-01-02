@@ -1,0 +1,40 @@
+// Rendu réaliste : palmiers et acacias. Les palmes et les bouquets de feuilles sont dessinés une fois sur une image, folioles
+// comprises, puis découpés ; de loin, moins de palmes et moins de plis.
+import * as THREE from '../../vendor/three.module.js';
+import { rng } from '../util.js';
+import { lit } from './lit.js';
+
+// image : à gauche une palme (pied en bas), à droite un bouquet de petites feuilles
+function image() {
+  const S = 512, c = document.createElement('canvas'); c.width = S; c.height = S; const g = c.getContext('2d'), R = rng(881), H = S / 2; g.lineCap = 'round';
+  for (let i = 0; i < 92; i++) { const t = i / 91, y = S - 14 - t * (S - 40), L = Math.sin(Math.min(1, t * 1.25 + 0.16) * Math.PI * 0.92 + 0.1) * 104 + 16; for (const s of [-1, 1]) { const a = 0.5 + 0.35 * t + R.range(-0.09, 0.09), l = L * R.range(0.84, 1.06), v = R.range(0.72, 1.12), x1 = H / 2 + s * l * Math.cos(a), y1 = y - l * Math.sin(a) + l * 0.16; g.strokeStyle = `rgb(${112 * v | 0},${140 * v | 0},${62 * v | 0})`; g.lineWidth = 5.4 - 2 * t; g.beginPath(); g.moveTo(H / 2, y); g.quadraticCurveTo(H / 2 + s * l * 0.5, y - l * 0.52 * Math.sin(a), x1, y1); g.stroke(); } }
+  g.strokeStyle = '#a8a468'; g.lineWidth = 6; g.beginPath(); g.moveTo(H / 2, S - 2); g.lineTo(H / 2, 22); g.stroke();
+  for (let i = 0; i < 2100; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * 108, x = H + H / 2 + Math.cos(a) * r, y = S * 0.25 + Math.sin(a) * r * 0.98, v = R.range(0.6, 1.2) * (1.1 - 0.5 * (y / (S / 2))), b = R() * 3.14; if (R() < 0.22 && r > 60) continue; g.fillStyle = `rgb(${104 * v | 0},${122 * v | 0},${54 * v | 0})`; g.beginPath(); g.ellipse(x, y, R.range(4, 7.5), R.range(1.8, 3), b, 0, 6.3); g.fill(); }
+  // la couleur déborde sous le vide : pas de liseré sombre au bord des folioles
+  const D = g.getImageData(0, 0, S, S), d = D.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 200 && d[i + 3] < 8) { d[i] = 96; d[i + 1] = 116; d[i + 2] = 52; } const t = new THREE.DataTexture(new Uint8Array(d.buffer.slice(0)), S, S, THREE.RGBAFormat); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+export const matierePalme = (w) => { const t = w.keep(image()); return w.keep(lit(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.72 }), { grunge: 0, ao: 0.1, neige: '', key: 'palme', vert: '{ float am = smoothstep(.25,1.,uv.y)*.16; transformed.x += sin(uTime*1.7+instanceMatrix[3].x*.3+position.z)*am; transformed.y += sin(uTime*2.3+instanceMatrix[3].z*.3+position.x*2.)*am*.7; }', emissive: 'totalEmissiveRadiance += diffuseColor.rgb*.05; if (!gl_FrontFacing) gRough += .1;' })); };
+
+class Tas {
+  constructor() { this.P = []; this.N = []; this.U = []; this.C = []; this.I = []; }
+  sommet(p, n, u, v, c) { this.P.push(...p); this.N.push(...n); this.U.push(u, v); this.C.push(...c); return this.P.length / 3 - 1; }
+  fini() { const g = new THREE.BufferGeometry(); for (const [k, L, n] of [['position', this.P, 3], ['normal', this.N, 3], ['uv', this.U, 2], ['color', this.C, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(L, n)); g.setIndex(this.I); return g; }
+}
+// un tronc qui suit les points `L` [x, y, z, rayon]
+function tronc(T, L, n, c) { let p = -1; L.forEach(([x, y, z, r], i) => { const b = T.P.length / 3, q = c(i / (L.length - 1), i); for (let j = 0; j <= n; j++) { const a = (j / n) * 6.2832; T.sommet([x + Math.cos(a) * r, y, z + Math.sin(a) * r], [Math.cos(a), 0.05, Math.sin(a)], 0.25, 0, q); } if (p >= 0) for (let j = 0; j < n; j++) T.I.push(p + j, b + j, p + j + 1, p + j + 1, b + j, b + j + 1); p = b; }); }
+// une palme arquée, pliée en gouttière
+function palme(T, o, a, leve, long, large, plis, c) { const ca = Math.cos(a), sa = Math.sin(a); let p = -1, x = 0, y = 0, an = leve; const ds = long / plis, chute = 2.1 / plis; for (let i = 0; i <= plis; i++) { const t = i / plis, b = T.P.length / 3, h = Math.sin(an), k = Math.cos(an), w = large * (0.75 + 0.25 * Math.sin(t * 3.1)), q = c.map((v) => v * (0.72 + 0.4 * t)); for (const s of [-1, 0, 1]) { const u = s * w, d = s ? -0.34 * w : 0; T.sommet([o[0] + x * ca - u * sa - h * d * ca * 0.5, o[1] + y + d, o[2] + x * sa + u * ca - h * d * sa * 0.5], [-h * ca * 0.6 - s * 0.35 * sa, 0.85 * Math.abs(k) + 0.35, -h * sa * 0.6 + s * 0.35 * ca], 0.25 + s * 0.235, 1 - t * 0.985, q); } if (p >= 0) T.I.push(p, b, p + 1, p + 1, b, b + 1, p + 1, b + 1, p + 2, p + 2, b + 1, b + 2); p = b; x += Math.cos(an) * ds; y += Math.sin(an) * ds; an -= chute * (0.5 + t); } }
+// de la couleur sortie du dessin vers l'écorce : le tronc n'a pas d'image, il prend une teinte pleine
+export function palm(v, loin) {
+  const R = rng(300 + v * 17), E = new Tas(), F = new Tas(), H = R.range(5.6, 7.6), px = R.range(-0.9, 0.9), pz = R.range(-0.9, 0.9), L = [], n = loin ? 3 : 9; for (let i = 0; i <= n; i++) { const t = i / n; L.push([px * t * t, t * H, pz * t * t, 0.27 - 0.11 * t + (i === 0 ? 0.1 : 0) + (i === n ? 0.05 : 0)]); } tronc(E, L, loin ? 4 : 8, (t, i) => { const k = i % 2 ? 0.8 : 1.06; return [0.2 * k, 0.155 * k, 0.11 * k]; });
+  const N = loin ? 8 : 20, o = [px, H - 0.05, pz]; for (let i = 0; i < N; i++) { const r = i / N, e = (i * 2.39996) % 6.2832, sec = !loin && i > N - 4; palme(F, o, e, sec ? -0.5 : 1.28 - 1.15 * r + R.range(-0.1, 0.1), R.range(2.7, 3.4) * (sec ? 0.75 : 1), (loin ? 0.8 : 0.62), loin ? 2 : 4, sec ? [1.1, 0.8, 0.5] : [R.range(0.5, 0.68), R.range(0.66, 0.84), R.range(0.5, 0.62)]); } return [E.fini(), F.fini()];
+}
+// un rang de vigne palissé : piquets, ceps, feuillage en rideau
+export function vigne() {
+  const R = rng(91), E = new Tas(), F = new Tas(), e = () => [0.17, 0.13, 0.09]; for (let i = 0; i < 6; i++) { const x = -3.7 + i * 1.5; tronc(E, [[x, 0, 0, 0.035], [x, 1.35, 0, 0.03]], 4, e); tronc(E, [[x + 0.7, 0, 0, 0.05], [x + 0.74, 0.32, 0.03, 0.035], [x + 0.68, 0.62, 0, 0.03]], 4, e); }
+  for (let i = 0; i < 26; i++) { const x = -3.9 + (i / 25) * 7.9, s = R.range(0.42, 0.6), y = R.range(0.78, 1.12), z = R.range(-0.13, 0.13), t = R.range(-0.5, 0.5), ct = Math.cos(t), st = Math.sin(t), q = R(), c = (q < 0.35 ? [1.5, 0.92, 0.35] : q < 0.7 ? [1.2, 1.1, 0.45] : [0.75, 0.98, 0.5]).map((m) => m * R.range(0.8, 1.1)), b = F.P.length / 3; for (const [u, w] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) F.sommet([x + u * s * ct, y + w * s, z + u * s * st], [0, 0.6, 0.8 * (i % 2 ? 1 : -1)], 0.75 + u * 0.215, 0.25 + w * 0.215, c.map((m) => m * (0.85 + 0.25 * w))); F.I.push(b, b + 1, b + 2, b, b + 2, b + 3); } return [E.fini(), F.fini()];
+}
+export function acacia(v, loin) {
+  const R = rng(700 + v * 31), E = new Tas(), F = new Tas(), H = R.range(3.6, 5), B = R.int(3, 5), e = (t) => [0.15 + 0.03 * t, 0.115, 0.08], f = R.range(0.9, 1.3); tronc(E, [[0, 0, 0, 0.26], [0.1, f * 0.6, 0.05, 0.19], [0.05, f, 0, 0.17]], loin ? 4 : 7, e);
+  for (let b = 0; b < B; b++) { const a = (b / B) * 6.283 + R.range(-0.4, 0.4), r = R.range(1.3, 2.2), X = Math.cos(a) * r, Z = Math.sin(a) * r, y = H - R.range(0.1, 0.5); if (!loin || b % 2) tronc(E, [[0.05, f - 0.1, 0, 0.13], [X * 0.45, f + (y - f) * 0.6, Z * 0.45, 0.085], [X, y, Z, 0.04]], loin ? 3 : 5, e); const n = loin ? 2 : 7; for (let i = 0; i < n; i++) { const q = R() * 6.283, d = Math.sqrt(R()) * 1.25, s = R.range(0.95, 1.5) * (loin ? 1.5 : 1), x = X + Math.cos(q) * d, z = Z + Math.sin(q) * d, h = y + R.range(0.05, 0.42), t = R() * 3.14, ct = Math.cos(t), st = Math.sin(t), c = [0.62, 0.72, 0.5].map((m) => m * R.range(0.75, 1.1)); for (const plat of loin ? [1] : [1, 0]) { const b0 = F.P.length / 3; for (const [u, w] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const U = u * s, V = w * s * (plat ? 1 : 0.42); F.sommet(plat ? [x + U * ct - V * st, h + 0.1 * u * w, z + U * st + V * ct] : [x + U * ct, h + V - 0.05, z + U * st], [u * 0.3 * ct, 0.95, u * 0.3 * st], 0.75 + u * 0.215, 0.25 + w * 0.215, c.map((m) => m * (plat ? 1.15 : 0.9 + 0.28 * w))); } F.I.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3); } } } return [E.fini(), F.fini()];
+}

@@ -26,6 +26,7 @@ import { Cite } from './cite.js';
 import { CiteCourse } from './citecourse.js';
 import { Massif } from './massif.js';
 import { Vrai, vraiPossible } from './vrai.js';
+import { VraiPlaine } from './vrai.plaine.js';
 import { alpin, quitterAlpin, brumer } from './alpin.js';
 import { TON } from '../vision.js';
 import { Enchaine } from './enchaine.js';
@@ -42,7 +43,7 @@ export class RaceView {
     for (const m of [this.bm, this.tm]) if (m) { m.polygonOffset = !!(mont.haut || mont.libre || mont.mont || mont.denivele); m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -14000; } // la route monte devant les phares
     this.pick = []; this.makePicks();
     this.mineG = pickupGeo('mine'); this.mines = new Map(); this.mineL = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 0.8, 0.4) }); this.mineLG = new THREE.SphereGeometry(0.11, 8, 6); if (!this.C) this.garnir(); this.pays = this.T.libre ? new (this.T.ville ? VilleVue : PaysVue)(this) : null;
-    const p = race.player || race.cars[0]; this.cx = p.x; this.cz = p.y; this.mode3 = this.capot = this.alp = false; this.cam.near = 2; this.cam.far = race.track.col ? 9800 : 420; this.cam.fov = 34; this.hh = this.lx = this.lz = this.lx0 = undefined; this.large = this.haut = false; this.zf = 1; this.yaw = this.camMode ? -(p.a + Math.PI / 2) : 0; this.intro = race.countdown > 0 ? 1 : 0; this.partage?.poser(this.intro); this.resize();
+    const p = race.player || race.cars[0]; this.cx = p.x; this.cz = p.y; this.mode3 = this.capot = this.alp = false; this.cam.near = 2; this.cam.far = race.track.col || this.world.vrai ? 9800 : 420; this.cam.fov = 34; this.hh = this.lx = this.lz = this.lx0 = undefined; this.large = this.haut = false; this.zf = 1; this.yaw = this.camMode ? -(p.a + Math.PI / 2) : 0; this.intro = race.countdown > 0 ? 1 : 0; this.partage?.poser(this.intro); this.resize();
     // précompile les shaders pour éviter les à-coups au départ
     if (this.C) { await this.chauffer(progress); return; } this.update(1 / 60, 1, true); await this.compiler(); if (this.world.vrai) this.echauffer(); else this.image({});
   }
@@ -57,7 +58,7 @@ export class RaceView {
   garnir() { this.ex = new Extras(this); this.vi = new VieVue(this); this.fete = new FeteVue(this); }
   // le décor d'un circuit
   async batir(T, race, progress, nuit, vif) {
-    this.T = T; const w = (this.world = new (T.def.sel ? Sel : T.ville ? Cite : T.def.cite ? CiteCourse : T.col ? (this.opts.rendu === 'vrai' && vraiPossible(T) ? Vrai : Massif) : T.libre ? World3 : T.big ? World2 : World)(this.r, T, this.q, nuit, vif)); if (!this.big && race.wet) w.th.wet = Math.max(w.th.wet || 0, race.wet); await w.build(progress);
+    this.T = T; const w = (this.world = new (T.def.sel ? Sel : T.ville ? Cite : T.def.cite ? CiteCourse : T.col ? (this.reel(T) ? Vrai : Massif) : T.libre ? World3 : T.big ? (this.reel(T) ? VraiPlaine : World2) : World)(this.r, T, this.q, nuit, vif)); if (!this.big && race.wet) w.th.wet = Math.max(w.th.wet || 0, race.wet); await w.build(progress);
     const night = w.th.night > 0.5; this.night = night; const k = night ? 0.4 : 1.05; this.fx = new Fx(w.scene, this.q.particles, night ? [0.42, 0.42, 0.55] : w.th === undefined ? [1, 1, 1] : [k, k * 0.97, k * 0.92]); this.nk = night ? 1 : 0;
     if (w.wet) w.wet.value = Math.max(race.wet, race.endu ? 0 : w.th.wet || 0); this.oc = undefined; this.wetLoaded = race.wet || 0;
     this.dust = hex(w.th.dustCol).map((v) => (v / 255) ** 1.8);
@@ -215,13 +216,15 @@ export class RaceView {
     this.reperes(Tn, alpha); this.lumiere(dt, still); this.ex.update(dt, alpha, still); this.vi.update(dt, alpha, still); this.pays?.update(dt, alpha, still); if (world.ville && race.player) world.uVo.value.set(lerp(race.player.px, race.player.x, alpha), 0.8, lerp(race.player.py, race.player.y, alpha), this.capot ? 0 : 1); // en ville, ce qui cache la voiture se troue
     fx.update(dt); for (const b of race.bullets) fx.once(lerp(b.px, b.x, alpha), b.z + (b.el || 0), lerp(b.py, b.y, alpha), b.vx, b.vy, 0.13, 11, 9, 5.2, 1.7); fx.flush(); fx.flushSkids();
     if (this.partage?.split) { this.partage.suivre(dt); return; } world.centres = null;
-    world.ouv?.suivre(dt, focus, this.mode3, this.camMode === 5, this.li(focus.c.i ?? 0));
-    this.camera(dt, focus); world.shadowR = this.large ? this.envergure || (this.T.arena.goal ? 68 : 74) : this.mode3 ? 62 : clamp(this.V * this.zf * Math.max(1, this.cam.aspect) * 0.5 + 9, 34, this.haut ? 150 : 72); if (T.col) world.situer(focus.c.el || 0, focus.c.i, focus, this.cars); world.viewR = this.capot || this.alp ? 118 : this.mode3 ? 98 : this.V * this.zf * 0.62 * Math.hypot(1, this.cam.aspect) + 6; world.update(dt, { x: this.cx, z: this.cz });
+    world.ouv?.suivre(dt, focus, this.mode3, this.camMode === 5 || (!!this.alp && !!world.vrai), this.li(focus.c.i ?? 0));
+    this.camera(dt, focus); world.shadowR = this.large ? this.envergure || (this.T.arena.goal ? 68 : 74) : this.mode3 ? 62 : clamp(this.V * this.zf * Math.max(1, this.cam.aspect) * 0.5 + 9, 34, this.haut ? 150 : 72); if (T.col || world.vrai) world.situer(focus.c.el || 0, focus.c.i, focus, this.cars); world.viewR = this.capot || this.alp ? 118 : this.mode3 ? 98 : this.V * this.zf * 0.62 * Math.hypot(1, this.cam.aspect) + 6; world.update(dt, { x: this.cx, z: this.cz });
     if (this.iris) this.ouvrirIris(dt); this.shake = Math.max(0, this.shake - dt * 2.1); this.flash = Math.max(0, this.flash - dt * 1.6); this.hurt = Math.max(0, this.hurt - dt * 1.5); this.aberr = damp(this.aberr, focus.c.boosting ? (this.haut ? 0.003 : world.vrai ? 0.006 : 0.02) : 0, 6, dt) ; 
   }
 
   // le décor déjà monté est-il celui que demandent les options ?
-  memeRendu(T) { return !!this.world?.vrai === (this.opts.rendu === 'vrai' && vraiPossible(T)); }
+  memeRendu(T) { return !!this.world?.vrai === this.reel(T); }
+  // le rendu réaliste, là où il existe ; ni dans un cumul de circuits, ni quand l'écran est coupé en deux
+  reel(T) { return this.opts.rendu === 'vrai' && vraiPossible(T) && !this.race?.track?.cumul && (!!T.col || !this.partage?.split); }
   // où tombe un point de la piste sur l'écran, de -1 à 1 ; `devant` : la caméra regarde vers lui
   viser(x, y) { const T = this.T, c = this.cam, V = (this.vz ||= new THREE.Vector3()).set(x, (T.elAt ? T.elAt(T.nearestIdx(x, y), x, y) : 0) + 2.6, y).applyMatrix4(c.matrixWorldInverse), f = Math.tan((c.fov * Math.PI) / 360), z = Math.max(0.5, Math.abs(V.z)); return { x: V.x / (f * c.aspect * z), y: V.y / (f * z), devant: V.z < -0.5 }; }
   // 0 : vue du dessus fixe, 1 : vue du dessus tournante, 2 : poursuite, 3 : tout le terrain de jeu
@@ -232,9 +235,9 @@ export class RaceView {
   // assez près pour qu'on y perde du temps : de la caméra, ou d'une des caméras
   pres(x, z, r = 70) { return this.partage?.split ? this.partage.vu(x, z, r) : Math.abs(x - this.cx) < r && Math.abs(z - this.cz) < r; }
   camera(dt, v) {
-    if (this.capot && this.camMode !== 5) quitter(this); if (this.alp && (this.camMode !== 2 || !this.T.col)) quitterAlpin(this);
+    if (this.capot && this.camMode !== 5) quitter(this); if (this.alp && (this.camMode !== 2 || !(this.T.col || this.world.vrai))) quitterAlpin(this);
     if (this.partage && !this.partage.split && this.partage.camera(dt, v)) return; const G = this.race.rules?.game, b = this.T.arena?.lane && G?.st === 'roule' && !G.ball.gone ? G.ball : null; if (b) v = { x: b.x, z: b.y, a: 0, c: { vx: b.vx * 0.6, vy: 0, vf: 14, w: 0, el: 0 } }; // au bowling, on suit la boule
-    const md = this.camMode; if (this.T.def.sel && md !== 4 && md !== 5) return vueSel(this, dt, v); if (G?.cadre && !G.multi && (md === 3 || fixe(G) || this.partage)) return cadrer(this, dt, G); this.envergure = 0; if (md === 3 && (this.T.arena?.goal || this.T.arena?.lane)) return this.ensemble(dt, v, G); if (md === 4) { if (this.pano) { this.pano = 0; grandAir(this, 0); } return loin(this, dt, v); } if (md === 5) { capot(this, dt, v); if (this.T.col) brumer(this); else grandAir(this, dt, v); return; } this.large = this.haut = false; if (md === 2) { if (this.T.col) return alpin(this, dt, v); this.chase(dt, v); return grandAir(this, dt, v); } if (this.pano) { this.pano = 0; grandAir(this, 0); } if (this.mode3) { this.mode3 = false; this.cam.fov = 34; this.cam.updateProjectionMatrix(); this.hh = undefined; this.lx = undefined; if (!md) this.yaw = 0; }
+    const md = this.camMode; if (this.T.def.sel && md !== 4 && md !== 5) return vueSel(this, dt, v); if (G?.cadre && !G.multi && (md === 3 || fixe(G) || this.partage)) return cadrer(this, dt, G); this.envergure = 0; if (md === 3 && (this.T.arena?.goal || this.T.arena?.lane)) return this.ensemble(dt, v, G); if (md === 4) { if (this.pano) { this.pano = 0; grandAir(this, 0); } return loin(this, dt, v); } if (md === 5) { capot(this, dt, v); if (this.T.col || this.world.vrai) brumer(this); else grandAir(this, dt, v); return; } this.large = this.haut = false; if (md === 2) { if (this.T.col || this.world.vrai) return alpin(this, dt, v); this.chase(dt, v); return grandAir(this, dt, v); } if (this.pano) { this.pano = 0; grandAir(this, 0); } if (this.mode3) { this.mode3 = false; this.cam.fov = 34; this.cam.updateProjectionMatrix(); this.hh = undefined; this.lx = undefined; if (!md) this.yaw = 0; }
     const c = v.c, sp = clamp01(Math.abs(c.vf) / 55), cam = this.cam, follow = md === 1; const want = follow ? -(v.a + Math.PI / 2) : 0; this.yaw = angleLerp(this.yaw, want, 1 - Math.exp(-3.2 * dt));
     // au doigt, la voiture reste entre les panneaux du haut et les boutons du bas
     // sur les grands circuits la vue s'élargit avec la vitesse pour laisser le temps de freiner

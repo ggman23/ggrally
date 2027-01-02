@@ -458,10 +458,12 @@ Chaque voiture du garage prend de l'expérience en roulant : dix niveaux, et cin
 
 ## Rendu réaliste
 
-Tous les cols, courses de côte et spéciales en montagne sont refaits ; les circuits, les rallyes et les villes suivront. Le rendu d'origine reste celui par défaut ; on passe de l'un à l'autre par l'accueil ou les options. La conduite, le tracé, les chronos et les sauvegardes n'y voient aucune différence.
+Tous les cols, courses de côte, grands circuits et rallyes sont refaits ; les petits circuits et les villes suivront. L'écran partagé et le cumul de circuits gardent le rendu d'origine. Le rendu d'origine reste celui par défaut ; on passe de l'un à l'autre par l'accueil ou les options. La conduite, le tracé, les chronos et les sauvegardes n'y voient aucune différence.
 
 - **Photos** : roche, terre, herbe, bitume, écorce et quatre ciels (jour, couchant, couvert, nuit), libres de droits
 - **Pays** : roche, herbe, sable, essences d'arbres et peinture de route déduites de chaque région (`js/render/vrai.lieux.js`) ; routes en terre, pavées ou enneigées
+- **Circuits** : herbe tondue, vibreurs usés, bacs à gravier, glissières à trois lisses, béton et pneus, tribunes et public, façades vitrées ou à balcons, collines ou ville jusqu'à l'horizon (`js/render/vrai.plaine.js`, `vrai.monde.js`)
+- **Spéciales** : terre, boue, sable, neige et glace vive, talus, congères, palmiers, acacias et vignes (`js/render/vrai.palmes.js`)
 - **Arbres** : sapins et feuillus, vraies branches de près, photo de l'arbre sous huit angles au loin ; herbe et buissons au bord de la route
 - **Lumière** : ciel photographié qui se reflète sur la carrosserie, ombres dans les creux, route mouillée, brouillard, étoiles, phares qui éclairent la paroi et passent en code derrière une voiture
 - **Quatre niveaux** : Bas, Moyen, Élevé, Ultra. La définition s'ajuste seule si l'appareil peine, et un écran à 120 Hz passe à 60 images régulières quand il ne suit pas
@@ -469,6 +471,7 @@ Tous les cols, courses de côte et spéciales en montagne sont refaits ; les cir
 
 ![Avant et après](docs/rendu-avant-apres.jpg)
 ![Selon le temps et l'heure](docs/rendu-lumieres.jpg)
+![Grands circuits et rallyes](docs/rendu-circuits.jpg)
 ![Un pays, un décor](docs/rendu-cols.jpg)
 
 Le code tient dans `js/render/vrai*.js` ; `tools/reel.py` fabrique les planches de `js/data/reel/`.
