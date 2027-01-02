@@ -467,6 +467,7 @@ Toutes les courses sont refaites : cols, courses de côte, grands et petits circ
 - **Villes** : façades à fenêtres en creux, volets, balcons, boutiques, toits de tuiles ou terrasses, trottoirs, pavés, arbres relevés un par un, rues visibles jusqu'au bout (`js/render/vrai.cite.js`, `vrai.rues.js`)
 - **Pays libre et lac salé** : huit sols fondus et cinq sortes de routes ; croûte de sel en relief (`js/render/vrai.sel.js`)
 - **Spéciales** : terre, boue, sable, neige et glace vive, talus, congères, palmiers, acacias et vignes (`js/render/vrai.palmes.js`)
+- **Caméras** : les mêmes, plus « Derrière, en hauteur », qui reprend la vue de poursuite de l'ancien rendu ; « Derrière la voiture » y descend au ras de la route
 - **Voitures** : une peau continue tirée des mesures de chaque carrosserie, peinte en haute définition (joints, vitres, phares d'époque), jantes par modèle, arêtes adoucies et matières réglées pièce par pièce ; 31 à 37 000 triangles pour celle du joueur, 9 à 20 000 pour les autres (`js/render/vrai.peau.js`, `vrai.pieces.js`, `vrai.auto.js`)
 - **Arbres** : sapins et feuillus, vraies branches de près, photo de l'arbre sous huit angles au loin ; herbe et buissons au bord de la route
 - **Lumière** : ciel photographié qui se reflète sur la carrosserie, ombres dans les creux, route mouillée, brouillard, étoiles, phares qui éclairent la paroi et passent en code derrière une voiture

@@ -28,3 +28,11 @@ function recul(V, v, dx, dz, L, dt) {
   return (V.rec = damp(V.rec ?? 1, f, f < (V.rec ?? 1) ? 14 : 2, dt));
 }
 export function quitterAlpin(V) { V.alp = false; V.mode3 = false; V.tomb = null; V.cam.near = 2; V.cam.fov = 34; V.cam.updateProjectionMatrix(); V.hh = V.lx = V.lz = undefined; if (V.ciel) V.ciel.visible = false; }
+// Derrière et en hauteur, comme dans l'ancien rendu. Jamais dans la pente ni dans un immeuble : l'œil monte, ou se rapproche.
+export function percher(V, dt, v) {
+  const { cam, T } = V, P = cam.position, net = !V.perche, el = v.c.el || 0, sol = T.mont ? T.mont.alt : null, C = V.world.vrai && V.world.lieu, piste = V.world.ville ? V.world.T : null; V.perche = true; if (cam.near !== 2) { cam.near = 2; cam.updateProjectionMatrix(); } ciel(V).visible = true;
+  let m = 0; if (sol) for (const [k, h] of [[1, 3], [0.66, 2], [0.33, 1]]) { const g = sol(v.x + (P.x - v.x) * k, v.z + (P.z - v.z) * k) + h, y = el + (P.y - el) * k; m = Math.max(m, (g - y) / k); } V.mnt = net ? m : damp(V.mnt || 0, m, m > (V.mnt || 0) ? 8 : 2, dt); P.y += V.mnt;
+  // la piste d'un circuit de rue compte aussi comme bâtie
+  let f = 1; if (C?.dansBati) for (let k = 0.25; k < 1.06; k += 0.08) if (C.dansBati(v.x + (P.x - v.x) * k, v.z + (P.z - v.z) * k) && !(piste?.wallAt(v.x + (P.x - v.x) * k, v.z + (P.z - v.z) * k) < 1.2)) { f = Math.max(0.2, k - 0.12); break; } V.avance = net ? f : damp(V.avance ?? 1, f, f < (V.avance ?? 1) ? 10 : 1.6, dt); P.x = lerp(v.x, P.x, V.avance); P.z = lerp(v.z, P.z, V.avance);
+  const a = (5 + 5.2 * clamp01(Math.abs(v.c.vf) / 55)) * V.avance + V.intro ** 2 * (3 - 2 * V.intro) * 6; cam.lookAt(v.x + Math.cos(V.yw) * a, el, v.z + Math.sin(V.yw) * a); brumer(V);
+}

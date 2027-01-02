@@ -1,6 +1,6 @@
 // Écrans des modes de course : choix du circuit et de la voiture, préparation,
 // contre-la-montre, championnats, démolition, résultats, sauvegarde.
-import { UI, mapSvg, helmet, camsDe } from './ui.js';
+import { UI, mapSvg, helmet, camsDe, camDe } from './ui.js';
 import { esc, money, ordinal, fmtTime, clamp } from './util.js';
 import * as M from './modes.js';
 import { qui } from './coupe.js';
@@ -47,7 +47,7 @@ export class ModesUI extends UI {
   solRow(v, max = 2) { return this.fieldRow('La piste', this.chips('piste', PISTES.slice(0, max + 1).map((q, i) => [i, q[0]]), v), PISTES[v]?.[1] || ''); }
   // le même circuit avec tous les engins déjà essayés, du plus rapide au plus lent
   engins(s) { const L = Object.entries(this.app.pro.rec).map(([k, r]) => [k.split('|'), r]).filter(([k, r]) => k[0] === s.track && k[1] === (s.reverse ? 'i' : 'n') && k[3] === M.optK(M.propre(s)) && r.lap).sort((a, b) => a[1].lap.t - b[1].lap.t).slice(0, 12); return L.length < 2 ? '' : `<h3 class="sub">Tes engins ici</h3><table class="eng">${L.map(([k, r], i) => `<tr class="${k[2] === s.car ? 'me' : ''}"><td>${i + 1}</td><td colspan="2">${esc(racerById(k[2]).name)}</td><td>${fmtTime(r.lap.t)}${i ? `<small>${gapTxt(r.lap.t - L[0][1].lap.t)}</small>` : ''}</td></tr>`).join('')}</table>`; }
-  camRow(big) { const k = this.camK = typeof big === 'string' ? big : big ? 'camBig' : 'camera'; return this.fieldRow('Caméra', this.chips('cam', camsDe(k), this.app.opts[k]), 'se change aussi en course'); }
+  camRow(big) { const k = this.camK = typeof big === 'string' ? big : big ? 'camBig' : 'camera'; return this.fieldRow('Caméra', this.chips('cam', camsDe(k, this.app.opts.rendu === 'vrai'), camDe(k, this.app.opts, this.app.opts.rendu === 'vrai')), 'se change aussi en course'); }
   coachRow(s) { return this.fieldRow('Entraîneur', this.chips('coach', [['non', 'Aucun'], ['texte', 'Écrit'], ['voix', 'Il parle']], s.coach), s.coach === 'non' ? '' : 'dès le deuxième tour, un conseil avant chaque virage où tu perds'); }
   // trois façons de conduire au chrono : le réglage ne vaut que là, et chacune a ses records
   conduiteRow(s) { const k = cleanConduite(s.conduite), dit = { arcade: 'la voiture t\'aide à tenir la route', simu: 'plus rien ne tient la voiture à ta place ; records et médailles à part', simuD: 'la même, mais tes fautes abîment la voiture ; records à part' }; return this.fieldRow('Conduite', this.chips('conduite', Object.entries(CONDUITES), k), dit[k]) + (k === 'simuD' ? '<p class="petit">Un choc touche le moteur, une sortie de piste use les pneus. La voiture va de moins en moins vite, et rien ne se répare avant l\'arrivée.</p>' : k === 'simu' ? '<p class="petit">Freine droit, avant le virage. Ne reste pas braqué à fond. Remets les gaz quand les roues se redressent. Mêmes règles pour tout le monde.</p>' : ''); }

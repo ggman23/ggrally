@@ -34,7 +34,9 @@ export const Enchainer = {
   // la prochaine porte, qu'on la voie ou non : une flèche au bord de la vue, la distance, et le côté de la route quand la vue tourne avec la voiture
   viserPorte() {
     const r = this.race, E = $('#h-vise'), c = this.hudCache, p = r.player, g = r.portes && !p.finished && r.marks.find((q) => q.tt && q.on), d = g ? g.s - p.prog : 0, on = !!g && d > 9; if (c.vise !== on) { c.vise = on; E.classList.toggle('on', on); } if (!on) return;
-    const v = this.view.viser(g.x, g.y), W = innerWidth, H = innerHeight, vu = v.devant && Math.abs(v.x) < 0.9 && v.y < 0.66 && v.y > -0.8, X = v.x * W, Y = -v.y * H * (v.devant ? 1 : -1), a = Math.atan2(!v.devant && Y < 0 ? -Y : Y, X), x = vu ? ((v.x + 1) / 2) * W : W / 2 + Math.cos(a) * W * 0.25, y = vu ? ((1 - v.y) / 2) * H - 20 : Math.max(H * 0.54 + Math.sin(a) * H * 0.24, this.note ? 170 : 0);
+    const v = this.view.viser(g.x, g.y), W = innerWidth, H = innerHeight, vu = v.devant && Math.abs(v.x) < 0.9 && v.y < 0.66 && v.y > -0.8, X = v.x * W, Y = -v.y * H * (v.devant ? 1 : -1), a = Math.atan2(!v.devant && Y < 0 ? -Y : Y, X); let x = vu ? ((v.x + 1) / 2) * W : W / 2 + Math.cos(a) * W * 0.25, y = vu ? ((1 - v.y) / 2) * H - 20 : Math.max(H * 0.54 + Math.sin(a) * H * 0.24, this.note ? 170 : 0);
+    // jamais sur la colonne des écarts : à côté
+    if (!(c.viseN = ((c.viseN || 0) + 1) % 30) || !c.viseB) { const q = $('#h-gaps').getBoundingClientRect(); c.viseB = [q.right, q.bottom, E.offsetWidth / 2]; } const [gd, gb, gl] = c.viseB; if (gd && y < gb + 18 && x - gl < gd + 8) x = gd + 8 + gl;
     E.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; const k = vu ? 'vu' : ''; if (c.viseK !== k) { c.viseK = k; E.classList.toggle('vu', vu); } if (!vu) E.firstElementChild.style.transform = `rotate(${a.toFixed(3)}rad)`;
     const o = g.o / r.track.hw[g.i], cote = this.view.camMode && Math.abs(o) > 0.14 ? (o > 0 ? 'à droite, ' : 'à gauche, ') : ''; this.setText('#h-vise b', `${cote}${Math.max(10, Math.round(d / 10) * 10)} m`);
   },

@@ -67,3 +67,10 @@ test('chaque genre de terrain a sa caméra, et football et quilles montrent tout
   assert.equal(camCle(placeById('stade')), 'camFoot'); assert.equal(camCle(placeById('bowling')), 'camQuil'); assert.equal(camCle(placeById('tarmac')), 'camera'); assert.equal(camCle({ big: true }), 'camBig');
   for (const k of ['camFoot', 'camQuil']) { assert.equal(DEFAULTS[k], 3); assert.ok(camsDe(k).some((q) => q[0] === 3) && camsDe(k).every((q) => q[0] !== 4)); } for (const k of ['camera', 'camBig']) assert.ok(camsDe(k).every((q) => q[0] !== 3) && camsDe(k).some((q) => q[0] === 4) && camsDe(k).some((q) => q[0] === DEFAULTS[k]));
 });
+
+test('caméras : la vue derrière en hauteur s\'ajoute là où l\'autre est au ras de la route, et nulle part en double', async () => {
+  const { camsDe, camDe } = await import('../js/ui.js'), ids = (k, b) => camsDe(k, b).map((q) => q[0]);
+  assert.deepEqual(ids('camBig'), [0, 1, 2, 4, 5]); assert.deepEqual(ids('camBig', true), [0, 1, 2, 6, 4, 5]); assert.deepEqual(ids('camera', true), [0, 1, 2, 6, 4, 5]); assert.deepEqual(ids('camFoot', true), [3, 0, 1, 2, 6]);
+  for (const k of ['camElec', 'camTable', 'camSel']) assert.deepEqual(ids(k, true), ids(k), k); assert.equal(camDe('camBig', { camBig: 6 }), 2); assert.equal(camDe('camBig', { camBig: 6 }, true), 6); assert.equal(camDe('camera', { camera: 1 }), 1);
+  for (const k of ['camera', 'camBig', 'camFoot', 'camQuil', 'camDrag', 'camSport', 'camArene', 'camElec', 'camTable', 'camSel']) for (const b of [false, true]) for (let v = 0; v < 7; v++) { const L = ids(k, b), d = camDe(k, { [k]: v }, b); assert.ok(v !== 6 || L.includes(d) || !L.includes(2), `${k} ${b} ${v}`); assert.equal(new Set(L).size, L.length); }
+});

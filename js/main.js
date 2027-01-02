@@ -53,7 +53,7 @@ import { sabotage, neveux } from './affaires.js';
 import { Parties } from './parties.js';
 import { Bande, teinte } from './profil.js';
 import { Chrono } from './chrono.js';
-import { camsDe } from './ui.js';
+import { camsDe, camDe } from './ui.js';
 import { Ghost, Recorder } from './ghost.js';
 import * as M from './modes.js';
 import { racerById, raceStats, kmhDe } from './data/race.js';
@@ -172,7 +172,9 @@ class App {
     else { if (this.paused && k === 'KeyP') { this.resume(); return; } this.ui.key(k, e); if (this.mode !== 'race') this.dansLeVide(e); } if (k === 'KeyM' && !e.target?.closest?.('input,textarea')) { this.opts.mute = !this.opts.mute; this.applyOptions(); }
   }
 
-  nextCam() { const k = this.camKey(), L = camsDe(k), n = L[(L.findIndex((q) => q[0] === this.opts[k]) + 1) % L.length]; this.opts[k] = n[0]; this.applyOptions(); if (this.offer?.vi?.m === 'ecole') this.race.rules.game.cam = true; if (this.paused) this.view.update(1 / 60, this.acc / H); if (this.multi) this.dire(-1, 'Caméra : ' + n[1].toLowerCase(), '', 1100); else this.feed('Caméra : ' + n[1].toLowerCase()); }
+  // la vue derrière est-elle au ras de la route, ici ?
+  camBasse() { return !!(this.race?.track.col || this.view.world?.vrai); }
+  nextCam() { const k = this.camKey(), b = this.camBasse(), L = camsDe(k, b), d = camDe(k, this.opts, b), n = L[(L.findIndex((q) => q[0] === d) + 1) % L.length]; this.opts[k] = n[0]; this.applyOptions(); if (this.offer?.vi?.m === 'ecole') this.race.rules.game.cam = true; if (this.paused) this.view.update(1 / 60, this.acc / H); if (this.multi) this.dire(-1, 'Caméra : ' + n[1].toLowerCase(), '', 1100); else this.feed('Caméra : ' + n[1].toLowerCase()); }
   // chaque genre de terrain garde sa caméra : circuits courts, grands circuits, football, quilles
   camKey() { const T = this.race?.track; return T ? camCle(T) : 'camera'; }
 
@@ -254,7 +256,7 @@ class App {
 
   // --- tableau de bord
   bindHud() { $('#h-passer').addEventListener('click', () => this.passerGeste()); $('#h-cam').addEventListener('click', () => { if (this.mode === 'race' && !this.paused && !this.done && !this.busy) this.nextCam(); }); $('#h-porte').addEventListener('click', () => this.entrer()); $('#h-map').addEventListener('click', () => { if (this.enMonde && this.mode === 'race' && !this.paused && !this.done && !this.busy) this.pause(); }); $('#h-stand').addEventListener('click', () => this.pitToggle()); $('#h-redo').addEventListener('click', () => this.redo()); $('#pit').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) this.pitCycle(b.dataset.p); }); }
-  camClass() { const m = this.view.camMode, L = document.body.classList; L.toggle('chase', m === 2); L.toggle('ensemble', m === 3); L.toggle('dessus', m < 2 || m === 4); L.toggle('pilote', m === 5); }
+  camClass() { const m = this.view.camMode, L = document.body.classList; L.toggle('chase', m === 2 || m === 6); L.toggle('ensemble', m === 3); L.toggle('dessus', m < 2 || m === 4); L.toggle('pilote', m === 5); }
   hud(on) {
     $('#hud').hidden = !on; this.touchMode(this.input.isTouch); if (!on) return; if (this.multi) { this.hudCache = {}; this.camClass(); this.poserMulti(true); return; } const r = this.race, B = document.body.classList; this.hudCache = { monde: this.enMonde }; $('#msg').className = ''; $('#count').textContent = ''; $('#lapbox').className = ''; $('#h-gaps').innerHTML = ''; $('#h-wx').textContent = ''; this.camClass();
     B.toggle('pure', r.pure || r.soft); B.toggle('enville', !!r.track.ville); if (!this.enVille) this.plaqueRue(''); $('#hud .lap').classList.toggle('c2', !!r.track.cumul || !!r.portes || this.offer?.saga?.m === 'rx'); B.toggle('usure', !!r.usure); $('#h-vise').className = ''; $('#l-hp').textContent = r.usure ? 'Moteur' : 'Vie'; if (r.usure) { $('#l-ty').textContent = 'Pneus'; $('.bar.ty').classList.remove('low'); } B.toggle('chrono', r.mode === 'chrono'); B.toggle('endu', !!r.endu); B.toggle('derby', r.derby); B.toggle('col', !!r.track.col); this.unPouce(); { const j = this.offer.jeu?.jeu, s = estSport(j); B.toggle('rallye', ['rallye', 'raid10'].includes(this.offer.saga?.m) || !!this.offer.spe); B.toggle('noboost', !!r.sansBoost || s); B.toggle('sport', s); B.toggle('table', ['golf', 'billard', 'flipper'].includes(j)); } B.toggle('ciel', !r.endu && !!r.vie && (r.vie.heure !== null || !!r.vie.genre)); $('#h-map').toggleAttribute('data-tap', this.enMonde); $('#h-stand').hidden = !r.endu; $('#h-redo').hidden = r.mode !== 'chrono' && this.offer.kind !== 'jeu' || this.unique(this.offer.jeu) || ['saga', 'filiere', 'gendarme'].includes(this.offer.kind); $('#l-ni').textContent = r.pure ? 'Boost' : 'Nitro'; $('#touch .turbo').textContent = r.pure ? 'Boost' : 'Nitro'; $('#touch .fire').textContent = r.manuel ? 'Vitesse' : 'Feu'; B.toggle('accel', !!r.manuel); B.toggle('record', !!r.sel); B.toggle('elec', !!r.elec); this.gasSvg ||= $('#touch .gas').innerHTML; $('#touch .gas').innerHTML = r.elec ? 'Gaz' : this.gasSvg; if (r.endu) this.pitUi(); else $('#pit').hidden = true; this.hudParty(); B.toggle('monde', this.enMonde); $('#h-porte').className = ''; this.porteL = null; if (this.enMonde) this.mondeHud();
