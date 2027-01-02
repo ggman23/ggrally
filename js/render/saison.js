@@ -3,7 +3,7 @@ import * as THREE from '../../vendor/three.module.js';
 import { saisonIci } from '../saisons.js';
 
 // ce que l'on affiche en ce moment ; l'application le règle avant de bâtir un décor
-export const AIR = { saison: null, fete: null, chapeau: '' };
+export const AIR = { saison: null, fete: null, chapeau: '', porte: 'non' };
 const FRAIS = [['#86ad3c', '#a5c94e', '#6a8c30'], ['#f0bfd2', '#fbe6ee', '#e593b4'], ['#94bd4a', '#b3d35c', '#769a38']], ROUX = [['#c9651c', '#a8431a', '#e39a2c'], ['#b8932a', '#dcb440', '#8f701e'], ['#8a7a28', '#a8662a', '#c08a34']], NUS = [['#5b4a3a', '#6e5b48', '#47392c'], ['#66564a', '#7a6857', '#4f4238'], ['#54483a', '#6b5a45', '#40352a']], TIEDE = [['#7d8a34', '#a2a344', '#c09a38'], ['#6e8038', '#8c9a46', '#b48a34'], ['#5d7c36', '#7c9a46', '#a89a3a']];
 const c1 = new THREE.Color(), c2 = new THREE.Color(), vers = (a, b, k) => `#${c1.set(a).lerp(c2.set(b), k).getHexString()}`;
 const lum = (t, sol, haut, bas, k) => ({ sun: [vers(t.sun[0], sol, k), t.sun[1], t.sun[2]], hemi: [vers(t.hemi[0], haut, k), vers(t.hemi[1], bas, k), t.hemi[2]], bg: vers(t.bg, haut, k * (t.night > 0.5 ? 0.12 : 0.5)) }), tombe = (t, w) => (['none', 'embers', 'confetti'].includes(t.weather) ? t.weather : w), herbe = new Set(['grass', 'drygrass', 'leaves']);

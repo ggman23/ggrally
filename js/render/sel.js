@@ -1,5 +1,6 @@
 // Le lac salé : du blanc jusqu'aux montagnes, une ligne noire, des fanions qui défilent et le kilomètre mesuré.
 import * as THREE from '../../vendor/three.module.js';
+import { HASARD } from './hasard.js';
 import { World } from './world.js';
 import { makeEnv } from './env.js';
 import { Mesher } from './geom.js';
@@ -57,7 +58,7 @@ export class Sel extends World {
   }
   dome() {
     const { th, scene } = this, e = th.env, m = (this.cielM = this.keep(new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { h: { value: new THREE.Color(th.bg) }, a: { value: new THREE.Color(e.top) }, b: { value: new THREE.Color(e.mid) }, s: { value: new THREE.Color(e.sun) }, d: { value: new THREE.Vector3(...th.sun[2]).normalize() }, t: { value: 0 } }, vertexShader: 'varying vec3 v; void main(){ v = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
-      fragmentShader: `varying vec3 v; uniform vec3 h,a,b,s,d; uniform float t; float H(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); } float N(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(H(i),H(i+vec2(1.,0.)),f.x),mix(H(i+vec2(0.,1.)),H(i+vec2(1.,1.)),f.x),f.y); } float F(vec2 p){ return N(p)*.5+N(p*2.07+3.)*.26+N(p*4.3+9.)*.15+N(p*8.9+1.)*.09; }
+      fragmentShader: `varying vec3 v; uniform vec3 h,a,b,s,d; uniform float t; ${HASARD} float N(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(H(i),H(i+vec2(1.,0.)),f.x),mix(H(i+vec2(0.,1.)),H(i+vec2(1.,1.)),f.x),f.y); } float F(vec2 p){ return N(p)*.5+N(p*2.07+3.)*.26+N(p*4.3+9.)*.15+N(p*8.9+1.)*.09; }
         void main(){ vec3 n = normalize(v); float y = max(n.y,0.); vec3 k = mix(h, b, smoothstep(0.,.1,y)); k = mix(k, a, pow(smoothstep(.03,.8,y),.7)); float q = max(0.,dot(n,d)); k += s*(pow(q,420.)*6. + pow(q,26.)*.16 + pow(q,5.)*.07);
         vec2 c = n.xz/(y+.16); float f = F(vec2(c.x*.9+c.y*.35, c.y*2.6)*1.5+t*.004), g = smoothstep(.52,.86,f)*smoothstep(.02,.16,y)*(1.-smoothstep(.55,.95,y)*.6); k = mix(k, mix(h,vec3(1.),.75)+s*pow(q,8.)*.25, g*.72); gl_FragColor = vec4(k,1.); }` }))), q = new THREE.Mesh(this.keep(new THREE.SphereGeometry(10, 40, 24)), m); q.frustumCulled = false; q.renderOrder = -5; scene.add(q);
   }

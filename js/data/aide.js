@@ -677,9 +677,9 @@ ${ul(['Un contrat fermé dit ce qu\'il faut faire pour l\'ouvrir.', 'Ouvert, il 
 <p>Quatre fêtes, deux courses chacune. Elles se courent toute l'année, avec leur décor.</p>
 ${tab(['Course', 'Fête', 'Le principe'], COURSES_FETE.map((c) => [c.nom, FETES[c.fete], c.t]))}
 <h3>Les chapeaux</h3>
-<p>Gagne les deux courses d'une fête, et son chapeau est à toi : ${Object.values(CHAPEAUX).map((c) => c.toLowerCase()).join(', ')}. Ta voiture le porte dans tous les modes. Il se change ou s'enlève en bas de l'écran des courses de fête.</p>
+<p>Gagne les deux courses d'une fête, et son chapeau est à toi : ${Object.values(CHAPEAUX).map((c) => c.toLowerCase()).join(', ')}. Ta voiture peut le porter dans tous les modes : choisis-le en bas de l'écran des courses de fête, et enlève-le au même endroit.</p>
 <h3>Les vrais jours de fête</h3>
-<p>Au bon moment, tous les circuits se décorent, et toutes les voitures se coiffent.</p>
+<p>Au bon moment, tous les circuits se décorent. Les voitures, elles, restent nues. Pour leur mettre le bonnet ou le chapeau du jour : Options, Décor, <b>Bonnets et chapeaux de fête</b>, sur tes adversaires ou sur toutes. Le réglage agit tout de suite, même en pause.</p>
 ${dl(Object.entries(QUAND).map(([k, t]) => [FETES[k], t.charAt(0).toUpperCase() + t.slice(1) + '.']))}
 <p>Les feux d'artifice se tirent la nuit, au loin, et à l'arrivée.</p>
 <p>Tu n'aimes pas ? Options, Décor, Jours de fête, « Jamais ». Tu adores ? La même option garde une fête allumée toute l'année.</p>` },
@@ -747,7 +747,7 @@ ${dl([['Difficulté', '<b>Détendue</b>, <b>Normale</b> ou <b>Coriace</b>. Elle 
 
   { id: 'rendu', g: 'reglages', t: 'Le rendu réaliste', m: ['rendu'], i: [['rendu', 'La montée de Pikes Peak, en rendu réaliste.']], f: [['Où', 'Pikes Peak, seul circuit refait pour l\'instant'], ['Voiture refaite', 'La 208 T16'], ['Conduite et chronos', 'Inchangés']], h: `
 <p>Un essai : le même circuit, avec de vraies photos de roche, de bitume, d'herbe, d'arbres et de ciel. Il s'ouvre par <b>Rendu réaliste, l'essai</b>, sur l'accueil. L'ancien rendu reste là, et c'est lui qui est réglé au départ.</p>
-${dl([['Rendu', '<b>Classique</b> ou <b>Réaliste</b>. Le choix vaut dans tous les modes où l\'on monte à Pikes Peak.'], ['Qualité', 'De <b>Bas</b> à <b>Ultra</b> : plus d\'herbe, d\'arbres en relief et d\'ombres fines. En <b>Automatique</b>, le jeu choisit selon l\'appareil.'], ['Où', 'La montée entière part en forêt. Le haut, cinq kilomètres, est au-dessus des arbres.'], ['Qui roule', 'Seul au chrono, ou contre sept pilotes. Contre des pilotes, tu choisis aussi le moment et le temps.'], ['Mesurer la fluidité', 'La voiture roule toute seule, douze secondes avec chaque rendu. Le tableau dit combien d\'images par seconde ton appareil tient. Rien n\'est enregistré.'], ['Images par seconde', 'Dans les ((options|Options)) : le compteur reste affiché en course.']])}
+${dl([['Rendu', '<b>Classique</b> ou <b>Réaliste</b>. Le choix vaut dans tous les modes où l\'on monte à Pikes Peak.'], ['Qualité', 'De <b>Bas</b> à <b>Ultra</b> : plus d\'herbe, d\'arbres en relief et d\'ombres fines. En <b>Automatique</b>, le jeu choisit selon l\'appareil.'], ['Où', 'La montée entière part en forêt. Le haut, cinq kilomètres, est au-dessus des arbres.'], ['Qui roule', 'Seul au chrono, ou contre sept pilotes. Contre des pilotes, tu choisis aussi le moment et le temps.'], ['Mesurer la fluidité', 'La voiture roule toute seule, trois fois douze secondes : chaque rendu sur la route vide, puis le nouveau avec huit voitures. Le tableau dit combien d\'images par seconde ton appareil tient. Rien n\'est enregistré.'], ['Images par seconde', 'Dans les ((options|Options)) : le compteur reste affiché en course.']])}
 ${note('Si l\'appareil peine, l\'image perd un peu de finesse toute seule, puis l\'herbe au loin se fait plus rare.')}
 <p>Les autres voitures roulent dans ce décor avec leur carrosserie habituelle. Une 208 modifiée au garage garde aussi l'ancienne.</p>` },
   { id: 'progression', g: 'reglages', t: 'Progression', m: ['hist'], i: [['progression', 'Chaque point est un essai. Un drapeau marque un record.']], h: `

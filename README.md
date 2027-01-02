@@ -464,7 +464,7 @@ Un premier circuit refait : la montée de Pikes Peak, en 208 T16. Le rendu d'ori
 - **Arbres** : vraies branches de près, photo de l'arbre sous huit angles au loin ; herbe et buissons au bord de la route
 - **Lumière** : ciel photographié qui se reflète sur la carrosserie, ombres dans les creux, route mouillée, brouillard, étoiles, phares qui éclairent la paroi et passent en code derrière une voiture
 - **Quatre niveaux** : Bas, Moyen, Élevé, Ultra. La définition s'ajuste seule si l'appareil peine
-- **Mesure** : douze secondes avec chaque rendu, la voiture roulant seule, puis un tableau d'images par seconde
+- **Mesure** : trois fois douze secondes, la voiture roulant seule (chaque rendu sur la route vide, puis le nouveau avec huit voitures), puis un tableau d'images par seconde
 
 ![Avant et après](docs/rendu-avant-apres.jpg)
 ![Selon le temps et l'heure](docs/rendu-lumieres.jpg)

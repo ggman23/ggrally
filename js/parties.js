@@ -45,7 +45,7 @@ export const Parties = {
     if (placeById(m.place).cat === 'mini' && m.goal === 'course' && m.n > 2 && !p.gone && !p.dead) pro.tables[m.place] = Math.min(pro.tables[m.place] || 99, p.pos);
     const q = M.findMix(pro, m); if (q && !p.gone) { q.n++; const b = M.putBest(q.best, score, win); if (b) q.best = b; }
     if (o.x.defi && !p.gone) { const z = pro.defi, hier = dayKey(new Date(Date.now() - 864e5)); if (z?.key === o.x.defi) { z.n++; const b = M.putBest(z.best, score, win); if (b) z.best = b; } else pro.defi = { key: o.x.defi, best: M.putBest(null, score, win), n: 1, suite: z && z.key === hier ? z.suite + 1 : 1 }; }
-    if (o.x.fete && win) { const f = courseFete(o.x.fete), avant = chapeauGagne(pro.fetes, f.fete); pro.fetes[f.id] = 1; if (!avant && chapeauGagne(pro.fetes, f.fete)) { out.chapeau = f.fete; pro.chapeau = f.fete; } }
+    if (o.x.fete && win) { const f = courseFete(o.x.fete), avant = chapeauGagne(pro.fetes, f.fete); pro.fetes[f.id] = 1; if (!avant && chapeauGagne(pro.fetes, f.fete)) { out.chapeau = f.fete; if (this.opts?.chapeaux === 'tous') pro.chapeau = f.fete; } }
     this.savePro(); this.ui.mixResults(o, r, out); this.suivre({ mode: 'mix', but: m.goal, lieu: m.place, car: m.car, pos: this.rangDe(m.goal, win), gagne: win, fini: !p.gone, meteo: m.meteo, heure: m.heure, vif: +(m.piste > 1), colis: m.colis });
   },
   // le temps est tenu : encaisser, ou remettre la mise en jeu

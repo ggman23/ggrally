@@ -1,6 +1,7 @@
 // Vue du pilote : la caméra posée au ras du capot, tournée avec la voiture. De si bas on voit l'horizon : un ciel et
 // des reliefs dessinés à l'infini prennent la suite du décor, dans les couleurs de l'heure et du temps qu'il fait.
 import * as THREE from '../../vendor/three.module.js';
+import { HASARD } from './hasard.js';
 import { clamp, clamp01, damp, angleLerp } from '../util.js';
 
 const P = new THREE.Vector3();
@@ -17,7 +18,7 @@ export function ciel(V) {
   const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { h: { value: new THREE.Color() }, a: { value: new THREE.Color(e.top || '#5b7fa8') }, b: { value: new THREE.Color(e.mid || '#c9d3da') }, s: { value: new THREE.Color(e.sun || '#fff2d8') }, d: { value: new THREE.Vector3(0.5, 0.7, 0.3) }, nuit: { value: 0 }, gris: { value: 0 }, plat: { value: table }, gr: { value: (V.T.seed || 1) % 97 }, mont: { value: V.T.col ? 0 : th.hills?.[0] > 6 || /neige|alp|mont/.test(th.id || '') ? 1 : 0.45 } },
     vertexShader: 'varying vec3 v; void main(){ v = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
     fragmentShader: `varying vec3 v; uniform vec3 h,a,b,s,d; uniform float nuit,gris,plat,gr,mont;
-      float H(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+      ${HASARD}
       float N(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(H(i),H(i+vec2(1.,0.)),f.x),mix(H(i+vec2(0.,1.)),H(i+vec2(1.,1.)),f.x),f.y); }
       float F(vec2 p){ return N(p)*.55 + N(p*2.1+7.)*.28 + N(p*4.3+3.)*.17; }
       void main(){ vec3 n = normalize(v); float y = max(n.y, 0.), an = atan(n.z, n.x); vec2 q = vec2(cos(an), sin(an));

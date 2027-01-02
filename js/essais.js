@@ -1,6 +1,8 @@
 // Fluidité : compteur d'images par seconde, et comparaison des deux rendus sur le même bout de route, piloté tout seul.
 // le départ de la montée entière est en forêt : c'est là que l'image coûte le plus
 export const ESSAI = { track: 'k-pikes', car: 'p208' }, DUREE = 12;
+// ce que l'on compare : chaque rendu seul sur la route, puis le nouveau avec tout un plateau, toi derrière
+export const PASSAGES = [{ id: 'classique', r: 'classique', n: 1, nom: 'Classique, seul' }, { id: 'vrai', r: 'vrai', n: 1, nom: 'Réaliste, seul' }, { id: 'foule', r: 'vrai', n: 8, nom: 'Réaliste, huit voitures' }];
 export class Mesure {
   constructor() { this.raz(); }
   raz() { this.L = []; this.s = 0; this.d = 0; }
@@ -17,11 +19,11 @@ export const Essais = {
     const E = this.essai, c = this.cpt; if (this.opts.fluide && this.mode === 'race') { const m = (this.mes ||= new Mesure()); m.image(dt, this.scale); if (m.s > 0.6) { const b = m.bilan(); m.raz(); if (b) { if (!c) { this.cpt = document.createElement('div'); this.cpt.id = 'h-ips'; document.querySelector('#hud').append(this.cpt); } this.cpt.textContent = `${Math.round(b.ips)} images/s${b.def < 0.99 ? `, définition ${Math.round(b.def * 100)} %` : ''}`; } } } else if (c) { c.remove(); this.cpt = null; }
     if (!E || this.mode !== 'race' || this.busy || this.paused || this.race.time < 2.5) return; E.m.image(dt, this.scale); if (E.m.s >= E.duree) this.essaiSuivant();
   },
-  // un passage avec chaque rendu, toi les mains dans les poches ; rien n'est enregistré
-  comparer(duree = DUREE) { if (this.essai || this.busy) return; this.essai = { L: ['classique', 'vrai'], k: -1, R: {}, avant: this.opts.rendu, m: new Mesure(), duree }; return this.essaiSuivant(); },
+  // trois passages, toi les mains dans les poches ; rien n'est enregistré
+  comparer(duree = DUREE) { if (this.essai || this.busy) return; this.essai = { L: PASSAGES, k: -1, R: {}, avant: this.opts.rendu, m: new Mesure(), duree }; return this.essaiSuivant(); },
   async essaiSuivant() {
-    const E = this.essai; if (E.k >= 0) E.R[E.L[E.k]] = E.m.bilan(); if (++E.k >= E.L.length) { this.finEssai(E.R); return; } E.m = new Mesure(); this.opts.rendu = E.L[E.k]; this.scale = 1; this.capped = false; this.applyOptions('rendu'); this.resize(); this.hush();
-    await this.startTT({ kind: 'tt', ...ESSAI, laps: 1, weather: 'sec', reverse: false, boost: true, tuned: false, conduite: 'arcade', fantome: 'aucun', seed: 5 }); if (this.essai !== E || !this.race?.player) return; this.race.player.auto = true; this.race.player.skill = 0.9; this.feed(`Essai ${E.k + 1} sur ${E.L.length} : rendu ${E.L[E.k] === 'vrai' ? 'réaliste' : 'classique'}`); this.feed('La voiture roule toute seule');
+    const E = this.essai; if (E.k >= 0) E.R[E.L[E.k].id] = E.m.bilan(); if (++E.k >= E.L.length) { this.finEssai(E.R); return; } const q = E.L[E.k]; E.m = new Mesure(); this.opts.rendu = q.r; this.scale = 1; this.capped = false; this.applyOptions('rendu'); this.resize(); this.hush();
+    const o = { ...ESSAI, laps: 1, weather: 'sec', reverse: false, boost: true, tuned: false, conduite: 'arcade', seed: 5 }; await (q.n > 1 ? this.startPure({ kind: 'gp', ...o, size: q.n, mixed: true, heure: 'lieu', piste: 0, qualif: false, grille: ['me'] }) : this.startTT({ kind: 'tt', ...o, fantome: 'aucun' })); if (this.essai !== E || !this.race?.player) return; this.race.player.auto = true; this.race.player.skill = 0.9; this.feed(`Essai ${E.k + 1} sur ${E.L.length} : ${q.nom.toLowerCase()}`); this.feed('La voiture roule toute seule');
   },
   finEssai(R = null) { const E = this.essai; this.essai = null; this.opts.rendu = E.avant; this.scale = 1; this.capped = false; this.applyOptions('rendu'); this.resize(); if (R) this.mesures = { ...R, q: this.opts.quality }; this.tt = this.rec = null; this.paused = false; this.hush(); this.swap(() => { this.ensureGarage(); this.ui.rendu(); }); },
 };

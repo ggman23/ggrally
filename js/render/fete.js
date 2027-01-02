@@ -81,7 +81,9 @@ const chapeau = (f, k) => { const id = `${f}${k}`; if (CHAP[id]) return CHAP[id]
   return (CHAP[id] = [M.empty ? null : M.build(), L.empty ? null : L.build()]); };
 // hauteur du toit au milieu de la voiture, mesurée une fois par modèle
 export function toit(g, c, x) { const k = `${c.car.id}/${x.toFixed(2)}`; let y = TOITS.get(k); if (y === undefined) { g.updateMatrixWorld(true); RC.set(O.set(x, 30, 0).applyMatrix4(g.matrixWorld), BAS); const h = RC.intersectObject(g, true).find((q) => q.object.material && !q.object.material.transparent); O.copy(h ? h.point : new THREE.Vector3(0, 1.3, 0)); if (h) g.worldToLocal(O); y = clamp(h ? O.y : 1.3, 0.3, 4.6); if (TOITS.size > 80) TOITS.clear(); TOITS.set(k, y); } return y; }
-export function coiffer(g, c, f = AIR.fete || (c.isPlayer && AIR.chapeau)) { if (!f || c.boss || c.npc) return; const s = clamp((c.wid || 2) / 2, 0.55, 1.5) * (f === 'avril' ? 0.95 : 1.05), x = f === 'avril' ? -c.len * 0.02 : f === 'artifice' ? -c.len * 0.12 : -c.len * 0.03, y = toit(g, c, x), M = mats(); chapeau(f, c.isPlayer ? 0 : c.id || 0).forEach((geo, i) => { if (!geo) return; const q = new THREE.Mesh(geo, i ? M.lum : M.mat); q.position.set(x, y - 0.03, 0); q.scale.setScalar(s); q.castShadow = true; g.add(q); }); }
+// `AIR.porte` : tout le monde a son chapeau, les autres seulement, ou personne
+export const porteur = (moi) => AIR.porte === 'tous' || (AIR.porte !== 'non' && !moi);
+export function coiffer(g, c, f = porteur(c.isPlayer) && (AIR.fete || (c.isPlayer && AIR.chapeau))) { if (!f || c.boss || c.npc) return; const s = clamp((c.wid || 2) / 2, 0.55, 1.5) * (f === 'avril' ? 0.95 : 1.05), x = f === 'avril' ? -c.len * 0.02 : f === 'artifice' ? -c.len * 0.12 : -c.len * 0.03, y = toit(g, c, x), M = mats(); chapeau(f, c.isPlayer ? 0 : c.id || 0).forEach((geo, i) => { if (!geo) return; const q = new THREE.Mesh(geo, i ? M.lum : M.mat); q.position.set(x, y - 0.03, 0); q.scale.setScalar(s); q.castShadow = true; g.add(q); }); }
 
 // --- ce qui bouge dans le ciel -------------------------------------------------------------------
 export class FeteVue {
