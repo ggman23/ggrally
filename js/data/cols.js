@@ -121,6 +121,6 @@ export const kmPart = (c, part) => (part === 'final' ? Math.min(c.km, LONG_FINAL
 export const troncons = (c) => [...(c.km > 6 ? ['final'] : []), ...(c.km > 12 ? ['moitie'] : []), 'tout'];
 export const avecPart = (id, part) => { const b = String(id).split('~')[0], c = by.get(b); return c && part !== 'tout' && troncons(c).includes(part) ? `${b}~${part}` : b; };
 export function colById(id) {
-  if (typeof id !== 'string' || !id.startsWith('k-')) return undefined; if (by.has(id)) return by.get(id); { const [b, q] = id.split('~'), c = by.get(b); if (c && TRONCONS[q] && id === `${b}~${q}`) { if (!troncons(c).includes(q)) return undefined; const d = { ...c, id, base: b, part: q, name: `${c.name}, ${TRONCONS[q][0]}`, court: `${c.court}, ${TRONCONS[q][0]}`, km: Math.round(kmPart(c, q) * 10) / 10 }; by.set(id, d); return d; } } if (!id.endsWith('~neige')) return undefined; const b = by.get(id.slice(0, -6)); if (!b) return undefined;
+  if (typeof id !== 'string' || !id.startsWith('k-')) return undefined; if (by.has(id)) return by.get(id); { const [b, q] = id.split('~'), c = by.get(b); if (c && TRONCONS[q] && id === `${b}~${q}`) { if (!troncons(c).includes(q)) return undefined; const d = { ...c, id, base: b, part: q, name: `${c.name}, ${TRONCONS[q][0]}`, court: `${c.court}, ${TRONCONS[q][0]}`, km: Math.round(kmPart(c, q) * 10) / 10 }; by.set(id, d); return d; } } if (!id.endsWith('~neige')) return undefined; const b = colById(id.slice(0, -6)); if (!b) return undefined;
   const d = { ...b, id, blanc: 0.55 }; by.set(id, d); return d;
 }

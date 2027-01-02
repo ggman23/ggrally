@@ -1,5 +1,5 @@
 // Écrans de la progression : le carnet de bord d'une voiture, les trophées et les défis des circuits.
-import { SagaUI } from './uisaga.js';
+import { GrandesUI } from './uigrandes.js';
 import { mapSvg } from './ui.js';
 import { esc, money } from './util.js';
 import * as K from './carnet.js';
@@ -16,7 +16,7 @@ const COUPE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h20v5h7
 export const pts3 = (v) => `<span class="ets d3" aria-label="${(v & 1) + ((v >> 1) & 1) + ((v >> 2) & 1)} défis sur 3">${[0, 1, 2].map((i) => `<i class="${v & (1 << i) ? 'on' : ''}"></i>`).join('')}</span>`;
 const barre = (k) => `<u class="xpb"><i style="width:${Math.round(100 * k)}%"></i></u>`;
 
-export class ProgresUI extends SagaUI {
+export class ProgresUI extends GrandesUI {
   constructor(app) { super(app); this.tr = { tab: 'succes', cat: 'ferraille', id: null }; }
 
   // trois points sous chaque circuit, dans le choix du lieu

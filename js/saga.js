@@ -7,6 +7,8 @@ import { Compte } from './fourches.js';
 import { classer, PENALITE } from './rallycross.js';
 import { Temoin } from './temoin.js';
 import * as R from './rallye.js';
+import * as G from './grandes.js';
+import { chargerVille } from './ville.js';
 import * as M from './modes.js';
 import { DRIVERS } from './data/drivers.js';
 import { racerById, raceStats, field } from './data/race.js';
@@ -17,7 +19,8 @@ import { gapTxt } from './uimodes.js';
 
 const $ = (s) => document.querySelector(s), H = 1 / 120, hasard = () => ((Math.random() * 1e9) | 0) || 1;
 const vide = { n: 0 };
-export const SAGAS = ['epoques', 'moments', 'rallye', 'fourche', 'rx'];
+export const SAGAS = ['epoques', 'moments', 'rallye', 'fourche', 'rx', 'tauto', 'saison', 'raid10'];
+export const sansReprise = (m) => m === 'rallye' || G.estGrande(m); // là où chaque étape ne se court qu'une fois
 export const estSaga = (m) => SAGAS.includes(m);
 const VENT = { sec: null, pluie: null, averses: 'averses', brume: 'brume', tempete: 'tempete' };
 
@@ -54,6 +57,20 @@ export const Saga = {
   // au quart, à la moitié et aux trois quarts : l'écart avec le meilleur
   posteR() { const p = this.race.player, f = this.feuille; if (!f || this.kP > 2 || p.prog < this.postes[this.kP]) return; const q = this.parts[this.kP], t = this.race.time, d = t - f[0].t * q, pl = 1 + f.filter((e) => e.t * q < t).length; this.kP++; this.msg(`${gapTxt(d)}, ${pl}${pl === 1 ? 'er' : 'e'}`, d < 0 ? 'gold' : '', 1900); this.input.buzz(d < 0 ? 50 : 20); },
 
+  // --- les grandes épreuves : Tour de France automobile, saisons d'époque, grand raid ------------------
+  nouvelleGrande(m, j) { (this.pro.gr ||= {})[m] = G.nouvelle(j.id, j, hasard()); this.savePro(); },
+  trG(m) { const e = G.etape(this.pro.gr[m]); return this.track(e.lieu, !!e.rev); },
+  async startGrande(m) {
+    const o = this.pro.gr[m], e = G.etape(o), v = placeById(e.lieu).cite; if (v) await chargerVille(v); const T = this.trG(m), seed = (o.seed + o.k * 97) | 0, ciel = o.ciel[o.k], heure = e.heure || 'lieu', me = this.mine(o.car, {}, true, { slot: 0 }), st = me.stats;
+    const offre = { kind: 'saga', saga: { m, k: o.k }, track: e.lieu, reverse: !!e.rev, car: o.car, laps: G.tours(o, T, e), nuit: heure === 'nuit' }, comm = { seed, sansBoost: !o.boost, wet: !e.endu && ciel === 'pluie' ? 0.75 : 0, ...(o.dg ? { fin: { degats: true } } : {}), vie: vivant({ heure: ['soir', 'aube', 'cycle'].includes(heure) ? heure : null, ciel: e.endu ? null : VENT[ciel] }, seed) };
+    if (e.t === 'c') return this.launch(offre, this.gridUp(G.plateau(o), me, G.grille(o)), { ...comm, mode: 'course', rubber: 0.6, endurance: e.endu ? { weather: e.endu, seed, tyre: 'medium', fuel: 1 } : null });
+    return this.launch({ ...offre, pose: (r) => { if (o.dg) Object.assign(r.player.dg, o.dg); this.postes = G.postes(T); this.feuille = G.chronos(o, T).filter((c) => c.t).sort((a, b) => a.t - b.t); this.parts = G.parts(T, st); this.kP = 0; } }, [me], { ...comm, mode: 'chrono', rubber: 0, countdown: 3 });
+  },
+  finGrande(o, r) {
+    const p = r.player, s = o.saga, g = this.pro.gr[s.m], e = G.etape(g), la = p.finished && !p.gone; let L; if (e.t === 'c') { r.rank(); L = G.arrivee(r); if (p.laps.length) this.inscrire('g', o.track, o.car, Math.min(...p.laps), '', !!o.reverse); } else { L = [{ did: 'moi', t: la ? p.finishTime : null }, ...G.chronos(g, r.track)]; if (la) this.inscrire('t', o.track, o.car, p.finishTime, 'r', !!o.reverse); }
+    const out = G.finEtape(g, L, p.dg); out.e = e; out.fin = G.fini(g) ? G.cloturer(this.pro, g) : null; out.o = g; out.prize = out.fin?.prize || 0; return out;
+  },
+
   // --- routes à embranchements ------------------------------------------------------------------------
   startFourche(j) {
     const seed = hasard(), big = false, L = M.pureField(this.pro, { car: j.car, track: j.place, size: j.size, pace: [0.965, 1, 1.03][j.lvl ?? 1], seed }), wet = j.weather === 'pluie' ? 0.75 : 0;
@@ -73,17 +90,17 @@ export const Saga = {
   // --- le tronc commun ---------------------------------------------------------------------------------
   // appelé par `lancer`, une fois la course construite et avant que la caméra ne s'en empare
   poserSaga(o, race) { o.pose?.(race); this.compte = race.track.fourches ? new Compte(race) : null; this.temoin = new Temoin(race); this.foK = ''; },
-  sagaHud() { const m = this.offer?.saga?.m; if (this.compte) this.fourcheHud(); if (m === 'rallye') this.posteR(); },
-  sagaLap() { const o = this.offer, r = this.race, p = r.player; if (o.saga.m === 'moments') { const m = momentById(o.saga.id); if (m.but.temps && m.tours === 1) return m.rev ? 'La descente' : 'La montée'; return m.sur > 1 ? `Tour ${clamp(m.sur - m.tours + p.lap + 1, 1, m.sur)}/${m.sur}` : 'Fin de spéciale'; } if (o.saga.m === 'rx') return `Tour ${clamp(p.lap + 1, 1, r.laps)}/${r.laps}${p.jokers ? '' : ', joker à prendre'}`; if (o.saga.m === 'rallye') return `Spéciale ${o.saga.k + 1}/${R.NB}`; return null; },
+  sagaHud() { const m = this.offer?.saga?.m; if (this.compte) this.fourcheHud(); if (m === 'rallye' || (G.estGrande(m) && this.race.cars.length === 1)) this.posteR(); },
+  sagaLap() { const o = this.offer, r = this.race, p = r.player; if (o.saga.m === 'moments') { const m = momentById(o.saga.id); if (m.but.temps && m.tours === 1) return m.rev ? 'La descente' : 'La montée'; return m.sur > 1 ? `Tour ${clamp(m.sur - m.tours + p.lap + 1, 1, m.sur)}/${m.sur}` : 'Fin de spéciale'; } if (o.saga.m === 'rx') return `Tour ${clamp(p.lap + 1, 1, r.laps)}/${r.laps}${p.jokers ? '' : ', joker à prendre'}`; if (o.saga.m === 'rallye') return `Spéciale ${o.saga.k + 1}/${R.NB}`; if (G.estGrande(o.saga.m) && r.cars.length === 1) return `Étape ${o.saga.k + 1}/${G.etapes(this.pro.gr[o.saga.m]).length}`; return null; },
   refaireSaga() { const s = this.offer.saga; if (s.m === 'epoques') return this.courirEpoque(s.an); if (s.m === 'moments') return this.startMoment(s.id, s.menu); if (s.m === 'fourche') return this.startFourche(s); if (s.m === 'rx') return this.startRx(s); },
-  quitterSaga() { const s = this.offer.saga; if (s.m === 'rallye') { this.race.player.gone = true; this.finishRace(); return; } this.race.player.gone = true; this.toModes(s.menu || s.m); },
+  quitterSaga() { const s = this.offer.saga; if (sansReprise(s.m)) { this.race.player.gone = true; this.finishRace(); return; } this.race.player.gone = true; this.toModes(s.menu || s.m); },
   finSaga(o) {
     const r = this.race, p = r.player, s = o.saga, st = this.pro.stats; let out, x = { mode: s.m, lieu: o.track, car: o.car, fini: p.finished && !p.gone };
     if (s.m === 'rallye') { const R0 = this.pro.rallye, T = r.track; out = R.finSpeciale(R0, T, p.finished && !p.gone ? p.finishTime : null, p.dg); if (p.finished && !p.gone) this.inscrire('t', o.track, o.car, p.finishTime, 'r', !!o.reverse); out.fin = R0.k >= R.NB ? R.cloturer(this.pro, R0) : null; out.o = R0; st.races++; if (out.fin?.pos === 1) st.wins++; x = { ...x, pos: out.fin ? out.fin.pos : 0, gagne: out.fin?.pos === 1 }; }
     else {
       const t0 = performance.now(); if (!p.gone) for (let i = 0; i < 120 * 90 && !r.over && performance.now() - t0 < 900; i++) { r.step(H); if (this.compte) this.compte.step(H); r.events.length = 0; } r.rank(); const rx = s.m === 'rx' ? classer(r) : null;
-      if (s.m === 'epoques') out = this.finEpoque(o, r); else if (s.m === 'moments') { const m = momentById(s.id), ok = p.gone ? [false, false] : juger(m, r, this.temoin); out = { m, ok, ...noterM(this.pro, s.id, ok) }; out.prize = out.gain; } else { out = { rx, bilan: this.compte.bilan(), prize: p.gone || !p.finished ? 0 : M.prize(p.pos, r.cars.length, (r.track.len * r.laps * 4.6) / 3600, false) }; this.pro.cash += out.prize; const b = p.laps.length ? Math.min(...p.laps) : null; if (b) this.inscrire('g', o.track, o.car, b, '', !!o.reverse); }
-      st.races++; if (p.pos === 1 && p.finished) st.wins++; if (p.pos <= 3 && p.finished) st.podiums++; x = { ...x, pos: p.finished && !p.gone ? p.pos : 0, gagne: s.m === 'moments' ? out.ok[0] : p.pos === 1 && p.finished && !p.gone };
+      if (G.estGrande(s.m)) out = this.finGrande(o, r); else if (s.m === 'epoques') out = this.finEpoque(o, r); else if (s.m === 'moments') { const m = momentById(s.id), ok = p.gone ? [false, false] : juger(m, r, this.temoin); out = { m, ok, ...noterM(this.pro, s.id, ok) }; out.prize = out.gain; } else { out = { rx, bilan: this.compte.bilan(), prize: p.gone || !p.finished ? 0 : M.prize(p.pos, r.cars.length, (r.track.len * r.laps * 4.6) / 3600, false) }; this.pro.cash += out.prize; const b = p.laps.length ? Math.min(...p.laps) : null; if (b) this.inscrire('g', o.track, o.car, b, '', !!o.reverse); }
+      st.races++; const pos = G.estGrande(s.m) ? out.place : p.pos; if (pos === 1 && p.finished) st.wins++; if (pos <= 3 && p.finished) st.podiums++; x = { ...x, pos: p.finished && !p.gone ? pos : 0, gagne: s.m === 'moments' ? out.ok[0] : pos === 1 && p.finished && !p.gone };
     }
     this.savePro(); this.ui.sagaResults(o, r, out); this.suivre(x);
   },

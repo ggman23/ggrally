@@ -16,8 +16,8 @@ import { buildGame } from '../js/jeux.js';
 import * as K from '../js/grandscols.js';
 
 const V = REELLES.map((r) => racerById(r.id));
-test('soixante-dix-neuf voitures, une fiche complète et une livrée chacune', () => {
-  assert.equal(V.length, 79); assert.equal(new Set(ALL.map((c) => c.id)).size, ALL.length, 'aucun doublon');
+test('quatre-vingt-douze voitures, une fiche complète et une livrée chacune', () => {
+  assert.equal(V.length, 92); assert.equal(new Set(ALL.map((c) => c.id)).size, ALL.length, 'aucun doublon');
   for (const c of V) { assert.ok(c.name && c.blurb && CLASSES[c.cls], c.id); assert.ok(c.an >= 1950 && c.an <= 2026 && c.ch > 25 && c.kg > (c.cls === 'motos' ? 110 : 380), c.id); assert.match(c.maker, /^\d{4}, [\d\s\u202f]+ ch, [\d\s\u202f]+ kg$/); const s = raceStats(c, {}, true); for (const k of ['vmax', 'acc', 'grip', 'brk', 'df', 'mass']) assert.ok(isFinite(s[k]) && s[k] >= 0, `${c.id} ${k}`); assert.equal(c.liv.length, 4); assert.match(c.liv[0], /^#[0-9a-f]{6}$/); assert.match(c.liv[1], /^#[0-9a-f]{6}$/); assert.notEqual(powerOf(c), undefined); }
 });
 test('chaque discipline a de quoi faire', () => { const n = (k) => V.filter((c) => c.cls === k).length; assert.ok(n('montagne') >= 9 && n('rallye') >= 14 && n('raid') >= 7 && n('endu') >= 7 && n('f1') >= 5 && n('gt') >= 3 && n('tourisme') >= 6 && n('petites') >= 4 && n('popu') >= 4 && n('motos') >= 8 && n('glace') >= 6); });
