@@ -22,7 +22,7 @@ export const Confort = {
   // --- options qui changent l'image
   confort(o, k) {
     this.vibre.niveau = o.haptique === false ? 'non' : o.vibrate; const B = document.body; B.classList.toggle('soleil', !!o.jour); B.dataset.vision = o.vision; choisirVision(o.vision); this.post.jour = !!o.jour; this.post.vision = matrice(o.vision); $('#hud').style.setProperty('--ho', o.jour ? 1 : o.hud);
-    if (k === 'vision') { this.hudCache.vis = null; for (const v of this.view.cars || []) if (v.tag && !v.gone) this.view.drawTag(v); if (this.mj) this.poserMulti(true); } this.poserTouches();
+    if (k === 'vision') { this.hudCache.vis = null; for (const v of this.view.cars || []) if (v.tag && !v.gone) this.view.drawTag(v); if (this.mj) this.poserMulti(true); } this.poserTouches(); this.poserPanneaux();
   },
   poserTouches() {
     const R = $('#touch'), W = innerWidth, H = innerHeight, L = this.opts.touches?.[sensDe(W, H)], P = L && !document.body.classList.contains('accel') ? placer(L, W, H) : null; R.classList.toggle('perso', !!P);

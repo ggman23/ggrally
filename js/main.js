@@ -25,7 +25,7 @@ import { RaceView } from './render/raceview.js';
 import { Garage } from './render/garage.js';
 import { gapTxt } from './uimodes.js';
 import { cadran } from './cadran.js';
-import { RevueUI } from './uirevue.js';
+import { PanneauxUI, Panneaux } from './uipanneaux.js';
 import { Revoir } from './revoir.js';
 import { PRIME, Suite } from './poursuite.js';
 import { Essais } from './essais.js';
@@ -88,7 +88,7 @@ class App {
     this.opts = loadOptions(); this.career = loadCareer(); this.pro = loadPro(); this.dl = globalThis.claude?.use?.('downloads')?.catch(() => null) ?? null; this.sound = new Sound(this.opts); this.input = new Input(this.opts); this.mode = null; this.busy = false; this.paused = false; this.acc = 0; this.slow = 1; this.tracks = {}; this.ft = 0; this.fn = 0; this.hudCache = {};
     this.input.vibre = this.vibre; this.input.on.key = (k, e, rep) => this.key(k, e, rep); this.input.on.mode = (v) => this.touchMode(v); this.input.on.tic = () => this.toucherBouton(); $('#hud').addEventListener('pointerdown', (e) => { if (e.target.closest('[data-tap]')) this.toucherBouton(); }); this.input.bind($('#touch')); this.touchMode(this.input.isTouch);
     this.r = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, powerPreference: 'high-performance', stencil: false }); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.info.autoReset = true;
-    this.post = new Post(this.r); this.scale = 1; this.cad = new Cadence(); this.q = this.pickQuality(); this.view = new RaceView(this.r, this.post, this.q); this.ui = new RevueUI(this); this.bindHud(); this.applyOptions(); this.resize();
+    this.post = new Post(this.r); this.scale = 1; this.cad = new Cadence(); this.q = this.pickQuality(); this.view = new RaceView(this.r, this.post, this.q); this.ui = new PanneauxUI(this); this.bindHud(); this.applyOptions(); this.resize();
     addEventListener('resize', () => this.resize()); addEventListener('orientationchange', () => setTimeout(() => this.resize(), 250));
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.mode === 'race' && !this.done) this.pause(); this.sound.ctx?.suspend(); } else this.sound.ctx?.resume(); });
     for (const ev of ['pointerup', 'keydown', 'touchend']) addEventListener(ev, () => this.sound.unlock(), { passive: true }); $('#h-pause').addEventListener('click', () => this.pause());
@@ -105,7 +105,7 @@ class App {
   autos() { if (this.prof) brancher(this.prof, this.career); }
   pickQuality() { return QUAL[this.opts.quality] || (coarse ? QUAL.medium : QUAL.high); }
   resize() {
-    const w = innerWidth, h = innerHeight, max = Math.min(devicePixelRatio || 1, this.q.dpr); this.r.setPixelRatio(max * this.scale); this.r.setSize(w, h, false); this.post.set(this.q.samples, this.q.bloom); if (this.view.world) this.view.resize(); if (this.mj) this.placerMulti(); if (this.garage) this.garageShift(); this.poserTouches();
+    const w = innerWidth, h = innerHeight, max = Math.min(devicePixelRatio || 1, this.q.dpr); this.r.setPixelRatio(max * this.scale); this.r.setSize(w, h, false); this.post.set(this.q.samples, this.q.bloom); if (this.view.world) this.view.resize(); if (this.mj) this.placerMulti(); if (this.garage) this.garageShift(); this.poserTouches(); this.poserPanneaux();
   }
   applyOptions(k) {
     if (k === 'rendu' || k === 'quality') this.cad.raz();
@@ -261,7 +261,7 @@ class App {
 
   // --- tableau de bord
   bindHud() { $('#h-passer').addEventListener('click', () => this.passerGeste()); $('#h-cam').addEventListener('click', () => { if (this.mode === 'race' && !this.paused && !this.done && !this.busy) this.nextCam(); }); $('#h-porte').addEventListener('click', () => this.entrer()); $('#h-map').addEventListener('click', () => { if (this.enMonde && this.mode === 'race' && !this.paused && !this.done && !this.busy) this.pause(); }); $('#h-stand').addEventListener('click', () => this.pitToggle()); $('#h-redo').addEventListener('click', () => this.redo()); $('#pit').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) this.pitCycle(b.dataset.p); }); }
-  camClass() { const m = this.view.camMode, L = document.body.classList; L.toggle('chase', m === 2 || m === 6); L.toggle('ensemble', m === 3); L.toggle('dessus', m < 2 || m === 4); L.toggle('pilote', m === 5); }
+  camClass() { const m = this.view.camMode, L = document.body.classList; L.toggle('chase', m === 2 || m === 6); L.toggle('ensemble', m === 3); L.toggle('dessus', m < 2 || m === 4); L.toggle('pilote', m === 5); this.poserPanneaux(); }
   hud(on) {
     $('#hud').hidden = !on; this.touchMode(this.input.isTouch); if (!on) return; if (this.multi) { this.hudCache = {}; this.camClass(); this.poserMulti(true); return; } const r = this.race, B = document.body.classList; this.hudCache = { monde: this.enMonde }; $('#msg').className = ''; $('#count').textContent = ''; $('#lapbox').className = ''; $('#h-gaps').innerHTML = ''; $('#h-wx').textContent = ''; this.camClass();
     B.toggle('pure', r.pure || r.soft); B.toggle('enville', !!r.track.ville); if (!this.enVille) this.plaqueRue(''); $('#hud .lap').classList.toggle('c2', !!r.track.cumul || !!r.portes || !!r.tirs || this.offer?.saga?.m === 'rx'); B.toggle('usure', !!r.usure); B.toggle('tirs', !!r.tirs); $('#h-vise').className = ''; $('#l-hp').textContent = r.usure ? 'Moteur' : 'Vie'; if (r.usure) { $('#l-ty').textContent = 'Pneus'; $('.bar.ty').classList.remove('low'); } B.toggle('chrono', r.mode === 'chrono'); B.toggle('endu', !!r.endu); B.toggle('derby', r.derby); B.toggle('col', !!r.track.col); this.unPouce(); { const j = this.offer.jeu?.jeu, s = estSport(j); B.toggle('rallye', ['rallye', 'raid10'].includes(this.offer.saga?.m) || !!this.offer.spe); B.toggle('noboost', !!r.sansBoost || s); B.toggle('sport', s); B.toggle('table', ['golf', 'billard', 'flipper'].includes(j)); } B.toggle('ciel', !r.endu && !!r.vie && (r.vie.heure !== null || !!r.vie.genre)); $('#h-map').toggleAttribute('data-tap', this.enMonde); $('#h-stand').hidden = !r.endu; $('#h-redo').hidden = r.mode !== 'chrono' && this.offer.kind !== 'jeu' || this.unique(this.offer.jeu) || ['saga', 'filiere', 'gendarme'].includes(this.offer.kind); $('#l-ni').textContent = r.pure ? 'Boost' : 'Nitro'; $('#touch .turbo').textContent = r.pure ? 'Boost' : 'Nitro'; $('#touch .fire').textContent = r.manuel ? 'Vitesse' : 'Feu'; B.toggle('accel', !!r.manuel); B.toggle('record', !!r.sel); B.toggle('elec', !!r.elec); B.toggle('casse', !!r.rules?.game?.glisse); this.gasSvg ||= $('#touch .gas').innerHTML; $('#touch .gas').innerHTML = r.elec ? 'Gaz' : this.gasSvg; if (r.endu) this.pitUi(); else $('#pit').hidden = true; this.hudParty(); B.toggle('monde', this.enMonde); $('#h-porte').className = ''; this.porteL = null; if (this.enMonde) this.mondeHud();
@@ -362,7 +362,7 @@ class App {
 // place prise par la caméra, donnée par l'application Android
 if (NATIVE) globalThis.frMarges = (...m) => { ['--sl', '--st', '--sr', '--sb'].forEach((k, i) => document.documentElement.style.setProperty(k, m[i] + 'px')); };
 
-Object.assign(App.prototype, Parties, Chrono, Simu, Saga, Progres, GrandeTraversee, GrandeRoyale, Tablee, Tournois, Enchainer, Voisins, Parcours, Brigade, Essais, Biathlon, Revoir, Suite); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(EnVille)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Accueillir)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Voyage)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Multi)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Confort)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(GrandVoyage));
+Object.assign(App.prototype, Parties, Chrono, Simu, Saga, Progres, GrandeTraversee, GrandeRoyale, Tablee, Tournois, Enchainer, Voisins, Parcours, Brigade, Essais, Biathlon, Revoir, Suite, Panneaux); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(EnVille)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Accueillir)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Voyage)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Multi)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(Confort)); Object.defineProperties(App.prototype, Object.getOwnPropertyDescriptors(GrandVoyage));
 
 async function boot() {
   const wait = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]); await wait(Promise.all(['900 40px "FR Titre"', '800 40px "FR Titre"', '600 40px "FR Titre"', '600 20px "FR Texte"', '700 20px "FR Texte"'].map((f) => document.fonts.load(f))).catch(() => {}), 4000);

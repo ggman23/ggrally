@@ -4,7 +4,7 @@ import { CHAPITRES, GROUPES, chapitre, chapitreDe, mettre, chercher } from './da
 import { esc } from './util.js';
 
 const $ = (s, r = document) => r.querySelector(s), RENVOI = (id, t) => `<button class="lk" data-a="aide" data-v="${id}">${t}</button>`;
-const SANS = ['load', 'aide', 'profile', 'palier', 'res', 'round', 'champ', 'touches', 'arrivee', 'manette']; // là, le bouton gênerait : chargement, résultats, écrans à une seule question
+const SANS = ['load', 'aide', 'profile', 'palier', 'res', 'round', 'champ', 'touches', 'panneaux', 'arrivee', 'manette']; // là, le bouton gênerait : chargement, résultats, écrans à une seule question
 export class AideUI extends DecorsUI {
   constructor(app) { super(app); this.ad = { id: null, q: '', av: null }; }
   // le chapitre qui parle de l'écran affiché, ou de la partie en pause

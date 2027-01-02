@@ -500,6 +500,7 @@ Le code tient dans `js/render/vrai*.js` ; `tools/reel.py` fabrique les planches 
 
 - **Retour haptique** : un seul bouton, dans les options et dans la pause, active ou coupe tout ; un tic très court sous le doigt à chaque bouton touché
 - **Vibrations** : un frémissement plus serré quand la voiture part en glisse, deux coups secs pour un tour en avance, une note longue pour un tour en retard, et un cœur qui bat de plus en plus vite quand la police approche. Le téléphone ou la manette. « Sentir », dans les options, les fait essayer
+- **Panneaux à déplacer** : boost et vitesse, temps, plan, écarts et les autres se prennent au doigt pendant la pause, se grossissent ou se cachent. Une disposition par caméra, écran couché et écran debout (`js/panneaux.js`).
 - **Progression** : chaque essai terminé est gardé avec sa date, sur chaque circuit et avec chaque engin. Une courbe, les records un par un, et le temps gagné depuis le premier. Bouton « Progression » de l'accueil, ou « Ma progression » après une course
 - **Plein soleil** : image éclaircie, textes blancs sur fond noir, boutons pleins
 - **Couleurs** : deux jeux adaptés aux daltoniens, pour l'image, les écarts, la vie et les joueurs
