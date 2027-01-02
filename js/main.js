@@ -328,7 +328,7 @@ class App {
   }
 
   frame(now) { requestAnimationFrame((t) => this.frame(t)); if (this.cad.sauter(now, this.mode === 'race' && !this.busy && !!this.view.world?.vrai)) return; try { this.image(now); this.panne = 0; } catch (e) { this.panne = (this.panne || 0) + 1; if (this.panne === 1) console.error(e); if (this.panne > 5 && this.mode === 'race' && !this.busy) this.secours(e); } }
-  image(now) { const t0 = performance.now(); try { this.dessiner(now); } finally { this.calcul = performance.now() - t0; const g = this.r.info.memory.geometries; this.pose = g > (this.geo0 ?? g); this.geo0 = g; } }
+  image(now) { const t0 = performance.now(); try { this.dessiner(now); } finally { this.calcul = performance.now() - t0; } }
   dessiner(now) {
     if (this.busy || this.mode === 'manette') { this.last = now; return; } const raw = Math.min(0.1, Math.max(0, (now - (this.last ?? now)) / 1000)); this.last = now; if (raw > 0) { this.adapt(raw); this.compter(raw); } if (manettes().length) this.naviguer(raw); if (virtuelles.length) this.informer(raw);
     if (this.mode === 'garage') { this.garage.update(raw); this.garage.render(); this.sound.update(null, null, false); return; } if (!this.race || !this.view.world) return;

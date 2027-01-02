@@ -1,4 +1,4 @@
-// Rendu réaliste (à l'essai sur Pikes Peak) : mêmes routes, mêmes reliefs, mêmes règles que Massif, mais des sols, des arbres,
+// Rendu réaliste (sur les cols de vrai.lieux.js) : mêmes routes, mêmes reliefs, mêmes règles que Massif, mais des sols, des arbres,
 // de l'herbe et des ciels tirés de photographies. Rien ici ne touche à la conduite : on ne fait que lire le circuit.
 import * as THREE from '../../vendor/three.module.js';
 import { clamp, clamp01, lerp, rng, vnoise } from '../util.js';
@@ -10,12 +10,9 @@ import { ciels, bois, sols } from './vrai.planches.js';
 import { matieres } from './vrai.sol.js';
 import { Bois } from './vrai.bois.js';
 import { CielVrai } from './vrai.ciel.js';
+import { lieuDe } from './vrai.lieux.js';
 
-// là où le rendu réaliste existe, et les couleurs du pays (en lumière, pas en valeurs d'écran)
-const LIEUX = {
-  pikes: { jaune: 1, jeunes: 0.35, taille: 1, foret: [0.03, 0.045, 0.022], teintes: [[0.072, 0.072, 0.073], [0.115, 0.135, 0.04], [0.27, 0.205, 0.11], [0.125, 0.085, 0.052], [0.27, 0.2, 0.15], [0.4, 0.27, 0.2], [0.14, 0.125, 0.055], [0.08, 0.079, 0.078]] },
-};
-export const vraiPossible = (T) => !!(T?.col && LIEUX[T.def.cle || T.def.col?.cle]);
+export const vraiPossible = (T) => !!T?.col;
 // quatre niveaux ; `loin` : portée des arbres, `pres` : ceux qui montrent leurs branches, `herbe` : portée de l'herbe
 export const NIVEAUX = {
   low: { tex: 512, loin: 380, pres: 17, maille: 11.5, serre: 0, branches: 0.5, herbe: 0, dens: 0, vues2: false, a2c: false, ao: 0, blocs: [2, 1] },
@@ -26,8 +23,8 @@ export const NIVEAUX = {
 const EST = new Set(['rock', 'rocks']), cailloux = (F) => (F || []).filter((f) => EST.has(f[0]));
 
 export class Vrai extends Massif {
-  constructor(r, T, q, nuit, vif) { super(r, T, q, nuit, vif); this.vrai = true; this.J = LIEUX[T.def.cle || T.def.col?.cle]; this.N = NIVEAUX[q.nom] || NIVEAUX.medium; if (nuit || vif?.heure) { this.phare = new THREE.SpotLight('#fff1d6', 0, 190, 0.52, 0.9, 1); this.scene.add(this.phare, this.phare.target); } this.uLoin = { value: this.N.loin }; const J = this.J; J.lieu ||= J.teintes; J.teintes = () => J.lieu.map((v) => new THREE.Vector3(...v)); this.th = { ...this.th, bois: [], pre: cailloux(this.th.pre), champs: cailloux(this.th.champs), roches: cailloux(this.th.roches) }; }
-  async build(progress = () => {}) { progress(0.02, 'Photographies des sols'); const r = this.r; this.PS = await sols(r, this.N.tex); this.PB = await bois(r); this.PC = await ciels(r); await super.build(progress); }
+  constructor(r, T, q, nuit, vif) { super(r, T, q, nuit, vif); this.vrai = true; this.J = lieuDe(T, this.th); this.N = NIVEAUX[q.nom] || NIVEAUX.medium; if (nuit || vif?.heure) { this.phare = new THREE.SpotLight('#fff1d6', 0, 190, 0.52, 0.9, 1); this.scene.add(this.phare, this.phare.target); } this.uLoin = { value: this.N.loin }; this.th = { ...this.th, bois: [], pre: cailloux(this.th.pre), champs: cailloux(this.th.champs), roches: cailloux(this.th.roches) }; }
+  async build(progress = () => {}) { progress(0.02, 'Photographies des sols'); const r = this.r; this.PS = await sols(r, this.N.tex, this.J.sols); this.PB = await bois(r, this.J.esp); this.PC = await ciels(r); await super.build(progress); }
   ambiance() { super.ambiance(); this.cv = new CielVrai(this, this.PC); this.dome = this.cv.dome; this.sun.shadow.radius = 1.6; this.sun.shadow.normalBias = 0.05; }
   peinture() { super.peinture(); matieres(this, this.PS, this.J); }
   forets() { this.bo = new Bois(this, this.PB, this.N, this.J); }

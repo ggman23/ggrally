@@ -456,18 +456,20 @@ Chaque voiture du garage prend de l'expérience en roulant : dix niveaux, et cin
 
 ![Trophées](docs/aide-trophees.jpg)
 
-## Rendu réaliste (essai)
+## Rendu réaliste
 
-Un premier circuit refait : la montée de Pikes Peak, en 208 T16. Le rendu d'origine reste celui par défaut ; on passe de l'un à l'autre par l'accueil ou les options. La conduite, le tracé, les chronos et les sauvegardes n'y voient aucune différence.
+Tous les cols, courses de côte et spéciales en montagne sont refaits ; les circuits, les rallyes et les villes suivront. Le rendu d'origine reste celui par défaut ; on passe de l'un à l'autre par l'accueil ou les options. La conduite, le tracé, les chronos et les sauvegardes n'y voient aucune différence.
 
 - **Photos** : roche, terre, herbe, bitume, écorce et quatre ciels (jour, couchant, couvert, nuit), libres de droits
-- **Arbres** : vraies branches de près, photo de l'arbre sous huit angles au loin ; herbe et buissons au bord de la route
+- **Pays** : roche, herbe, sable, essences d'arbres et peinture de route déduites de chaque région (`js/render/vrai.lieux.js`) ; routes en terre, pavées ou enneigées
+- **Arbres** : sapins et feuillus, vraies branches de près, photo de l'arbre sous huit angles au loin ; herbe et buissons au bord de la route
 - **Lumière** : ciel photographié qui se reflète sur la carrosserie, ombres dans les creux, route mouillée, brouillard, étoiles, phares qui éclairent la paroi et passent en code derrière une voiture
 - **Quatre niveaux** : Bas, Moyen, Élevé, Ultra. La définition s'ajuste seule si l'appareil peine, et un écran à 120 Hz passe à 60 images régulières quand il ne suit pas
 - **Mesure** : trois fois douze secondes, la voiture roulant seule (chaque rendu sur la route vide, puis le nouveau avec huit voitures), puis un tableau d'images par seconde
 
 ![Avant et après](docs/rendu-avant-apres.jpg)
 ![Selon le temps et l'heure](docs/rendu-lumieres.jpg)
+![Un pays, un décor](docs/rendu-cols.jpg)
 
 Le code tient dans `js/render/vrai*.js` ; `tools/reel.py` fabrique les planches de `js/data/reel/`.
 
