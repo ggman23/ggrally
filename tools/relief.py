@@ -12,7 +12,7 @@ from scipy import ndimage as nd
 
 D, CACHE, *ids = sys.argv[1:]; ids = ids or sorted(f[:-5] for f in os.listdir(D) if f.endswith('.json') and '.alti' not in f)
 os.makedirs(CACHE, exist_ok=True); P, PAS, KY = 12.5, 25, 111132.0
-FR = {'vaires', 'meudon', 'monts', 'ndm', 'calonne', 'auchel', 'monce', 'monchy', 'paris', 'marseille', 'lyon', 'toulouse', 'nice', 'nantes', 'monacov'}
+FR = {'vaires', 'meudon', 'monts', 'ndm', 'calonne', 'auchel', 'monce', 'monchy', 'paris', 'marseille', 'lyon', 'toulouse', 'nice', 'nantes', 'monacov', 'lemansv'}
 PLAFOND = {'buenosaires': 20}   # ville plate : au-dessus, ce sont des immeubles mal effacés
 FONDS = {'sanfrancisco'}   # ces tuiles-là descendent jusqu'au fond de la mer
 NU = {'newyork', 'washington', 'chicago', 'losangeles', 'houston', 'philadelphie', 'dallas', 'sanfrancisco', 'londres', 'oslo', 'vienne'}

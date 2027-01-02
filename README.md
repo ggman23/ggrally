@@ -36,13 +36,13 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | La filière | Du karting à la monoplace, à l'endurance ou au rallye, sans armes : dix échelons, des écuries qui appellent, une cote et trois titres mondiaux |
 | Gendarmerie | Huit grades, des enquêtes à six suspects, cinq sortes de services, et une brigade à équiper |
 | Visite guidée | Neuf gestes, deux courses et une pièce à choisir : dix minutes pour qui n'a jamais joué |
-| Les vraies villes | Huit communes de France et cinquante et une grandes villes du monde rue par rue, avec leur relief, d'après OpenStreetMap : promenade, « Trouve la rue », trajets et tournées |
+| Les vraies villes | Neuf communes de France et cinquante et une grandes villes du monde rue par rue, avec leur relief, d'après OpenStreetMap : promenade, « Trouve la rue », trajets et tournées |
 | La Côte de Fer | Tout le pays en roue libre : 35 km de routes, sept régions, et les missions, les circuits et les bonnes adresses au bord de la route |
 | Missions et permis | Une carte illustrée, 48 missions à trois étoiles, sept permis à passer et treize contrats qui relient tous les modes |
 | Poursuite | Tenir le temps demandé, semer la police, livrer un butin, ou jouer la police. Cinq niveaux de recherche, sur circuit ou dans un quartier ouvert |
 | Élimination | Le dernier sort, à chaque tour ou toutes les quelques secondes |
 | Combat libre | Une course armée, un duel à la distance ou une livraison, avec n'importe quel engin sur n'importe quel circuit |
-| Grand Prix | Course pure, sans armes, sur circuit, dans les rues de 59 villes, sur 37 grands cols, 14 vraies routes de course et 5 courses de côte, avec ou sans qualifications. Pilotage seul : ni essence ni usure |
+| Grand Prix | Course pure, sans armes, sur circuit, dans les rues de 60 villes, sur 37 grands cols, 14 vraies routes de course et 5 courses de côte, avec ou sans qualifications. Pilotage seul : ni essence ni usure |
 | Championnat | Saison 2026, légendes, rallye, raid, circuits courts, capitales, communes, grands cols ou côtes, avec points et améliorations |
 | Vraies routes de course | L'île de Man, la Targa Florio, Ouninpohja, Fafe, El Cóndor, Sisteron, le Mont-Dore, Turckheim : tout le tour ou par morceaux |
 | Circuits disparus | Reims, Rouen, l'ancien Spa, Le Mans sans ses chicanes, Montjuïc, l'anneau de Monza et le grand tracé de dix kilomètres |
@@ -150,7 +150,7 @@ La carte des missions est devenue un vrai pays : une ville, des bois, des montag
 
 ## Les vraies villes
 
-Huit communes et cinquante et une grandes villes à l'échelle, reconstituées à partir d'OpenStreetMap : les rues à leur nom, les bâtiments sur leur vrai contour, l'eau, les voies ferrées, les bois et les lieux connus, et les collines avec leurs vraies pentes. Chaque ville garde à part les rues parcourues, les records et la place de la voiture.
+Neuf communes et cinquante et une grandes villes à l'échelle, reconstituées à partir d'OpenStreetMap : les rues à leur nom, les bâtiments sur leur vrai contour, l'eau, les voies ferrées, les bois et les lieux connus, et les collines avec leurs vraies pentes. Chaque ville garde à part les rues parcourues, les records et la place de la voiture.
 
 | Ville | Code postal | Bâtiments | Noms de rue | Rues et chemins | |
 |---|---|---|---|---|---|
@@ -160,6 +160,7 @@ Huit communes et cinquante et une grandes villes à l'échelle, reconstituées �
 | Notre-Dame-de-Monts | 85690 | 5 399 | 263 | 162 km | Les dunes, la forêt, les campings et le marais breton |
 | Calonne-Ricouart | 62470 | 5 937 | 97 | 74 km | Les corons, la Clarence et les terrils |
 | Auchel | 62260 | 9 083 | 211 | 99 km | Les cités minières au pied du grand terril |
+| Le Mans | 72000 | 22 086 | 1 276 | 590 km | La vieille ville, la gare, et tout le circuit des 24 Heures jusqu'à Arnage et Mulsanne |
 | Moncé-en-Belin | 72230 | 3 529 | 125 | 115 km | Le bourg, les hameaux et les sapins, près du Mans |
 | Monchy-Cayeux | 62134 | 1 436 | 38 | 58 km | Le village, la Ternoise, et les voisins Anvin et Fleury |
 
@@ -174,7 +175,8 @@ Huit communes et cinquante et une grandes villes à l'échelle, reconstituées �
 Ce qui est propre à certaines villes :
 
 - **Les campings** de Saint-Jean et de Notre-Dame-de-Monts : une soixantaine, avec leur portique, leurs allées, leurs mobil-homes, leurs tentes et leurs piscines. On les cherche par leur nom et on roule dedans
-- **Passer d'une carte à l'autre** : Saint-Jean-de-Monts et Notre-Dame-de-Monts se touchent, Auchel et Calonne-Ricouart aussi. On suit la route, la carte change après la limite, et le guidage continue
+- **Passer d'une carte à l'autre** : Saint-Jean-de-Monts et Notre-Dame-de-Monts se touchent, Auchel et Calonne-Ricouart aussi, et Le Mans rejoint Moncé-en-Belin. On suit la route, la carte change après la limite, et le guidage continue
+- **Le Mans** : le circuit des 24 Heures est à sa vraie place, moitié piste fermée, moitié routes ouvertes, avec le nom de chaque virage. On en fait le tour au milieu de la circulation
 - **Auchel** et **Calonne-Ricouart** : les terrils ont leur vraie forme, d'après les altitudes de l'IGN, et se grimpent en voiture. Le plus haut, à Auchel, fait 81 mètres
 - **Saint-Jean-de-Monts** : la mer est basse. On roule sur la plage et sur la jetée. La carte couvre le bourg, le front de mer, les campings et le début du marais, pas toute la commune
 - **San Francisco** : le Golden Gate se traverse en entier, à plus de 60 mètres au-dessus de l'eau, et la caméra s'y baisse pour montrer la baie (`js/render/panorama.js`). Lombard Street a ses lacets, et les rues de Russian Hill font décoller la voiture
@@ -426,7 +428,7 @@ Trente-sept vraies routes de montagne, en montée et en descente : l'Alpe d'Huez
 
 ## Dans les rues, sur les cols : au chrono et contre des pilotes
 
-- **107 circuits de rue** (`js/data/rues.js`, calculés par `tools/rues.mjs`) : des boucles de 2 à 8,5 km sur les vraies rues des 59 villes, dans les deux sens, avec leurs pentes. Ceux de San Francisco sont dessinés à la main : l'un passe par Lombard Street, l'autre deux fois sur le Golden Gate. La chaussée est élargie et fermée ; les façades qui dépassent reculent (`js/cloisons.js`, `js/render/citecourse.js`). Ils servent au Grand Prix, au championnat, au contre-la-montre, à la fabrique de règles et à plusieurs
+- **108 circuits de rue** (`js/data/rues.js`, calculés par `tools/rues.mjs`) : des boucles de 2 à 8,5 km sur les vraies rues des 60 villes, dans les deux sens, avec leurs pentes. Ceux de San Francisco sont dessinés à la main : l'un passe par Lombard Street, l'autre deux fois sur le Golden Gate. La chaussée est élargie et fermée ; les façades qui dépassent reculent (`js/cloisons.js`, `js/render/citecourse.js`). Ils servent au Grand Prix, au championnat, au contre-la-montre, à la fabrique de règles et à plusieurs
 - **Les 37 cols et les 5 côtes** se courent en Grand Prix, en championnat et au contre-la-montre, en montée ou en descente, sur les cinq derniers kilomètres, la moitié ou tout le col (`js/ligne.js`). Une seule fois, d'un point à un autre : pas de tours, de portes, de qualifications ni de cumul. Chaque sens et chaque longueur a ses records et son fantôme
 - **Sept calendriers de plus** : Grands Prix des capitales, Le tour de France des villes, La route du Sud, D'un océan à l'autre, Le tour de chez nous, Trophée des grands cols, Coupe de la montagne
 

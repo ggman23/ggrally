@@ -25,7 +25,7 @@ const IMPOSES = { sanfrancisco: { 1: [[1522, 88], [1571, 400], [1625, 385], [171
 const PAR = { sanfrancisco: { 1: ['Hyde Street', 'les lacets de Lombard Street', 'Union Street', 'Polk Street'], 2: ['Pont du Golden Gate', 'Belvédère de Vista Point', 'Fort Point', 'Presidio'] } };
 const out = {};
 for (const id of process.argv[2].split(',')) {
-  await chargerVille(id); const V = villeById(id), G = rues(id), B = relever(id), { A, par, nx, ny, PX, PY } = G, N = nx.length, monde = !!V.monde;
+  await chargerVille(id); const V = villeById(id), G = rues(id), B = relever(id), { A, par, nx, ny, PX, PY } = G, N = nx.length, monde = !!V.monde || V.nbRues > 1000;
   // --- ce qui arrête : les façades et l'eau, par cases de 16 m
   const C = 16, H = new Map(), cle = (a, b) => (a + 900) * 4096 + b + 900, poser = (a, b) => { for (let u = Math.floor(Math.min(a[0], b[0]) / C); u <= Math.floor(Math.max(a[0], b[0]) / C); u++) for (let v = Math.floor(Math.min(a[1], b[1]) / C); v <= Math.floor(Math.max(a[1], b[1]) / C); v++) { const k = cle(u, v), L = H.get(k); if (L) L.push([a, b]); else H.set(k, [[a, b]]); } };
   for (const t of B.toits) { const q = boite(t.P); if (!q || q.S < 14) continue; t.P.forEach((p, i) => poser(t.P[i ? i - 1 : t.P.length - 1], p)); }

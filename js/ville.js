@@ -18,8 +18,10 @@ import { lireAlti, etendre, aplanir, tailler, lire, etages, ETAGE, GARDE } from 
 
 const RELEVES = { vaires, meudon, monts, ndm, calonne, auchel, monce, monchy };
 // les grandes villes du monde pèsent lourd : leur relevé n'est lu qu'au moment où l'on y va
-export const prete = (id) => !LOIN[id] || !!RELEVES[id];
-export const chargerVille = async (id) => { if (!prete(id)) RELEVES[id] = (await LOIN[id]()).RELEVE; return id; };
+// une commune voisine se lit en même temps : on peut y chercher une rue, et y passer, sans attendre
+const LU = (id) => !LOIN[id] || !!RELEVES[id], autour = (id) => [id, ...(villeById(id)?.voisines || [])];
+export const prete = (id) => autour(id).every(LU);
+export const chargerVille = async (id) => { for (const v of autour(id)) if (!LU(v)) RELEVES[v] = (await LOIN[v]()).RELEVE; return id; };
 // une ville lue pèse lourd : on garde les deux dernières
 export const memoire = (fn, max = 2) => { const M = new Map(); return (id) => { let v = M.get(id); if (v) M.delete(id); else v = fn(id); M.set(id, v); if (M.size > max) M.delete(M.keys().next().value); return v; }; };
 // les noms des rues de la commune, sans rien décoder
@@ -56,7 +58,7 @@ export const passer = (de, vers, x, y) => { const a = RELEVES[de], b = RELEVES[v
 const contourDe = memoire((id) => suites(RELEVES[id].contour)[0].P, 9);
 // à plus de SEUIL mètres à l'intérieur d'une commune voisine : laquelle, et où, sur sa carte à elle
 export const SEUIL = 110;
-export function chezVoisin(id, x, y, seuil = SEUIL) { for (const v of villeById(id).voisines || []) { const [X, Y] = passer(id, v, x, y), [a, b, c, d] = RELEVES[v].cadre, C = contourDe(v); if (X > a + 40 && X < c - 40 && Y > b + 40 && Y < d - 40 && dansPoly(C, X, Y) && C.every((p, i) => dSeg(X, Y, C[i ? i - 1 : C.length - 1], p) > seuil)) return { id: v, x: X, y: Y }; } return null; }
+export function chezVoisin(id, x, y, seuil = SEUIL) { for (const v of villeById(id).voisines || []) { if (!LU(v)) continue; const [X, Y] = passer(id, v, x, y), [a, b, c, d] = RELEVES[v].cadre, C = contourDe(v); if (X > a + 40 && X < c - 40 && Y > b + 40 && Y < d - 40 && dansPoly(C, X, Y) && C.every((p, i) => dSeg(X, Y, C[i ? i - 1 : C.length - 1], p) > seuil)) return { id: v, x: X, y: Y }; } return null; }
 
 // --- le réseau seul : de quoi dessiner le plan, chercher une rue et trouver son chemin ----------
 export const rues = memoire((id) => {
@@ -179,7 +181,7 @@ export const buildVille = memoire((id) => {
   // la vraie rue la plus proche d'une adresse : ni allée privée, ni chemin
   const abord = (x, y, ok, gene = 0) => { let b = 1e9, bi = -1; near(x, y, (i) => { if (!ok(A[ed[i]])) return; const d0 = Math.hypot(x - px[i], y - py[i]), d = sur?.[i] === 1 && d0 > hw[i] + 3 && zs[i] - sol(x, y) > GARDE ? d0 + 90 : d0; if (d < b) { b = d; bi = i; } }, 5); return [bi, b + gene]; };
   // un lieu au sommet d'une butte : l'allée qui y monte, plutôt que la rue d'en bas
-  T.rueProche = (x, y) => { let [i, b] = abord(x, y, (e) => !e.prive && e.c < 5); if (relief && b > 30 && i >= 0 && Math.abs(zs[i] - sol(x, y)) > 8) { const [j, d] = abord(x, y, (e) => !e.prive && e.c === 5 && e.nom, 15); if (j >= 0 && d < b && Math.abs(zs[j] - sol(x, y)) < 8) i = j; } return i < 0 ? T.nearestIdx(x, y) : i; };
+  T.rueProche = (x, y) => { if (def.pistes) { const q = T.parNom.find((q) => q.E.length && q.E[0].c === 5 && Math.abs(q.x - x) < 0.5 && Math.abs(q.y - y) < 0.5); if (q) return T.nearestIdx(q.x, q.y); } let [i, b] = abord(x, y, (e) => !e.prive && e.c < 5); if (relief && b > 30 && i >= 0 && Math.abs(zs[i] - sol(x, y)) > 8) { const [j, d] = abord(x, y, (e) => !e.prive && e.c === 5 && e.nom, 15); if (j >= 0 && d < b && Math.abs(zs[j] - sol(x, y)) < 8) i = j; } return i < 0 ? T.nearestIdx(x, y) : i; };
   // une adresse : on s'arrête dans la rue ; un camping, on y entre
   T.acces = (l) => (l.k === 'camping' ? T.nearestIdx(l.x, l.y) : T.rueProche(l.x, l.y));
   // on reste sur sa rue tant qu'on roule dessus : aux croisements, l'indice ne saute pas d'une rue à l'autre

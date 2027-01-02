@@ -5,7 +5,7 @@
 # osm.json  : Overpass, « out body geom », sur le cadre de la ville (rues, bâtiments, eau, rails, occupation du sol, arbres, limites de la commune).
 # IGN       : service WFS de la Géoplateforme, couche BDTOPO_V3:batiment (hauteur, nombre d'étages, usage), même cadre, fichiers ign-*.json.
 # Sources : © les contributeurs d'OpenStreetMap, licence ODbL ; IGN, BD TOPO et RGE ALTI, Licence Ouverte Etalab.
-import json, math, sys, glob, base64, collections as C
+import json, math, re, sys, glob, base64, collections as C
 
 # nom, code postal, origine, cadre (ouest, nord, est, sud), limite administrative ; puis, selon la ville :
 # marge (ce qu'on garde autour, en mètres), camps (campings : contour, entrée, piscines), nord (on coupe la commune à cette latitude), abords (rues et lieux d'à côté comptés aussi), petit (surface minimale d'un bâtiment)
@@ -22,9 +22,12 @@ VILLES = {
 # Les grandes villes du monde : pas de commune, un cadre ; les hauteurs d'OpenStreetMap (hauteur, étages, sinon celle des voisins), et de l'IGN en France quand le dossier en contient.
 # poly : le contour, quand ce n'est pas tout le cadre ; tunnels : les noms des longs tunnels à garder ; desserte : où garder les voies sans nom ; larges : demi-largeur de certaines rues
 # h : hauteur courante, e : hauteur d'un étage, bloc : surface jusqu'où l'on réunit les maisons mitoyennes, max : plafond des hauteurs, renom : des noms de lieux à changer, ou à écarter (None)
-def M(nom, pays, cadre, h=18, e=3.2, bloc=700, **x): o, n, l, s = cadre; return dict(nom=nom, cp=pays, o=(round((n + s) / 2, 4), round((o + l) / 2, 4)), cadre=tuple(cadre), monde=True, marge=0, petit=24, h=h, e=e, bloc=bloc, max=x.pop('max', 90), **x)
+def M(nom, pays, cadre, h=18, e=3.2, bloc=700, **x): o, n, l, s = cadre; return dict(nom=nom, cp=pays, o=(round((n + s) / 2, 4), round((o + l) / 2, 4)), cadre=tuple(cadre), monde=True, marge=x.pop('marge', 0), petit=24, h=h, e=e, bloc=bloc, max=x.pop('max', 90), **x)
 VILLES.update({
     'paris': M('Paris', 'France', (2.2840, 48.8765, 2.3540, 48.8500), 19),
+    'lemansv': M('Le Mans', '72000', (0.1500, 48.0205, 0.2560, 47.9060), 7, 2.9, 420, large=True, commune=True, circuits=True, marge=190,
+        renom={'Choeur de guitare': None, 'Scène de jazz + chorus': None, 'Vidéo publique du projet achéologique': None, 'École de batterie': None, 'Exposition': None, 'Salle du Conseil / Forum': None, 'Bâtiment principal': None, 'Conservatoire de musique - Annexe': None, 'Annexe du conservatoire (orchestre)': None, "L'élastique à musique": None, 'Princesse Cascarabia': None, 'Rosace nord de la cathédrale Saint-Julien': None, 'Petit gymnase': None, 'Chapelle de saint louis le mans': None, 'Police nationale': None, 'Multi-Accueil Atlas': None, 'Local Maryse Bastié': None, 'CBM': None, 'JALT': None, 'Parc de la résidence verte': None, 'Le Hangar - Cool kids club': None, 'Lycée Saint-Charles (annexe)': None, 'ZAC de la Rivière': None, 'Pianotes': None, 'Salle du Royaume des Témoins de Jéhovah': None, 'Centre sportif': None, 'Le châpiteau': None, 'Région 24 Heures du Mans': None, 'Antarès': None, 'Le Mans Gare Nord': 'Gare du Mans, côté nord', 'Le Mans Gare Sud': 'Gare du Mans, côté sud', 'Palais des comtes du Maine': 'Mairie du Mans', 'Musée Jean-Claude-Boulard / Carré Plantagenêt': 'Musée du Carré Plantagenêt', "Les Cinéastes / Cinéma d'art & d'essai": 'Cinéma Les Cinéastes', 'Eglise protestante Baptiste': 'Église baptiste', 'M24 - Musée du Sport Automobile': 'Musée des 24 Heures', "Théâtre Paul-Scarron / Théâtre de l'Éphémère": 'Théâtre Paul-Scarron', 'Lycée Polyvalent Gabriel Touchard - Washington': 'Lycée Touchard-Washington', 'Église Panorama': 'Église du Panorama', 'Collège privé Maupertuis-St Benoit': 'Collège Maupertuis Saint-Benoît'},
+        larges={'Ligne Droite des Hunaudières': 4.4, 'Route de Mulsanne': 4.2}, poly=[(0.183, 48.015), (0.214, 48.015), (0.222, 48.006), (0.225, 47.99), (0.225, 47.97), (0.233, 47.962), (0.256, 47.943), (0.256, 47.9062), (0.2378, 47.9062), (0.2377, 47.8953), (0.2357, 47.8958), (0.2317, 47.8958), (0.2307, 47.9021), (0.2297, 47.9047), (0.2287, 47.9099), (0.2277, 47.9114), (0.2267, 47.9119), (0.2257, 47.918), (0.2227, 47.9182), (0.2217, 47.9186), (0.2197, 47.9224), (0.2158, 47.9214), (0.2148, 47.9199), (0.2138, 47.9197), (0.2108, 47.9179), (0.2088, 47.9159), (0.2078, 47.9157), (0.2058, 47.9169), (0.2038, 47.9172), (0.2008, 47.9167), (0.1969, 47.9166), (0.1959, 47.9161), (0.1919, 47.9125), (0.1899, 47.9118), (0.1889, 47.9088), (0.1859, 47.9072), (0.1849, 47.9074), (0.1829, 47.9068), (0.1809, 47.9069), (0.1799, 47.9073), (0.1789, 47.9089), (0.1779, 47.9088), (0.177, 47.9076), (0.175, 47.9071), (0.169, 47.9106), (0.168, 47.9102), (0.168, 47.942), (0.179, 47.956), (0.183, 47.975)]),
     'londres': M('Londres', 'Royaume-Uni', (-0.1560, 51.5160, -0.0720, 51.4970), 17),
     'newyork': M('New York', 'États-Unis', (-74.0060, 40.7720, -73.9640, 40.7390), 30, 3.5, 900, max=130),
     'amsterdam': M('Amsterdam', 'Pays-Bas', (4.8740, 52.3820, 4.9160, 52.3560), 13, 3, 260),
@@ -167,10 +170,12 @@ class Flux:
 # --- rues -----------------------------------------------------------------------------
 CL = {'motorway': 0, 'motorway_link': 0, 'trunk': 0, 'trunk_link': 0, 'primary': 0, 'primary_link': 0, 'secondary': 1, 'secondary_link': 1, 'tertiary': 2, 'tertiary_link': 2, 'busway': 2, 'residential': 3, 'unclassified': 3, 'living_street': 4, 'pedestrian': 4, 'service': 5, 'track': 6}
 DEMI = [4.0, 3.7, 3.5, 3.0, 2.7, 2.3, 1.7]   # demi-largeurs, en mètres
+if VI.get('circuits'): CL['raceway'] = 5   # les pistes se roulent aussi ; leur largeur est connue, on n'y touche plus
 V = []
 for e in E:
     t = e.get('tags', {}); h = t.get('highway')
     if e['type'] != 'way' or h not in CL or t.get('area') == 'yes' or t.get('service') in ('drive-through',): continue
+    if h == 'raceway' and (t.get('sport') not in ('motor', 'karting') or 'lap penalty' in t.get('name', '')): continue
     if MONDE and (h == 'service' and (t.get('service') in ('driveway', 'parking_aisle', 'emergency_access') or t.get('access') in ('private', 'no') or t.get('tunnel')) or t.get('layer', '0').startswith('-') and h in ('service', 'pedestrian') or t.get('indoor') == 'yes'): continue
     c = CL[h]; un = t.get('oneway'); rond = t.get('junction') == 'roundabout'; sens = 1 if un in ('yes', '1') or rond else -1 if un == '-1' else 0; d = DEMI[c]
     if sens and not rond and c < 5: d = {0: 3.6, 1: 3.2, 2: 3.0}.get(c, 2.5)
@@ -178,10 +183,11 @@ for e in E:
     except ValueError: n = 0
     if n > 2: d = max(d, n * 1.6)
     if t.get('service') in ('driveway', 'parking_aisle'): d = 2.0
+    if h == 'raceway': d = 4.0 if t.get('sport') == 'karting' else 3.6 if re.search('[Pp]it', t.get('name', '')) else 5.6
     if h == 'service' and 'desserte' in VI and not t.get('name') and not VI['desserte'](e['geometry'][0]['lon'], e['geometry'][0]['lat']): continue
     d = VI.get('larges', {}).get(t.get('name'), d)
     if t.get('tunnel') == 'yes' and t.get('name') not in VI.get('tunnels', ()) and sum(math.dist(p, q) for p, q in zip(geom(e), geom(e)[1:])) > 150: continue   # une autoroute sous la ville n'est pas une rue
-    V.append({'n': e['nodes'], 'p': geom(e), 'c': c, 's': sens, 'd': round(d * 10), 'nom': nomme(t) if h != 'busway' else '', 'f': (1 if t.get('bridge') else 0) | (2 if t.get('tunnel') else 0) | (4 if rond else 0) | (8 if t.get('service') in ('driveway', 'parking_aisle') or t.get('access') in ('private', 'no') else 0)})
+    V.append({'n': e['nodes'], 'p': geom(e), 'c': c, 's': sens, 'd': round(d * 10), 'fixe': h == 'raceway', 'nom': nomme(t) if h != 'busway' else '', 'f': (1 if t.get('bridge') else 0) | (2 if t.get('tunnel') else 0) | (4 if rond else 0) | (8 if t.get('service') in ('driveway', 'parking_aisle') or t.get('access') in ('private', 'no') else 0)})
 use = C.Counter(n for v in V for n in set(v['n'])); bouts = {v['n'][0] for v in V} | {v['n'][-1] for v in V}; PT = {}
 A = []
 for v in V:
@@ -248,7 +254,7 @@ if MONDE:
         for x, y, u, v in points_de(a, 4): VO[int(x // 12), int(y // 12)].append((x, y, u, v, n))
     CAP = [86, 76, 64, 50, 42, 26, 17]
     for n, a in enumerate(A):
-        if a['c'] > 5 or a['f'] & 2: continue
+        if a['c'] > 5 or a['f'] & 2 or a['fixe']: continue
         L1, L2 = [], []
         for x, y, u, v in points_de(a, 7):
             i, j = int(x // 12), int(y // 12); m = o = 19.
@@ -595,7 +601,7 @@ print('arbres', na, 'passages', np)
 # --- lieux connus : équipements publics, pas les commerces
 def genre(t):
     a, l = t.get('amenity'), t.get('leisure')
-    if MONDE:             # monuments, places, gares, parcs et musées
+    if MONDE and not VI.get('commune'):   # monuments, places, gares, parcs et musées
         h, o = t.get('historic'), t.get('tourism')
         if t.get('office') == 'diplomatic' or a == 'embassy' or 'mbass' in t['name'] or 'Toit' in t['name'] or t['name'].startswith('Statue of'): return None
         if t.get('railway') == 'station' and t.get('station') not in ('subway', 'light_rail') and not t.get('subway') or t.get('building') == 'train_station' and t.get('wikidata'): return 'gare'
@@ -610,8 +616,8 @@ def genre(t):
         return None
     if a == 'townhall': return 'mairie'
     if t.get('building') == 'train_station': return 'gare'
-    if a == 'place_of_worship': return 'eglise'
-    if a in ('school', 'college'): return 'ecole'
+    if a == 'place_of_worship': return 'eglise' if t.get('religion', 'christian') == 'christian' else 'service'
+    if a in ('school', 'college', 'university'): return None if VI.get('commune') and not re.match('(Lycée|Collège|Université|École sup)', t['name']) else 'ecole'
     if a in ('library', 'cinema', 'theatre', 'arts_centre', 'music_school') or t.get('tourism') == 'museum': return 'culture'
     if a in ('post_office', 'police', 'fire_station', 'community_centre', 'social_centre') or t.get('building') == 'civic': return 'service'
     if l in ('stadium', 'sports_centre', 'swimming_pool', 'marina', 'golf_course', 'horse_riding', 'water_park') or t.get('building') == 'sports_hall': return 'sport'
@@ -647,7 +653,7 @@ for c in camps:
 for e in E if camps else []:   # une ferme ou un petit camping relevés par un simple point
     t = e.get('tags', {})
     if e['type'] == 'node' and t.get('tourism') in CAMP and t.get('name') and ici(*(p := xy(e['lat'], e['lon']))): n = t['name'] if 'amping' in t['name'] else 'Camping ' + t['name']; L.setdefault(n, ['camping', round(p[0], 1), round(p[1], 1)])
-if MONDE:                 # les plus connus d'abord : on compte les langues où le lieu a un nom
+if MONDE and not VI.get('commune'):   # les plus connus d'abord : on compte les langues où le lieu a un nom
     for g, m in (('gare', 7), ('mairie', 3), ('eglise', 9), ('culture', 12), ('monument', 28), ('place', 14), ('parc', 9), ('sport', 3)):
         for i, n in enumerate(sorted((n for n in L if L[n][0] == g), key=lambda n: -cote.get(n, 0))):
             if i >= m or g in ('place', 'parc', 'culture', 'monument') and i > 5 and cote.get(n, 0) < 2: del L[n]
