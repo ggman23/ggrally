@@ -3,7 +3,7 @@
 import { clamp, rng } from './util.js';
 import { Balade, pose, distTxt } from './balade.js';
 import { nomsLocaux, chezVoisin, passer } from './ville.js';
-import { VILLES, villeById, epreuveById, NIVEAUX, NOMBRES, PEINE_AIDE, PRIME_RUE } from './data/ville.js';
+import { VILLES, villeById, epreuveById, NIVEAUX, NOMBRES, PEINE_AIDE, PRIME_RUE, FORMULES, DELITS, cleCavale } from './data/ville.js';
 
 // --- ce qu'on garde d'une visite à l'autre ------------------------------------------
 const memo = (fn) => { const M = {}; return (id) => (M[id] ||= fn(id)); }, n0 = (v, d = 0) => (Number.isFinite(v) ? v : d), ob = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -12,7 +12,7 @@ export const newFiche = () => ({ x: null, y: null, a: 0, h: 10, km: 0, rues: [],
 export const newVille = () => ({ car: 'mistral', ici: 'vaires', v: {} });
 export const ficheDe = (o, id = o.ici) => (o.v[id] ||= newFiche());
 export const cleRue = (niv, n) => `rue/${niv}/${n}`;
-const CLES = memo((id) => new Set([...villeById(id).epreuves.flatMap((e) => (e.n ? [e.id, e.id + '/3'] : [e.id])), ...NIVEAUX.flatMap(([k]) => NOMBRES.map((n) => cleRue(k, n)))]));
+const CLES = memo((id) => new Set([...villeById(id).epreuves.flatMap((e) => (e.n ? [e.id, e.id + '/3'] : [e.id])), ...NIVEAUX.flatMap(([k]) => NOMBRES.map((n) => cleRue(k, n))), ...FORMULES.flatMap(([f]) => DELITS.map((d) => cleCavale(f, d.id)))]));
 export function cleanFiche(id, m) {
   const n = newFiche(), o = ob(m), C = CLES(id); if (Number.isFinite(o.x) && Number.isFinite(o.y)) { n.x = o.x; n.y = o.y; n.a = n0(o.a); } n.h = ((n0(o.h, 10) % 24) + 24) % 24; n.km = Math.max(0, n0(o.km)); n.semes = Math.max(0, n0(o.semes) | 0); n.pris = Math.max(0, n0(o.pris) | 0);
   const L = Array.isArray(o.rues) ? o.rues.filter((v) => typeof v === 'string') : []; if (L.length) { const Z = nomsLocaux(id), S = Z && new Set(Z); n.rues = [...new Set(L)].filter((v) => (S ? S.has(v) : v.length < 90)).slice(0, 3000); } // un nom qui n'existe plus dans le relevé s'oublie
@@ -23,7 +23,7 @@ export function cleanVille(m, auto) {
   const v = avant ? { vaires: o } : ob(o.v); for (const d of VILLES) if (v[d.id]) n.v[d.id] = cleanFiche(d.id, v[d.id]); return n; // avant la 7.1, il n'y avait que Vaires
 }
 // deux appareils : les rues s'additionnent, le meilleur de chaque épreuve reste, la position vient du plus récent
-const joindreFiche = (a, b) => { if (!a || !b) return a || b; const rec = { ...a.rec }; for (const [k, v] of Object.entries(b.rec)) { const q = rec[k]; rec[k] = q ? { ...(v.pos < q.pos || (v.pos === q.pos && v.t < q.t) ? v : q), n: Math.max(q.n, v.n) } : v; } return { ...a, km: Math.max(a.km, b.km), rues: [...new Set([...a.rues, ...b.rues])], rec, semes: Math.max(a.semes, b.semes), pris: Math.max(a.pris, b.pris) }; };
+const joindreFiche = (a, b) => { if (!a || !b) return a || b; const rec = { ...a.rec }; for (const [k, v] of Object.entries(b.rec)) { const q = rec[k]; rec[k] = q ? { ...(v.pos < q.pos || (v.pos === q.pos && (k.startsWith('cav/tenir') ? v.t > q.t : v.t < q.t)) ? v : q), n: Math.max(q.n, v.n) } : v; } return { ...a, km: Math.max(a.km, b.km), rues: [...new Set([...a.rues, ...b.rues])], rec, semes: Math.max(a.semes, b.semes), pris: Math.max(a.pris, b.pris) }; };
 export function joindreVille(a, b) { if (!a || !b) return a || b || newVille(); const v = {}; for (const id of new Set([...Object.keys(a.v), ...Object.keys(b.v)])) v[id] = joindreFiche(a.v[id], b.v[id]); return { ...a, v }; }
 
 // --- les rues à trouver : ni trop près, ni toutes du même côté ---------------------------

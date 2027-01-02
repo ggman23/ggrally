@@ -3,7 +3,7 @@ import { clamp } from './util.js';
 import { relever, rues, memoire, SOL } from './ville.js';
 import { villeById } from './data/ville.js';
 
-export const TEINTES_VILLE = { mairie: '#7fb2ff', gare: '#c9a2ff', eglise: '#f0d9a8', ecole: '#ffc21a', parc: '#7fd06a', sport: '#ff8f5a', culture: '#ff8fc0', service: '#9fd8d0', plage: '#ffe08a', vue: '#8fe0ff', moulin: '#e6c39a', hameau: '#d8cfbd', terril: '#a9a3a0', puits: '#c9b28a', camping: '#d9ef7c', monument: '#ffb35c', place: '#c8d27a', gps: '#35c8ff', fin: '#f4f1e8' };
+export const TEINTES_VILLE = { mairie: '#7fb2ff', gare: '#c9a2ff', eglise: '#f0d9a8', ecole: '#ffc21a', parc: '#7fd06a', sport: '#ff8f5a', culture: '#ff8fc0', service: '#9fd8d0', plage: '#ffe08a', vue: '#8fe0ff', moulin: '#e6c39a', hameau: '#d8cfbd', terril: '#a9a3a0', puits: '#c9b28a', camping: '#d9ef7c', monument: '#ffb35c', place: '#c8d27a', gps: '#35c8ff', fin: '#f4f1e8', planque: '#5fd06a', ferme: '#ff5a4a', sac: '#ffc21a' };
 export const GENRES_VILLE = { mairie: 'Mairie', gare: 'Gare', eglise: 'Église', ecole: 'École', parc: 'Parc', sport: 'Sport', culture: 'Culture', service: 'Service', plage: 'Plage', vue: 'Point de vue', moulin: 'Moulin', hameau: 'Hameau', terril: 'Terril', puits: 'Ancien puits de mine', camping: 'Camping', monument: 'Monument', place: 'Place', gps: 'Destination', fin: 'Arrivée' };
 const N = '#17181a', SIGNES = {
   mairie(g) { g.beginPath(); g.moveTo(-50, -14); g.lineTo(0, -50); g.lineTo(50, -14); g.closePath(); g.fill(); for (const x of [-36, -7, 22]) g.fillRect(x, -6, 14, 38); g.fillRect(-48, 36, 96, 13); },
@@ -24,6 +24,10 @@ const N = '#17181a', SIGNES = {
   monument(g) { g.beginPath(); g.moveTo(-7, -44); g.lineTo(0, -58); g.lineTo(7, -44); g.lineTo(11, 26); g.lineTo(-11, 26); g.closePath(); g.fill(); g.fillRect(-26, 28, 52, 10); g.fillRect(-40, 41, 80, 11); },
   place(g) { g.lineWidth = 9; g.beginPath(); g.ellipse(0, 24, 48, 22, 0, 0, 7); g.stroke(); g.fillRect(-5, -22, 10, 46); g.beginPath(); g.arc(0, -36, 13, 0, 7); g.fill(); },
   gps(g) { g.beginPath(); g.moveTo(0, -50); g.lineTo(38, 44); g.lineTo(0, 24); g.lineTo(-38, 44); g.closePath(); g.fill(); },
+  // la cavale : la porte du garage, ouverte ou fermée à clé, et le sac
+  planque(g) { g.beginPath(); g.moveTo(-56, 48); g.lineTo(-56, -16); g.lineTo(0, -54); g.lineTo(56, -16); g.lineTo(56, 48); g.closePath(); g.fill(); g.fillStyle = TEINTES_VILLE.planque; g.fillRect(-34, -4, 68, 52); g.fillStyle = N; g.fillRect(-34, -4, 68, 11); },
+  ferme(g) { g.lineWidth = 12; g.beginPath(); g.arc(0, -16, 25, Math.PI, 0); g.stroke(); g.beginPath(); g.roundRect(-42, -14, 84, 62, 10); g.fill(); g.fillStyle = TEINTES_VILLE.ferme; g.beginPath(); g.arc(0, 10, 9, 0, 7); g.fill(); g.fillRect(-4, 12, 8, 20); },
+  sac(g) { g.beginPath(); g.moveTo(-17, -32); g.quadraticCurveTo(-58, 6, -42, 42); g.quadraticCurveTo(0, 62, 42, 42); g.quadraticCurveTo(58, 6, 17, -32); g.closePath(); g.fill(); g.beginPath(); g.moveTo(-24, -56); g.lineTo(24, -56); g.lineTo(14, -38); g.lineTo(-14, -38); g.closePath(); g.fill(); g.strokeStyle = TEINTES_VILLE.sac; g.lineWidth = 9; g.beginPath(); g.moveTo(16, 0); g.quadraticCurveTo(-14, -12, -14, 12); g.quadraticCurveTo(-14, 36, 16, 26); g.moveTo(-24, 8); g.lineTo(6, 8); g.moveTo(-24, 18); g.lineTo(4, 18); g.stroke(); },
   fin(g) { g.lineWidth = 9; g.beginPath(); g.moveTo(-38, 54); g.lineTo(-38, -52); g.stroke(); for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) if ((i + j) % 2 === 0) g.fillRect(-34 + i * 16, -52 + j * 16, 16, 16); },
 };
 export function enseigne(g, k, x, y, r) { g.save(); g.translate(x, y); g.scale(r / 100, r / 100); g.lineJoin = 'round'; g.beginPath(); g.arc(0, 0, 88, 0, 7); g.fillStyle = TEINTES_VILLE[k] || '#fff'; g.fill(); g.lineWidth = 12; g.strokeStyle = N; g.stroke(); g.fillStyle = N; (SIGNES[k] || SIGNES.service)(g); g.restore(); }

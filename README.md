@@ -36,6 +36,7 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | La filière | Du karting à la monoplace, à l'endurance ou au rallye, sans armes : dix échelons, des écuries qui appellent, une cote et trois titres mondiaux |
 | Gendarmerie | Huit grades, des enquêtes à six suspects, cinq sortes de services, et une brigade à équiper |
 | Visite guidée | Neuf gestes, deux courses et une pièce à choisir : dix minutes pour qui n'a jamais joué |
+| Cavale en ville | La police aux trousses dans une vraie ville : une planque, trois sacs, ou tenir ; les façades et les ponts cachent vraiment la voiture |
 | Les vraies villes | Neuf communes de France et cinquante et une grandes villes du monde rue par rue, avec leur relief, d'après OpenStreetMap : promenade, « Trouve la rue », trajets et tournées |
 | La Côte de Fer | Tout le pays en roue libre : 35 km de routes, sept régions, et les missions, les circuits et les bonnes adresses au bord de la route |
 | Missions et permis | Une carte illustrée, 48 missions à trois étoiles, sept permis à passer et treize contrats qui relient tous les modes |

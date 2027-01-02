@@ -90,3 +90,17 @@ export const CREDIT = '© les contributeurs d\'OpenStreetMap (licence ODbL). En 
 export const NIVEAUX = [['boussole', 'Avec la boussole', 'La direction et la distance à vol d\'oiseau.'], ['memoire', 'De mémoire', 'Le nom de la rue, et rien d\'autre.']];
 export const NOMBRES = [3, 5, 10];
 export const PEINE_AIDE = 30, PRIME_RUE = 150; // secondes ajoutées quand on demande le chemin, argent par rue découverte
+
+// La cavale : ce qu'il faut faire, et pourquoi on te cherche. lvl : étoiles au départ, max : étoiles au pire
+export const FORMULES = [
+  ['planque', 'La planque', 'Rejoins ta planque à l\'autre bout de la ville. Elle ne s\'ouvre que si personne ne te voit.'],
+  ['casse', 'Le grand casse', 'Trois sacs à prendre à trois adresses, puis la planque. Chaque sac ajoute une étoile.'],
+  ['tenir', 'Tiens bon', 'Pas de planque : reste libre le plus longtemps possible. L\'argent ne tombe que quand on te cherche.'],
+];
+export const DELITS = [
+  { id: 'vitesse', nom: 'Excès de vitesse', t: 'une étoile au départ, trois au pire', lvl: 1, max: 3, k: 1, allure: 0.83, seme: 7, tuyau: 30 },
+  { id: 'bijoux', nom: 'Casse de bijouterie', t: 'deux étoiles au départ, quatre au pire : barrages et herses', lvl: 2, max: 4, k: 2, allure: 0.92, seme: 9, tuyau: 24 },
+  { id: 'ennemi', nom: 'Ennemi public', t: 'trois étoiles au départ, cinq au pire : l\'hélicoptère', lvl: 3, max: 5, k: 3.5, allure: 1, seme: 11, tuyau: 18 },
+];
+export const delitById = (id) => DELITS.find((d) => d.id === id) || DELITS[0];
+export const cleCavale = (f, d) => `cav/${f}/${d}`;

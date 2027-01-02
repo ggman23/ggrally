@@ -14,9 +14,9 @@ const ETOILES = (n) => '★'.repeat(n) + '☆'.repeat(3 - n), PLUS = (v) => (v ?
 const MC = 0.5; // carte du tableau de bord : pixels par mètre
 const FOND = { foret: '#5d7a4b', cimes: '#dfe7ee', plaine: '#a3a65f', desert: '#d6b070', usines: '#938a7e', port: '#a9b08e', ile: '#8fa55e' }, VOIE = { n: '#ffe9a8', r: '#fff6e2', v: '#fff6e2', t: '#c89a63', g: '#9fb4c8', s: '#b8824a' };
 // la circulation et les gendarmes ; rend de quoi ajouter les rivaux
-export function foule(E, st, R, n = 9) {
+export function foule(E, st, R, n = 9, flics = 3) {
   const npc = (k, o) => E.push({ did: k + E.length, num: 0, color2: '#f3efe6', pattern: 'uni', skill: 0.95, aggr: 0.8, ...o, npc: k, mines: 0, arme: null, slot: 0, at: { x: 0, y: 0, a: 0 } });
-  for (let i = 0; i < n; i++) npc('trafic', civil(i, R, true)); for (let i = 0; i < 3; i++) npc('police', { name: `Patrouille ${i + 1}`, color: '#f1f2f4', color2: '#17202e', team: 'police', car: NPC.police, stats: copStats(st, 1), up: {} }); return npc;
+  for (let i = 0; i < n; i++) npc('trafic', civil(i, R, true)); for (let i = 0; i < flics; i++) npc('police', { name: `Patrouille ${i + 1}`, color: '#f1f2f4', color2: '#17202e', team: 'police', car: NPC.police, stats: copStats(st, 1), up: {} }); return npc;
 }
 export const Voyage = {
   // x : { car, but (destination), defi (course à lancer) }
