@@ -14,7 +14,7 @@ export const Enchaine = {
   },
   ranger() { const d = this.D[this.dk]; for (const k of PAR) d[k] = this[k]; },
   // chaque décor est affiché une fois avant le départ : rien à préparer quand on y arrive
-  async chauffer(progress = () => {}) { for (let k = this.C.N - 1; k >= 0; k--) { this.montrer(k); progress(0.94 + 0.05 * (1 - k / this.C.N), 'Chauffe des moteurs'); this.update(1 / 60, 1, true); if (this.r.compileAsync) await this.r.compileAsync(this.world.scene, this.cam); this.image({}); await new Promise((r) => setTimeout(r, 0)); } },
+  async chauffer(progress = () => {}) { for (let k = this.C.N - 1; k >= 0; k--) { this.montrer(k); progress(0.94 + 0.05 * (1 - k / this.C.N), 'Chauffe des moteurs'); this.update(1 / 60, 1, true); await this.compiler(); this.image({}); await new Promise((r) => setTimeout(r, 0)); } },
   montrer(k) {
     const av = this.world; if (this.D[this.dk]) this.ranger(); for (const c of PAR) this[c] = this.D[k][c]; this.dk = k; const w = this.world, S = w.scene; if (av && av !== w && av.sun.shadow.map) { w.sun.shadow.map?.dispose(); w.sun.shadow.map = av.sun.shadow.map; av.sun.shadow.map = null; } // une seule carte d'ombres pour tous
     for (const v of this.cars) { S.add(v.g); if (v.tag) S.add(v.tag.s); if (v.arrow) S.add(v.arrow); v.last = null; v.ls = 0; if (v.beam) { v.beam.visible = this.night; if (v.plie) { const y = v.beam.geometry.attributes.position; for (let i = 0; i < y.count; i++) y.setY(i, 0); y.needsUpdate = true; v.plie = 0; } } } for (const g of this.ghosts || []) S.add(g.g, g.s); w.worldLight?.(); if (this.ciel) this.ciel.visible = !!this.capot;

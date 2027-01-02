@@ -44,8 +44,10 @@ export class RaceView {
     this.mineG = pickupGeo('mine'); this.mines = new Map(); this.mineL = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 0.8, 0.4) }); this.mineLG = new THREE.SphereGeometry(0.11, 8, 6); if (!this.C) this.garnir(); this.pays = this.T.libre ? new (this.T.ville ? VilleVue : PaysVue)(this) : null;
     const p = race.player || race.cars[0]; this.cx = p.x; this.cz = p.y; this.mode3 = this.capot = this.alp = false; this.cam.near = 2; this.cam.far = race.track.col ? 9800 : 420; this.cam.fov = 34; this.hh = this.lx = this.lz = this.lx0 = undefined; this.large = this.haut = false; this.zf = 1; this.yaw = this.camMode ? -(p.a + Math.PI / 2) : 0; this.intro = race.countdown > 0 ? 1 : 0; this.partage?.poser(this.intro); this.resize();
     // précompile les shaders pour éviter les à-coups au départ
-    if (this.C) { await this.chauffer(progress); return; } this.update(1 / 60, 1, true); if (this.r.compileAsync) await this.r.compileAsync(this.world.scene, this.cam);
+    if (this.C) { await this.chauffer(progress); return; } this.update(1 / 60, 1, true); await this.compiler(); this.image({});
   }
+  // les effets dépendent de la surface où l'on dessine : on les prépare pour celle de la course, pas pour l'écran
+  async compiler() { if (!this.r.compileAsync) return; this.r.setRenderTarget(this.post.main || null); try { await this.r.compileAsync(this.world.scene, this.cam); } finally { this.r.setRenderTarget(null); } }
   // ce qui bouge dans le décor : règles, événements, fête
   garnir() { this.ex = new Extras(this); this.vi = new VieVue(this); this.fete = new FeteVue(this); }
   // le décor d'un circuit

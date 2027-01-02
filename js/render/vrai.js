@@ -65,7 +65,7 @@ export class Vrai extends Massif {
   // en code derrière une autre voiture, pour ne pas la brûler de lumière
   code(v, ca, sa) { let d = 60; for (const o of this.autres || []) { if (o === v) continue; const x = o.x - v.x, z = o.z - v.z, l = x * ca + z * sa; if (l > 2 && l < d && Math.abs(z * ca - x * sa) < 2 + l * 0.35) d = l; } return (this.bas = lerp(this.bas ?? 1, clamp(d / 46, 0.16, 1), 0.12)); }
   update(dt, focus) {
-    super.update(dt, focus); this.phares(this.pilote, this.nk); if (!this.sky0) this.overcast(this.oc || 0, this.ov || 0); this.regler(dt); const [ix, iz] = this.ici || [focus.x, focus.z], o = (this.oeil ||= new THREE.Vector3()).set(ix, 0, iz); this.bo?.avancer(ix, iz, o, this.chaud ? 2 : 1e9, this.devant); this.chaud = true;
+    const t0 = performance.now(); super.update(dt, focus); this.phares(this.pilote, this.nk); if (!this.sky0) this.overcast(this.oc || 0, this.ov || 0); this.regler(dt); const [ix, iz] = this.ici || [focus.x, focus.z], o = (this.oeil ||= new THREE.Vector3()).set(ix, 0, iz); this.bo?.avancer(ix, iz, o, this.chaud ? clamp(1.6 - performance.now() + t0, 0.3, 0.9) : 1e9, this.devant); this.chaud = true;
   }
   // l'appareil peine : moins d'herbe au loin, et on se passe des ombres dans les creux
   alleger(on) { if (!!this.leger === on) return; this.leger = on; if (this.bo) { this.bo.kH = on ? 0.6 : 1; this.bo.hx = NaN; } }

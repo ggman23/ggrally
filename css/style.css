@@ -721,7 +721,7 @@ body[data-vision=rv] #msg.bad{color:#ffb057}body[data-vision=rv] #h-feux.vert i:
 .vrai #hud .lap,.vrai #hud .bars,.vrai #h-gaps>*,.vrai #h-cam,.vrai #h-redo,.vrai #h-pause,.vrai #h-stand,.vrai #h-note,.vrai #feed div{border-radius:12px;background-color:rgba(12,17,24,calc(var(--ho)*.78));box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
 .vrai #touch .k{border:1.5px solid rgba(255,255,255,.5);background-image:linear-gradient(160deg,rgba(255,255,255,.3),rgba(255,255,255,.04) 46%,rgba(0,0,0,.16));box-shadow:0 3px 12px rgba(0,0,0,.28);background-color:rgba(20,26,34,.3)}
 .vrai #touch .gas{background-color:rgba(38,150,62,.42)}.vrai #touch .brake{background-color:rgba(190,34,16,.4)}.vrai #touch .turbo{background-color:rgba(28,104,214,.44)}.vrai #touch .fire{background-color:rgba(222,58,22,.44)}.vrai #touch .k.on{background-image:none;background-color:rgba(255,255,255,.86)}
-.mesu td:first-child{font:700 16px/1.15 "FR Texte",sans-serif;width:28%}.mesu td:nth-child(2){width:auto}
+.mesu td:first-child{font:700 16px/1.15 "FR Texte",sans-serif;width:30%}.mesu td:nth-child(2){width:auto}.mesu th{white-space:nowrap}.mesu td:last-child{text-align:left;white-space:normal;line-height:1.15;font-size:15px;width:30%;padding-right:0}
 @media (orientation:portrait){.hi.rdx{grid-template-columns:1fr;overflow:auto}}
 .vrai #h-rules .ch{border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
 /* téléphone couché : rien ne se pose sur la voiture ni sur la route. Boost à gauche, distance et altitude sur la même ligne ; vue de dessus, la note du copilote passe sous le plan */

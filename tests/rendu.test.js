@@ -30,3 +30,8 @@ test('les voitures roulent tête nue, sauf si on le demande', async () => {
   AIR.porte = 'non'; assert.ok(!porteur(true) && !porteur(false)); AIR.porte = 'autres'; assert.ok(!porteur(true) && porteur(false)); AIR.porte = 'tous'; assert.ok(porteur(true) && porteur(false)); AIR.porte = avant;
 });
 test('les nuages sont tirés en nombres entiers : un même coin de case donne la même valeur partout', () => { for (const f of ['capot', 'sel']) { const t = lire(`render/${f}.js`); assert.match(t, /\$\{HASARD\}/); assert.ok(!/float H\(vec2 p\)\{ return fract\(sin/.test(t)); } });
+test('la mesure dit ce que le calcul pèse dans les images lentes', () => { const m = new Mesure(); for (let i = 0; i < 99; i++) m.image(0.01, 1, 2); m.image(0.04, 1, 9); const b = m.bilan(); assert.equal(Math.round(b.lent), 25); assert.equal(b.calcLent, 9); assert.ok(Math.abs(b.calc - 2.07) < 1e-9); });
+test('la forêt se pose par petits bouts, dans le temps accordé, et finit toujours', async () => {
+  const { Bois } = await import('../js/render/vrai.bois.js'), faits = new Map(), B = {}, F = [[0, 1, 1], [1, 2, 2], [2, 1, 1]]; let n = 0, fins = 0; const faire = function* (i, j) { for (let k = 0; k < 5; k++) { n++; yield; } faits.set(i * 65536 + j, 1); };
+  Bois.prototype.pousser.call(B, 'jC', F, faits, faire, performance.now(), -1, () => fins++); assert.equal(n, 0, 'sans temps, on ne fait rien'); Bois.prototype.pousser.call(B, 'jC', F, faits, faire, performance.now(), 1e9, () => fins++); assert.equal(fins, 2); assert.equal(n, 10, 'un carré déjà fait ne se refait pas'); assert.equal(F.length, 0); assert.equal(B.jC, null);
+});

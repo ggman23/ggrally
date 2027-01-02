@@ -326,7 +326,8 @@ class App {
   }
 
   frame(now) { requestAnimationFrame((t) => this.frame(t)); try { this.image(now); this.panne = 0; } catch (e) { this.panne = (this.panne || 0) + 1; if (this.panne === 1) console.error(e); if (this.panne > 5 && this.mode === 'race' && !this.busy) this.secours(e); } }
-  image(now) {
+  image(now) { const t0 = performance.now(); try { this.dessiner(now); } finally { this.calcul = performance.now() - t0; } }
+  dessiner(now) {
     if (this.busy || this.mode === 'manette') { this.last = now; return; } const raw = Math.min(0.1, Math.max(0, (now - (this.last ?? now)) / 1000)); this.last = now; if (raw > 0) { this.adapt(raw); this.compter(raw); } if (manettes().length) this.naviguer(raw); if (virtuelles.length) this.informer(raw);
     if (this.mode === 'garage') { this.garage.update(raw); this.garage.render(); this.sound.update(null, null, false); return; } if (!this.race || !this.view.world) return;
     const r = this.race, run = !this.paused; if (this.convoi && this.mode === 'race') this.battreConvoi(raw); this.slow += (1 - this.slow) * Math.min(1, raw * 0.9); const dt = run ? raw * this.slow : 0;
@@ -339,10 +340,12 @@ class App {
   // ajuste la définition pour tenir la cadence
   adapt(dt) {
     this.ft += dt; this.fn++; if (this.fn < 50) return; const a = this.ft / this.fn; this.ft = this.fn = 0; const w = this.view.world, vrai = !!w?.vrai && this.mode === 'race', bas = this.opts.quality === 'auto' ? 0.55 : 0.7; if (this.opts.quality !== 'auto' && !vrai || this.capped) return; const s = this.scale;
+    // changer de définition coûte une image longue : on ne remonte qu'après un moment d'aisance, plus tard encore si la fois d'avant n'a pas tenu
     if (a > 0.0205) {
+      this.aise = 0; if (this.haussee) { this.haussee = false; this.prud = Math.min(40, this.prud * 3); }
       // si réduire l'image ne change rien (écran bridé à 30 Hz, économie d'énergie), on rend la netteté
       if (s === 1) this.a0 = a; this.scale = Math.max(bas, s * 0.88); if (this.scale <= 0.7 && this.a0 && a > this.a0 * 0.93) { this.scale = 1; this.capped = true; }
-    } else if (a < 0.0128 && s < 1) this.scale = Math.min(1, s * 1.07); if (vrai) w.alleger(this.scale < 0.78);
+    } else if (a < 0.0128 && s < 1) { if (++this.aise > (this.prud ||= 3)) { this.aise = 0; this.haussee = true; this.scale = s > 0.86 ? 1 : s / 0.88; } } else this.aise = 0; if (vrai) w.alleger(this.scale < 0.78);
     if (Math.abs(s - this.scale) > 0.01) this.resize();
   }
 }
