@@ -3,6 +3,7 @@
 export const GENRES = {
   t: { nom: 'Meilleur tour', quoi: 'séance' }, c: { nom: 'Essai complet', quoi: 'essai' }, g: { nom: 'Tour en course', quoi: 'course' }, k: { nom: 'Tour en carrière', quoi: 'course' },
   m: { nom: 'Montée', quoi: 'montée' }, a: { nom: 'Accélération', quoi: 'soirée' }, x: { nom: 'Parcours', quoi: 'essai' }, d: { nom: 'Dérapage', quoi: 'série', haut: true, u: 'pts' },
+  v: { nom: 'Record de vitesse', quoi: 'tentative', haut: true, u: 'kmh' },
   s: { nom: 'Points', quoi: 'partie', haut: true, u: 'pts' }, n: { nom: 'Coups', quoi: 'partie', u: 'coups' },
 };
 export const PAR_CLE = 60, TOTAL = 2400;

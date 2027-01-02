@@ -16,12 +16,13 @@ import { SERRES } from './serres.js';
 import { BOUCLES } from './boucles.js';
 import { GLACES } from './glace.js';
 import { RALLYCROSS } from './rallycross.js';
+import { selById } from './sel.js';
 
 export const PLACES = [...TRACKS.map((t) => ({ ...t, cat: t.cat || 'ferraille' })), ...ARENAS, ...CIRCUITS, ...STAGES, ...GLACES, ...DISTRICTS, ...GROUNDS, ...HUITS.map((t) => ({ ...t, cat: 'ferraille', neuf: true })), ...SERRES, ...COTES, ...TABLES, ...KARTINGS, ...ELECS, ...PIEGES, ...FOURCHES, ...RALLYCROSS, ...JOUETS, ...BOUCLES];
 const by = Object.fromEntries(PLACES.map((p) => [p.id, p]));
 // « lemans~vrai » : le même circuit, mètre pour mètre. Les plus longs sont d'ordinaire raccourcis pour tenir en une partie
 const entiers = new Map(), lieuVrai = (id) => { if (typeof id !== 'string' || !id.endsWith('~vrai')) return undefined; if (!entiers.has(id)) { const p = by[id.slice(0, -5)]; entiers.set(id, p?.big && p.sc ? { ...p, id, sc: Math.max(0.62, p.sc), vrai: p.id } : undefined); } return entiers.get(id); };
-export const placeById = (id) => by[id] || (id === 'monde' ? MONDE_DEF : villeById(id) || colById(id) || (lieuCumul(id) || lieuVrai(id) || lieuBlanc(id, (k) => by[k]) || lieuDate(id, (k) => by[k]))); // le pays n'est dans aucune liste de circuits
+export const placeById = (id) => by[id] || selById(id) || (id === 'monde' ? MONDE_DEF : villeById(id) || colById(id) || (lieuCumul(id) || lieuVrai(id) || lieuBlanc(id, (k) => by[k]) || lieuDate(id, (k) => by[k]))); // le pays n'est dans aucune liste de circuits
 
 // une route ouverte : on part d'un bout, on arrive à l'autre, et on n'en fait pas le tour
 export const ouverte = (p) => !!(p?.col || p?.mont);

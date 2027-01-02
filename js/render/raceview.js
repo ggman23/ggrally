@@ -1,4 +1,5 @@
 // Relie une course (sim) à sa représentation : voitures, effets, caméra.
+import { Sel, vueSel } from './sel.js';
 import * as THREE from '../../vendor/three.module.js';
 import { FeteVue, coiffer, toit } from './fete.js';
 import { gyro } from './odd.js';
@@ -47,7 +48,7 @@ export class RaceView {
   garnir() { this.ex = new Extras(this); this.vi = new VieVue(this); this.fete = new FeteVue(this); }
   // le décor d'un circuit
   async batir(T, race, progress, nuit, vif) {
-    this.T = T; const w = (this.world = new (T.ville ? Cite : T.def.cite ? CiteCourse : T.col ? Massif : T.libre ? World3 : T.big ? World2 : World)(this.r, T, this.q, nuit, vif)); if (!this.big && race.wet) w.th.wet = Math.max(w.th.wet || 0, race.wet); await w.build(progress);
+    this.T = T; const w = (this.world = new (T.def.sel ? Sel : T.ville ? Cite : T.def.cite ? CiteCourse : T.col ? Massif : T.libre ? World3 : T.big ? World2 : World)(this.r, T, this.q, nuit, vif)); if (!this.big && race.wet) w.th.wet = Math.max(w.th.wet || 0, race.wet); await w.build(progress);
     const night = w.th.night > 0.5; this.night = night; const k = night ? 0.4 : 1.05; this.fx = new Fx(w.scene, this.q.particles, night ? [0.42, 0.42, 0.55] : w.th === undefined ? [1, 1, 1] : [k, k * 0.97, k * 0.92]); this.nk = night ? 1 : 0;
     if (w.wet) w.wet.value = Math.max(race.wet, race.endu ? 0 : w.th.wet || 0); this.oc = undefined; this.wetLoaded = race.wet || 0;
     this.dust = hex(w.th.dustCol).map((v) => (v / 255) ** 1.8);
@@ -222,7 +223,7 @@ export class RaceView {
   camera(dt, v) {
     if (this.capot && this.camMode !== 5) quitter(this); if (this.alp && (this.camMode !== 2 || !this.T.col)) quitterAlpin(this);
     if (this.partage && !this.partage.split && this.partage.camera(dt, v)) return; const G = this.race.rules?.game, b = this.T.arena?.lane && G?.st === 'roule' && !G.ball.gone ? G.ball : null; if (b) v = { x: b.x, z: b.y, a: 0, c: { vx: b.vx * 0.6, vy: 0, vf: 14, w: 0, el: 0 } }; // au bowling, on suit la boule
-    const md = this.camMode; if (G?.cadre && !G.multi && (md === 3 || fixe(G) || this.partage)) return cadrer(this, dt, G); this.envergure = 0; if (md === 3 && (this.T.arena?.goal || this.T.arena?.lane)) return this.ensemble(dt, v, G); if (md === 4) { if (this.pano) { this.pano = 0; grandAir(this, 0); } return loin(this, dt, v); } if (md === 5) { capot(this, dt, v); if (this.T.col) brumer(this); else grandAir(this, dt, v); return; } this.large = this.haut = false; if (md === 2) { if (this.T.col) return alpin(this, dt, v); this.chase(dt, v); return grandAir(this, dt, v); } if (this.pano) { this.pano = 0; grandAir(this, 0); } if (this.mode3) { this.mode3 = false; this.cam.fov = 34; this.cam.updateProjectionMatrix(); this.hh = undefined; this.lx = undefined; if (!md) this.yaw = 0; }
+    const md = this.camMode; if (this.T.def.sel && md !== 4 && md !== 5) return vueSel(this, dt, v); if (G?.cadre && !G.multi && (md === 3 || fixe(G) || this.partage)) return cadrer(this, dt, G); this.envergure = 0; if (md === 3 && (this.T.arena?.goal || this.T.arena?.lane)) return this.ensemble(dt, v, G); if (md === 4) { if (this.pano) { this.pano = 0; grandAir(this, 0); } return loin(this, dt, v); } if (md === 5) { capot(this, dt, v); if (this.T.col) brumer(this); else grandAir(this, dt, v); return; } this.large = this.haut = false; if (md === 2) { if (this.T.col) return alpin(this, dt, v); this.chase(dt, v); return grandAir(this, dt, v); } if (this.pano) { this.pano = 0; grandAir(this, 0); } if (this.mode3) { this.mode3 = false; this.cam.fov = 34; this.cam.updateProjectionMatrix(); this.hh = undefined; this.lx = undefined; if (!md) this.yaw = 0; }
     const c = v.c, sp = clamp01(Math.abs(c.vf) / 55), cam = this.cam, follow = md === 1; const want = follow ? -(v.a + Math.PI / 2) : 0; this.yaw = angleLerp(this.yaw, want, 1 - Math.exp(-3.2 * dt));
     // sur les grands circuits la vue s'élargit avec la vitesse pour laisser le temps de freiner
     this.zf = damp(this.zf, this.big ? 1.2 + 0.68 * sp : this.race.monstre ? 1.24 : 1, 1.6, dt); const V = this.V * this.zf, asp = cam.aspect, look = (follow ? 0.2 : 0.36) * (this.big ? 1.5 : 1); let lx = c.vx * look, lz = c.vy * look; const safe = this.big && this.touch, mx = V * asp * (safe ? 0.2 : 0.29), mz = V * 0.29; if (!follow) { lx = clamp(lx, -mx, mx); lz = clamp(lz, safe ? -V * 0.2 : -mz, mz); } else { const l = Math.hypot(lx, lz), m = V * (this.big ? 0.34 : 0.26); if (l > m) { lx *= m / l; lz *= m / l; } if (l < 3) { lx += Math.cos(v.a) * 4; lz += Math.sin(v.a) * 4; } }

@@ -45,8 +45,11 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | Grand Prix | Course pure, sans armes, sur circuit, dans les rues de 59 villes, sur 37 grands cols, 14 vraies routes de course et 5 courses de côte, avec ou sans qualifications. Pilotage seul : ni essence ni usure |
 | Championnat | Saison 2026, légendes, rallye, raid, circuits courts, capitales, communes, grands cols ou côtes, avec points et améliorations |
 | Vraies routes de course | L'île de Man, la Targa Florio, Ouninpohja, Fafe, El Cóndor, Sisteron, le Mont-Dore, Turckheim : tout le tour ou par morceaux |
-| Circuits disparus | Reims, Rouen, l'ancien Spa, Montjuïc, l'anneau de Monza et le grand tracé de dix kilomètres |
+| Circuits disparus | Reims, Rouen, l'ancien Spa, Le Mans sans ses chicanes, Montjuïc, l'anneau de Monza et le grand tracé de dix kilomètres |
 | Rallycross | Lohéac, moitié goudron, moitié terre, avec un tour joker obligatoire |
+| Tour de France automobile | Circuits, cols et villes enchaînés, un seul classement au temps. Quatre parcours, de 7 à 15 étapes |
+| Saisons d'époque | L'endurance de 1970, le rallye de 1986, la Formule 1 de 1988, avec seulement les voitures de l'année |
+| Le grand raid | Dix étapes dans le désert. Ce qui casse reste cassé jusqu'au bivouac |
 | Trophée sur glace | Six vraies stations, des voitures à clous, et du lest pour ceux qui montent sur le podium |
 | Contre-la-montre | 1 à 100 tours, fantôme du meilleur tour et de la meilleure course, analyse virage par virage, 1 à 16 joueurs à tour de rôle, trois conduites (arcade, simulation, simulation avec dégâts), des portes à passer en option, les deux sens, records séparés, championnat à deux classements (points et temps cumulé), tournoi à élimination, et des monuments de 30, 50 ou 96 circuits en plusieurs soirs |
 | Championnats et tournois | Treize autres épreuves chacun son tour : dérapage, côte, accélération, adresse, bowling, golf, tir, flipper, et tournois de tirs au but, pétanque, curling, billard, froussard |
@@ -62,7 +65,7 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | La grande traversée | Le pays d'un bout à l'autre contre un compte à rebours, avec circulation, gendarmes et barrages |
 | Courses de fête | Halloween, Noël, 1er avril, feux d'artifice : huit courses, quatre chapeaux à gagner |
 | Contre soi-même | Chaque tour bouclé reste en piste : ta propre voiture, bien solide, refait ton chemin en boucle. Trois vies |
-| Endurance | Météo changeante, pneus, essence et arrêts aux stands |
+| Endurance | Météo changeante, pneus, essence et arrêts aux stands. Une ou deux catégories en piste, chacune son classement |
 | Course de côte | Cinq montagnes, du bas en haut, un seul passage. Neuf temps déjà affichés à battre |
 | Grands cols | 37 vraies routes, en montée et en descente : pente, altitude, freins qui chauffent, ravins. Cinq grands tours |
 | Grand voyage | Une seule longue course en 4, 8 ou 12 étapes, contre quatre pilotes. Temps, carrosserie, nitro et argent se gardent d'un relais à l'autre |
@@ -78,6 +81,7 @@ L'aide complète explique chaque mode, chaque bouton, les arrêts au stand, les 
 | Stand de tir | Trois passages, quatorze balles à chaque fois, et des passants à épargner |
 | Le jeu du froussard | Foncer vers le bout du quai et freiner le plus tard possible, sans tomber à l'eau |
 | Dérapage | Des points selon l'angle, la vitesse et le mur frôlé, virage par virage, 1 à 16 joueurs |
+| Record de vitesse | Un lac salé, dix kilomètres tout droit, une voiture à préparer, et la moyenne de deux passages |
 | Accélération | Une ligne droite, un départ au feu, des vitesses à passer au bon moment. Dix secondes par duel |
 | À plusieurs | Deux à quatre joueurs en même temps : même écran, écran partagé, ou téléphone posé à plat entre deux joueurs |
 | Monde miniature | Six circuits sur une table de cuisine, un bureau ou un établi. Au bord, il n'y a pas toujours de barrière |
@@ -400,11 +404,21 @@ Trente-sept vraies routes de montagne, en montée et en descente : l'Alpe d'Huez
 ![Le Ventoux](docs/cols.jpg)
 ![La descente du Stelvio](docs/cols-descente.jpg)
 
+## Grandes épreuves, deux catégories, record de vitesse
+
+- **Grandes épreuves** (`js/data/grandes.js` pour les parcours, `js/grandes.js` pour les règles, `js/uigrandes.js` pour les écrans) : le Tour de France automobile, trois saisons d'époque et le grand raid. En peloton sur circuit, seul contre la montre ailleurs ; les temps des autres sont calculés avec le même modèle que les pilotes automatiques. La partie en cours est dans la sauvegarde
+- **Saisons** : points, météo et vainqueurs d'époque. L'écart entre les voitures est réduit de moitié. Il manque l'Österreichring en 1970 et cinq circuits de 1988
+- **Deux catégories en endurance** (`js/plateaux.js`) : hypercars et GT, Groupe C et GT, sport cinq litres et prototypes trois litres, GT et tourisme
+- **Record de vitesse** (`js/record.js` pour la physique et les règles, `js/data/sel.js` pour les réglages, `js/render/sel.js` pour le lac) : puissance, traînée, accroche, température du moteur et des pneus, vent de travers, en unités réelles. L'accroche du sel est une estimation
+
+![Le Tour de France automobile](docs/tauto.jpg)
+![Record de vitesse](docs/record.jpg)
+
 ## Vraies routes de course, circuits disparus, rallycross
 
 - **Quatorze routes** (`ROUTES` dans `js/data/cols.js`), sur le moteur des grands cols : l'île de Man et la Targa Florio, en entier ou par morceaux, quatre spéciales du championnat du monde des rallyes et deux courses de côte françaises. Une route peut mêler goudron et terre (`sols`), et ses bosses font décoller (`sauts`)
 - Tracés d'OpenStreetMap, altitudes de Mapzen et de l'IGN. La première moitié de Fafe et le passage de la Targa emporté par un glissement de terrain sont redessinés ; la Targa d'aujourd'hui fait 66 km, celle d'époque 72
-- **Six circuits disparus** (catégorie `perdu` dans `js/data/circuits.js`), à leur longueur d'époque, sans relief. Là où un rond-point ou une chicane a changé la route, la ligne d'origine est redessinée
+- **Sept circuits disparus** (catégorie `perdu` dans `js/data/circuits.js`), à leur longueur d'époque, sans relief. Là où un rond-point ou une chicane a changé la route, la ligne d'origine est redessinée
 - **Lohéac** (`js/data/rallycross.js`, `js/rallycross.js`) : deux sols dans le même tour, et un joker à prendre une fois. L'oublier coûte trente secondes
 
 ![L'île de Man](docs/routes.jpg)

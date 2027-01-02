@@ -15,6 +15,9 @@ import { EPOQUES, ANS } from './epoques.js';
 import { MOMENTS } from './moments.js';
 import { EXPLOITS } from './exploits.js';
 import { VRAIS, PALIERS_V, DIT_V } from '../vrais.js';
+import { grandesDe } from './grandes.js';
+import { HEURES_SEL, VRAIS_RECORDS } from './sel.js';
+import { CATP } from '../plateaux.js';
 import { fmtTime } from '../util.js';
 import { RALLYES, PNEUS, PARCS, TRAVAUX } from '../rallye.js';
 import { TALENTS } from '../carnet.js';
@@ -331,6 +334,21 @@ ${ol(['Le pilote juste devant toi roule en fantôme.', 'Boucle un tour plus vite
 ${tab(['Rang atteint', 'Prime, une fois par circuit'], ECHELLE.map(([q, g]) => [q === 1 ? 'Premier' : `Dans les ${q}`, `${g.toLocaleString('fr-FR').replace(/\s/g, ' ')} ₣`]))}
 <p>« Voitures sorties d'usine », sans exception. L'((chrono|entraîneur)) marche ici aussi.</p>` },
 
+  { id: 'tauto', g: 'vrai', t: 'Tour de France automobile', m: ['tauto'], f: [['Joueurs', '1, contre 11 pilotes'], ['Parcours', `${grandesDe('tauto').length}, de ${Math.min(...grandesDe('tauto').map((g) => g.E.length))} à ${Math.max(...grandesDe('tauto').map((g) => g.E.length))} étapes`], ['On garde', 'l\'épreuve en cours : on s\'arrête après n\'importe quelle étape']], i: [['tauto', 'La feuille de route : les étapes, le général et la suivante.']], h: `
+<p>Une voiture pour tout le Tour : des circuits, des cols et des villes. On additionne les temps, comme à vélo.</p>
+${tab(['Parcours', 'Étapes', 'Ce qui t\'attend'], grandesDe('tauto').map((g) => [g.nom, g.E.length, g.txt]))}
+${dl([['Sur circuit', 'Tout le monde part ensemble. La place ne compte pas : c\'est l\'écart en secondes qui va au classement. La grille suit le général.'], ['En montagne et en ville', 'Tu es seul contre la montre. Trois postes te donnent ton écart en route.'], ['Un abandon', 'Une minute de plus que le dernier. Le Tour continue.'], ['Quelle voiture ?', 'Une qui sait tout faire. Celle qui gagne au Mans souffre dans le Turini.']])}` },
+
+  { id: 'saison', g: 'vrai', t: 'Saisons d\'époque', m: ['saison'], f: [['Joueurs', '1'], ['Saisons', grandesDe('saison').map((g) => g.an).join(', ')], ['Voitures', 'seulement celles de l\'année'], ['Formats', 'la saison entière, ou cinq rendez-vous']], i: [['saison', 'Le Mans 1970, sur une Porsche 917, sans une seule chicane.']], h: `
+<p>Toute une saison, dans l'ordre, avec les voitures de l'année et aucune autre. Les points sont ceux d'un barème d'époque. Après chaque course, le jeu raconte ce qui s'est passé pour de vrai.</p>
+${grandesDe('saison').map((g) => `<h3>${g.nom}</h3><p>${g.txt} ${g.vrai}</p>${tab(['Voiture', 'Engagées'], Object.entries(g.autos).map(([id, n]) => [racerById(id).name, n]))}<p>${g.E.map((e) => e.nom || placeById(e.lieu).name).join(', ')}.</p>`).join('\n')}
+${ul(['Deux classements : les pilotes, et les marques, où seule la meilleure voiture de chaque marque compte.', 'Le temps qu\'il faisait est le vrai quand il est resté dans les mémoires : le déluge de Brands Hatch en 1970, la pluie de Silverstone en 1988.', 'L\'écart entre les voitures est réduit de moitié. Sinon, en 1988, personne ne verrait les McLaren.'])}` },
+
+  { id: 'raid10', g: 'vrai', t: 'Le grand raid', m: ['raid10'], f: [['Joueurs', '1, contre 13 équipages'], ['Étapes', '10, et une journée de repos'], ['À gérer', 'les heures de la nuit, et les pièces']], i: [['raid10', 'Le bivouac : sept heures devant soi, et deux boîtes de pièces.']], h: `
+<p>Dix étapes dans le désert et la savane. La voiture garde ses dégâts d'un jour à l'autre, jusqu'à l'arrivée.</p>
+${dl([['Le bivouac', 'Chaque réparation prend des heures. La nuit en a six ou sept, la journée de repos seize.'], ['Les pièces', 'Deux trains gauches, deux trains droits, deux carrosseries, un seul moteur. Un petit choc se redresse sans pièce. Un gros en demande une ; sans elle, c\'est du fil de fer, et il en reste quelque chose.'], ['Dépasser l\'heure', 'Vingt secondes de pénalité par heure prise sur le départ du lendemain. Parfois, ça vaut le coup.'], ['Les étapes marathon', 'Deux soirs, il n\'y a pas de mécano. Ménage la voiture la veille et le lendemain.'], ['Les autres', 'Ils cassent aussi. À l\'arrivée, il en manque toujours quelques-uns.']])}
+${ul(['Une étape sans une bosse laisse quand même un peu de fatigue.', 'Une panne au mauvais moment coûte une minute. Une voiture finie coûte le raid.', 'Quand tu arrives au bivouac, l\'équipe a déjà coché ce qui tient dans la nuit, en commençant par le pire. Tu changes ce que tu veux.'])}` },
+
   { id: 'routes', g: 'vrai', t: 'Vraies routes de course', m: ['routes'], f: [['Joueurs', 'seul, ou 1 à 16 en ((coupe|championnat ou tournoi))'], ['Les routes', `${ROUTES.length}, dont cinq morceaux de grands tours`], ['Records', 'un par route, par sens et par longueur']], i: [['routes', 'L\'île de Man, sur la montagne. Au-delà du muret, il n\'y a plus rien.'], ['routes-targa', 'La Targa Florio, qui redescend vers la mer.'], ['routes-ouni', 'Ouninpohja : de la terre, des sapins et des bosses.']], h: `
 <p>Des routes ouvertes à tout le monde, qu'on ferme un jour par an pour y courir. Les virages, les pentes et les villages sont à leur place. Comme les ((cols|grands cols)), elles mesurent ici un peu moins des deux tiers du vrai.</p>
 <p>Tout ce qui vaut pour les cols vaut ici : le profil, la météo, les pneus, le vide au bord, les freins qui chauffent.</p>
@@ -397,6 +415,10 @@ ${note('Plus ta voiture est lente, plus la petite route paie. Une monoplace y pe
 <h3>S'arrêter, pas à pas</h3>
 ${ol(['Appuie sur [[Stand]] ou {{B}} pendant le tour. Le bouton s\'allume et un panneau s\'ouvre en haut.', 'Règle l\'arrêt sur le panneau : <b>Pneus</b> ({{T}}), <b>Essence</b> ({{G}}), <b>Carrosserie</b> ({{H}}). Chaque appui passe au choix suivant. Le jeu a déjà choisi ce qu\'il ferait à ta place.', 'Continue à rouler. À l\'entrée des stands, en fin de tour, la voiture y va <b>toute seule</b> : tu n\'as rien à viser, ni à freiner.', 'Elle s\'arrête, les mécaniciens travaillent, elle repart. Tu reprends la main en sortie. Le panneau peut encore changer tant que les mécaniciens travaillent.'])}
 <p>Tu as changé d'avis ? Un deuxième appui annule. Dans le dernier tour, le stand est fermé.</p>
+<h3>Deux catégories en piste</h3>
+<p>Dans les réglages, [[Catégories]] ajoute une deuxième famille de voitures au départ. Chacune a son classement : tu te bats avec les tiennes, et l'autre te double ou te gêne.</p>
+${tab(['Catégorie', 'Voitures'], Object.values(CATP).map((c) => [c.nom, c.L().map((q) => q.name).join(', ')]))}
+${ul(['La radio prévient quand une plus rapide revient sur toi. Garde ta ligne : c\'est à elle de passer.', 'L\'affichage donne ta place dans ta catégorie, et les écarts avec les tiens.', 'La grille met les plus rapides devant. [[Les moins rapides devant]] promet un premier tour plus agité.'])}
 <h3>Combien de temps ça coûte</h3>
 ${tab(['Travail', 'Temps immobile'], [['Un arrêt, quoi qu\'on fasse', '1,6 s'], ['Changer les pneus', '+ 2,6 s'], ['Le plein complet', '+ 6,5 s, moins si le réservoir n\'est pas vide'], ['Refaire toute la carrosserie', '+ 9 s, moins si elle est peu abîmée']])}
 <p>Le panneau affiche le total. S'y ajoute la traversée des stands à vitesse limitée : mieux vaut un arrêt complet que deux petits.</p>
@@ -452,6 +474,18 @@ ${tab(['Caisse', 'Pour quoi'], CAISSES.map((c) => [c.name, c.blurb]))}` },
 <h3>Un passage, en quatre temps</h3>
 ${ol(['<b>Chauffer la gomme.</b> Garde l\'accélérateur jusqu\'à la zone verte de la jauge. Trop froide, elle patine ; trop chaude, elle fond.', '<b>Tenir le régime.</b> Devant le feu, joue de l\'accélérateur pour garder l\'aiguille dans le vert.', '<b>Partir.</b> Au feu vert, {{Espace}} ou [[Vitesse]] lâche l\'embrayage. Avant le vert, c\'est perdu.', '<b>Passer les vitesses.</b> Le même bouton, quand l\'aiguille entre dans le vert. Trop tôt, le moteur retombe ; trop tard, il s\'abîme.'])}
 ${dl([['Coupe, trois duels', 'Quart de finale, demi-finale, finale. Une défaite et c\'est fini.'], ['Essai, seul', 'Personne à côté. Pour apprendre, et pour ton record.'], ['Distance', '200 m, 300 m ou 400 m. Un record pour chacune.'], ['Boîte automatique', 'Les vitesses passent seules, un peu moins bien que toi quand tu les passes parfaitement.'], ['Nitro', 'Une seule bouteille, deux secondes. Attends la deuxième vitesse : avant, les roues patinent.']])}` },
+
+  { id: 'record', g: 'simu', t: 'Record de vitesse', m: ['record'], f: [['Joueurs', '1'], ['Où', 'un lac salé, dix kilomètres tout droit'], ['Le record', 'la moyenne de deux passages, un dans chaque sens'], ['Voitures', 'toutes, et deux engins faits pour ça']], i: [['record', 'La Goldenrod au petit matin. En bas, la pédale et le trait rouge de l\'accroche.'], ['record-prepa', 'La préparation : chaque choix aide d\'un côté et coûte de l\'autre.']], h: `
+<p>Tu t'élances sur le sel, un kilomètre est chronométré, puis tu refais tout dans l'autre sens. Seule la moyenne des deux compte, comme pour les vrais records.</p>
+<h3>Un passage, pas à pas</h3>
+${ol(['<b>Dose.</b> La barre de droite est ta pédale, le trait rouge ce que le sel peut encaisser. Au-dessus du trait, les roues patinent, la voiture se met en travers et tourne. Relâche un instant, puis remets.', '<b>Tiens la ligne noire.</b> La bande du haut te montre de dessus. Un peu de sel mou borde la piste, et il ralentit. Il faut passer <b>sous le portique</b>.', '<b>Corrige le vent.</b> La flèche dit d\'où il pousse. Braque par petits coups, contre lui.', '<b>Garde la nitro</b> pour le kilomètre mesuré : elle dure six secondes. Trop tôt, elle chauffe le moteur pour rien.', '<b>Repars dans l\'autre sens.</b> Le vent t\'arrive alors de l\'autre côté.'])}
+<h3>La préparation</h3>
+${dl([['Heure', Object.values(HEURES_SEL).map((h) => `${h.nom.toLowerCase()} : ${h.dit}`).join('. ') + '.'], ['Élan', 'Quatre kilomètres et demi, ou huit. Avec huit, on va plus vite, mais le moteur et les pneus chauffent plus longtemps.'], ['Rapport de pont', 'Court, le moteur arrive en butée avant la vitesse maximale. Long, il n\'a plus la force de la tirer. Le bon fait arriver l\'aiguille dans le vert juste avant la mesure.'], ['Carrosserie', 'Carénée, elle fend l\'air mais s\'allège et prend le vent. La dérive la tient droite.'], ['Lest', 'Trois cents kilos de plus : des roues qui accrochent, une voiture qui roule plus lourd.'], ['Pneus', 'Étroits, ils mordent et fendent l\'air. Larges, ils chauffent moins.'], ['Carburant', 'Le nitrométhane donne un quart de puissance en plus, et la fièvre avec.'], ['Entrée d\'air', 'Fermée, plus rien ne freine l\'air, et plus rien ne refroidit le moteur.']])}
+<p>Après chaque essai, une phrase te dit ce qui a manqué : pont trop long, moteur trop chaud, roues qui patinaient.</p>
+<h3>Face aux vrais</h3>
+${tab(['Engin', 'Année', 'Vitesse', 'Qui'], VRAIS_RECORDS.map(([v, n, an, qui]) => [n, an, `${v.toFixed(1).replace('.', ',')} km/h`, qui]))}
+${ul(['Les vitesses sont de vrais km/h, sans le boost du reste du jeu.', 'Les médailles sont calculées pour chaque voiture et pour chaque élan : une citadine peut avoir l\'or à deux cents.', 'L\'Étoile Filante et la Goldenrod ne roulent que sur le sel.', 'Un moteur cassé, un pneu éclaté, un tête-à-queue ou un passage à côté du portique, et le record n\'est pas homologué.'])}
+${note('L\'accroche du sel et l\'échauffement sont des estimations : les équipes ne publient pas ces chiffres. Les records sont ceux du kilomètre ou du mile lancé.')}` },
 
   { id: 'adresse', g: 'simu', t: 'Adresse', m: ['adresse'], f: [['Joueurs', '1'], ['Parcours', '10'], ['Médailles', 'calculées pour chaque engin']], h: `
 <p>Passe les portes dans l'ordre et arrête-toi dans les boîtes. Chaque cône couché ajoute deux secondes.</p>

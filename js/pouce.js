@@ -5,7 +5,7 @@ import { clamp, wrapAngle } from './util.js';
 export const POUCE = [['non', 'Non'], ['couche', 'Téléphone couché'], ['debout', 'Téléphone debout']];
 const CRAN = 44, TAPE = 0.24;
 // épreuves qui gardent leurs boutons : levier à la main, rail, boules et queues de billard, et la conduite simulation, où l'on dose les gaz
-export const pouceOk = (r) => !!r && !r.manuel && !r.elec && !r.simu && r.rules?.goal !== 'sport';
+export const pouceOk = (r) => !!r && !r.manuel && !r.sel && !r.elec && !r.simu && r.rules?.goal !== 'sport';
 // une piste à suivre dans un sens : on choisit sa file. Sinon le pouce braque.
 export function enFile(r) { const T = r.track, G = r.rules?.game; return !T.arena && !T.libre && !r.derby && !r.derive && (!G || ['course', 'cote', 'col'].includes(r.rules.goal)) && !!r.player?.ai?.prof; }
 

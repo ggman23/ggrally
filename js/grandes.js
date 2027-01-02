@@ -8,7 +8,7 @@ import { placeById } from './data/places.js';
 import { tempsLigne, arriveeDe, departDe } from './ligne.js';
 import { lapTime, makeProfile } from './ai.js';
 import { cleanDg } from './finesse.js';
-import { TRAVAUX } from './rallye.js';
+export { TRAVAUX as TR } from './rallye.js'; // réexporté, jamais lu ici : rallye.js et ce fichier s'attendent l'un l'autre au chargement
 export { GRANDES, GENRES, BAREMES, grandesDe, grandeById };
 
 const CLES = Object.keys(GENRES), NIV_K = [0.95, 0.98, 1], NIV_T = [0.955, 0.99, 1.015], // la force des autres, en peloton puis contre la montre
@@ -16,7 +16,7 @@ const CLES = Object.keys(GENRES), NIV_K = [0.95, 0.98, 1], NIV_T = [0.955, 0.99,
 export const NIVEAUX = ['Amateurs', 'Pros', 'Usine'];
 export const etapes = (o) => { const g = grandeById(o.id); return o.court && g.court ? g.court.map((i) => g.E[i]) : g.E; };
 export const etape = (o, k = o.k) => etapes(o)[k];
-export const nomEtape = (e) => e.nom || placeById(e.lieu).court || placeById(e.lieu).name;
+export const nomEtape = (e) => { const n = e.nom || placeById(e.lieu).court || placeById(e.lieu).name; return n[0].toUpperCase() + n.slice(1); };
 export const fini = (o) => o.k >= etapes(o).length;
 
 // Les engagés. Une saison : les vraies voitures de l'année, dans leurs proportions, et la moitié de leur écart. Ailleurs : des voitures du même monde que la tienne.
@@ -65,7 +65,6 @@ export const estGrande = (m) => CLES.includes(m);
 // --- le bivouac du grand raid : des heures et des pièces, comptées toutes les deux --------------
 export const PIECES = { pg: 2, pd: 2, mo: 1, ai: 2 }, GROS = 0.5, BRICOLE = 0.3, FATIGUE = 0.16;
 const HEURES = { pg: 3, pd: 3, mo: 6, ai: 2 }, RETARD = 20; // secondes par heure prise sur le départ du lendemain
-export const TR = TRAVAUX;
 export const heuresDe = (dg, q) => (dg[q] > 0.04 ? Math.max(0.5, Math.ceil(HEURES[q] * (dg[q] >= 1 ? 1.25 : dg[q]) * 2) / 2) : 0);
 export const neuve = (o, q) => o.dg[q] >= GROS && o.pieces[q] > 0; // une pièce neuve, ou du fil de fer
 export const nuit = (o) => etape(o, o.k - 1)?.bivouac ?? 0;

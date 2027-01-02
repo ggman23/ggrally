@@ -1,4 +1,5 @@
 // Engins insolites et d'époque : silhouettes, accessoires, et les deux-roues.
+import { fuselage } from './fuselage.js';
 import * as THREE from '../../vendor/three.module.js';
 import { Mesher, mat, cylGeo } from './geom.js';
 import { paintMat, trimMat, wheelMat, wheelGeo } from './carmodel.js';
@@ -17,7 +18,7 @@ export const ODD = {
   fins: { n: 8, sill: 0.24, sh: [[0, 0.72], [0.1, 0.88], [0.55, 0.86], [0.92, 0.82], [1, 0.62]], crown: [[0, 0.02], [0.6, 0.02], [0.8, 0.06], [1, 0.04]], ax: [0.2, 0.8], wr: 0.36, ww: 0.24, waist: 0.97, flare: 0.02, cab: { b: [0.36, 0.56], r: [0.38, 0.54], h: 0.8, wb: 0.4, wr: 0.36 }, tail: 'fins', open: 1 },
 };
 export const isKart = (b) => b === 'kart' || b === 'superkart' || b === 'kartloc' || b === 'baignoire';
-export const isBike = (b) => isKart(b) || b === 'moto' || b === 'sidecar' || b === 'torpedo' || b === 'gp12' || b === 'gp36' || estEngin(b);
+export const isBike = (b) => isKart(b) || b === 'moto' || b === 'sidecar' || b === 'torpedo' || b === 'gp12' || b === 'gp36' || b === 'fuselage' || estEngin(b);
 const CH = '#d3d6da', DK = '#1c1d20', SKIN = '#c9946e';
 
 // gyrophares : deux matières qui clignotent en alternance
@@ -87,6 +88,8 @@ export function buildOdd(car, o = {}) {
     human(T, -0.62, 0.64, zc, '#22242a', c2, { t: 1.05, h: 0.6, hx: 0.42, hy: 0.62, hz: 0.24, legs: [0.1, -0.12, -0.42, -0.24, 0.22] });
     const M = new Mesher(), P = new THREE.Group(); human(M, -0.55, 0.42, 0.34, col, '#e8e4d8', { t: 0.55, h: 0.5, hx: -0.05, hy: 0.6, hz: 0.18, legs: [0.36, -0.02, 0.3, -0.24, 0.14] }); const q = new THREE.Mesh(M.build(), trimMat()); q.castShadow = true; P.add(q); body.add(P); U.singe = P;
     const jt = o.look?.jante || null, g = wheelGeo(r, 0.24, 3, null, true, jt), g2 = wheelGeo(0.26, 0.18, 3, null, true, jt); wheel(g, -0.95, r, zc, false); wheel(g2, -0.25, 0.26, H - 0.12, false); wheel(g, 1.05, r, zc, true, false); wheel(g, 1.05, r, zc, true);
+  } else if (k === 'fuselage') {
+    fuselage({ car, T, parts, body, L, W, H, col, c2, wheel });
   } else if (k === 'torpedo') {
     const r = 0.46, ax = 1.32, brass = '#c99a3a'; parts.push(loft([[1.42, 0.3, 0.62, 1.1], [1.38, 0.33, 0.56, 1.16], [0.5, 0.38, 0.54, 1.2], [0.36, 0.52, 0.5, 1.22], [-0.2, 0.62, 0.5, 1.14], [-1.3, 0.62, 0.5, 1.2], [-1.62, 0.5, 0.56, 1.22], [-1.66, 0.4, 0.6, 1.16]], L, W, 6)); T.box(1.55, 0.06, 1.02, '#2a201a', -0.58, 1.2, 0); for (const x of [-0.42, -1.28]) { T.box(0.5, 0.2, 0.98, '#5b2f1e', x, 1.2, 0); T.box(0.16, 0.5, 1.0, '#6b3a26', x - 0.26, 1.42, 0, 0, 0, 0.16); } T.box(0.1, 0.62, 0.72, brass, 1.44, 0.92, 0); T.box(0.05, 0.5, 0.58, '#2a2c30', 1.49, 0.9, 0); T.cyl(0.05, 0.05, 0.14, brass, 1.42, 1.28, 0, 0, 0, 0, 10); T.box(0.03, 0.5, 1.0, '#8fb3bf', 0.4, 1.46, 0, 0, 0, 0.12); T.box(0.05, 0.04, 1.06, brass, 0.36, 1.72, 0); for (const s of [-1, 1]) { T.add(new THREE.SphereGeometry(0.17, 14, 10), brass, mat(1.42, 1.02, s * 0.5)); T.cyl(0.14, 0.14, 0.05, '#fff6df', 1.57, 1.02, s * 0.5, 0, 0, Math.PI / 2, 14); T.box(1.5, 0.05, 0.26, '#2a201a', -0.05, 0.52, s * (H - 0.16)); for (const [x, e] of [[ax, 0], [-ax, 0]]) { T.box(0.7, 0.04, 0.26, col, x, r * 2 + 0.09, s * (H - 0.1)); T.box(0.5, 0.04, 0.26, col, x + 0.52, r * 2 - 0.06, s * (H - 0.1), 0, 0, -0.6); T.box(0.62, 0.04, 0.26, col, x - 0.55, r * 2 - 0.1, s * (H - 0.1), 0, 0, 0.62); } } T.box(3.1, 0.12, 0.1, DK, 0, 0.5, 0.36); T.box(3.1, 0.12, 0.1, DK, 0, 0.5, -0.36); for (const x of [ax, -ax]) T.cyl(0.05, 0.05, W * 0.86, '#2a2c30', x, r, 0, Math.PI / 2, 0, 0, 8); T.add(new THREE.TorusGeometry(0.2, 0.02, 6, 20), DK, mat(0.05, 1.38, -0.26, 0, Math.PI / 2, 0)); T.box(0.42, 0.3, 0.9, '#6b3a26', -1.86, 0.86, 0); T.cyl(0.38, 0.38, 0.12, '#17181b', -0.2, 0.86, H - 0.22, Math.PI / 2, 0, 0, 18);
     human(T, -0.42, 1.2, -0.26, '#6a5238', '#4a3a28', { t: 0.05, h: 0.46, hx: 0.0, hy: 1.42, hz: 0.14, cap: 1 }); human(T, -0.42, 1.2, 0.26, '#e8dcc0', '#d9d0b8', { t: 0, h: 0.44, hx: -0.1, hy: 1.3, hz: 0.1, cap: 1 }); const g = wire(r, 0.13, '#e2dccb', col); for (const [x, f] of [[-ax, 0], [ax, 1]]) for (const s of [-1, 1]) wheel(g, x, r, s * (H - 0.08), !!f);
@@ -123,7 +126,7 @@ export function buildOdd(car, o = {}) {
   wheels.sort((a, b) => a.front - b.front || a.p.position.z - b.p.position.z); // arrière puis avant, gauche puis droite : les traces de pneus en dépendent
   const lv = (o.up || {}).gun || 0, pure = !!car.race && (!car.plain || o.pure); if (!pure) { const gy = k === 'torpedo' ? 1.24 : k === 'gp12' ? 1.36 : k === 'gp36' ? 1.02 : k === 'moto' ? 0.5 : FEU[k] || 0.42, gx = k === 'moto' ? 0.7 : L * 0.3, z0 = k === 'moto' ? 0.27 : k === 'sidecar' ? 0.5 : 0.3; for (const s of lv ? [-1, 1] : [1]) { const z = k === 'sidecar' ? 0.5 + s * 0.1 : s * z0; T.box(0.4, 0.12, 0.12, '#2c2e33', gx, gy, z); T.cyl(0.035 + lv * 0.008, 0.035 + lv * 0.008, 0.5, '#45484f', gx + 0.4, gy, z, 0, 0, Math.PI / 2, 8); } }
   // feu arrière, lu par la matière de la peinture
-  const rl = new THREE.BoxGeometry(0.05, 0.09, 0.16); rl.translate(k === 'moto' ? -1.13 : k === 'sidecar' ? -1.4 : k === 'torpedo' ? -1.68 : -L / 2 + 0.02, k === 'moto' ? 0.92 : k === 'sidecar' ? 0.52 : k === 'gp36' ? 0.6 : isKart(k) ? 0.24 : FEU[k] || (car.cls === 'caisse' ? 0.42 : 0.8), k === 'sidecar' ? -0.4 : 0); rl.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(48).map((_, i) => (i % 2 ? 0.988 : 0.008)), 2)); parts.push(rl);
+  const rl = new THREE.BoxGeometry(0.05, 0.09, 0.16); rl.translate(k === 'moto' ? -1.13 : k === 'sidecar' ? -1.4 : k === 'torpedo' ? -1.68 : -L / 2 + 0.02, k === 'moto' ? 0.92 : k === 'sidecar' ? 0.52 : k === 'gp36' ? 0.6 : isKart(k) ? 0.24 : FEU[k] || (car.cls === 'caisse' ? 0.42 : k === 'fuselage' ? 0.5 : 0.8), k === 'sidecar' ? -0.4 : 0); rl.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(48).map((_, i) => (i % 2 ? 0.988 : 0.008)), 2)); parts.push(rl);
   add(join(parts), paint); add(T.build(), trimMat());
   G.userData = { ...U, body, wheels, uD, uTail, uHead, wr: wheels[0].p.position.y, muzzle: new THREE.Vector3(L / 2, 0.6, 0), exhaust: new THREE.Vector3(-L / 2, 0.5, 0.14), dispose() { map.dispose(); emap.dispose(); paint.dispose(); G.userData.ghostM?.dispose(); body.traverse((m) => m.isMesh && m.geometry.dispose()); }, setTyre() {} };
   return G;

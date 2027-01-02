@@ -1,5 +1,6 @@
 // Disciplines sans armes : véhicules, réglages et engagés.
 // Ici 1 unité/s = 6 km/h affichés (les grands circuits sont réduits d'autant).
+import { enginSel } from './sel.js';
 import { rng, clamp } from '../util.js';
 import { CARS, carStats } from './cars.js';
 import { REELLES } from './reelles.js';
@@ -74,7 +75,7 @@ export const ALL = [...RACERS, ...FERRAILLE];
 const GARAGE = new Map();
 export const setGarage = (L) => { GARAGE.clear(); for (const c of L) GARAGE.set(c.id, c); };
 export const garageCars = () => [...GARAGE.values()].filter((c) => c.pieces || c.carriere);
-export const racerById = (id) => GARAGE.get(id) || ALL.find((c) => c.id === id) || CAISSES.find((c) => c.id === id);
+export const racerById = (id) => GARAGE.get(id) || ALL.find((c) => c.id === id) || CAISSES.find((c) => c.id === id) || enginSel(id);
 // Ce que valent les sols pour un engin sans roues : [vitesse, tenue] par revêtement, à la place du réglage commun.
 const S = (route, terre, sable, neige, glace, boue, herbe) => { const q = ([v, g]) => ({ v, g }), R = q(route), T = q(terre), A = q(sable), N = q(neige), G = q(glace), B = q(boue), H = q(herbe); return [R, R, T, G, H, H, R, R, T, A, N, G, B, A, N]; };
 export const SOLS = {

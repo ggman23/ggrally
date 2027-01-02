@@ -23,7 +23,7 @@ test('les routes se construisent, à leur altitude, et les morceaux mis bout à 
 });
 test('à Fafe, du goudron au milieu de la terre', () => { const T = buildBig(placeById('k-fafe'), {}), j = K.partieCol(K.cleanCols({ vue: 'route', place: 'k-fafe', part: 'tout', car: 'yaris' })); K.preparerCol({ rec: {}, cols: {} }, j, T); assert.ok(j.table.length >= 5 && j.table.every((e) => e.reel || e.t > 60)); });
 test('les circuits disparus ont leur longueur d\'époque', () => {
-  const L = placesOf('perdu'); assert.equal(L.length, 6); for (const p of L) { const T = buildBig(p, {}); assert.ok(Math.abs(T.len / (p.km * 1000 * (p.sc ?? 1)) - 1) < 0.02 || Math.abs(T.len / (p.km * 1000) - 1) < 0.02, `${p.id} ${Math.round(T.len)}`); assert.ok(p.blurb && p.pays, p.id); }
+  const L = placesOf('perdu'); assert.equal(L.length, 7); for (const p of L) { const T = buildBig(p, {}); assert.ok(Math.abs(T.len / (p.km * 1000 * (p.sc ?? 1)) - 1) < 0.02 || Math.abs(T.len / (p.km * 1000) - 1) < 0.02, `${p.id} ${Math.round(T.len)}`); assert.ok(p.blurb && p.pays, p.id); }
 });
 const course = (car, laps, n, seed) => { const T = buildTrack(placeById('loheac')), st = raceStats(racerById(car), {}, false); return new Race(T, Array.from({ length: n }, (_, i) => ({ isPlayer: i === 0, did: 'd' + i, name: 'P' + i, color: '#f00', color2: '#fff', pattern: 'uni', num: i + 1, skill: 0.9 + i * 0.015, aggr: 0.5, car: racerById(car), up: {}, stats: st, slot: i })), { mode: 'pure', seed, laps, rubber: 0, countdown: 0.5, sansBoost: true }); };
 test('Lohéac : deux sols, une frontière nette, et le joker est plus long', () => {
