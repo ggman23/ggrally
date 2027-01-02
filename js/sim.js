@@ -20,6 +20,7 @@ import { rouler, piloter, tenue, REG } from './conduite.js';
 import { obstacles } from './fourches.js';
 import { Portes, portesDe } from './portes.js';
 import { Tirs } from './biathlon.js';
+import { Poursuite } from './poursuite.js';
 import { Usure } from './usure.js';
 import { Ligne } from './ligne.js';
 
@@ -83,7 +84,7 @@ export class Race {
     this.sansBoost = !!opts.sansBoost; if (this.sansBoost) { for (const c of this.cars) c.nitro = 0; let k = 0; for (const p of this.pickups) if (p.kind === 'nitro') p.kind = this.unarmed || k++ % 2 ? 'fix' : 'ammo'; } else if (opts.merite) { this.merite = new Merite(this); for (const p of this.pickups) if (p.kind === 'nitro') p.kind = this.unarmed ? 'fix' : 'ammo'; }
     if (this.track.vide) this.bord = new Bord(this); if (opts.vie) this.vie = new Vie(this, { seed: opts.seed || 1, ...opts.vie });
     if (opts.fin && Object.values(opts.fin).some(Boolean) && !this.derby) this.fin = new Finesse(this, opts.fin);
-    if (opts.portes && this.player) this.portes = new Portes(this); this.enfile = opts.enfile || null; if (opts.usure && !this.fin) this.usure = new Usure(this); if (opts.tir && this.pure && !this.endu) this.tirs = new Tirs(this, opts.tir);
+    if (opts.portes && this.player) this.portes = new Portes(this); this.enfile = opts.enfile || null; if (opts.usure && !this.fin) this.usure = new Usure(this); if (opts.tir && this.pure && !this.endu) this.tirs = new Tirs(this, opts.tir); this.pours = opts.pours && this.pure ? new Poursuite(this, opts.pours) : null;
     this.rank();
   }
 
@@ -118,6 +119,7 @@ export class Race {
   emit(type, o = {}) { o.type = type; this.events.push(o); if (this.fin) this.fin.choc(type, o); if (this.usure) this.usure.choc(type, o); if (type === 'impact' && this.vie && !this.rules) this.vie.impact(o.x, o.y); if (this.merite && (type === 'crash' || type === 'scrape' && o.v > 4)) this.merite.choc(o.car); if (this.rules) { if (type === 'chute') this.rules.fell(o.q, o.car); else if (type === 'impact') this.rules.impact(o.x, o.y); else if (type === 'bump' || type === 'crash' || type === 'scrape' || type === 'land') this.rules.choc(type, o); } }
 
   step(dt) {
+    if (this.revue) { this.revue.step(dt); return; } // on rejoue des passages : plus rien n'est simulé
     if (this.track.vers) this.track.vers((this.player || this.cars[0]).i); // cumul : le circuit où l'on se trouve
     for (const c of this.cars) { c.px = c.x; c.py = c.y; c.pa = c.a; c.pz = c.z; }
     if (this.countdown > 0) {

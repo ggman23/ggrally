@@ -11,7 +11,9 @@ export const Tournois = {
   // la partie dont parle l'écran
   cc() { return this.ui.m === 'coupe' ? this.pro.coupe : this.pro.chrono; },
   mesure(c) { return c.jeu ? D.mesureD : M.mesureC([0.965, 1, 1.03][this.opts.diff]); },
-  sKey(i, k = this.pro.chrono.round) { return `s|${this.pro.chrono.seed}|${k}|${i}`; },
+  sKey(i, k = this.pro.chrono.round, c = this.pro.chrono) { return `s|${c.seed}|${k}|${i}`; },
+  // l'épreuve d'une manche donnée
+  offreC(c, k) { return M.chronoOffer({ ...c, round: k }); },
   oublierT(L) { const c = this.pro.chrono; if (c) for (const k of L) c.players.forEach((_, i) => vault.del(this.sKey(i, k))); },
   versC(k, ...x) { const m = this.ui.m; this.swap(() => { this.ensureGarage(); this.ui.m = m; this.ui[k](...x); }); },
   // le passage est noté, on passe à la suite

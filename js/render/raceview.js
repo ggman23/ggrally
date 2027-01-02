@@ -33,6 +33,7 @@ import { VraieVille, VraieCourse, VraiPays } from './vrai.cite.js';
 import { VraiSel } from './vrai.sel.js';
 import { alpin, quitterAlpin, brumer, percher } from './alpin.js';
 import { TON } from '../vision.js';
+import { tele, quitterTele } from './tele.js';
 import { Enchaine } from './enchaine.js';
 
 // surfaces meubles : poussière, traces continues ; et la couleur de ce qu'elles projettent
@@ -102,7 +103,7 @@ export class RaceView {
   }
   // noms et flèches se tournent vers celui qui regarde : `q`, une des vues d'un écran partagé
   etiquettes(q = null) { for (const v of this.cars) if (!v.gone) { if (v.tag) this.nommer(v, q); if (v.arrow) this.flecher(v, q); } }
-  nommer(v, q) { const { c, u, x, y, z } = v, s = v.tag.s, P = this.partage, f = clamp01(c.hp / c.hpMax); s.visible = this.opts.tags && (q ? P.vu1(q, x, z) : v.vis) && !this.large && !c.dead && c.npc !== 'police' && c.npc !== 'trafic' && c.npc !== 'boss' && !(q && q.c === c) && !(P?.plat && !q); if (!s.visible) return; const h = this.haut ? `p${c.pos}` : Math.round(f * 40) + (c.nerf > 0.08 ? 100 * Math.ceil(c.nerf * 12) : 0); if (h !== v.hp) { v.hp = h; if (this.haut) this.rang(v); else this.drawTag(v); } s.position.set(x, (u.haut || 2.3 * (c.ech || 1)) + y - (this.mode3 && this.race.pure ? 0.5 : 0), z); if (!this.mode3) { const d = this.haut ? Math.max(2.6, this.zf * 1.25) : 2.6; s.position.x += -Math.sin(this.yaw) * d; s.position.z += -Math.cos(this.yaw) * d; } else if (this.capot) s.position.y += 0.25; else s.position.y += 0.9; const k = this.capot ? 0.42 * clamp(Math.hypot(x - this.cam.position.x, z - this.cam.position.z) / 17, 0.3, 1.5) : this.alp ? clamp(Math.hypot(x - this.cam.position.x, y - this.cam.position.y, z - this.cam.position.z) / 42, 0.1, 0.62) : this.mode3 ? (this.race.pure ? 0.5 : 0.62) * (q ? clamp(720 / (innerHeight * q.r[3]), 1.35, 2.2) : 1) : (this.V * this.zf / 38) * this.tagK * (this.haut ? 0.8 : 1); s.scale.set(5.4 * k, 1.18 * k, 1); }
+  nommer(v, q) { const { c, u, x, y, z } = v, s = v.tag.s, P = this.partage, f = clamp01(c.hp / c.hpMax); s.visible = (this.opts.tags || !!this.race.revue) && (q ? P.vu1(q, x, z) : v.vis) && !this.large && !c.dead && c.npc !== 'police' && c.npc !== 'trafic' && c.npc !== 'boss' && !(q && q.c === c) && !(P?.plat && !q); if (!s.visible) return; const h = this.haut ? `p${c.pos}` : Math.round(f * 40) + (c.nerf > 0.08 ? 100 * Math.ceil(c.nerf * 12) : 0); if (h !== v.hp) { v.hp = h; if (this.haut) this.rang(v); else this.drawTag(v); } s.position.set(x, (u.haut || 2.3 * (c.ech || 1)) + y - (this.mode3 && this.race.pure ? 0.5 : 0), z); if (!this.mode3) { const d = this.haut ? Math.max(2.6, this.zf * 1.25) : 2.6; s.position.x += -Math.sin(this.yaw) * d; s.position.z += -Math.cos(this.yaw) * d; } else if (this.capot) s.position.y += 0.25; else s.position.y += 0.9; const k = this.tele ? clamp(Math.hypot(x - this.cam.position.x, y - this.cam.position.y, z - this.cam.position.z) * Math.tan((this.cam.fov * Math.PI) / 360) * 0.09, 0.1, 1.9) : this.capot ? 0.42 * clamp(Math.hypot(x - this.cam.position.x, z - this.cam.position.z) / 17, 0.3, 1.5) : this.alp ? clamp(Math.hypot(x - this.cam.position.x, y - this.cam.position.y, z - this.cam.position.z) / 42, 0.1, 0.62) : this.mode3 ? (this.race.pure ? 0.5 : 0.62) * (q ? clamp(720 / (innerHeight * q.r[3]), 1.35, 2.2) : 1) : (this.V * this.zf / 38) * this.tagK * (this.haut ? 0.8 : 1); s.scale.set(5.4 * k, 1.18 * k, 1); }
   flecher(v, q) { const { c, x, y, z } = v, autre = this.partage && (!q || q.c !== c); v.arrow.position.set(x, 3.4 + y + Math.sin(this.time * 5) * 0.18, z); v.arrow.rotation.y = this.time * 2; v.arrow.scale.setScalar(this.haut ? clamp(this.zf * 0.75, 1, 3) : this.large ? clamp(this.zf * 0.62, 1, 2.2) : autre && this.mode3 ? 0.6 : 1); v.arrow.visible = !c.dead && !c.out && !c.finished && !(this.race.rules?.game?.suivi && (this.race.rules.game.suivi !== c || fixe(this.race.rules.game))) && (!this.mode3 || !!autre); }
   // vu de très haut, la place suffit : un nom par voiture se chevaucherait
   rang(v) { const { k, t } = v.tag, g = k.getContext('2d'); g.clearRect(0, 0, 256, 56); g.font = '700 50px "FR Titre", "FR Texte", Arial Narrow, sans-serif'; g.textAlign = 'center'; g.lineWidth = 11; g.lineJoin = 'round'; g.strokeStyle = 'rgba(16,17,19,.92)'; g.strokeText(v.c.pos, 128, 47); g.fillStyle = '#fbf6ea'; g.fillText(v.c.pos, 128, 47); t.needsUpdate = true; }
@@ -179,10 +180,12 @@ export class RaceView {
     const pl = V?.genre ? V.pluie : 0, th = w.th.wet || 0, c = race.endu ? (race.endu.rain > 0.04 ? 'rain' : null) : V?.genre === 'sable' && V.force > 0.05 ? 'sable' : V?.genre === 'neige' && V.force > 0.05 ? 'blizzard' : pl > 0.04 || (race.wet > 0.3 && !V?.sky?.length && V?.genre !== 'orage') ? 'rain' : V?.genre === 'averses' || V?.genre === 'orage' ? null : w.th.weather;
     const br = vi.flou, oc = race.endu ? Math.max(clamp01(race.endu.rain * 1.6), race.wet * 0.5) : V && !V.fixe && V.genre ? Math.max(clamp01(pl * 1.6), race.wet * 0.5, V.genre === 'orage' ? V.force : br * 0.5) : race.wet > 0.3 ? 1 : 0; this.oc = this.oc === undefined || Math.abs(oc - this.oc) < 0.01 ? oc : damp(this.oc, oc, 0.8, dt); w.overcast(this.oc, V?.genre === 'orage' ? br * 0.5 : br * 0.85, vi.teinte);
     if (race.endu) w.wet.value = this.big ? race.wet : Math.max(race.wet, th); else if (V && !V.fixe && V.genre) w.wet.value = Math.max(race.wet, th);
-    if (still || !this.q.weather || this.T.abri?.[this.li((race.player || race.cars[0]).i)]) return; const kv = V && c === 'rain' && V.genre ? Math.min(1, pl * 1.3) : V ? V.force || 1 : 1; for (const q of this.partage?.L || [this]) fx.ambient(c, q.cx, q.cz, q.V * q.cam.aspect, q.V, dt, this.dust, V ? { x: V.vx, y: V.vy, k: kv } : null);
+    if (still || !this.q.weather || this.T.abri?.[this.li(this.moi.i)]) return; const kv = V && c === 'rain' && V.genre ? Math.min(1, pl * 1.3) : V ? V.force || 1 : 1; for (const q of this.partage?.L || [this]) fx.ambient(c, q.cx, q.cz, q.V * q.cam.aspect, q.V, dt, this.dust, V ? { x: V.vx, y: V.vy, k: kv } : null);
   }
   get piste() { return this.C ? this.race.track : this.T; }
   // la place sur le circuit affiché : dans un cumul, celle de la course compte les circuits d'avant
+  // la voiture que l'on suit : celle qu'on regarde à la télé ou qu'on rejoue, sinon celle du joueur
+  get moi() { const r = this.race; return r.revue ? r.revue.P[r.revue.f].c : (this.tv && this.watch) || r.player || r.cars[0]; }
   li(i) { return this.C ? this.C.loc[i] : i; }
   update(dt, alpha, still) {
     if (this.C && !still) this.suivreDecor();
@@ -209,7 +212,7 @@ export class RaceView {
     }
     if (!still && !this.partage?.split) this.etiquettes(); if (this.partage && !this.partage.split) focus = this.partage.repere();
     if (this.ghosts?.length) this.updateGhosts(dt);
-    { const s = race.rules?.game?.suivi; if (s) focus = this.cars[s.id]; } focus ||= this.cars.find((v) => v.c === (this.watch || race.order[0])) || this.cars[0]; if (focus.c.dead && this.watch) focus = this.cars[this.watch.id];
+    { const s = race.rules?.game?.suivi; if (s) focus = this.cars[s.id]; } focus ||= this.cars.find((v) => v.c === (this.watch || race.order[0])) || this.cars[0]; if (focus.c.dead && this.watch) focus = this.cars[this.watch.id]; if (this.tv && this.watch) focus = this.cars[this.watch.id];
     if (!still) {
       for (const f of world.flames) if (this.pres(f.x, f.y, 55)) fx.flame(f.x, f.z, f.y, 1.7);
       if (race.pickups !== this.pickSrc || race.pickups.length !== this.pickN) this.makePicks();
@@ -218,11 +221,11 @@ export class RaceView {
       for (const [m, [G, l]] of this.mines) { if (!race.mines.includes(m)) { world.scene.remove(G); this.mines.delete(m); } else l.visible = (Tn * (m.t < 0.45 ? 12 : 2.4)) % 1 < 0.5; }
     }
     if (world.feux) { const A = race.rules?.game, f = A?.feu || 0; world.feux.forEach((q, i) => q.m.color.copy(i < 3 ? (f > i && f < 4 ? q.on : q.off) : f === 4 ? q.on : q.off)); }
-    this.reperes(Tn, alpha); this.lumiere(dt, still); this.ex.update(dt, alpha, still); this.vi.update(dt, alpha, still); this.pays?.update(dt, alpha, still); if (world.ville && race.player) world.uVo.value.set(lerp(race.player.px, race.player.x, alpha), 0.8, lerp(race.player.py, race.player.y, alpha), this.capot ? 0 : 1); // en ville, ce qui cache la voiture se troue
+    this.reperes(Tn, alpha); this.lumiere(dt, still); this.ex.update(dt, alpha, still); this.vi.update(dt, alpha, still); this.pays?.update(dt, alpha, still); if (world.ville && (race.player || this.watch)) { const p = this.tv || race.revue ? focus.c : race.player || this.watch; world.uVo.value.set(lerp(p.px, p.x, alpha), 0.8, lerp(p.py, p.y, alpha), this.capot ? 0 : 1); } // en ville, ce qui cache la voiture se troue
     fx.update(dt); for (const b of race.bullets) fx.once(lerp(b.px, b.x, alpha), b.z + (b.el || 0), lerp(b.py, b.y, alpha), b.vx, b.vy, 0.13, 11, 9, 5.2, 1.7); fx.flush(); fx.flushSkids();
     if (this.partage?.split) { this.partage.suivre(dt); return; } world.centres = null;
     world.ouv?.suivre(dt, focus, this.mode3, this.camMode === 5 || (!!this.alp && !!world.vrai), this.li(focus.c.i ?? 0));
-    this.camera(dt, focus); world.shadowR = this.large ? this.envergure || (this.T.arena.goal ? 68 : 74) : this.mode3 ? 62 : clamp(this.V * this.zf * Math.max(1, this.cam.aspect) * 0.5 + 9, 34, this.haut ? 150 : 72); if (T.col || world.vrai) world.situer(focus.c.el || 0, focus.c.i, focus, this.cars); world.viewR = this.capot || this.alp || this.perche ? 118 : this.mode3 ? 98 : this.V * this.zf * 0.62 * Math.hypot(1, this.cam.aspect) + 6; world.update(dt, { x: this.cx, z: this.cz });
+    this.camera(dt, focus); world.shadowR = this.large ? this.envergure || (this.T.arena.goal ? 68 : 74) : this.mode3 ? 62 : clamp(this.V * this.zf * Math.max(1, this.cam.aspect) * 0.5 + 9, 34, this.haut ? 150 : 72); if (T.col || world.vrai) world.situer(focus.c.el || 0, focus.c.i, focus, this.cars); world.viewR = this.tele ? 128 : this.capot || this.alp || this.perche ? 118 : this.mode3 ? 98 : this.V * this.zf * 0.62 * Math.hypot(1, this.cam.aspect) + 6; world.update(dt, { x: this.cx, z: this.cz });
     if (this.iris) this.ouvrirIris(dt); this.shake = Math.max(0, this.shake - dt * 2.1); this.flash = Math.max(0, this.flash - dt * 1.6); this.hurt = Math.max(0, this.hurt - dt * 1.5); this.aberr = damp(this.aberr, focus.c.boosting ? (this.haut ? 0.003 : world.vrai ? 0.006 : 0.02) : 0, 6, dt) ; 
   }
 
@@ -234,14 +237,16 @@ export class RaceView {
   viser(x, y) { const T = this.T, c = this.cam, V = (this.vz ||= new THREE.Vector3()).set(x, (T.elAt ? T.elAt(T.nearestIdx(x, y), x, y) : 0) + 2.6, y).applyMatrix4(c.matrixWorldInverse), f = Math.tan((c.fov * Math.PI) / 360), z = Math.max(0.5, Math.abs(V.z)); return { x: V.x / (f * c.aspect * z), y: V.y / (f * z), devant: V.z < -0.5 }; }
   // 0 : vue du dessus fixe, 1 : vue du dessus tournante, 2 : poursuite, 3 : tout le terrain de jeu
   get wetK() { return this.race.wet > 0.15 || (!this.race.endu && this.world.th.wet); }
-  get camMode() { return this.opts[camCle(this.T)] ?? (this.big ? 2 : 0); }
+  // `tv` : les caméras de télé ; `vue` : une vue imposée, sans toucher au réglage du joueur
+  get camMode() { return this.tv ? 7 : this.vue ?? this.opts[camCle(this.T)] ?? (this.big ? 2 : 0); }
   // d'où l'on entend : la caméra, ou la plus proche des caméras
   oreille(x, y) { let d = 1e9, dx = 0; for (const q of this.partage?.L || [this]) { const h = Math.hypot(x - q.cx, y - q.cz); if (h < d) { d = h; dx = x - q.cx; } } return [d, dx]; }
   // assez près pour qu'on y perde du temps : de la caméra, ou d'une des caméras
   pres(x, z, r = 70) { return this.partage?.split ? this.partage.vu(x, z, r) : Math.abs(x - this.cx) < r && Math.abs(z - this.cz) < r; }
   camera(dt, v) {
+    if (this.tele && this.camMode !== 7) quitterTele(this);
     if (this.capot && this.camMode !== 5) quitter(this); if (this.alp && (this.camMode !== 2 || !(this.T.col || this.world.vrai))) quitterAlpin(this); if (this.perche && this.camMode !== 6) { this.perche = false; if (this.ciel) this.ciel.visible = false; }
-    if (this.partage && !this.partage.split && this.partage.camera(dt, v)) return; const G = this.race.rules?.game, b = this.T.arena?.lane && G?.st === 'roule' && !G.ball.gone ? G.ball : null; if (b) v = { x: b.x, z: b.y, a: 0, c: { vx: b.vx * 0.6, vy: 0, vf: 14, w: 0, el: 0 } }; // au bowling, on suit la boule
+    if (this.partage && !this.partage.split && this.partage.camera(dt, v)) return; if (this.camMode === 7) { this.envergure = 0; return tele(this, dt, v); } const G = this.race.rules?.game, b = this.T.arena?.lane && G?.st === 'roule' && !G.ball.gone ? G.ball : null; if (b) v = { x: b.x, z: b.y, a: 0, c: { vx: b.vx * 0.6, vy: 0, vf: 14, w: 0, el: 0 } }; // au bowling, on suit la boule
     const md = this.camMode; if (this.T.def.sel && md !== 4 && md !== 5) return vueSel(this, dt, v); if (G?.cadre && !G.multi && (md === 3 || fixe(G) || this.partage)) return cadrer(this, dt, G); this.envergure = 0; if (md === 3 && (this.T.arena?.goal || this.T.arena?.lane)) return this.ensemble(dt, v, G); if (md === 4) { if (this.pano) { this.pano = 0; grandAir(this, 0); } return loin(this, dt, v); } if (md === 5) { capot(this, dt, v); if (this.T.col || this.world.vrai) brumer(this); else grandAir(this, dt, v); return; } this.large = this.haut = false; if (md === 2 || md === 6) { const bas = this.T.col || this.world.vrai; if (bas && md === 2) return alpin(this, dt, v); this.chase(dt, v); return bas ? percher(this, dt, v) : grandAir(this, dt, v); } if (this.pano) { this.pano = 0; grandAir(this, 0); } if (this.mode3) { this.mode3 = false; this.cam.fov = 34; this.cam.updateProjectionMatrix(); this.hh = undefined; this.lx = undefined; if (!md) this.yaw = 0; }
     const c = v.c, sp = clamp01(Math.abs(c.vf) / 55), cam = this.cam, follow = md === 1; const want = follow ? -(v.a + Math.PI / 2) : 0; this.yaw = angleLerp(this.yaw, want, 1 - Math.exp(-3.2 * dt));
     // au doigt, la voiture reste entre les panneaux du haut et les boutons du bas

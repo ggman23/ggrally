@@ -21,7 +21,7 @@ export const Enchaine = {
   },
   // le circuit où se trouve une voiture ; tant qu'elle n'a pas franchi la ligne au départ, c'est toujours le premier
   circuitDe(i, avant) { const C = this.C; return avant ? 0 : C.segs[C.segOf[i]].s; },
-  suivreDecor() { const c = this.race.player || this.race.cars[0], k = this.circuitDe(c.i, c.prog < 3); if (k === this.dk) return; this.capturer(); this.montrer(k); this.surDecor?.(k); },
+  suivreDecor() { const c = this.moi, k = this.circuitDe(c.i, c.prog < 3); if (k === this.dk) return; this.capturer(); this.montrer(k); this.surDecor?.(k); },
   relancer(race) { this.montrer(0); for (const d of this.D) { d.ex.reset(race); d.vi.reset(race); d.oc = undefined; } this.oc = undefined; if (this.voile) this.voile.hidden = true; this.iris = 0; },
   // les décors attendent le prochain joueur : le garage reprend sa propre lumière
   dormir() { setWorldLight(null, 0, 0, 1, 1, 0); if (this.voile) this.voile.hidden = true; this.iris = 0; },
@@ -32,7 +32,7 @@ export const Enchaine = {
     const c = (this.voile ||= document.querySelector('#voile')); if (!c || !this.cars.length) return; this.image({}); const g = this.r.domElement; c.width = Math.max(2, g.width >> 1); c.height = Math.max(2, g.height >> 1); const x = (this.vx = c.getContext('2d')); x.globalCompositeOperation = 'copy'; x.drawImage(g, 0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-out'; c.hidden = false; this.iris = 1e-4;
   },
   ouvrirIris(dt) {
-    if (!this.iris) return; const c = this.voile, v = this.cars[(this.race.player || this.race.cars[0]).id]; this.iris += dt / DUREE; if (this.iris >= 1) { this.iris = 0; c.hidden = true; return; }
+    if (!this.iris) return; const c = this.voile, v = this.cars[this.moi.id]; this.iris += dt / DUREE; if (this.iris >= 1) { this.iris = 0; c.hidden = true; return; }
     P.set(v.x, (v.y || 0) + 0.5, v.z).project(this.cam); const W = c.width, H = c.height, x = ((P.x + 1) / 2) * W, y = ((1 - P.y) / 2) * H, k = this.iris ** 1.7, r = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) * 1.05 * k + 2, g = this.vx.createRadialGradient(x, y, r * 0.86, x, y, r); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); this.vx.fillStyle = g; this.vx.beginPath(); this.vx.arc(x, y, r, 0, 7); this.vx.fill();
   },
 };

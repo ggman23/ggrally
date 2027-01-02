@@ -66,7 +66,7 @@ export class Tirs {
   prochain(c) { return this.S[c.tir.k] || null; }
   dans(c) { const g = this.prochain(c); return g ? Math.max(0, g.s - c.prog) : null; }
   // le classement se fait au temps prévu à l'arrivée, fautes comprises : c'est lui qui décide, pas la place sur la route
-  prevu(c) { if (c.finished) return c.finishTime; const q = c.guide === this.mener ? c.tir.q : null, reste = (this.n - c.tir.k) * 15 - (q ? Math.min(13, q.t) : 0); return this.r.time + c.pena + Math.max(0, this.but - c.prog) / this.vm + reste; }
+  prevu(c) { if (c.finished) return c.finishTime; const q = c.guide === this.mener ? c.tir.q : null, reste = (this.n - c.tir.k) * 15 - (q ? Math.min(13, q.t) : 0); return Math.max(this.r.time, c.retard || 0) + c.pena + Math.max(0, this.but - c.prog) / this.vm + reste; }
   // secondes que `b` a de retard sur `a`
   ecart(a, b) { return this.prevu(b) - this.prevu(a); }
   // les deux prochains pas de tir du joueur, plantés au bord de la route
